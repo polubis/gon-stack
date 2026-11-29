@@ -61,6 +61,7 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
     usePriorities: () => store.$priorities.use(),
     useStatuses: () => store.$statuses.use(),
     useLoaded: () => store.$horizon.use() !== null,
+    useHorizon: () => store.$horizon.use(),
     useInitializing: () => store.$initializing.use(),
     usePending: () => store.$pending.use(),
     useIsLoading: () => store.$isLoading.use(),

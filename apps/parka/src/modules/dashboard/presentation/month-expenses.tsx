@@ -324,9 +324,12 @@ const useListScope = (period: string, filter: string, loading: boolean) => {
 export const MonthExpenses = ({
   period,
   onSelect,
+  preview = false,
 }: {
   period: Period;
   onSelect: (id: ExpenseId) => void;
+  /** A swipe neighbour: same card, but it opens no dialogs. */
+  preview?: boolean;
 }) => {
   const ctx = useContext();
   const expenses = ctx.useExpenses();
@@ -452,7 +455,7 @@ export const MonthExpenses = ({
           )}
         </div>
       </div>
-      {allUpcoming.isOpen && (
+      {!preview && allUpcoming.isOpen && (
         <DetailDialog
           modal={UPCOMING_MODAL}
           data-e2e="dashboard:upcoming-dialog"
@@ -467,7 +470,7 @@ export const MonthExpenses = ({
           />
         </DetailDialog>
       )}
-      {all.isOpen && (
+      {!preview && all.isOpen && (
         <DetailDialog
           modal={EXPENSES_MODAL}
           data-e2e="dashboard:expenses-dialog"

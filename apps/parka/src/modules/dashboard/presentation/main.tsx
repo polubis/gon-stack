@@ -17,7 +17,12 @@ import {
   readQueryParam,
   writeQueryParams,
 } from '@/shared/router/navigation';
-import { clampPeriod, todayDay, type Period } from '@/shared/period/period';
+import {
+  clampPeriod,
+  shiftPeriod,
+  todayDay,
+  type Period,
+} from '@/shared/period/period';
 import { useShortcut } from '@/shared/keyboard/use-shortcut';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { ERROR_CODES } from '../configuration/constraints';
@@ -53,6 +58,41 @@ const initialPeriod = (): Period =>
     },
     todayDay(),
   );
+
+/** The cards of one period; the neighbours of a swipe are the same cards. */
+const PeriodCards = ({
+  period,
+  summary,
+  preview = false,
+}: {
+  period: Period;
+  summary: NonNullable<ReturnType<ReturnType<typeof useContext>['useData']>>;
+  preview?: boolean;
+}) => (
+  <>
+    <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
+      <TotalHero period={period} summary={summary} />
+    </div>
+    <MonthExpenses
+      period={period}
+      preview={preview}
+      onSelect={(id) => openModal(expenseModal(id))}
+    />
+    <CategoriesCard period={period} summary={summary} />
+    <LimitsCard period={period} />
+    <SpendingChart period={period} summary={summary} />
+  </>
+);
+
+/** Real cards of the neighbour period (all expenses are loaded); a skeleton only without data. */
+const Neighbour = ({ period }: { period: Period }) => {
+  const summary = useContext().useSummaryOf(period);
+  return summary ? (
+    <PeriodCards period={period} summary={summary} preview />
+  ) : (
+    <DashboardSkeleton />
+  );
+};
 
 const DashboardView = () => {
   const ctx = useContext();
@@ -191,22 +231,11 @@ const DashboardView = () => {
           lean={deck.lean}
           trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
-          previous={<DashboardSkeleton />}
-          next={<DashboardSkeleton />}
+          previous={<Neighbour period={shiftPeriod(period, -1)} />}
+          next={<Neighbour period={shiftPeriod(period, 1)} />}
         >
           {ready ? (
-            <>
-              <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
-                <TotalHero period={period} summary={summary} />
-              </div>
-              <MonthExpenses
-                period={period}
-                onSelect={(id) => openModal(expenseModal(id))}
-              />
-              <CategoriesCard period={period} summary={summary} />
-              <LimitsCard period={period} />
-              <SpendingChart period={period} summary={summary} />
-            </>
+            <PeriodCards period={period} summary={summary} />
           ) : (
             <DashboardSkeleton />
           )}

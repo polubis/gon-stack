@@ -262,6 +262,59 @@ describe('time swipe', () => {
     expect(filters!.style.transform).toBe('');
   });
 
+  it('shows the real tasks of the next day while dragging left', async () => {
+    backend.seed([
+      task(),
+      task({ id: 't-2', title: 'Jutro', day: '2026-10-21' }),
+    ]);
+    renderTime();
+    await row('Raport miesięczny');
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 200, clientY: 100 }] });
+
+    const neighbour = main.querySelector<HTMLElement>('[inert]')!;
+    expect(within(neighbour).getByText('Jutro')).toBeInTheDocument();
+    expect(within(neighbour).queryByText('Raport miesięczny')).toBeNull();
+  });
+
+  it('shows the real tasks of the previous week while dragging right', async () => {
+    backend.seed([
+      task({ id: 't-2', title: 'Zeszły tydzień', day: '2026-10-14' }),
+    ]);
+    renderTime('week');
+    await screen.findByRole('heading', { name: 'Brak zadań' });
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 300, clientY: 100 }] });
+
+    const neighbour = main.querySelector<HTMLElement>('[inert]')!;
+    expect(
+      within(neighbour).getAllByText('Zeszły tydzień')[0],
+    ).toBeInTheDocument();
+  });
+
+  it('keeps a skeleton for a period past the read horizon', async () => {
+    backend.seed([]);
+    renderTime('day', '2026-12-31');
+    await screen.findByRole('heading', { name: 'Brak zadań' });
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 200, clientY: 100 }] });
+
+    const neighbour = main.querySelector<HTMLElement>('[inert]')!;
+    expect(
+      within(neighbour).queryByRole('heading', {
+        name: 'Brak zadań',
+        hidden: true,
+      }),
+    ).toBeNull();
+    expect(neighbour.children.length).toBeGreaterThan(0);
+  });
+
   it('snaps back on a short swipe', async () => {
     renderTime();
     await screen.findByRole('heading', { name: 'Brak zadań' });
