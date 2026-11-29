@@ -17,13 +17,36 @@ import { EmptyCatalog, EmptyKnowledge } from './empty';
 import { FiltersButton } from './filters-button';
 import { Summary } from './summary';
 import { CatalogPicker, cycleCatalog } from './catalog-picker';
-import { useCatalogSwipe } from './use-catalog-swipe';
+import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
+import { useSwipeDeck } from '@/shared/swipe-deck/presentation/use-swipe-deck';
+import type { CatalogId } from '../domain/models';
 import { Modals } from './modals';
 import { ScreenSkeleton } from './skeleton';
 import { TopicList } from './topic-list';
 
 const ADD_BUTTON =
   'pressable cta shadow-cta inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
+
+/** The neighbour catalog as it will look: its topics are at hand already. */
+const CatalogPreview = ({ id }: { id: CatalogId | null }) => {
+  const { allTopics } = useContext();
+  const own = allTopics.filter((t) => t.catalogId === id);
+  return (
+    <>
+      <div className="xl:col-span-5">
+        <Summary />
+      </div>
+      <Card className="flex flex-col gap-4 xl:col-span-7">
+        <h2 className="min-w-0 truncate text-base font-semibold">Tematy</h2>
+        {own.length === 0 ? (
+          <EmptyCatalog />
+        ) : (
+          <TopicList topics={own} scope={`preview:${id}`} />
+        )}
+      </Card>
+    </>
+  );
+};
 
 const Screen = () => {
   const {
@@ -50,7 +73,11 @@ const Screen = () => {
     const id = cycleCatalog(catalogs, catalog?.id ?? null, by);
     if (id) selectCatalog(id);
   };
-  const { gesture, contentRef, slide } = useCatalogSwipe(step);
+  const deck = useSwipeDeck({
+    canStep: () => catalogs.length > 1,
+    onStep: step,
+  });
+  const { gesture, slide } = deck;
 
   useEffect(() => {
     load({ filters: viewFilters });
@@ -105,7 +132,21 @@ const Screen = () => {
             selectCatalog(id);
           }}
         />
-        <div ref={contentRef} className="flex flex-col gap-3 md:gap-4">
+        <SwipeDeck
+          lean={deck.lean}
+          trackRef={deck.trackRef}
+          className="flex flex-col gap-3 md:gap-4"
+          previous={
+            <CatalogPreview
+              id={cycleCatalog(catalogs, catalog?.id ?? null, -1)}
+            />
+          }
+          next={
+            <CatalogPreview
+              id={cycleCatalog(catalogs, catalog?.id ?? null, 1)}
+            />
+          }
+        >
           {error ? (
             <ErrorState
               data-e2e="knowledge:load-error"
@@ -141,7 +182,7 @@ const Screen = () => {
               </Card>
             </div>
           )}
-        </div>
+        </SwipeDeck>
       </main>
       {/* Zero-height rail above the nav: the button floats over the content. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">

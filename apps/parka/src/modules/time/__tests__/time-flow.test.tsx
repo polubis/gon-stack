@@ -240,11 +240,11 @@ describe('time swipe', () => {
     await row('Raport miesięczny');
     const main = screen.getByRole('main');
 
-    swipe(main, 300, 100);
+    swipe(main, 500, 100);
     expect(await row('Jutro')).toBeVisible();
     expect(window.location.search).toContain('date=2026-10-21');
 
-    swipe(main, 100, 300);
+    swipe(main, 100, 500);
     expect(await row('Raport miesięczny')).toBeVisible();
     expect(window.location.search).toContain('date=2026-10-20');
   });
@@ -258,7 +258,7 @@ describe('time swipe', () => {
     fireEvent.touchMove(main, { touches: [{ clientX: 250, clientY: 202 }] });
 
     const [filters, data] = Array.from(main.children) as HTMLElement[];
-    expect(data!.style.transform).toBe('translateX(-30px)');
+    expect(data!.style.transform).toBe('translateX(-50px)');
     expect(filters!.style.transform).toBe('');
   });
 
@@ -278,12 +278,12 @@ describe('time swipe', () => {
     expect(window.location.search).toContain('date=2026-10-20');
   });
 
-  it('ignores a short or mostly vertical swipe', async () => {
+  it('ignores a swipe under a third of the width or a mostly vertical one', async () => {
     renderTime();
     await screen.findByRole('heading', { name: 'Brak zadań' });
     const main = screen.getByRole('main');
 
-    swipe(main, 200, 170);
+    swipe(main, 300, 100);
     fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 100 }] });
     fireEvent.touchEnd(main, {
       changedTouches: [{ clientX: 150, clientY: 400 }],

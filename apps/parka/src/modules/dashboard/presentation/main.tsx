@@ -23,6 +23,7 @@ import { APP_ROUTER } from '@/shared/router/routes';
 import { ERROR_CODES } from '../configuration/constraints';
 import { periodFromQuery, periodToQuery } from '../domain/period';
 import { AddMenu, ADD_BUTTON } from './add-menu';
+import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
 import { CategoriesCard } from './categories-card';
 import { Provider, useContext } from './context';
@@ -86,7 +87,7 @@ const DashboardView = () => {
     setPeriod(target);
   };
 
-  const { gesture, contentRef, go } = usePeriodSwipe({
+  const { gesture, deck, go } = usePeriodSwipe({
     period,
     today,
     onChange: goToPeriod,
@@ -186,9 +187,12 @@ const DashboardView = () => {
           renderRange={(range) => <PeriodRangeDialog {...range} />}
         />
 
-        <div
-          ref={contentRef}
+        <SwipeDeck
+          lean={deck.lean}
+          trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
+          previous={<DashboardSkeleton />}
+          next={<DashboardSkeleton />}
         >
           {ready ? (
             <>
@@ -206,7 +210,7 @@ const DashboardView = () => {
           ) : (
             <DashboardSkeleton />
           )}
-        </div>
+        </SwipeDeck>
         {ready ? overlays : null}
       </main>
       <CategoryModals />
