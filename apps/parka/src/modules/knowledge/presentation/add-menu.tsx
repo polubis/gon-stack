@@ -20,10 +20,14 @@ const OPTIONS: readonly { label: string; modal: string; icon: LucideIcon }[] = [
   { label: 'Tagi', modal: LIST_MODAL.tag, icon: Tag },
 ];
 
+/** Menu item look, shared with the topic row menu. */
+export const ITEM =
+  'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+
 const KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 
 /** Arrow, Home and End keys move focus between the menu items. */
-const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
+export const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
   if (!KEYS.includes(e.key)) return;
   const items = [
     ...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'),
@@ -91,7 +95,7 @@ export const AddMenu = ({
                 role="menuitem"
                 data-e2e={`knowledge:add-option:${modal}`}
                 onClick={() => openModal(modal)}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className={ITEM}
               >
                 <Icon className="h-4 w-4 text-ink-soft" aria-hidden="true" />
                 {label}

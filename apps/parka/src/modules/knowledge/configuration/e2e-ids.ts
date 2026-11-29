@@ -29,6 +29,8 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:filter-query',
   'knowledge:backlog-open',
   'knowledge:backlog-dialog',
+  'knowledge:topics-dialog',
+  'knowledge:topics-toggle',
   'knowledge:structure-open',
   'knowledge:list-dialog',
   'knowledge:list-add',
@@ -84,7 +86,6 @@ export type KnowledgeDynamicE2eId =
   | `knowledge:catalog:${string}`
   | `knowledge:catalog-option:${string}`
   | `knowledge:topic:${string}`
-  | `knowledge:topic-toggle:${string}`
   | `knowledge:topic-play:${string}`
   | `knowledge:topic-edit:${string}`
   | `knowledge:topic-reels:${string}`

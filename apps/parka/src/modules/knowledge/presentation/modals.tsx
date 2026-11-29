@@ -16,6 +16,7 @@ import {
   FILTERS_MODAL,
   LIST_MODAL,
   NEW_BACKLOG_TOPIC_MODAL,
+  TOPICS_MODAL,
   editModal,
   newModal,
   newTopicCatalogOf,
@@ -29,6 +30,7 @@ import { ReelViewer } from './reel-viewer';
 import { ReelsDialog } from './reels-dialog';
 import { TagDialog } from './tag-dialog';
 import { TopicDialog } from './topic-dialog';
+import { TopicsDialog } from './topics-dialog';
 
 /** Renders the popups that are open in the URL stack, in their order. */
 export const Modals = ({ defaultDay }: { defaultDay: string }) => {
@@ -88,6 +90,8 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       return <FiltersDrawer key={modal} modal={modal} />;
     if (modal === BACKLOG_MODAL)
       return <BacklogDialog key={modal} modal={modal} />;
+    if (modal === TOPICS_MODAL)
+      return <TopicsDialog key={modal} modal={modal} />;
     if (modal === NEW_BACKLOG_TOPIC_MODAL)
       return <TopicDialog key={modal} modal={modal} defaultDay={null} />;
     for (const entity of ['category', 'catalog', 'tag'] as const)
