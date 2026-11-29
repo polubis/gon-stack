@@ -16,6 +16,7 @@ import {
   addDays,
   containsDay,
   resolvePeriod,
+  shiftPeriod,
   type Period,
 } from '@/shared/period/period';
 import { navigateTo } from '@/shared/router/navigation';
@@ -28,7 +29,7 @@ import { rangeOf } from '../domain/schedule';
 import { AddMenu } from './add-menu';
 import { BacklogButton } from './backlog-button';
 import { FiltersButton } from './filters-button';
-import { Provider, useContext } from './context';
+import { Context, Provider, useContext } from './context';
 import { ScreenSkeleton, tasksSpan } from './skeleton';
 import { Insights, Summary, usePeriodTotal } from './stats';
 import { TaskModals } from './task-modals';
@@ -95,6 +96,36 @@ const RangeControl = ({
   />
 );
 
+/** The three blocks of a period: summary, the view itself, insights. */
+const Body = ({ kind, children }: Props) => {
+  const total = usePeriodTotal(kind);
+  return (
+    <>
+      <Summary kind={kind} />
+      <div className={tasksSpan(kind, total)}>{children}</div>
+      <Insights kind={kind} />
+    </>
+  );
+};
+
+/**
+ * Neighbour period of a swipe: the same view over the tasks at hand, by
+ * showing the store with another anchor. Only a period past the read horizon
+ * (rules not yet turned into tasks) has no data yet: skeleton then.
+ */
+const Neighbour = ({ kind, period, children }: Props & { period: Period }) => {
+  const ctx = useContext();
+  if (ctx.horizon === null || period.to > ctx.horizon)
+    return <ScreenSkeleton kind={kind} anchor={period.from} />;
+  return (
+    <Context.Provider
+      value={{ ...ctx, anchor: period.from, rangeTo: undefined }}
+    >
+      <Body kind={kind}>{children}</Body>
+    </Context.Provider>
+  );
+};
+
 const Screen = ({ kind, children }: Props) => {
   const {
     anchor,
@@ -109,7 +140,6 @@ const Screen = ({ kind, children }: Props) => {
     dismissNotice,
   } = useContext();
   const eyebrow = useOwnerEyebrow('Twój');
-  const total = usePeriodTotal(kind);
   const period = resolvePeriod(kind, anchor, rangeTo);
   const { gesture, deck, go } = usePeriodSwipe({
     period,
@@ -162,8 +192,16 @@ const Screen = ({ kind, children }: Props) => {
           lean={deck.lean}
           trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
-          previous={<ScreenSkeleton kind={kind} anchor={anchor} />}
-          next={<ScreenSkeleton kind={kind} anchor={anchor} />}
+          previous={
+            <Neighbour kind={kind} period={shiftPeriod(period, -1)}>
+              {children}
+            </Neighbour>
+          }
+          next={
+            <Neighbour kind={kind} period={shiftPeriod(period, 1)}>
+              {children}
+            </Neighbour>
+          }
         >
           {error ? (
             <ErrorState
@@ -177,11 +215,7 @@ const Screen = ({ kind, children }: Props) => {
           ) : initializing || (isLoading && !loaded) ? (
             <ScreenSkeleton kind={kind} anchor={anchor} />
           ) : (
-            <>
-              <Summary kind={kind} />
-              <div className={tasksSpan(kind, total)}>{children}</div>
-              <Insights kind={kind} />
-            </>
+            <Body kind={kind}>{children}</Body>
           )}
         </SwipeDeck>
       </main>

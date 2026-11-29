@@ -54,7 +54,7 @@ const filtersFromUrl = (): TaskFilters => {
  * query param; an own range keeps `from` and `to` instead) and the clock. `newCategory` / `newPriority` hold the last
  * created item so the task form below its stacked dialog can select it.
  */
-export const [Provider, useContext] = context(FEATURE_NAME, () => {
+export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
   const [{ facade, register }] = useState(createMediator);
   const [view, setView] = useState(viewFromUrl);
   const { anchor, to: rangeTo } = view;
@@ -63,6 +63,7 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
   const [newPriority, setNewPriority] = useState<Priority>();
   const now = useClock();
   const loaded = facade.useLoaded();
+  const horizon = facade.useHorizon();
   const tasks = facade.useTasks();
   const backlog = facade.useBacklog();
   const categories = facade.useCategories();
@@ -124,6 +125,8 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     statuses: facade.useStatuses(),
     initializing: facade.useInitializing(),
     loaded,
+    /** Last day tasks are read for (recurring rules included); null before the first read. */
+    horizon,
     /** Writes in flight. */
     pending: facade.usePending(),
     isLoading: facade.useIsLoading(),

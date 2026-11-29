@@ -27,7 +27,7 @@ const expense = (id: string, merchant: string, date: string) => ({
 
 const server = startBackend();
 
-const stubApi = () =>
+const stubApi = (more: ReturnType<typeof expense>[] = []) =>
   answerApi(server, ({ url }) =>
     readBody(url, {
       categories: [
@@ -37,6 +37,7 @@ const stubApi = () =>
         expense('e-1', 'Sklep Dzisiejszy', '2026-10-10T10:00:00Z'),
         expense('e-2', 'Sklep Zeszłotygodniowy', '2026-10-03T10:00:00Z'),
         expense('e-3', 'Sklep Zeszłoroczny', '2025-06-03T10:00:00Z'),
+        ...more,
       ],
     }),
   );
@@ -63,9 +64,9 @@ const openPicker = async (name: string) => {
   return screen.getByLabelText(name);
 };
 
-const open = async (search = '') => {
+const open = async (search = '', more: ReturnType<typeof expense>[] = []) => {
   window.history.replaceState(null, '', `/app/${search}`);
-  const calls = stubApi();
+  const calls = stubApi(more);
   render(<Main />);
   await screen.findByText('Limity');
   return calls;
@@ -127,6 +128,21 @@ describe('dashboard period control', () => {
     fireEvent.touchMove(main, { touches: [{ clientX: 300, clientY: 200 }] });
 
     expect(main.querySelectorAll('[inert]')).toHaveLength(1);
+  });
+
+  it('shows the real expenses of the previous month while dragging right', async () => {
+    await open('', [
+      expense('e-4', 'Sklep Wrześniowy', '2026-09-15T10:00:00Z'),
+    ]);
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 300, clientY: 200 }] });
+
+    const neighbour = main.querySelector<HTMLElement>('[inert]')!;
+    expect(within(neighbour).getByText('Sklep Wrześniowy')).toBeInTheDocument();
+    expect(within(neighbour).queryByText('Sklep Dzisiejszy')).toBeNull();
+    expect(neighbour.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
   it('ignores swipes on a device with a mouse', async () => {

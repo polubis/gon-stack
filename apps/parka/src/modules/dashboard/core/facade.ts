@@ -17,6 +17,28 @@ import type {
 } from '../domain/models';
 
 export const createFacade = (store: Store, trigger: Registry['trigger']) => {
+  /** Null until the reads landed (or without a period): then nothing to count. */
+  const useSummary = (period: Period | null) => {
+    const ready = store.$ready.use();
+    const expenses = store.$expenses.use();
+    const categories = store.$categories.use();
+    const limits = store.$limits.use();
+    return useMemo(
+      () =>
+        ready && period
+          ? summarizePeriod({
+              expenses,
+              categories,
+              limits,
+              period,
+              today: todayDay(),
+              timeZone: browserTimeZone(),
+            })
+          : null,
+      [ready, period, expenses, categories, limits],
+    );
+  };
+
   return {
     load: (period: Period) => trigger('[TRIGGER]_LOAD', { period }),
     refresh: () => trigger('[TRIGGER]_REFRESH'),
@@ -58,27 +80,9 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
     useInitialized: () => store.$initialized.use(),
     useLoading: () => store.$loading.use(),
     useError: () => store.$error.use(),
-    useData: () => {
-      const ready = store.$ready.use();
-      const period = store.$period.use();
-      const expenses = store.$expenses.use();
-      const categories = store.$categories.use();
-      const limits = store.$limits.use();
-      return useMemo(
-        () =>
-          ready && period
-            ? summarizePeriod({
-                expenses,
-                categories,
-                limits,
-                period,
-                today: todayDay(),
-                timeZone: browserTimeZone(),
-              })
-            : null,
-        [ready, period, expenses, categories, limits],
-      );
-    },
+    useData: () => useSummary(store.$period.use()),
+    /** Summary of any period from what is loaded: neighbours need no read. */
+    useSummaryOf: (period: Period) => useSummary(period),
     useExpenses: () => store.$expenses.use(),
     useCategories: () => useSortedCategories(store.$categories.use()),
     useLimits: () => store.$limits.use(),
