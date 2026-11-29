@@ -7,9 +7,10 @@ import {
   reelMedia,
   reelUpload,
   topicPlay,
+  topicReels,
   topicReset,
   topicRow,
-  topicToggle,
+  topicMore,
 } from './locators';
 
 /**
@@ -57,7 +58,6 @@ const commands = {
   },
 
   'i open the first lesson': async ({ getByE2e, getByE2ePrefix }) => {
-    await topicToggle(getByE2ePrefix, FIRST).click();
     await topicPlay(getByE2ePrefix, FIRST).click();
     await expect(getByE2e('knowledge:reel-viewer')).toBeVisible();
     await expect(getByE2e('knowledge:viewer-status')).toHaveText(
@@ -99,17 +99,19 @@ const commands = {
   },
 
   'i reset the progress of the first lesson': async ({
+    page,
     getByE2e,
     getByE2ePrefix,
   }) => {
     const row = topicRow(getByE2ePrefix, FIRST);
     await expect(row.getByText(/^[1-9]\d*\/\d+ rolek$/)).toBeVisible();
-    if (!(await topicReset(getByE2ePrefix, FIRST).isVisible()))
-      await topicToggle(getByE2ePrefix, FIRST).click();
-    await topicReset(getByE2ePrefix, FIRST).click();
+    await topicMore(getByE2ePrefix, FIRST).click();
+    await topicReset(getByE2ePrefix).click();
     await getByE2e('knowledge:delete-confirm').click();
     await expect(row.getByText(/^0\/\d+ rolek$/)).toBeVisible();
-    await expect(topicReset(getByE2ePrefix, FIRST)).toBeHidden();
+    await topicMore(getByE2ePrefix, FIRST).click();
+    await expect(topicReset(getByE2ePrefix)).toBeHidden();
+    await page.keyboard.press('Escape');
     // The success toast must be gone before the next step reaches for the filters.
     await expect(getByE2e('knowledge:toast')).toBeHidden({ timeout: 15_000 });
   },
@@ -129,11 +131,8 @@ const commands = {
     await getByE2e('knowledge:filters-open').click();
     await getByE2e('knowledge:filters-clear').click();
     await getByE2e('knowledge:filters-apply').click();
-    await topicToggle(getByE2ePrefix, FIRST).click();
-    await getByE2ePrefix(
-      'knowledge:topic-reels:',
-      topicRow(getByE2ePrefix, FIRST),
-    ).click();
+    await topicMore(getByE2ePrefix, FIRST).click();
+    await topicReels(getByE2ePrefix).click();
     await expect(getByE2e('knowledge:reels-dialog')).toBeVisible();
     const sent = page.waitForResponse(
       (r) => r.url().includes('/media/') && r.request().method() === 'POST',

@@ -75,10 +75,10 @@ describe('knowledge screen', () => {
     const phrasal = await row('Phrasal verbs');
 
     await user.click(
-      phrasal.getByRole('button', { name: /Phrasal verbs, rolki/ }),
+      phrasal.getByRole('button', { name: 'Więcej: Phrasal verbs' }),
     );
     await user.click(
-      phrasal.getByRole('button', {
+      await screen.findByRole('menuitem', {
         name: 'Resetuj postęp tematu: Phrasal verbs',
       }),
     );
@@ -87,10 +87,14 @@ describe('knowledge screen', () => {
     await user.click(dialog.getByRole('button', { name: 'Resetuj' }));
 
     expect(await phrasal.findByText('0/4 rolek')).toBeVisible();
+    await user.click(
+      phrasal.getByRole('button', { name: 'Więcej: Phrasal verbs' }),
+    );
     expect(
-      phrasal.queryByRole('button', {
-        name: 'Resetuj postęp tematu: Phrasal verbs',
-      }),
+      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: /Resetuj postęp tematu/ }),
     ).toBeNull();
   });
 
@@ -101,10 +105,10 @@ describe('knowledge screen', () => {
     const phrasal = await row('Phrasal verbs');
 
     await user.click(
-      phrasal.getByRole('button', { name: /Phrasal verbs, rolki/ }),
+      phrasal.getByRole('button', { name: 'Więcej: Phrasal verbs' }),
     );
     await user.click(
-      phrasal.getByRole('button', {
+      await screen.findByRole('menuitem', {
         name: 'Resetuj postęp tematu: Phrasal verbs',
       }),
     );
@@ -123,10 +127,13 @@ describe('knowledge screen', () => {
     renderKnowledge();
     const idioms = await row('Idiomy');
 
-    await user.click(idioms.getByRole('button', { name: /Idiomy, rolki/ }));
+    await user.click(idioms.getByRole('button', { name: 'Więcej: Idiomy' }));
 
     expect(
-      idioms.queryByRole('button', { name: /Resetuj postęp tematu/ }),
+      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: /Resetuj postęp tematu/ }),
     ).toBeNull();
   });
 
@@ -224,17 +231,27 @@ describe('knowledge screen', () => {
     expect(dialog.queryByRole('region', { name: /^Kategoria:/ })).toBeNull();
   });
 
-  it('opens a topic and offers Start or Continue that opens the viewer modal', async () => {
+  it('keeps only key info on a row and no duplicate add button', async () => {
+    seed();
+    renderKnowledge();
+    const phrasal = await row('Phrasal verbs');
+
+    expect(phrasal.getByText('1/4 rolek')).toBeVisible();
+    expect(
+      phrasal.queryByRole('button', { name: /Edytuj|Usuń|Resetuj/ }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: /^Dodaj temat do katalogu/ }),
+    ).toBeNull();
+  });
+
+  it('starts the course with a click on the topic', async () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge();
 
     await user.click(
       await screen.findByRole('button', { name: /^Phrasal verbs, rolki 1\/4/ }),
-    );
-    expect(screen.getByText('Czasowniki frazowe')).toBeVisible();
-    await user.click(
-      screen.getByRole('button', { name: 'Kontynuuj: Phrasal verbs' }),
     );
 
     expect(
@@ -348,16 +365,36 @@ describe('knowledge filters', () => {
   });
 });
 
+describe('long topic list', () => {
+  it('folds extra topics behind a button that opens all of them in a modal', async () => {
+    const user = userEvent.setup();
+    seed();
+    backend.state.topics = Array.from({ length: 8 }, (_, i) =>
+      topic({ id: `t-${i}`, title: `Temat ${i + 1}`, position: i }),
+    );
+    renderKnowledge();
+
+    expect(await screen.findByText('Temat 6')).toBeVisible();
+    expect(screen.queryByText('Temat 7')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Pokaż więcej (2)' }));
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Tematy' }),
+    );
+    expect(dialog.getByText('Temat 8')).toBeVisible();
+    expect(dialog.queryByRole('button', { name: /Pokaż więcej/ })).toBeNull();
+  });
+});
+
 describe('knowledge writes', () => {
   const addTopic = async (
     user: ReturnType<typeof userEvent.setup>,
     title: string,
   ) => {
     await user.click(
-      await screen.findByRole('button', {
-        name: 'Dodaj temat do katalogu: Angielski',
-      }),
+      (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );
@@ -407,10 +444,10 @@ describe('knowledge writes', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: /^Idiomy, rolki/ }),
+      await screen.findByRole('button', { name: 'Więcej: Idiomy' }),
     );
     await user.click(
-      screen.getByRole('button', { name: 'Usuń temat: Idiomy' }),
+      await screen.findByRole('menuitem', { name: 'Usuń temat: Idiomy' }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Usunąć temat?' }),
@@ -430,10 +467,10 @@ describe('knowledge writes', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: /^Idiomy, rolki/ }),
+      await screen.findByRole('button', { name: 'Więcej: Idiomy' }),
     );
     await user.click(
-      screen.getByRole('button', { name: 'Usuń temat: Idiomy' }),
+      await screen.findByRole('menuitem', { name: 'Usuń temat: Idiomy' }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Usunąć temat?' }),
@@ -491,10 +528,9 @@ describe('knowledge writes', () => {
     seed();
     renderKnowledge();
     await user.click(
-      await screen.findByRole('button', {
-        name: 'Dodaj temat do katalogu: Angielski',
-      }),
+      (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );
@@ -513,10 +549,9 @@ describe('knowledge writes', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', {
-        name: 'Dodaj temat do katalogu: Angielski',
-      }),
+      (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );
