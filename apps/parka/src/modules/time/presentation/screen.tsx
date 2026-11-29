@@ -9,6 +9,7 @@ import { Toast } from '@/shared/ui/toast';
 import { FabRail } from '@/shared/navigation/overlay-nav/presentation/fab-rail';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { PeriodControl } from '@/shared/period-control/presentation/period-control';
+import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
 import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
 import {
@@ -110,7 +111,7 @@ const Screen = ({ kind, children }: Props) => {
   const eyebrow = useOwnerEyebrow('Twój');
   const total = usePeriodTotal(kind);
   const period = resolvePeriod(kind, anchor, rangeTo);
-  const { gesture, contentRef, go } = usePeriodSwipe({
+  const { gesture, deck, go } = usePeriodSwipe({
     period,
     today: now.day,
     onChange: usePeriodChange(kind),
@@ -156,10 +157,13 @@ const Screen = ({ kind, children }: Props) => {
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
         <RangeControl period={period} onChange={go} />
-        <div
-          ref={contentRef}
+        <SwipeDeck
           key={kind}
+          lean={deck.lean}
+          trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
+          previous={<ScreenSkeleton kind={kind} anchor={anchor} />}
+          next={<ScreenSkeleton kind={kind} anchor={anchor} />}
         >
           {error ? (
             <ErrorState
@@ -179,7 +183,7 @@ const Screen = ({ kind, children }: Props) => {
               <Insights kind={kind} />
             </>
           )}
-        </div>
+        </SwipeDeck>
       </main>
       {/* Zero-height rail in the layer above the nav (as in finance): the button
           floats over the content, which scrolls clear of it thanks to <main>

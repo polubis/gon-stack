@@ -204,11 +204,23 @@ describe('knowledge screen', () => {
       });
     };
 
-    swipe(-120);
+    swipe(-400);
     expect(await screen.findByText('Joiny')).toBeVisible();
-    swipe(120);
+    swipe(400);
 
     expect(await screen.findByText('Phrasal verbs')).toBeVisible();
+  });
+
+  it('previews the next catalog topics while dragging left', async () => {
+    seed();
+    renderKnowledge();
+    await screen.findByText('Phrasal verbs');
+    const area = screen.getByRole('main');
+
+    fireEvent.touchStart(area, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(area, { touches: [{ clientX: 200, clientY: 100 }] });
+
+    expect(screen.getByText('Joiny')).toBeInTheDocument();
   });
 
   it('opens the backlog with undated topics and the count on its button', async () => {

@@ -91,18 +91,42 @@ describe('dashboard period control', () => {
       });
     };
 
-    swipe(300, 100);
+    swipe(500, 100);
     expect(valueButton()).toHaveTextContent('październik 2026');
 
-    swipe(100, 300);
+    swipe(100, 500);
     await waitFor(() =>
       expect(valueButton()).toHaveTextContent('wrzesień 2026'),
     );
 
-    swipe(300, 100);
+    swipe(500, 100);
     await waitFor(() =>
       expect(valueButton()).toHaveTextContent('październik 2026'),
     );
+  });
+
+  it('keeps the month when the drag is shorter than a third of the width', async () => {
+    await open();
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 400, clientY: 200 }] });
+    fireEvent.touchEnd(main, {
+      changedTouches: [{ clientX: 400, clientY: 200 }],
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(valueButton()).toHaveTextContent('październik 2026');
+  });
+
+  it('shows a placeholder of the previous month while dragging right', async () => {
+    await open();
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 300, clientY: 200 }] });
+
+    expect(main.querySelectorAll('[inert]')).toHaveLength(1);
   });
 
   it('ignores swipes on a device with a mouse', async () => {
