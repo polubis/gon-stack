@@ -28,7 +28,6 @@ const fakeDb = (limits: LimitRow[], expenses: object[]) => {
       if (table === 'expenses') return read(expenses);
       if (table === 'categories')
         return read([{ id: 'c-1', name: 'Jedzenie' }]);
-      if (table === 'receipt_items') return read([]);
       return {
         upsert: (row: { id: string }) => ({
           select: () => {
@@ -58,6 +57,7 @@ const spend = (amount: number) => ({
   id: 'e-1',
   amount,
   category_id: 'c-1',
+  receipt_items: [] as object[],
 });
 
 describe('limit notifications', () => {
@@ -112,5 +112,32 @@ describe('limit notifications', () => {
     await notifyReachedLimits(db, 'u1', '2026-10-13T10:00:00Z');
 
     expect(stored.size).toBe(1);
+  });
+
+  it('counts a receipt split toward the category of its products', async () => {
+    const split = {
+      id: 'e-2',
+      amount: 80,
+      category_id: null,
+      receipt_items: [
+        { unit_price: 30, quantity: 2, discount: 0, category_id: 'c-1' },
+        { unit_price: 20, quantity: 1, discount: 0, category_id: 'c-2' },
+      ],
+    };
+    const { db, stored } = fakeDb([FOOD], [split]);
+
+    await notifyReachedLimits(db, 'u1', '2026-10-12T10:00:00Z');
+
+    expect([...stored.values()]).toMatchObject([
+      { payload: { category: 'Jedzenie', spent: 60 } },
+    ]);
+  });
+
+  it('stays silent when the user has no limits', async () => {
+    const { db, stored } = fakeDb([], [spend(500)]);
+
+    await notifyReachedLimits(db, 'u1', '2026-10-12T10:00:00Z');
+
+    expect(stored.size).toBe(0);
   });
 });

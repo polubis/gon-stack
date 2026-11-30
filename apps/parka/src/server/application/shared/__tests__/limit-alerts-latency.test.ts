@@ -19,17 +19,13 @@ const expenses = Array.from({ length: EXPENSES }, (_, i) => ({
   id: `e-${i}`,
   amount: 10,
   category_id: 'c-1',
-}));
-
-const items = expenses.flatMap((e) =>
-  Array.from({ length: ITEMS_PER_EXPENSE }, () => ({
-    expense_id: e.id,
+  receipt_items: Array.from({ length: ITEMS_PER_EXPENSE }, () => ({
     unit_price: 1,
     quantity: 2,
     discount: 0,
     category_id: 'c-2',
   })),
-);
+}));
 
 /** Fake db where every round trip costs fixed latency; tracks peak overlap. */
 const slowDb = () => {
@@ -63,7 +59,6 @@ const slowDb = () => {
       if (table === 'expenses') return read(expenses);
       if (table === 'categories')
         return read([{ id: 'c-1', name: 'Jedzenie' }]);
-      if (table === 'receipt_items') return read(items);
       return {
         upsert: (row: { id: string }) => ({
           select: async () => {
@@ -97,7 +92,8 @@ describe('limit notifications latency', () => {
       'limit-reached:l-3:2026-10:50',
     ]);
     expect(state.peak).toBeGreaterThan(1);
-    expect(ms).toBeLessThan(LATENCY_MS * 6);
+    expect(state.calls).toBeLessThanOrEqual(6);
+    expect(ms).toBeLessThan(LATENCY_MS * 4);
   });
 
   it('counts only receipt items of the matching expense toward a category', async () => {
