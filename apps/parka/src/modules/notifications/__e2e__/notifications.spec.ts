@@ -251,16 +251,18 @@ const commands = {
       '30 dni',
     );
   },
-  'the empty state has an icon, a title and a description': async ({
-    getByE2e,
-  }) => {
-    const empty = getByE2e('notifications:empty');
-    await expect(getByE2e('ui:empty-icon', empty)).toBeVisible();
-    await expect(getByE2e('ui:empty-title', empty)).toHaveText(
-      'Brak powiadomień',
-    );
-    await expect(getByE2e('ui:empty-description', empty)).not.toBeEmpty();
-  },
+  'the empty state has an icon, a title, a description and an add expense action':
+    async ({ getByE2e }) => {
+      const empty = getByE2e('notifications:empty');
+      await expect(getByE2e('ui:empty-icon', empty)).toBeVisible();
+      await expect(getByE2e('ui:empty-title', empty)).toHaveText(
+        'Brak powiadomień',
+      );
+      await expect(getByE2e('ui:empty-description', empty)).not.toBeEmpty();
+      await expect(
+        getByE2e('notifications:empty-new-expense', empty),
+      ).toHaveAttribute('href', /\/app\/expenses\/new\//);
+    },
 } satisfies CommandRegistry<Ctx>;
 
 test.describe('notifications', () => {
@@ -326,7 +328,9 @@ test.describe('notifications', () => {
   test('a fresh account sees an explained empty state', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i open the notifications of a fresh account'],
-      ['the empty state has an icon, a title and a description'],
+      [
+        'the empty state has an icon, a title, a description and an add expense action',
+      ],
     );
   });
 });
