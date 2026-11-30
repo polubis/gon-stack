@@ -1,5 +1,4 @@
 import { categoryShares } from '@/shared/expense-category/category';
-import type { Database } from '@/shared/data-sources/db-schema';
 import type { SupabaseServer } from '@/shared/data-sources/supabase-server';
 
 import { logger } from '../core/logger';
@@ -7,10 +6,6 @@ import { loadCategoryNames, recordNotificationOnce } from './notifications';
 import { fromSupabaseError } from '../adapter/supabase';
 
 type Db = Pick<SupabaseServer, 'from'>;
-type ItemRow = Pick<
-  Database['public']['Tables']['receipt_items']['Row'],
-  'expense_id' | 'unit_price' | 'quantity' | 'discount' | 'category_id'
->;
 
 const nextMonth = (month: string): string => {
   const [year, number] = month.split('-').map(Number);
@@ -30,42 +25,30 @@ export const notifyReachedLimits = async (
 ): Promise<void> => {
   try {
     const month = day.slice(0, 7);
-    const limits = await db
-      .from('limits')
-      .select('id, scope, category_id, amount, alert_at');
-    if (limits.error) throw fromSupabaseError(limits.error);
-    if (limits.data.length === 0) return;
-
-    const [expenses, names] = await Promise.all([
+    // Limits and the month's expenses (products ride along) are independent: one round trip.
+    const [limits, expenses] = await Promise.all([
+      db.from('limits').select('id, scope, category_id, amount, alert_at'),
       db
         .from('expenses')
-        .select('id, amount, category_id')
+        .select(
+          'id, amount, category_id, receipt_items(unit_price, quantity, discount, category_id)',
+        )
         .gte('date', `${month}-01`)
         .lt('date', nextMonth(month)),
-      loadCategoryNames(db),
     ]);
+    if (limits.error) throw fromSupabaseError(limits.error);
+    if (limits.data.length === 0) return;
     if (expenses.error) throw fromSupabaseError(expenses.error);
-    const ids = expenses.data.map((e) => e.id);
-    const items = ids.length
-      ? await db
-          .from('receipt_items')
-          .select('expense_id, unit_price, quantity, discount, category_id')
-          .in('expense_id', ids)
-      : { data: [] as ItemRow[], error: null };
-    if (items.error) throw fromSupabaseError(items.error);
 
-    const itemsByExpense = new Map<string, ItemRow[]>();
-    for (const it of items.data) {
-      const list = itemsByExpense.get(it.expense_id) ?? [];
-      list.push(it);
-      itemsByExpense.set(it.expense_id, list);
-    }
+    // Read once, only when some limit is reached, shared by all of them.
+    let namesLoad: ReturnType<typeof loadCategoryNames> | undefined;
+    const categoryNames = () => (namesLoad ??= loadCategoryNames(db));
 
     const shares = expenses.data.flatMap((e) =>
       categoryShares({
         amount: Number(e.amount),
         categoryId: e.category_id,
-        items: (itemsByExpense.get(e.id) ?? []).map((it) => ({
+        items: e.receipt_items.map((it) => ({
           categoryId: it.category_id,
           unitPrice: Number(it.unit_price),
           quantity: Number(it.quantity),
@@ -92,7 +75,7 @@ export const notifyReachedLimits = async (
           payload: {
             category:
               limit.scope === 'category' && limit.category_id
-                ? (names.get(limit.category_id) ?? null)
+                ? ((await categoryNames()).get(limit.category_id) ?? null)
                 : null,
             month,
             amount,
