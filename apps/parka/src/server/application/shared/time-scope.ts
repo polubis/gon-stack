@@ -183,23 +183,26 @@ export const editTaskSeries = async (
   edit: TaskSeriesEdit,
   interval?: TaskRecurringInterval,
 ): Promise<void> => {
-  for (const part of chunks(ids)) {
-    const { error } = await db
-      .from('time_tasks')
-      .update({
-        title: edit.title,
-        description: edit.description,
-        category_id: edit.categoryId,
-        priority_id: edit.priorityId,
-        at: edit.at,
-      })
-      .eq('user_id', userId)
-      .in('id', part);
-    if (error) throw fromSupabaseError(error);
-  }
+  // Chunks are independent of each other and of the rule read: all at once.
+  const edited = Promise.all(
+    chunks(ids).map(async (part) => {
+      const { error } = await db
+        .from('time_tasks')
+        .update({
+          title: edit.title,
+          description: edit.description,
+          category_id: edit.categoryId,
+          priority_id: edit.priorityId,
+          at: edit.at,
+        })
+        .eq('user_id', userId)
+        .in('id', part);
+      if (error) throw fromSupabaseError(error);
+    }),
+  );
   // Occurrences already made are tasks of their own, so the rule changes in place.
-  if (scope === 'this') return;
-  const row = await loadRule(db, userId, ruleId);
+  if (scope === 'this') return void (await edited);
+  const [, row] = await Promise.all([edited, loadRule(db, userId, ruleId)]);
   if (!row) return;
   if (interval !== undefined && interval !== toInterval(row.interval))
     return reschedule(
@@ -226,28 +229,31 @@ export const deleteTimeTasks = async (
   userId: string,
   ids: string[],
 ): Promise<void> => {
-  for (const part of chunks(ids)) {
-    const attachments = await db
-      .from('time_task_attachments')
-      .select('id')
-      .eq('user_id', userId)
-      .in('task_id', part);
-    if (attachments.error) throw fromSupabaseError(attachments.error);
-    if (attachments.data.length > 0) {
-      const removed = await db.storage
-        .from(TASK_ATTACHMENT_BUCKET)
-        .remove(
-          attachments.data.map((row) => taskAttachmentPath(userId, row.id)),
-        );
-      if (removed.error) throw fromSupabaseError(removed.error);
-    }
-    const { error } = await db
-      .from('time_tasks')
-      .delete()
-      .eq('user_id', userId)
-      .in('id', part);
-    if (error) throw fromSupabaseError(error);
-  }
+  // Each chunk keeps its order (files before rows); chunks run side by side.
+  await Promise.all(
+    chunks(ids).map(async (part) => {
+      const attachments = await db
+        .from('time_task_attachments')
+        .select('id')
+        .eq('user_id', userId)
+        .in('task_id', part);
+      if (attachments.error) throw fromSupabaseError(attachments.error);
+      if (attachments.data.length > 0) {
+        const removed = await db.storage
+          .from(TASK_ATTACHMENT_BUCKET)
+          .remove(
+            attachments.data.map((row) => taskAttachmentPath(userId, row.id)),
+          );
+        if (removed.error) throw fromSupabaseError(removed.error);
+      }
+      const { error } = await db
+        .from('time_tasks')
+        .delete()
+        .eq('user_id', userId)
+        .in('id', part);
+      if (error) throw fromSupabaseError(error);
+    }),
+  );
 };
 
 /** Deletes the tasks `scope` reaches and stops the rule making the occurrences it reaches. */
@@ -258,20 +264,12 @@ export const deleteTaskSeries = async (
   anchor: string,
   scope: RecurringScope,
 ): Promise<void> => {
-  await deleteTimeTasks(
-    db,
-    userId,
-    await seriesTaskIds(db, userId, ruleId, scope, anchor),
-  );
-  if (scope === 'this') return;
-
-  const { data: row, error } = await db
-    .from('time_recurring')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('id', ruleId)
-    .maybeSingle();
-  if (error) throw fromSupabaseError(error);
+  // The rule read does not depend on the tasks: both start at once.
+  const [ids, row] = await Promise.all([
+    seriesTaskIds(db, userId, ruleId, scope, anchor),
+    scope === 'this' ? null : loadRule(db, userId, ruleId),
+  ]);
+  await deleteTimeTasks(db, userId, ids);
   if (!row) return;
 
   // Nothing before the anchor means nothing is left to make: the rule goes.
