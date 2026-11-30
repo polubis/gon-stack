@@ -28,27 +28,49 @@
  * Scrollable surface with a big corner radius: a slim round thumb, no arrow
  * buttons, and the track pulled in from both ends by the radius, so nothing
  * of the scrollbar sticks out past the rounded border (the native one draws
- * square buttons into the corners). The gutter is reserved on both edges, so
- * the scrollbar never makes the right padding bigger than the left one.
+ * square buttons into the corners). Only with a fine pointer, where the
+ * scrollbar is classic and takes room: the gutter is reserved on both edges
+ * (so the right side never gets bigger than the left) and published as
+ * `--scroll-gutter`. Touch scrollbars overlay the content, nothing to reserve.
+ * Pair with `modal-px-*` / `modal-bleed-*`: they take the gutter out of the
+ * side padding, so the space left and right equals the space top and bottom.
  */
 @utility scroll-in-radius {
-  scrollbar-gutter: stable both-edges;
-  &::-webkit-scrollbar {
-    width: 0.75rem;
+  --scroll-gutter: 0rem;
+  @media (hover: hover) and (pointer: fine) {
+    --scroll-gutter: 0.75rem;
+    scrollbar-gutter: stable both-edges;
+    &::-webkit-scrollbar {
+      width: 0.75rem;
+    }
+    &::-webkit-scrollbar-button {
+      display: none;
+    }
+    &::-webkit-scrollbar-track {
+      margin-block: 1.5rem;
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      border: 0.25rem solid transparent;
+      border-radius: 9999px;
+      background-color: var(--line-strong);
+      background-clip: content-box;
+    }
   }
-  &::-webkit-scrollbar-button {
-    display: none;
-  }
-  &::-webkit-scrollbar-track {
-    margin-block: 1.5rem;
-    background: transparent;
-  }
-  &::-webkit-scrollbar-thumb {
-    border: 0.25rem solid transparent;
-    border-radius: 9999px;
-    background-color: var(--line-strong);
-    background-clip: content-box;
-  }
+}
+
+/* Side padding of a modal frame, minus the scrollbar gutter it already has. */
+@utility modal-px-* {
+  padding-inline: calc(
+    var(--spacing) * --value(integer) - var(--scroll-gutter, 0rem)
+  );
+}
+
+/* Negative side margin that bleeds a child to the frame edge, same gutter maths. */
+@utility modal-bleed-* {
+  margin-inline: calc(
+    var(--spacing) * --value(integer) * -1 + var(--scroll-gutter, 0rem)
+  );
 }
 
 /*
