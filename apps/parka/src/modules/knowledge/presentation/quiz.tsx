@@ -1,5 +1,6 @@
-import { CircleCheck, CircleX, X } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { CircleCheck, CircleX } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
+import { ClearableInput } from '@/shared/ui/clearable';
 
 type Option = { text: string; correct: boolean };
 
@@ -89,7 +90,6 @@ const isCorrect = (item: QuizItem, answer: string | number[]): boolean => {
 
 const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
   const id = useId();
-  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const [result, setResult] = useState<boolean | null>(null);
@@ -111,77 +111,67 @@ const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
       ),
     );
 
+  const check = (event: FormEvent) => {
+    event.preventDefault();
+    if (!empty) setResult(isCorrect(item, answer));
+  };
+
   return (
-    <fieldset className="flex flex-col gap-2 rounded-2xl border border-line p-3">
-      <legend className="px-1 font-semibold">
-        {number}. {item.question}
-      </legend>
-      {item.type === 'text' ? (
-        <div className="relative">
-          <input
-            ref={input}
+    <form onSubmit={check}>
+      <fieldset className="flex flex-col gap-2 rounded-2xl border border-line p-3">
+        <legend className="px-1 font-semibold">
+          {number}. {item.question}
+        </legend>
+        {item.type === 'text' ? (
+          <ClearableInput
             type="text"
             value={text}
             aria-label={`Odpowiedź ${number}`}
+            autoComplete="off"
             onChange={(e) => change(() => setText(e.target.value))}
-            className="w-full rounded-xl border border-line bg-card px-3 py-2 pr-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           />
-          {text !== '' && (
-            <button
-              type="button"
-              aria-label="Wyczyść odpowiedź"
-              onClick={() => {
-                change(() => setText(''));
-                input.current?.focus();
-              }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-soft hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        ) : (
+          item.options.map((option, at) => (
+            <label
+              key={at}
+              className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
             >
-              <X aria-hidden className="size-4" />
-            </button>
-          )}
-        </div>
-      ) : (
-        item.options.map((option, at) => (
-          <label
-            key={at}
-            className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
+              <input
+                type={item.type === 'single' ? 'radio' : 'checkbox'}
+                name={`${id}-q`}
+                checked={picked.includes(at)}
+                onChange={() => toggle(at)}
+                className="size-4 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              />
+              <span>{option.text}</span>
+            </label>
+          ))
+        )}
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={empty}
+            className="rounded-full bg-brand px-4 py-1.5 text-on-brand disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            <input
-              type={item.type === 'single' ? 'radio' : 'checkbox'}
-              name={`${id}-q`}
-              checked={picked.includes(at)}
-              onChange={() => toggle(at)}
-              className="size-4 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            />
-            <span>{option.text}</span>
-          </label>
-        ))
-      )}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          disabled={empty}
-          onClick={() => setResult(isCorrect(item, answer))}
-          className="rounded-full bg-brand px-4 py-1.5 text-on-brand disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          Sprawdź
-        </button>
-        <p role="status" className="flex items-center gap-1 text-sm">
-          {result === true && (
-            <>
-              <CircleCheck aria-hidden className="size-4 text-brand" />
-              <span className="text-brand-dark">Poprawna odpowiedź</span>
-            </>
-          )}
-          {result === false && (
-            <>
-              <CircleX aria-hidden className="size-4 text-danger" />
-              <span className="text-danger">Niepoprawna odpowiedź</span>
-            </>
-          )}
-        </p>
-      </div>
-    </fieldset>
+            Sprawdź
+          </button>
+          <p role="status" className="flex items-center gap-1 text-sm">
+            {result === true && (
+              <>
+                <CircleCheck aria-hidden className="size-4 text-brand" />
+                <span className="text-brand-dark">Poprawna odpowiedź</span>
+              </>
+            )}
+            {result === false && (
+              <>
+                <CircleX aria-hidden className="size-4 text-danger" />
+                <span className="text-danger">Niepoprawna odpowiedź</span>
+              </>
+            )}
+          </p>
+        </div>
+      </fieldset>
+    </form>
   );
 };
 
