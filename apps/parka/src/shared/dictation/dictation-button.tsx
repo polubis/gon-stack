@@ -1,10 +1,22 @@
-import { useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { Mic } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { VoiceOverlay } from './voice-overlay';
 import { Toast } from '@/shared/ui/toast';
 import { setNativeValue } from '@/shared/ui/native-value';
+import {
+  closeModal,
+  openModal,
+  useModal,
+  useModalMounted,
+} from '@/shared/router/modal-stack';
 import { useDictation, type DictationError } from './use-dictation';
 
 const DICTATION_LANG = 'pl-PL';
@@ -25,34 +37,54 @@ const joinText = (base: string, text: string) =>
  * Mic that opens a dictation preview: speech is shown live in the overlay and
  * written into `target` (appended to its text, once, via the normal change
  * event) only when the user accepts. Renders nothing where speech recognition
- * is unavailable.
+ * is unavailable. The overlay is a URL modal (`dictation:<label>`): native
+ * Back closes only it, never the modal under it.
  */
 export const DictationButton = ({ target, label, className }: Props) => {
-  const [open, setOpen] = useState(false);
+  const modal = `dictation:${label}`;
+  const { isOpen: open } = useModal(modal);
   const [error, setError] = useState<DictationError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const dictation = useDictation({
     lang: DICTATION_LANG,
     onError: (e) => {
       setError(e);
-      if (dictation.transcript === '') setOpen(false);
+      if (dictation.transcript === '') closeModal(modal);
     },
   });
+
+  useModalMounted(modal, open);
+
+  const wasOpen = useRef(false);
+  // Back, Esc, a reload or a deep link close the overlay without `close`:
+  // stop listening and give the field its focus back. A reloaded URL has no
+  // live session, so a modal found open on mount is dropped.
+  const settle = useEffectEvent((isOpen: boolean, mounting: boolean) => {
+    if (isOpen && mounting) return closeModal(modal);
+    if (isOpen) return void (wasOpen.current = true);
+    if (!wasOpen.current) return;
+    wasOpen.current = false;
+    dictation.stop();
+    dictation.reset();
+    target.current?.focus();
+  });
+  const mounted = useRef(false);
+  useEffect(() => {
+    settle(open, !mounted.current);
+    mounted.current = true;
+  }, [open]);
 
   if (!dictation.supported) return null;
 
   const begin = () => {
     if (open) return;
     setError(null);
-    setOpen(true);
+    openModal(modal);
     dictation.start();
   };
 
   const close = () => {
-    dictation.stop();
-    dictation.reset();
-    setOpen(false);
-    target.current?.focus();
+    closeModal(modal);
   };
 
   const accept = () => {
