@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BellOff } from 'lucide-react';
+import { BellOff, Plus } from 'lucide-react';
 import { APP_ROUTER } from '@/shared/router/routes';
+import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { ErrorState } from '@/shared/ui/error-state';
 import { useListChanges } from '@/shared/ui/list-changes';
@@ -53,6 +54,16 @@ export const Router = () => {
         icon={BellOff}
         title="Brak powiadomień"
         description="Gdy dodasz, zmienisz lub usuniesz wydatek albo kategorię, pojawi się tu informacja o zmianie."
+        action={
+          <Button
+            href={APP_ROUTER.newExpense()}
+            data-e2e="notifications:empty-new-expense"
+            className="w-auto px-3 py-1.5"
+          >
+            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Dodaj wydatek
+          </Button>
+        }
       />
     );
   }

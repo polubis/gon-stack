@@ -4,6 +4,7 @@ export type NotificationsE2eId =
   | 'notifications:skeleton'
   | 'notifications:load-error'
   | 'notifications:empty'
+  | 'notifications:empty-new-expense'
   | 'notifications:unread-count'
   | 'notifications:toast'
   | 'notifications:sentinel'

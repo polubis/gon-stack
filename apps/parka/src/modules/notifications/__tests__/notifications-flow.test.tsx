@@ -233,6 +233,15 @@ describe('notifications screen', () => {
     expect(screen.getByText(/pojawi się tu informacja o zmianie/)).toBeTruthy();
   });
 
+  it('offers adding an expense as the way out of an empty account', async () => {
+    stubApi({ pages: { first: page([]) } });
+
+    render(<Main />);
+
+    const action = await screen.findByRole('link', { name: 'Dodaj wydatek' });
+    expect(action.getAttribute('href')).toContain('/app/expenses/new/');
+  });
+
   it('shows an error with retry when loading fails', async () => {
     stubApi({
       pages: {
