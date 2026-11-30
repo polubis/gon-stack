@@ -164,11 +164,37 @@ describe('Markdown', () => {
 
       await user.type(input, 'abc');
       await user.click(
-        screen.getByRole('button', { name: 'Wyczyść odpowiedź' }),
+        screen.getByRole('button', { name: 'Wyczyść: Odpowiedź 1' }),
       );
 
       expect(input).toHaveValue('');
       expect(input).toHaveFocus();
+    });
+
+    it('checks the text answer with Enter', async () => {
+      const user = userEvent.setup();
+      render(<Markdown source={quiz('type: text\nquestion: Q?\nanswer: a')} />);
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'Odpowiedź 1' }),
+        'a{Enter}',
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Poprawna odpowiedź',
+      );
+    });
+
+    it('keeps the text answer unchecked when empty on Enter', async () => {
+      const user = userEvent.setup();
+      render(<Markdown source={quiz('type: text\nquestion: Q?\nanswer: a')} />);
+
+      await user.type(
+        screen.getByRole('textbox', { name: 'Odpowiedź 1' }),
+        '{Enter}',
+      );
+
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
     it('shows an invalid quiz as plain code', () => {
