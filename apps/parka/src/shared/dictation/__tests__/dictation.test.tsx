@@ -1,9 +1,14 @@
 import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DictationButton } from '@/shared/dictation/dictation-button';
+import {
+  closeModal,
+  openModal,
+  useModalMounted,
+} from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Field } from '@/shared/ui/controls';
 
@@ -579,5 +584,44 @@ describe('screen while dictating', () => {
 
     expect(request).toHaveBeenCalled();
     expect(preview()).toHaveValue('kup chleb');
+  });
+});
+
+describe('native Back while dictating', () => {
+  const Under = () => {
+    useModalMounted('under');
+    const ref = useRef<HTMLTextAreaElement>(null);
+    return (
+      <>
+        <textarea ref={ref} aria-label="Treść" />
+        <DictationButton target={ref} label="Treść" />
+      </>
+    );
+  };
+  const urlModals = () =>
+    new URLSearchParams(window.location.search).getAll('modal');
+
+  it('closes only the popup and keeps the modal under it', async () => {
+    installMic();
+    openModal('under');
+    render(<Under />);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Dyktuj: Treść' }),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Dyktowanie: Treść' }),
+    ).toBeVisible();
+    expect(urlModals()).toEqual(['under', 'dictation:Treść']);
+
+    act(() => window.history.back());
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Dyktowanie: Treść' }),
+      ).toBeNull(),
+    );
+    expect(urlModals()).toEqual(['under']);
+    expect(screen.getByLabelText('Treść')).toHaveFocus();
+    closeModal('under');
   });
 });
