@@ -74,6 +74,7 @@ export const useSwipeDeck = ({
     const el = track.current;
     if (!el || reduced()) return;
     const free = canStep(dx < 0 ? 1 : -1);
+    el.style.willChange = 'transform';
     el.style.transition = 'none';
     el.style.transform = `translateX(${dx * (free ? 1 : RUBBER)}px)`;
   };
@@ -89,6 +90,7 @@ export const useSwipeDeck = ({
     timer.current = window.setTimeout(() => {
       el.style.transition = '';
       el.style.transform = '';
+      el.style.willChange = '';
       done();
     }, MOTION_MS);
   };

@@ -28,6 +28,7 @@ export const SwipeDeck = ({
     {lean === -1 ? (
       <div
         aria-hidden="true"
+        data-static=""
         inert
         className={cn(
           className,
@@ -40,6 +41,7 @@ export const SwipeDeck = ({
     {lean === 1 ? (
       <div
         aria-hidden="true"
+        data-static=""
         inert
         className={cn(
           className,

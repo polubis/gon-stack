@@ -32,6 +32,23 @@ const partsOf = (date: Date, timeZone: string | undefined) => {
   return parts as Record<'year' | 'month' | 'day' | 'hour' | 'minute', string>;
 };
 
+/**
+ * Instants repeat: a summary reads every expense many times, and an
+ * `Intl` conversion is the costly part. Per zone, bounded.
+ */
+const DAY_CACHE_LIMIT = 20_000;
+const dayCache = new Map<string, Map<string, string>>();
+
+const rememberDay = (zone: string, value: string, day: string) => {
+  let days = dayCache.get(zone);
+  if (!days) {
+    days = new Map();
+    dayCache.set(zone, days);
+  }
+  if (days.size >= DAY_CACHE_LIMIT) days.clear();
+  days.set(value, day);
+};
+
 export const isTimeZone = (value: string): boolean => {
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: value });
@@ -50,9 +67,15 @@ export const browserTimeZone = (): string =>
  * one). A plain `YYYY-MM-DD` is returned unchanged.
  */
 export const localDay = (value: string | Date, timeZone?: string): string => {
-  if (typeof value === 'string' && DAY_PATTERN.test(value)) return value;
+  if (typeof value === 'string') {
+    if (DAY_PATTERN.test(value)) return value;
+    const cached = dayCache.get(timeZone ?? '')?.get(value);
+    if (cached) return cached;
+  }
   const { year, month, day } = partsOf(new Date(value), timeZone);
-  return `${year}-${month}-${day}`;
+  const local = `${year}-${month}-${day}`;
+  if (typeof value === 'string') rememberDay(timeZone ?? '', value, local);
+  return local;
 };
 
 /** Month (`YYYY-MM`) an instant falls in, in `timeZone` (default: local). */

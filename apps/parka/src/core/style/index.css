@@ -731,3 +731,11 @@
     }
   }
 }
+
+/*
+ * Static screens (see `useStaticAfterReveal`) and swipe neighbours: entrance
+ * animations are for the first reveal only. Row transitions are not listed.
+ */
+[data-static] :is(.animate-item-in, .animate-ring-in, .animate-rise) {
+  animation: none;
+}

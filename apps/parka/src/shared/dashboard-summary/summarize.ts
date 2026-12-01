@@ -74,22 +74,25 @@ const bucketIndex = (
     ? periodMonths(period).indexOf(localMonth(date, timeZone)) + 1
     : daysBetween(period.from, localDay(date, timeZone)) + 1;
 
+/** Per-bucket totals of the expenses already scoped to `period`, one pass. */
 const seriesOf = (
-  expenses: DashboardExpense[],
+  scoped: DashboardExpense[],
   period: Period,
   timeZone?: string,
 ): DashboardPoint[] => {
-  const scoped = inPeriod(expenses, period, timeZone);
   const length =
     bucketOf(period) === 'month'
       ? periodMonths(period).length
       : periodDays(period);
-  return Array.from({ length }, (_, i) => ({
+  const points = Array.from({ length }, (_, i) => ({
     index: i + 1,
-    total: sum(
-      scoped.filter((e) => bucketIndex(period, e.date, timeZone) === i + 1),
-    ),
+    total: 0,
   }));
+  for (const e of scoped) {
+    const point = points[bucketIndex(period, e.date, timeZone) - 1];
+    if (point) point.total += e.amount;
+  }
+  return points;
 };
 
 /** Days of `period` that have passed as of `today` (`YYYY-MM-DD`). */
@@ -121,7 +124,8 @@ export const summarizeDashboard = ({
 }): DashboardSummary => {
   const scoped = inPeriod(expenses, period, timeZone);
   const total = sum(scoped);
-  const previousTotal = sum(inPeriod(expenses, previous, timeZone));
+  const scopedPrevious = inPeriod(expenses, previous, timeZone);
+  const previousTotal = sum(scopedPrevious);
   const change =
     previousTotal === 0 ? 0 : ((total - previousTotal) / previousTotal) * 100;
 
@@ -156,8 +160,8 @@ export const summarizeDashboard = ({
     previousTotal,
     transactions: scoped.length,
     dailyAverage,
-    series: seriesOf(expenses, period, timeZone),
-    previousSeries: seriesOf(expenses, previous, timeZone),
+    series: seriesOf(scoped, period, timeZone),
+    previousSeries: seriesOf(scopedPrevious, previous, timeZone),
     monthlyLimit,
     categories: categorySlices,
   };

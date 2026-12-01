@@ -18,6 +18,7 @@ import { FiltersButton } from './filters-button';
 import { Summary } from './summary';
 import { CatalogPicker, cycleCatalog } from './catalog-picker';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
+import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { useSwipeDeck } from '@/shared/swipe-deck/presentation/use-swipe-deck';
 import type { CatalogId } from '../domain/models';
 import { Modals } from './modals';
@@ -85,11 +86,14 @@ const Screen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, filtersKey]);
 
+  const staticProps = useStaticAfterReveal(!initializing && loaded);
+
   const nothing = allTopics.length === 0 && catalogs.length === 0;
 
   return (
     <div
       data-e2e="knowledge:main"
+      {...staticProps}
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={isLoading && !initializing} />
