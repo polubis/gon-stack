@@ -145,6 +145,30 @@ describe('dashboard period control', () => {
     expect(neighbour.querySelector('[aria-busy="true"]')).toBeNull();
   });
 
+  it('shows after the swipe the same expenses it showed while dragging', async () => {
+    await open('', [
+      expense('e-4', 'Sklep Wrześniowy', '2026-09-15T10:00:00Z'),
+    ]);
+    const main = screen.getByRole('main');
+
+    fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
+    fireEvent.touchMove(main, { touches: [{ clientX: 300, clientY: 200 }] });
+    expect(
+      within(main.querySelector<HTMLElement>('[inert]')!).getByText(
+        'Sklep Wrześniowy',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.touchEnd(main, {
+      changedTouches: [{ clientX: 460, clientY: 205 }],
+    });
+
+    await waitFor(() =>
+      expect(valueButton()).toHaveTextContent('wrzesień 2026'),
+    );
+    expect(await screen.findByText('Sklep Wrześniowy')).toBeInTheDocument();
+    expect(screen.queryByText('Sklep Dzisiejszy')).toBeNull();
+  });
+
   it('ignores swipes on a device with a mouse', async () => {
     vi.stubGlobal(
       'matchMedia',

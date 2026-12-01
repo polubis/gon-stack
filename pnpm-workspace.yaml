@@ -65,6 +65,7 @@ overrides:
   fast-uri@<3.1.9: 3.1.9
   postcss-selector-parser@<6.1.5: 6.1.5
   minimatch@>=10.0.0 <11.0.1: 11.0.1
+  cross-spawn@<7.1.0: 7.1.2
 
 # Security exception (VYB-945): picomatch ReDoS GHSA-fc5q-39xc-vjpf has no patched
 # release (<=4.0.7 is latest). Dev-tooling only (lint-staged, astro). Recheck by 2026-12-17,

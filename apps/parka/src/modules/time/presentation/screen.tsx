@@ -10,6 +10,7 @@ import { FabRail } from '@/shared/navigation/overlay-nav/presentation/fab-rail';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
+import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
 import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
 import {
@@ -152,6 +153,8 @@ const Screen = ({ kind, children }: Props) => {
   const defaultDay =
     kind === 'day' ? anchor : now.day >= from && now.day <= to ? now.day : from;
 
+  const staticProps = useStaticAfterReveal(!initializing && loaded);
+
   useEffect(() => {
     load(kind, from, to);
   }, [load, kind, from, to]);
@@ -159,6 +162,7 @@ const Screen = ({ kind, children }: Props) => {
   return (
     <div
       data-e2e={id}
+      {...staticProps}
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={isLoading && !initializing} />

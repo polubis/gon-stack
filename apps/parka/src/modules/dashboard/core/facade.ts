@@ -7,6 +7,7 @@ import type { RecurringScope } from '@/shared/recurring/occurrences';
 import type { Registry } from './registry';
 import type { Store } from './store';
 import type {
+  Category,
   Expense,
   ExpenseId,
   Limit,
@@ -14,28 +15,65 @@ import type {
   Period,
   Recurring,
   RecurringId,
+  Summary,
 } from '../domain/models';
 
 export const createFacade = (store: Store, trigger: Registry['trigger']) => {
+  /**
+   * A period is counted once per loaded data: the neighbour a swipe leans on
+   * is the very summary the view shows after the move, and a new `Period`
+   * object of the same range (every render makes one) costs nothing.
+   */
+  const counted = new WeakMap<
+    Expense[],
+    Map<string, { categories: Category[]; limits: Limit[]; summary: Summary }>
+  >();
+
+  const summaryOf = (
+    expenses: Expense[],
+    categories: Category[],
+    limits: Limit[],
+    period: Period,
+  ): Summary => {
+    const today = todayDay();
+    const timeZone = browserTimeZone();
+    const key = `${period.kind}|${period.from}|${period.to}|${today}|${timeZone}`;
+    let byPeriod = counted.get(expenses);
+    if (!byPeriod) {
+      byPeriod = new Map();
+      counted.set(expenses, byPeriod);
+    }
+    const hit = byPeriod.get(key);
+    if (hit && hit.categories === categories && hit.limits === limits)
+      return hit.summary;
+    const summary = summarizePeriod({
+      expenses,
+      categories,
+      limits,
+      period,
+      today,
+      timeZone,
+    });
+    byPeriod.set(key, { categories, limits, summary });
+    return summary;
+  };
+
   /** Null until the reads landed (or without a period): then nothing to count. */
   const useSummary = (period: Period | null) => {
     const ready = store.$ready.use();
     const expenses = store.$expenses.use();
     const categories = store.$categories.use();
     const limits = store.$limits.use();
+    const kind = period?.kind;
+    const from = period?.from;
+    const to = period?.to;
     return useMemo(
       () =>
-        ready && period
-          ? summarizePeriod({
-              expenses,
-              categories,
-              limits,
-              period,
-              today: todayDay(),
-              timeZone: browserTimeZone(),
-            })
+        ready && kind && from && to
+          ? summaryOf(expenses, categories, limits, { kind, from, to })
           : null,
-      [ready, period, expenses, categories, limits],
+      // `kind/from/to` stand for the period: its identity changes per render.
+      [ready, kind, from, to, expenses, categories, limits],
     );
   };
 

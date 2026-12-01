@@ -238,4 +238,26 @@ describe('days in the viewer time zone', () => {
     // 13:00 +13h = 01:00 on 15 Oct.
     expect(summary.series[14]?.total).toBe(7);
   });
+
+  it('gives the same answer for an instant in any order of zones', () => {
+    const late = [expense('2026-09-30T23:30:00.000Z', 10)];
+
+    const first = summarizeIn('Europe/Warsaw', late).total;
+    const other = summarizeIn('America/Los_Angeles', late).total;
+    const again = summarizeIn('Europe/Warsaw', late).total;
+
+    expect([first, other, again]).toEqual([10, 0, 10]);
+  });
+
+  it('adds up expenses of one local day into one point', () => {
+    const summary = summarizeIn('Europe/Warsaw', [
+      expense('2026-10-14T22:30:00.000Z', 7),
+      expense('2026-10-15T06:00:00.000Z', 5),
+      expense('2026-10-15T21:00:00.000Z', 1),
+    ]);
+
+    // Warsaw: 00:30 15 Oct, 08:00 15 Oct, 23:00 15 Oct.
+    expect(summary.series[14]).toEqual({ index: 15, total: 13 });
+    expect(summary.total).toBe(13);
+  });
 });

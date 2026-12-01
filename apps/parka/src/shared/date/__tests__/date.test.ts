@@ -36,6 +36,22 @@ describe('day of an instant', () => {
     );
   });
 
+  it('reads the same instant in each zone when asked repeatedly', () => {
+    const instant = '2026-09-30T23:30:00.000Z';
+
+    const days = [WARSAW, LOS_ANGELES, WARSAW, AUCKLAND, LOS_ANGELES].map(
+      (zone) => localDay(instant, zone),
+    );
+
+    expect(days).toEqual([
+      '2026-10-01',
+      '2026-09-30',
+      '2026-10-01',
+      '2026-10-01',
+      '2026-09-30',
+    ]);
+  });
+
   it('crosses the year edge in a far eastern zone', () => {
     expect(localDay('2025-12-31T12:00:00.000Z', AUCKLAND)).toBe('2026-01-01');
   });

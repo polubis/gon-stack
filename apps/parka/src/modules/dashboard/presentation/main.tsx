@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
@@ -29,6 +29,7 @@ import { ERROR_CODES } from '../configuration/constraints';
 import { periodFromQuery, periodToQuery } from '../domain/period';
 import { AddMenu, ADD_BUTTON } from './add-menu';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
+import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
 import { CategoriesCard } from './categories-card';
 import { Provider, useContext } from './context';
@@ -60,39 +61,43 @@ const initialPeriod = (): Period =>
   );
 
 /** The cards of one period; the neighbours of a swipe are the same cards. */
-const PeriodCards = ({
-  period,
-  summary,
-  preview = false,
-}: {
-  period: Period;
-  summary: NonNullable<ReturnType<ReturnType<typeof useContext>['useData']>>;
-  preview?: boolean;
-}) => (
-  <>
-    <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
-      <TotalHero period={period} summary={summary} />
-    </div>
-    <MonthExpenses
-      period={period}
-      preview={preview}
-      onSelect={(id) => openModal(expenseModal(id))}
-    />
-    <CategoriesCard period={period} summary={summary} />
-    <LimitsCard period={period} />
-    <SpendingChart period={period} summary={summary} />
-  </>
+const PeriodCards = memo(
+  ({
+    period,
+    summary,
+    preview = false,
+  }: {
+    period: Period;
+    summary: NonNullable<ReturnType<ReturnType<typeof useContext>['useData']>>;
+    preview?: boolean;
+  }) => (
+    <>
+      <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
+        <TotalHero period={period} summary={summary} />
+      </div>
+      <MonthExpenses
+        period={period}
+        preview={preview}
+        onSelect={(id) => openModal(expenseModal(id))}
+      />
+      <CategoriesCard period={period} summary={summary} />
+      <LimitsCard period={period} />
+      <SpendingChart period={period} summary={summary} />
+    </>
+  ),
 );
+PeriodCards.displayName = 'PeriodCards';
 
 /** Real cards of the neighbour period (all expenses are loaded); a skeleton only without data. */
-const Neighbour = ({ period }: { period: Period }) => {
+const Neighbour = memo(({ period }: { period: Period }) => {
   const summary = useContext().useSummaryOf(period);
   return summary ? (
     <PeriodCards period={period} summary={summary} preview />
   ) : (
     <DashboardSkeleton />
   );
-};
+});
+Neighbour.displayName = 'Neighbour';
 
 const DashboardView = () => {
   const ctx = useContext();
@@ -132,6 +137,12 @@ const DashboardView = () => {
     today,
     onChange: goToPeriod,
   });
+
+  // Stable objects: the memoized neighbours skip renders that bring nothing new.
+  const previousPeriod = useMemo(() => shiftPeriod(period, -1), [period]);
+  const nextPeriod = useMemo(() => shiftPeriod(period, 1), [period]);
+
+  const staticProps = useStaticAfterReveal(initialized && summary !== null);
 
   const upcoming = upcomingCharges(recurring, today);
 
@@ -212,6 +223,7 @@ const DashboardView = () => {
   return (
     <div
       data-e2e="dashboard:main"
+      {...staticProps}
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={loading && ready} />
@@ -231,8 +243,8 @@ const DashboardView = () => {
           lean={deck.lean}
           trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
-          previous={<Neighbour period={shiftPeriod(period, -1)} />}
-          next={<Neighbour period={shiftPeriod(period, 1)} />}
+          previous={<Neighbour period={previousPeriod} />}
+          next={<Neighbour period={nextPeriod} />}
         >
           {ready ? (
             <PeriodCards period={period} summary={summary} />
