@@ -74,6 +74,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:viewer-stage',
   'knowledge:viewer-skeleton',
   'knowledge:viewer-error',
+  'knowledge:viewer-empty',
   'knowledge:viewer-complete',
   'knowledge:viewer-prev',
   'knowledge:viewer-reset',
