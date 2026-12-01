@@ -28,15 +28,13 @@ export const listNotifications = privateProcedure({
     const cutoff = new Date(
       Date.now() - NOTIFICATIONS_RETENTION_DAYS * 24 * 60 * 60 * 1000,
     ).toISOString();
-    const purged = await db
-      .from('notifications')
-      .delete()
-      .lt('created_at', cutoff);
-    if (purged.error) throw fromSupabaseError(purged.error);
+    // Reads skip expired rows themselves, so the purge runs beside them.
+    const purge = db.from('notifications').delete().lt('created_at', cutoff);
 
     let query = db
       .from('notifications')
       .select('*')
+      .gte('created_at', cutoff)
       .order('created_at', { ascending: false })
       .order('id', { ascending: false })
       .limit(input.limit + 1);
@@ -48,13 +46,16 @@ export const listNotifications = privateProcedure({
       );
     }
 
-    const [page, unread] = await Promise.all([
+    const [purged, page, unread] = await Promise.all([
+      purge,
       query,
       db
         .from('notifications')
         .select('id', { count: 'exact', head: true })
+        .gte('created_at', cutoff)
         .is('read_at', null),
     ]);
+    if (purged.error) throw fromSupabaseError(purged.error);
     if (page.error) throw fromSupabaseError(page.error);
     if (unread.error) throw fromSupabaseError(unread.error);
 
