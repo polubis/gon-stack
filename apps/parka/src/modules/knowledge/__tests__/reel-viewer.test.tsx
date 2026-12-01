@@ -268,6 +268,24 @@ describe('reel viewer', () => {
     expect(await screen.findByText('Pierwsza')).toBeVisible();
   });
 
+  it('shows the empty state with a way back when the lesson has no reels', async () => {
+    const user = userEvent.setup();
+    seed();
+    backend.state.reels = [];
+    renderKnowledge(VIEWER);
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Phrasal verbs' }),
+    );
+    expect(await dialog.findByRole('status')).toHaveTextContent('Brak rolek');
+    await user.click(dialog.getByRole('button', { name: 'Wróć do tematów' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Phrasal verbs' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it('shows the picture of a reel with a text alternative', async () => {
     seed();
     backend.state.reels[0] = reel({

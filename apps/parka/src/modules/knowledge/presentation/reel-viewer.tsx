@@ -24,6 +24,7 @@ import {
   useModalMounted,
 } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { lessonOrder, neighbourLessons, resumeIndex } from '../domain/lessons';
 import type { Reel, Topic, TopicId } from '../domain/models';
@@ -146,7 +147,7 @@ export const ReelViewer = ({
     own && position?.topicId === viewedId
       ? Math.min(position.index, total)
       : null;
-  const complete = index !== null && index >= total;
+  const complete = index !== null && total > 0 && index >= total;
   const reel = own && index !== null ? own[index] : undefined;
   const failed =
     own === undefined &&
@@ -254,7 +255,9 @@ export const ReelViewer = ({
     ? 'Lekcja ukończona'
     : index !== null && total > 0
       ? `Rolka ${index + 1} z ${total}`
-      : '';
+      : index !== null
+        ? 'Brak rolek'
+        : '';
 
   const resetLabel = complete
     ? 'Resetuj postęp lekcji'
@@ -444,16 +447,21 @@ export const ReelViewer = ({
                     <Markdown source={reel.body} />
                   </>
                 ) : (
-                  <div className="my-auto flex flex-col items-center gap-2 text-center">
-                    <Film
-                      className="size-10 text-ink-soft"
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-base font-semibold">Brak rolek</h2>
-                    <p className="text-sm text-ink-soft">
-                      Ta lekcja nie ma jeszcze żadnych rolek.
-                    </p>
-                  </div>
+                  <EmptyState
+                    data-e2e="knowledge:viewer-empty"
+                    className="mx-auto my-auto w-full max-w-sm"
+                    icon={Film}
+                    title="Brak rolek"
+                    description="Ta lekcja nie ma jeszcze żadnych rolek."
+                    action={
+                      <Button
+                        className="w-auto px-4 py-2"
+                        onClick={() => closeModal(modal)}
+                      >
+                        Wróć do tematów
+                      </Button>
+                    }
+                  />
                 )}
               </div>
             )}
@@ -484,7 +492,7 @@ export const ReelViewer = ({
                 type="button"
                 aria-label="Następna rolka"
                 data-e2e="knowledge:viewer-next"
-                disabled={index === null || complete}
+                disabled={index === null || complete || total === 0}
                 onClick={() => goReel(1)}
                 className={NAV_BUTTON}
               >
