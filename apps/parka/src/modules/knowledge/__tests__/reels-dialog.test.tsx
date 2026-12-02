@@ -28,29 +28,31 @@ describe('reels editor', () => {
     expect(await dialog.findByDisplayValue('Pierwsza')).toBeVisible();
     expect(dialog.getByDisplayValue('Druga')).toBeVisible();
     await user.type(dialog.getByLabelText('Nowa rolka'), 'Trzecia');
-    await user.click(dialog.getByRole('button', { name: 'Dodaj rolkę' }));
+    await user.click(dialog.getByRole('button', { name: 'Zapisz' }));
 
     expect(await dialog.findByDisplayValue('Trzecia')).toBeVisible();
     await waitFor(() => expect(backend.state.reels).toHaveLength(3));
   });
 
-  it('saves an edited body only once it changed', async () => {
+  it('saves all edited bodies with the single footer button', async () => {
     const user = userEvent.setup();
     open();
 
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
     );
-    const save = await dialog.findByRole('button', { name: 'Zapisz rolkę 1' });
+    const save = await dialog.findByRole('button', { name: 'Zapisz' });
     expect(save).toBeDisabled();
+    expect(dialog.queryByRole('button', { name: /Zapisz rolkę/ })).toBeNull();
     await user.type(dialog.getByLabelText('Rolka 1'), ' bis');
+    await user.type(dialog.getByLabelText('Rolka 2'), ' dwa');
     await user.click(save);
 
-    await waitFor(() => expect(backend.writes()).toHaveLength(1));
-    expect(backend.writes()[0]?.body).toMatchObject({
-      id: 'r-1',
-      body: 'Pierwsza bis',
-    });
+    await waitFor(() => expect(backend.writes()).toHaveLength(2));
+    expect(backend.writes().map((c) => c.body)).toMatchObject([
+      { id: 'r-1', body: 'Pierwsza bis' },
+      { id: 'r-2', body: 'Druga dwa' },
+    ]);
   });
 
   it('edits a reel on the full screen and keeps the text', async () => {

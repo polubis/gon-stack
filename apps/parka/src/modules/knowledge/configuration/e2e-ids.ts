@@ -67,7 +67,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:delete-cancel',
   'knowledge:reels-dialog',
   'knowledge:reel-body',
-  'knowledge:reel-add',
+  'knowledge:reels-save',
   'knowledge:reel-viewer',
   'knowledge:viewer-title',
   'knowledge:viewer-status',
@@ -102,7 +102,6 @@ export type KnowledgeDynamicE2eId =
   | `knowledge:reel-media-remove:${string}`
   | `knowledge:reel-media:${string}`
   | `knowledge:reel-preview:${string}`
-  | `knowledge:reel-save:${string}`
   | `knowledge:reel-up:${string}`
   | `knowledge:reel-down:${string}`
   | `knowledge:reel-delete:${string}`

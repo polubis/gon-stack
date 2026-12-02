@@ -12,7 +12,6 @@ import {
   ImagePlus,
   LoaderCircle,
   Pencil,
-  Plus,
   Save,
   Trash2,
 } from 'lucide-react';
@@ -24,6 +23,7 @@ import {
 import { openModal } from '@/shared/router/modal-stack';
 import { ExpandableTextarea } from '@/shared/ui/expandable-textarea';
 import { Button, Field } from '@/shared/ui/controls';
+import { ModalFooter } from '@/shared/ui/modal-footer';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { REEL_MAX_LENGTH } from '../configuration/constraints';
 import type { Reel, Topic } from '../domain/models';
@@ -36,18 +36,21 @@ import { ModalShell } from './modal-shell';
 const ICON_BUTTON =
   'grid size-9 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-hover disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
-/** One reel: Markdown body, save when changed, move, delete (confirmed). */
+/** One reel: Markdown body (saved by the dialog footer), move, delete (confirmed). */
 const ReelEditor = ({
   reel,
   index,
   neighbours,
+  body,
+  onBody,
 }: {
   reel: Reel;
   index: number;
+  body: string;
+  onBody: (value: string) => void;
   neighbours: { prev?: Reel; next?: Reel };
 }) => {
   const { updateReel, uploadReelMedia, mediaBusy, notify } = useContext();
-  const [body, setBody] = useState(reel.body);
   const [preview, setPreview] = useState(false);
   const [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -71,7 +74,6 @@ const ReelEditor = ({
     setOver(false);
     pick(event.dataTransfer.files[0]);
   };
-  const dirty = body.trim() !== reel.body && body.trim() !== '';
   const move = (target?: Reel) =>
     target && updateReel({ ...reel, position: target.position });
   return (
@@ -177,7 +179,7 @@ const ReelEditor = ({
             value={body}
             maxLength={REEL_MAX_LENGTH}
             label={label}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => onBody(e.target.value)}
           />
         )}
       </Field>
@@ -224,15 +226,6 @@ const ReelEditor = ({
             <Eye className="size-4" aria-hidden="true" />
           )}
         </button>
-        <Button
-          className="ml-auto w-auto px-3 py-2"
-          disabled={!dirty}
-          data-e2e={`knowledge:reel-save:${reel.id}`}
-          aria-label={`Zapisz rolkę ${index + 1}`}
-          onClick={() => updateReel({ ...reel, body: body.trim() })}
-        >
-          <Save className="size-4" aria-hidden="true" /> Zapisz
-        </Button>
       </div>
     </li>
   );
@@ -246,8 +239,9 @@ export const ReelsDialog = ({
   modal: string;
   topic: Topic;
 }) => {
-  const { reels, loadReels, createReel } = useContext();
+  const { reels, loadReels, createReel, updateReel, saving } = useContext();
   const [draft, setDraft] = useState('');
+  const [edits, setEdits] = useState<Record<string, string>>({});
   const own = reels[topic.id];
   const id = topic.id;
 
@@ -255,10 +249,19 @@ export const ReelsDialog = ({
     loadReels(id);
   }, [loadReels, id]);
 
-  const add = (event: FormEvent) => {
+  const changed = (own ?? []).filter((reel) => {
+    const text = edits[reel.id]?.trim();
+    return text !== undefined && text !== '' && text !== reel.body;
+  });
+  const canSave = changed.length > 0 || draft.trim() !== '';
+
+  const save = (event: FormEvent) => {
     event.preventDefault();
-    if (draft.trim() === '') return;
-    createReel(topic.id, draft.trim());
+    if (!canSave) return;
+    for (const reel of changed)
+      updateReel({ ...reel, body: edits[reel.id]!.trim() });
+    if (draft.trim() !== '') createReel(topic.id, draft.trim());
+    setEdits({});
     setDraft('');
   };
 
@@ -269,7 +272,7 @@ export const ReelsDialog = ({
       title={`Rolki: ${topic.title}`}
       description="Kolejne porcje wiedzy w Markdown."
     >
-      <div className="flex flex-col gap-3">
+      <form onSubmit={save} className="flex flex-col gap-3" noValidate>
         {own === undefined ? (
           <div aria-hidden="true" className="flex flex-col gap-2">
             <Skeleton className="h-28 w-full rounded-2xl" />
@@ -282,35 +285,48 @@ export const ReelsDialog = ({
                 key={reel.id}
                 reel={reel}
                 index={index}
+                body={edits[reel.id] ?? reel.body}
+                onBody={(value) =>
+                  setEdits((all) => ({ ...all, [reel.id]: value }))
+                }
                 neighbours={{ prev: own[index - 1], next: own[index + 1] }}
               />
             ))}
           </ul>
         )}
-        <form onSubmit={add} className="flex flex-col gap-2" noValidate>
-          <Field label="Nowa rolka" required>
-            <ExpandableTextarea
-              modal="reel-editor-new"
-              title="Nowa rolka"
-              data-e2e="knowledge:reel-body"
-              rows={4}
-              value={draft}
-              maxLength={REEL_MAX_LENGTH}
-              label="Nowa rolka"
-              placeholder="Treść w Markdown"
-              onChange={(e) => setDraft(e.target.value)}
-            />
-          </Field>
+        <Field label="Nowa rolka">
+          <ExpandableTextarea
+            modal="reel-editor-new"
+            title="Nowa rolka"
+            data-e2e="knowledge:reel-body"
+            rows={4}
+            value={draft}
+            maxLength={REEL_MAX_LENGTH}
+            label="Nowa rolka"
+            placeholder="Treść w Markdown"
+            onChange={(e) => setDraft(e.target.value)}
+          />
+        </Field>
+        <ModalFooter className="flex justify-end">
           <Button
             type="submit"
-            data-e2e="knowledge:reel-add"
-            disabled={draft.trim() === ''}
-            className="w-auto self-end px-3 py-2"
+            data-e2e="knowledge:reels-save"
+            disabled={!canSave || saving}
+            aria-busy={saving}
+            className="w-auto"
           >
-            <Plus className="size-4" aria-hidden="true" /> Dodaj rolkę
+            {saving ? (
+              <LoaderCircle
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : (
+              <Save className="size-4" aria-hidden="true" />
+            )}
+            Zapisz
           </Button>
-        </form>
-      </div>
+        </ModalFooter>
+      </form>
     </ModalShell>
   );
 };
