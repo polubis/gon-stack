@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CodeBlock } from './code-block';
 import { parseQuiz, Quiz } from './quiz';
 
 type Block =
@@ -195,15 +196,7 @@ const render = (block: Block, key: number): ReactNode => {
     case 'code': {
       const quiz = block.lang === 'quiz' ? parseQuiz(block.text) : null;
       if (quiz) return <Quiz key={key} items={quiz} />;
-      return (
-        <pre
-          key={key}
-          tabIndex={0}
-          className="overflow-x-auto rounded-2xl bg-track p-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <code data-lang={block.lang || undefined}>{block.text}</code>
-        </pre>
-      );
+      return <CodeBlock key={key} code={block.text} lang={block.lang} />;
     }
     case 'quote':
       return (

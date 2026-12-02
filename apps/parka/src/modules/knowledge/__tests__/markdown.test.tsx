@@ -23,10 +23,46 @@ describe('Markdown', () => {
     expect(within(numbers!).getByText('dwa')).toBeVisible();
   });
 
-  it('keeps a fenced code block verbatim', () => {
-    render(<Markdown source={'```ts\nconst a = **1**;\n```'} />);
+  it('keeps the text of a fenced code block', async () => {
+    const { container } = render(
+      <Markdown source={'```ts\nconst a = **1**;\n```'} />,
+    );
 
-    expect(screen.getByText('const a = **1**;')).toBeVisible();
+    expect(await screen.findByText('TypeScript')).toBeVisible();
+    expect(container.querySelector('pre')?.textContent).toBe(
+      'const a = **1**;',
+    );
+  });
+
+  it('highlights syntax of a tagged language', async () => {
+    render(<Markdown source={'```js\nconst a = "x";\n```'} />);
+
+    expect(await screen.findByText('const')).toHaveClass('text-syn-keyword');
+    expect(screen.getByText('"x"')).toHaveClass('text-syn-string');
+    expect(screen.getByText('JavaScript')).toBeVisible();
+  });
+
+  it('detects the language of an untagged block', async () => {
+    render(<Markdown source={'```\ndef hello():\n    return 1\n```'} />);
+
+    expect(await screen.findByText('Python (wykryty)')).toBeVisible();
+    expect(screen.getByText('def')).toHaveClass('text-syn-keyword');
+  });
+
+  it('detects JSON in an untagged block', async () => {
+    render(<Markdown source={'```\n{"a": 1}\n```'} />);
+
+    expect(await screen.findByText('JSON (wykryty)')).toBeVisible();
+  });
+
+  it('leaves plain text of an unknown block unhighlighted', async () => {
+    const { container } = render(
+      <Markdown source={'```\nhello there, plain words\n```'} />,
+    );
+
+    await screen.findByText('hello there, plain words');
+    expect(screen.queryByText(/wykryty/)).toBeNull();
+    expect(container.querySelector('pre span')).toBeNull();
   });
 
   it('renders a blockquote and a table', () => {

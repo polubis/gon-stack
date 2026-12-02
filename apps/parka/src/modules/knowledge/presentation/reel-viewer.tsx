@@ -286,7 +286,7 @@ export const ReelViewer = ({
             ) : (
               <Skeleton className="h-1 w-full rounded-full" />
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
                 <Dialog.Title
                   data-e2e="knowledge:viewer-title"
