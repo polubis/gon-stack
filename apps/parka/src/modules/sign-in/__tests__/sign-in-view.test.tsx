@@ -50,6 +50,17 @@ describe('sign in view', () => {
     ).toBeVisible();
   });
 
+  it('reveals the typed password on demand', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await user.type(screen.getByLabelText('Hasło'), 'secret1');
+
+    await user.click(screen.getByRole('button', { name: 'Pokaż hasło' }));
+
+    expect(screen.getByLabelText('Hasło')).toHaveValue('secret1');
+    expect(screen.getByLabelText('Hasło')).toHaveAttribute('type', 'text');
+  });
+
   it('keeps social sign in disabled as coming soon', () => {
     render(<Main />);
 
@@ -102,9 +113,9 @@ describe('sign in view', () => {
 
     await user.click(screen.getByRole('button', { name: 'Zaloguj się' }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Chwila…' }),
-    ).toBeDisabled();
+    const busy = await screen.findByRole('button', { name: 'Chwila…' });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute('aria-busy', 'true');
 
     finish();
     await waitFor(() => expect(navigateTo).toHaveBeenCalled());

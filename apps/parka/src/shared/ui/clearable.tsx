@@ -22,9 +22,12 @@ export const ClearableInput = ({
   className,
   leading,
   trailing,
+  dictation = true,
   'aria-label': ariaLabel,
   ...props
 }: ComponentProps<'input'> & {
+  /** `false` hides the mic (secrets must never be dictated). */
+  dictation?: boolean;
   /** Absolutely positioned adornment rendered inside the field (e.g. an icon). */
   leading?: ReactNode;
   /** Control rendered inside the field, left of the mic and clear buttons. */
@@ -37,7 +40,8 @@ export const ClearableInput = ({
     !props.disabled &&
     !props.readOnly;
   const filled = editable && String(props.value ?? '') !== '';
-  const dictatable = editable && DICTATION_TYPES.includes(props.type ?? 'text');
+  const dictatable =
+    editable && dictation && DICTATION_TYPES.includes(props.type ?? 'text');
   const label = ariaLabel ?? field?.label ?? props.placeholder ?? 'pole';
 
   return (
