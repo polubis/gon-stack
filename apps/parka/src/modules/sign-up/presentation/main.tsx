@@ -1,6 +1,8 @@
 import { ClearableInput } from '@/shared/ui/clearable';
+import { PasswordInput } from '@/shared/ui/password-input';
 import { useEffect, useState } from 'react';
 import type { SubmitEvent } from 'react';
+import { Loader2 } from 'lucide-react';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button, Field } from '@/shared/ui/controls';
@@ -65,8 +67,7 @@ const SignUpView = () => {
             />
           </Field>
           <Field label="Hasło" required>
-            <ClearableInput
-              type="password"
+            <PasswordInput
               name="password"
               autoComplete="new-password"
               value={password}
@@ -91,7 +92,15 @@ const SignUpView = () => {
             </p>
           ) : null}
 
-          <Button type="submit" data-e2e="auth:submit" disabled={pending}>
+          <Button
+            type="submit"
+            data-e2e="auth:submit"
+            disabled={pending}
+            aria-busy={pending}
+          >
+            {pending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : null}
             {pending ? 'Chwila…' : 'Utwórz konto'}
           </Button>
         </form>
