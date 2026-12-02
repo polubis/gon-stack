@@ -115,22 +115,26 @@ export const updateExpense = privateProcedure({
       });
     }
 
-    // Independent reads overlap the items rewrite; limits need the items stored.
+    // The notification needs only names and rows already stored: it overlaps
+    // the items rewrite. Limits wait for both: they need the items stored and
+    // alert after the change is recorded.
     const [profiles] = await Promise.all([
       loadProfiles(db),
       (async () => {
-        const [names] = await Promise.all([
-          loadCategoryNames(db),
+        await Promise.all([
+          (async () => {
+            const names = await loadCategoryNames(db);
+            await tryRecordNotifications(db, uid, [
+              {
+                kind: 'expense-updated',
+                payload: {
+                  before: expenseSnapshot(previous, names),
+                  after: expenseSnapshot(data, names),
+                },
+              },
+            ]);
+          })(),
           replaceItems(),
-        ]);
-        await tryRecordNotifications(db, uid, [
-          {
-            kind: 'expense-updated',
-            payload: {
-              before: expenseSnapshot(previous, names),
-              after: expenseSnapshot(data, names),
-            },
-          },
         ]);
         await notifyReachedLimits(db, uid, data.date);
       })(),
