@@ -2,6 +2,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:main',
   'knowledge:toast',
   'knowledge:load-error',
+  'knowledge:code-language',
   'knowledge:skeleton',
   'knowledge:summary',
   'knowledge:progress',

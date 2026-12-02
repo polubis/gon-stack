@@ -158,6 +158,15 @@
   --danger-line: #fecdd3;
   --warn: #c2410c;
 
+  /* Code syntax, on the track surface, >= 4.5:1. */
+  --syn-keyword: #7c3aed;
+  --syn-string: #047857;
+  --syn-number: #b45309;
+  --syn-comment: #64748b;
+  --syn-function: #1d4ed8;
+  --syn-type: #0e7490;
+  --syn-operator: #be123c;
+
   /* Device colours: tint + ink pairs, >= 4.5:1, picked by device id hash. */
   --device-1: #dbeafe;
   --on-device-1: #1d4ed8;
@@ -265,6 +274,15 @@
   --danger-line: #7f1d3a;
   --warn: #fb923c;
 
+  /* Code syntax, dark. */
+  --syn-keyword: #c4b5fd;
+  --syn-string: #6ee7b7;
+  --syn-number: #fdba74;
+  --syn-comment: #94a3b8;
+  --syn-function: #93c5fd;
+  --syn-type: #67e8f9;
+  --syn-operator: #fda4af;
+
   /* Device colours, dark. */
   --device-1: #1e2a4a;
   --on-device-1: #93c5fd;
@@ -320,6 +338,13 @@
   --color-track: var(--track);
   --color-track-strong: var(--track-strong);
 
+  --color-syn-keyword: var(--syn-keyword);
+  --color-syn-string: var(--syn-string);
+  --color-syn-number: var(--syn-number);
+  --color-syn-comment: var(--syn-comment);
+  --color-syn-function: var(--syn-function);
+  --color-syn-type: var(--syn-type);
+  --color-syn-operator: var(--syn-operator);
   --color-brand: var(--brand);
   --color-brand-dark: var(--brand-dark);
   --color-brand-soft: var(--brand-soft);
