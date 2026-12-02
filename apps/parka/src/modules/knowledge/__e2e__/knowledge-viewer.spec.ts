@@ -152,6 +152,27 @@ const commands = {
       }),
     ).toBeVisible();
   },
+
+  'i edit a reel and save it with the footer button': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await page.keyboard.press('Escape');
+    await expect(getByE2e('knowledge:reel-viewer')).toBeHidden();
+    await expect(getByE2e('knowledge:toast')).toBeHidden({ timeout: 15_000 });
+    await topicMore(getByE2ePrefix, FIRST).click();
+    await topicReels(getByE2ePrefix).click();
+    const save = getByE2e('knowledge:reels-save');
+    await expect(save).toBeDisabled();
+    await getByE2ePrefix('knowledge:reel-body:').first().fill('Edited by e2e');
+    await expect(save).toBeEnabled();
+    const sent = page.waitForResponse((r) => r.request().method() === 'PUT');
+    await save.click();
+    expect((await sent).ok()).toBe(true);
+    await expect(save).toBeDisabled();
+    await expect(getByE2e('knowledge:toast')).toBeHidden();
+  },
 } satisfies CommandRegistry<Ctx>;
 
 test.describe('knowledge viewer', () => {
@@ -170,6 +191,7 @@ test.describe('knowledge viewer', () => {
       ['i reset the progress of the first lesson'],
       ['i filter the lessons by a phrase'],
       ['i upload a picture to a reel and see it in the viewer'],
+      ['i edit a reel and save it with the footer button'],
     );
   });
 });
