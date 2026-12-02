@@ -370,6 +370,95 @@ describe('access token creation', () => {
     ).toBeDisabled();
   });
 
+  it('sends the chosen lifetime in days', async () => {
+    const { user, created } = await setup([]);
+    await user.click(screen.getAllByRole('button', { name: /Generuj/ })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Nowy token' });
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Nazwa/ }),
+      'Weekly',
+    );
+
+    await pickOption(
+      user,
+      within(dialog).getByRole('combobox', { name: 'Ważność' }),
+      '7 dni',
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Generuj token' }),
+    );
+
+    await screen.findByRole('dialog', { name: 'Twój nowy token' });
+    expect(created).toEqual([{ name: 'Weekly', ttlDays: 7 }]);
+  });
+
+  it('generates with Enter from the name field', async () => {
+    const { user, created } = await setup([]);
+    await user.click(screen.getAllByRole('button', { name: /Generuj/ })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Nowy token' });
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Nazwa/ }),
+      'Cursor{Enter}',
+    );
+
+    await screen.findByRole('dialog', { name: 'Twój nowy token' });
+    expect(created).toEqual([{ name: 'Cursor', ttlDays: 30 }]);
+  });
+
+  it('does not submit a name made of spaces', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getAllByRole('button', { name: /Generuj/ })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Nowy token' });
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: /Nazwa/ }),
+      '   ',
+    );
+
+    expect(
+      within(dialog).getByRole('button', { name: 'Generuj token' }),
+    ).toBeDisabled();
+  });
+
+  it('creates nothing when the form is dismissed with Escape', async () => {
+    const { user, created } = await setup([]);
+    await user.click(screen.getAllByRole('button', { name: /Generuj/ })[0]!);
+    await screen.findByRole('dialog', { name: 'Nowy token' });
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(created).toEqual([]);
+    expect(screen.getByText('Nie masz jeszcze tokenów')).toBeInTheDocument();
+  });
+
+  it('offers copying again when the clipboard refuses', async () => {
+    const { user } = await setup([]);
+    await generate(user, 'Cursor');
+    const reveal = await screen.findByRole('dialog', {
+      name: 'Twój nowy token',
+    });
+    const refuse = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockRejectedValue(new Error('denied'));
+
+    await user.click(
+      within(reveal).getByRole('button', { name: 'Kopiuj token' }),
+    );
+
+    await waitFor(() => expect(refuse).toHaveBeenCalled());
+    expect(
+      within(reveal).getByRole('button', { name: 'Kopiuj token' }),
+    ).toBeInTheDocument();
+    expect(
+      within(reveal).queryByRole('button', { name: 'Skopiowano' }),
+    ).not.toBeInTheDocument();
+    refuse.mockRestore();
+  });
+
   it('reports a failure with its code and a retry', async () => {
     const { user } = await setup([], { createStatus: 500 });
 
@@ -462,6 +551,21 @@ describe('access token management', () => {
       await screen.findByText('ACCESS_TOKEN_RESUME_FAILED'),
     ).toBeInTheDocument();
     expect(screen.getByText('Wstrzymany')).toBeInTheDocument();
+  });
+
+  it('keeps the token active when the pause confirmation is dismissed with Escape', async () => {
+    const { user } = await setup([item()]);
+    await user.click(
+      screen.getByRole('button', { name: 'Wstrzymaj token Claude Desktop' }),
+    );
+    await screen.findByRole('dialog');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Aktywny')).toBeInTheDocument();
   });
 
   it('keeps the token when the confirmation is cancelled', async () => {
