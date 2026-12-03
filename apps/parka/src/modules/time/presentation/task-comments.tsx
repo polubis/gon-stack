@@ -12,7 +12,8 @@ import {
   openModal,
   useModalStack,
 } from '@/shared/router/modal-stack';
-import { Button, inputClass } from '@/shared/ui/controls';
+import { ClearableTextarea } from '@/shared/ui/clearable';
+import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { COMMENT_MAX_LENGTH } from '../configuration/constraints';
@@ -59,15 +60,8 @@ const Editor = ({
   onCancel,
 }: EditorProps) => {
   const [value, setValue] = useState(initial);
-  const ref = useRef<HTMLTextAreaElement>(null);
   const trimmed = value.trim();
   const canSave = trimmed !== '' && trimmed !== initial.trim();
-
-  useEffect(() => {
-    const el = ref.current;
-    el?.focus();
-    el?.setSelectionRange(el.value.length, el.value.length);
-  }, []);
 
   return (
     <form
@@ -79,14 +73,18 @@ const Editor = ({
         if (canSave) onSubmit(trimmed);
       }}
     >
-      <textarea
-        ref={ref}
+      <ClearableTextarea
+        autoFocus
+        onFocus={(event) => {
+          const el = event.currentTarget;
+          el.setSelectionRange(el.value.length, el.value.length);
+        }}
         data-e2e="time:comment-input"
         aria-label={label}
         value={value}
         rows={3}
         maxLength={COMMENT_MAX_LENGTH}
-        className={cn(inputClass, 'resize-y')}
+        className="resize-y"
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
