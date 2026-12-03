@@ -24,20 +24,18 @@ export const updateRecurring = privateProcedure({
     const { cost, categoryId } = ruleTotals(input);
     const { occurrenceDate } = input;
     if (occurrenceDate !== undefined) {
-      const { data: found, error: foundError } = await db
-        .from('recurring_expenses')
-        .select('id')
-        .eq('id', input.id)
-        .maybeSingle();
+      // Both are reads: one round trip. A missing rule still wins over the ids.
+      const [{ data: found, error: foundError }, ids] = await Promise.all([
+        db
+          .from('recurring_expenses')
+          .select('id')
+          .eq('id', input.id)
+          .maybeSingle(),
+        seriesExpenseIds(db, input.id, input.scope, occurrenceDate),
+      ]);
       if (foundError) throw fromSupabaseError(foundError);
       if (!found) throw new NotFound(undefined, 'Recurring expense not found');
 
-      const ids = await seriesExpenseIds(
-        db,
-        input.id,
-        input.scope,
-        occurrenceDate,
-      );
       await editExpenses(db, user.id, ids, {
         merchant: input.name,
         amount: cost,
