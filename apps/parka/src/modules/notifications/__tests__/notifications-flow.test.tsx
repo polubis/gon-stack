@@ -674,3 +674,117 @@ describe('marking selected as read', () => {
     expect(screen.getByText('1 nieprzeczytane')).toBeTruthy();
   });
 });
+
+describe('selecting', () => {
+  beforeEach(() => {
+    stubObserver();
+    window.history.replaceState(null, '', '/');
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const three = () =>
+    page([updated('n-1'), updated('n-2'), created('n-3', true)]);
+
+  const startSelecting = async (user: ReturnType<typeof userEvent.setup>) => {
+    await screen.findAllByText('Zmieniono wydatek');
+    await user.click(screen.getByRole('button', { name: 'Zaznacz' }));
+  };
+
+  it('counts how many notifications are selected', async () => {
+    stubApi({ pages: { first: three() } });
+    const user = userEvent.setup();
+    render(<Main />);
+    await startSelecting(user);
+
+    await user.click(
+      screen.getAllByRole('checkbox', {
+        name: /Zaznacz: Zmieniono wydatek/,
+      })[0]!,
+    );
+
+    expect(screen.getByText('Zaznaczono: 1')).toBeTruthy();
+  });
+
+  it('unticks a notification when its checkbox is clicked again', async () => {
+    stubApi({ pages: { first: three() } });
+    const user = userEvent.setup();
+    render(<Main />);
+    await startSelecting(user);
+    const [first] = screen.getAllByRole('checkbox', {
+      name: /Zaznacz: Zmieniono wydatek/,
+    });
+
+    await user.click(first!);
+    await user.click(first!);
+
+    expect((first as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText('Zaznaczono: 0')).toBeTruthy();
+  });
+
+  it('selects with the keyboard', async () => {
+    stubApi({ pages: { first: three() } });
+    const user = userEvent.setup();
+    render(<Main />);
+    await startSelecting(user);
+    const [first] = screen.getAllByRole('checkbox', {
+      name: /Zaznacz: Zmieniono wydatek/,
+    });
+
+    first!.focus();
+    await user.keyboard(' ');
+
+    expect((first as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText('Zaznaczono: 1')).toBeTruthy();
+  });
+
+  it('selects everything, then clears the selection with the same button', async () => {
+    stubApi({ pages: { first: three() } });
+    const user = userEvent.setup();
+    render(<Main />);
+    await startSelecting(user);
+
+    await user.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
+
+    expect(screen.getByText('Zaznaczono: 3')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Odznacz wszystkie' }));
+
+    expect(screen.getByText('Zaznaczono: 0')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Zaznacz wszystkie' }),
+    ).toBeTruthy();
+  });
+
+  it('starts a fresh selection after leaving select mode', async () => {
+    stubApi({ pages: { first: three() } });
+    const user = userEvent.setup();
+    render(<Main />);
+    await startSelecting(user);
+    await user.click(screen.getByRole('button', { name: 'Zaznacz wszystkie' }));
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+
+    await user.click(screen.getByRole('button', { name: 'Zaznacz' }));
+
+    expect(screen.getByText('Zaznaczono: 0')).toBeTruthy();
+  });
+
+  it('cannot start selecting in an empty account', async () => {
+    stubApi({ pages: { first: page([]) } });
+    render(<Main />);
+
+    const button = await screen.findByRole('button', { name: 'Zaznacz' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('cannot mark all as read when everything is read', async () => {
+    stubApi({ pages: { first: page([created('n-3', true)]) } });
+    render(<Main />);
+    await screen.findByText('Dodano kategorię');
+
+    const button = screen.getByRole('button', {
+      name: 'Oznacz wszystkie jako przeczytane',
+    });
+
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+});
