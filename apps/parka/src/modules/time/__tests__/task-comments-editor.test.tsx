@@ -240,6 +240,20 @@ describe('task comment editor', () => {
     expect(backend.writes()[0]?.body).toEqual({ body: 'przycięte' });
   });
 
+  it('clears the new comment with the x button and keeps focus', async () => {
+    const user = userEvent.setup();
+    backend.seed([task()]);
+    const details = await openDetails(user);
+    const input = await startComposing(user, details);
+    await user.type(input, 'Do wyczyszczenia');
+
+    await user.click(details.getByRole('button', { name: /^Wyczyść/ }));
+
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(details.queryByRole('button', { name: /^Wyczyść/ })).toBeNull();
+  });
+
   it('starts counting characters from zero', async () => {
     const user = userEvent.setup();
     backend.seed([task()]);
