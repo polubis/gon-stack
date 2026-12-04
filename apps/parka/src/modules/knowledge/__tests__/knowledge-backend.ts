@@ -156,7 +156,7 @@ export const setupKnowledgeBackend = () => {
       const topics = state.topics
         .filter((t) => {
           const day = t.studyDay as string | null;
-          if (scope === 'undated') return day === null;
+          if (scope === 'undated' && day !== null) return false;
           if (from && to && (day === null || day < from || day > to))
             return false;
           return (

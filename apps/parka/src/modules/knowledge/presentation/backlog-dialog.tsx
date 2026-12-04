@@ -1,8 +1,12 @@
-import { Inbox, Plus } from 'lucide-react';
+import { Inbox, Plus, SlidersHorizontal } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { activeFilterCount, describeFilters } from '../domain/filters';
+import {
+  activeFilterCount,
+  describeFilters,
+  NO_FILTERS,
+} from '../domain/filters';
 import { useContext } from './context';
 import { NEW_BACKLOG_TOPIC_MODAL } from './modal-ids';
 import { ModalShell } from './modal-shell';
@@ -10,7 +14,8 @@ import { TopicList } from './topic-list';
 
 /** Topics without a study day. Set a day in a topic to plan it. */
 export const BacklogDialog = ({ modal }: { modal: string }) => {
-  const { backlog, filters, categories, catalogs, tags } = useContext();
+  const { backlog, filters, setFilters, categories, catalogs, tags } =
+    useContext();
   const narrowed = activeFilterCount(filters) > 0;
   return (
     <ModalShell
@@ -35,6 +40,21 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
             narrowed
               ? `Brak wyników dla ${describeFilters(filters, categories, catalogs, tags)}.`
               : 'Tematy bez dnia nauki pojawią się tutaj.'
+          }
+          action={
+            narrowed ? (
+              <Button
+                variant="ghost"
+                data-e2e="knowledge:backlog-clear-filters"
+                onClick={() =>
+                  setFilters({ ...NO_FILTERS, catalogId: filters.catalogId })
+                }
+                className="w-auto px-3 py-2"
+              >
+                <SlidersHorizontal className="size-4" aria-hidden="true" />{' '}
+                Wyczyść filtry
+              </Button>
+            ) : undefined
           }
         />
       ) : (
