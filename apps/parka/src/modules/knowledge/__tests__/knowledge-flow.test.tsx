@@ -34,14 +34,14 @@ const row = async (title: string) =>
   within((await screen.findByText(title)).closest('li')!);
 
 describe('knowledge screen', () => {
-  it('shows finished against unfinished topics and the first catalog', async () => {
+  it('shows finished against unfinished topics of the first catalog', async () => {
     seed();
     renderKnowledge();
 
-    expect(await screen.findByText('1 z 5')).toBeVisible();
+    expect(await screen.findByText('0 z 3')).toBeVisible();
     expect(
       screen.getByText('Nieukończone').nextElementSibling,
-    ).toHaveTextContent('4');
+    ).toHaveTextContent('3');
     // Flat list: no category or catalog section, just the topics.
     expect(await screen.findByText('Phrasal verbs')).toBeVisible();
     expect(screen.getByText('Idiomy')).toBeVisible();
@@ -182,6 +182,18 @@ describe('knowledge screen', () => {
 
     expect(await screen.findByText('Joiny')).toBeVisible();
     expect(window.location.search).toContain('catalog=k-sql');
+  });
+
+  it('counts only the picked catalog in the summary', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge();
+    expect(await screen.findByText('0 z 3')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Następny katalog' }));
+
+    expect(await screen.findByText('1 z 1')).toBeVisible();
+    expect(screen.queryByText('0 z 3')).toBeNull();
   });
 
   it('restores the picked catalog from the URL', async () => {

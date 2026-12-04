@@ -84,10 +84,14 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const summary = useMemo(() => summaryOf(allTopics), [allTopics]);
   // The picked catalog; a missing or unknown one falls back to the first.
   const catalog =
     catalogs.find((c) => c.id === filters.catalogId) ?? catalogs[0] ?? null;
+  // Summary counts the picked catalog only, not every loaded topic.
+  const summary = useMemo(
+    () => summaryOf(allTopics.filter((t) => t.catalogId === catalog?.id)),
+    [allTopics, catalog],
+  );
   const listed = facade.useListed();
   const topics = useMemo(
     () => listed.filter((t) => t.catalogId === catalog?.id),
