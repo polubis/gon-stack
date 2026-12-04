@@ -255,6 +255,22 @@ describe('knowledge screen', () => {
     expect(dialog.queryByRole('region', { name: /^Kategoria:/ })).toBeNull();
   });
 
+  it('clears filters from an empty backlog that names them', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge('?q=zzz');
+    await screen.findByRole('heading', { name: 'Brak wyników dla „zzz”' });
+
+    await user.click(await screen.findByRole('button', { name: /^Backlog/ }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Backlog' }),
+    );
+    expect(dialog.getByText('Brak wyników dla „zzz”.')).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: 'Wyczyść filtry' }));
+
+    expect(await dialog.findByText('Zaległy temat')).toBeVisible();
+  });
+
   it('keeps only key info on a row and no duplicate add button', async () => {
     seed();
     renderKnowledge();
