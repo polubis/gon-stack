@@ -1,9 +1,9 @@
 const PREFIX = 'parka:filters:';
 
 /** Module names whose filters are remembered on the device. */
-export type FilterScope = 'time' | 'knowledge';
+export type FilterScope = 'time' | 'knowledge' | 'finance';
 
-const SCOPES: readonly FilterScope[] = ['time', 'knowledge'];
+const SCOPES: readonly FilterScope[] = ['time', 'knowledge', 'finance'];
 
 /** Last filters of a module as query params (`q=...`); empty when none or storage is broken. */
 export const readFilterMemory = (scope: FilterScope): URLSearchParams => {

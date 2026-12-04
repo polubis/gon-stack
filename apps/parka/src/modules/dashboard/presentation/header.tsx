@@ -8,6 +8,7 @@ import { useUnreadSummary } from '@/shared/auth/presentation/unread-summary';
 import { ScreenHeader } from '@/shared/ui/layout';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { AddMenu, ADD_BUTTON } from './add-menu';
+import { FiltersButton } from './filters-button';
 
 export const Header = ({ avatar }: { avatar: Avatar | null }) => {
   const eyebrow = useOwnerEyebrow('Twoje');
@@ -51,6 +52,7 @@ export const Header = ({ avatar }: { avatar: Avatar | null }) => {
               </button>
               <UnreadBadge />
             </div>
+            <FiltersButton />
             <AddMenu
               side="bottom"
               data-e2e="dashboard:expense-new"

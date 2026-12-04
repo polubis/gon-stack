@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { context } from '@repo/react-kit/context';
 import { useDataChanges } from '@/shared/data-sync/presentation/use-data-changes';
 import { resetDashboardReads } from '../integration/repository';
@@ -16,6 +16,11 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
       resetDashboardReads();
     };
   }, [register]);
+
+  useEffect(() => {
+    window.addEventListener('popstate', facade.syncFilters);
+    return () => window.removeEventListener('popstate', facade.syncFilters);
+  }, [facade]);
 
   // MCP changed the data: reload quietly.
   useDataChanges('finance', facade.refresh);
