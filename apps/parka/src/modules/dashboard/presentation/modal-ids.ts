@@ -4,6 +4,7 @@ import type { ExpenseId, LimitId } from '../domain/models';
 export const CATEGORIES_MODAL = 'categories';
 export const EXPENSES_MODAL = 'expenses';
 export const UPCOMING_MODAL = 'upcoming';
+export const FILTERS_MODAL = 'filters';
 
 const EXPENSE_PREFIX = 'expense:';
 

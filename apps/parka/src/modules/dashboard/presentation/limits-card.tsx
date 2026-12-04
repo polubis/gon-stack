@@ -19,7 +19,7 @@ export const LimitsCard = ({ period }: { period: Period }) => {
   const ctx = useContext();
   const limits = ctx.useLimits();
   const categories = ctx.useCategories();
-  const expenses = ctx.useExpenses();
+  const expenses = ctx.useAllExpenses();
   const total = limits.find((l) => l.scope === 'total');
   const progress = categoryProgress(limits, expenses, period);
   const totalProg = totalProgress(limits, expenses, period);

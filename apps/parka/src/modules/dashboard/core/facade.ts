@@ -2,6 +2,15 @@ import { useMemo } from 'react';
 import { browserTimeZone } from '@/shared/date/date';
 import { todayDay } from '@/shared/period/period';
 import { useSortedCategories } from '@/shared/expense-category/sorted';
+import { writeQueryParams } from '@/shared/router/navigation';
+import { writeFilterMemory } from '@/shared/filter-memory/integration/storage';
+import {
+  applyFilters,
+  filtersToParams,
+  paymentMethodsOf,
+  type FinanceFilters,
+} from '../domain/filters';
+import { filtersFromUrl } from './store';
 import { summarizePeriod } from '../domain/summary';
 import type { RecurringScope } from '@/shared/recurring/occurrences';
 import type { Registry } from './registry';
@@ -58,10 +67,17 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
     return summary;
   };
 
+  /** Expenses the filters let through; the very array of the store when none narrow. */
+  const useFiltered = () => {
+    const expenses = store.$expenses.use();
+    const filters = store.$filters.use();
+    return useMemo(() => applyFilters(expenses, filters), [expenses, filters]);
+  };
+
   /** Null until the reads landed (or without a period): then nothing to count. */
   const useSummary = (period: Period | null) => {
     const ready = store.$ready.use();
-    const expenses = store.$expenses.use();
+    const expenses = useFiltered();
     const categories = store.$categories.use();
     const limits = store.$limits.use();
     const kind = period?.kind;
@@ -121,7 +137,22 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
     useData: () => useSummary(store.$period.use()),
     /** Summary of any period from what is loaded: neighbours need no read. */
     useSummaryOf: (period: Period) => useSummary(period),
-    useExpenses: () => store.$expenses.use(),
+    /** Filtered: what the cards show. */
+    useExpenses: useFiltered,
+    /** Unfiltered: limits and popups look at everything. */
+    useAllExpenses: () => store.$expenses.use(),
+    useFilters: () => store.$filters.use(),
+    usePaymentMethods: () => {
+      const expenses = store.$expenses.use();
+      return useMemo(() => paymentMethodsOf(expenses), [expenses]);
+    },
+    setFilters: (next: FinanceFilters) => {
+      store.$filters.set(next);
+      writeQueryParams(filtersToParams(next));
+      writeFilterMemory('finance', filtersToParams(next));
+    },
+    /** Back / Forward landed on other filters. */
+    syncFilters: () => store.$filters.set(filtersFromUrl()),
     useCategories: () => useSortedCategories(store.$categories.use()),
     useLimits: () => store.$limits.use(),
     useRecurring: () => store.$recurring.use(),

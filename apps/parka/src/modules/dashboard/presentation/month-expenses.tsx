@@ -25,6 +25,11 @@ import {
   plainDateLabel,
   spentMoney,
 } from '../domain/format';
+import {
+  activeFilterCount,
+  describeFilters,
+  NO_FILTERS,
+} from '../domain/filters';
 import { periodTitle } from '../domain/period';
 import type {
   Category,
@@ -335,6 +340,8 @@ export const MonthExpenses = ({
   const expenses = ctx.useExpenses();
   const recurring = ctx.useRecurring();
   const categories = ctx.useCategories();
+  const filters = ctx.useFilters();
+  const narrowed = activeFilterCount(filters) > 0;
   const [filter, setFilter] = useState<CategoryId | null>(null);
   const all = useModal(EXPENSES_MODAL);
   const allUpcoming = useModal(UPCOMING_MODAL);
@@ -432,17 +439,36 @@ export const MonthExpenses = ({
                 data-e2e="dashboard:expenses-empty"
                 className="h-full"
                 icon={Receipt}
-                title="Brak wydatków w tym okresie."
-                description={`Nie dodano jeszcze wydatków: ${periodTitle(period)}.`}
+                title={
+                  narrowed
+                    ? `Brak wyników dla ${describeFilters(filters, categories)}`
+                    : 'Brak wydatków w tym okresie.'
+                }
+                description={
+                  narrowed
+                    ? `Żaden wydatek ${periodTitle(period)} nie pasuje do filtrów.`
+                    : `Nie dodano jeszcze wydatków: ${periodTitle(period)}.`
+                }
                 action={
-                  <Button
-                    href={APP_ROUTER.newExpense()}
-                    data-e2e="dashboard:expense-empty-new"
-                    className="w-auto px-3 py-1.5"
-                  >
-                    <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    Dodaj wydatek
-                  </Button>
+                  narrowed ? (
+                    <Button
+                      variant="ghost"
+                      data-e2e="dashboard:filters-reset"
+                      onClick={() => ctx.setFilters(NO_FILTERS)}
+                      className="w-auto px-3 py-1.5"
+                    >
+                      Wyczyść filtry
+                    </Button>
+                  ) : (
+                    <Button
+                      href={APP_ROUTER.newExpense()}
+                      data-e2e="dashboard:expense-empty-new"
+                      className="w-auto px-3 py-1.5"
+                    >
+                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Dodaj wydatek
+                    </Button>
+                  )
                 }
               />
             }

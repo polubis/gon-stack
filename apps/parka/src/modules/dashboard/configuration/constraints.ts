@@ -45,3 +45,6 @@ export const ERROR_CODES = {
   load: 'DASHBOARD_LOAD',
   render: 'DASHBOARD_RENDER',
 } as const;
+
+/** Longest search phrase of the filters panel. */
+export const QUERY_MAX_LENGTH = 100;

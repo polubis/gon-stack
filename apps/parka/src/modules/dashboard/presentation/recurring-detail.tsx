@@ -37,7 +37,7 @@ export const RecurringDetail = ({
   const categories = ctx.useCategories();
   const { recurring } = upcoming;
   const charged = ctx
-    .useExpenses()
+    .useAllExpenses()
     .filter((e) => e.recurringId === recurring.id)
     .sort((a, b) => (a.date < b.date ? 1 : -1));
   const confirmId = deleteModal(upcoming.id);

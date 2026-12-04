@@ -69,6 +69,13 @@ export const DASHBOARD_E2E_IDS = [
   'dashboard:upcoming-badge',
   'dashboard:limit-link',
   'dashboard:filter-row',
+  'dashboard:filters-open',
+  'dashboard:filters-drawer',
+  'dashboard:modal-close:filters',
+  'dashboard:filter-query',
+  'dashboard:filters-clear',
+  'dashboard:filters-apply',
+  'dashboard:filters-reset',
 ] as const;
 
 export type DashboardDynamicE2eId =

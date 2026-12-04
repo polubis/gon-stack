@@ -1,5 +1,7 @@
 import { atom } from '@repo/react-kit/supa-store';
 import type { Avatar } from '@/shared/avatar/domain/models';
+import { filtersFromParams, type FinanceFilters } from '../domain/filters';
+import { readFilterMemory } from '@/shared/filter-memory/integration/storage';
 import type {
   Category,
   Expense,
@@ -9,7 +11,15 @@ import type {
   Recurring,
 } from '../domain/models';
 
+/** Filters of the URL; without any, the ones remembered on this device. */
+export const filtersFromUrl = (): FinanceFilters => {
+  const url = new URLSearchParams(window.location.search);
+  const given = ['q', 'cat', 'pay', 'kind', 'source'].some((n) => url.has(n));
+  return filtersFromParams(given ? url : readFilterMemory('finance'));
+};
+
 export const createStore = () => {
+  const $filters = atom<FinanceFilters>(filtersFromUrl());
   /** Flips on the first load start; nothing is shown before it. */
   const $initialized = atom(false);
   /** One flag for the whole screen: all or nothing. */
@@ -27,6 +37,7 @@ export const createStore = () => {
   const $avatar = atom<Avatar | null>(null);
 
   return {
+    $filters,
     $initialized,
     $loading,
     $error,

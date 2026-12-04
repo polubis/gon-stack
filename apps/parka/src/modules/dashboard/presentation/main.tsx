@@ -36,7 +36,8 @@ import { Provider, useContext } from './context';
 import { ExpenseDetail } from './expense-detail';
 import { LimitModals } from './limit-modals';
 import { LimitsCard } from './limits-card';
-import { expenseModal, expenseOfModal } from './modal-ids';
+import { FiltersDrawer } from './filters-drawer';
+import { expenseModal, expenseOfModal, FILTERS_MODAL } from './modal-ids';
 import { MonthExpenses } from './month-expenses';
 import { Header } from './header';
 import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
@@ -109,7 +110,7 @@ const DashboardView = () => {
   const error = ctx.useError();
   const summary = ctx.useData();
   const recurring = ctx.useRecurring();
-  const expenses = ctx.useExpenses();
+  const expenses = ctx.useAllExpenses();
   const notice = ctx.useNotice();
   const avatar = ctx.useAvatar();
 
@@ -209,6 +210,9 @@ const DashboardView = () => {
         ) : null,
       )}
       <LimitModals />
+      {modals.includes(FILTERS_MODAL) ? (
+        <FiltersDrawer modal={FILTERS_MODAL} />
+      ) : null}
       {notice ? (
         <Toast
           key={notice.id}
