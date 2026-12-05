@@ -77,4 +77,14 @@ describe('report screen', () => {
 
     await waitFor(() => expect(screen.getByText('REPORTS_LOAD')).toBeTruthy());
   });
+
+  it('hides the month summary when loading failed', async () => {
+    stubApi(true);
+
+    render(<Main />);
+
+    await waitFor(() => expect(screen.getByText('REPORTS_LOAD')).toBeTruthy());
+    expect(screen.queryByText('Twój miesiąc w liczbach')).toBeNull();
+    expect(screen.queryByText('Łączne wydatki')).toBeNull();
+  });
 });

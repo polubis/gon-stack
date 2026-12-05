@@ -94,7 +94,7 @@ const ReportsView = () => {
               </Button>
             }
           />
-        ) : (
+        ) : error ? null : (
           <Card className="space-y-4 lg:col-span-2">
             <div>
               <p className="text-sm text-ink-soft">Twój miesiąc w liczbach</p>
