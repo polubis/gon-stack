@@ -222,7 +222,7 @@ const render = (block: Block, key: number): ReactNode => {
     }
     case 'table':
       return (
-        <div key={key} className="overflow-x-auto">
+        <div key={key} className="overflow-x-auto overscroll-x-contain">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr>

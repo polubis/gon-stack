@@ -148,7 +148,7 @@ export const CodeBlock = ({ code, lang }: { code: string; lang: string }) => {
       ) : null}
       <pre
         tabIndex={0}
-        className="overflow-x-auto rounded-2xl bg-track p-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="overflow-x-auto overscroll-x-contain rounded-2xl bg-track p-3 font-mono text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         <code data-lang={resolved?.name ?? (lang || undefined)}>
           {resolved ? paint(code, resolved.support) : code}
