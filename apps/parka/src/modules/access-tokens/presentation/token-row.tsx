@@ -1,4 +1,5 @@
 import {
+  CalendarPlus,
   CircleCheck,
   Clock,
   Loader2,
@@ -75,6 +76,8 @@ export const TokenRow = ({
   const status = STATUS[token.status];
   const StatusIcon = status.icon;
   const paused = token.status === 'revoked';
+  /** Only a token that has an expiry and is not paused can be extended. */
+  const extendable = !paused && token.expiresAt !== null;
   const change = changeProps(phase);
   const ask = (kind: keyof typeof MODAL) => () =>
     openModal(`${MODAL[kind]}:${token.id}`);
@@ -156,6 +159,23 @@ export const TokenRow = ({
             Wstrzymaj
           </Button>
         )}
+        {extendable ? (
+          <Button
+            variant="ghost"
+            className="w-auto px-3 py-2"
+            data-e2e={`access-tokens:extend:${token.id}`}
+            aria-label={`Przedłuż token ${token.name}`}
+            disabled={busy}
+            onClick={ask('extend')}
+          >
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <CalendarPlus className="h-4 w-4" aria-hidden="true" />
+            )}
+            Przedłuż
+          </Button>
+        ) : null}
         <Button
           variant="danger"
           className="w-auto px-3 py-2"

@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import {
   createMcpTokenSchema,
   deleteMcpTokenSchema,
+  extendMcpTokenSchema,
   listMcpTokensSchema,
   resumeMcpTokenSchema,
   revokeMcpTokenSchema,
@@ -14,6 +15,7 @@ type ListOut = z.infer<ReturnType<typeof listMcpTokensSchema>>['out'];
 type CreateOut = z.infer<ReturnType<typeof createMcpTokenSchema>>['out'];
 type RevokeOut = z.infer<ReturnType<typeof revokeMcpTokenSchema>>['out'];
 type ResumeOut = z.infer<ReturnType<typeof resumeMcpTokenSchema>>['out'];
+type ExtendOut = z.infer<ReturnType<typeof extendMcpTokenSchema>>['out'];
 type DeleteOut = z.infer<ReturnType<typeof deleteMcpTokenSchema>>['out'];
 
 /** Astro treats a body-less write as a form post: always send JSON. */
@@ -66,6 +68,21 @@ export const postResume = async (id: TokenId): Promise<AccessToken> => {
     body: '{}',
   });
   const json = (await response.json()) as ResumeOut;
+  if (json.code !== 200) throw new Error(json.message);
+  return toAccessToken(json.data);
+};
+
+/** Same secret, expiry moved to `expiresAt` (ISO instant). */
+export const postExtension = async (
+  id: TokenId,
+  expiresAt: string,
+): Promise<AccessToken> => {
+  const response = await fetch(API_ROUTER.mcpTokenExtend(id), {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ expiresAt }),
+  });
+  const json = (await response.json()) as ExtendOut;
   if (json.code !== 200) throw new Error(json.message);
   return toAccessToken(json.data);
 };

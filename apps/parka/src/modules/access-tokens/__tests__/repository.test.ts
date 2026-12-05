@@ -5,6 +5,7 @@ import type { TokenId } from '../domain/models';
 import {
   deleteToken,
   fetchTokens,
+  postExtension,
   postResume,
   postRevocation,
   postToken,
@@ -136,6 +137,33 @@ describe('access tokens repository', () => {
     );
 
     await expect(postResume(ID)).rejects.toThrow('Token wygasł');
+  });
+
+  it('extends a token', async () => {
+    server.use(
+      http.post(`/api/mcp-tokens/${ID}/extend/`, () =>
+        HttpResponse.json({
+          code: 200,
+          data: item({ expiresAt: '2026-12-23T10:00:00.000Z' }),
+        }),
+      ),
+    );
+
+    expect(
+      (await postExtension(ID, '2026-12-23T22:59:00.000Z')).expiresAt,
+    ).toBe('2026-12-23T10:00:00.000Z');
+  });
+
+  it('fails extending with the server message', async () => {
+    server.use(
+      http.post(`/api/mcp-tokens/${ID}/extend/`, () =>
+        failure(409, 'Token nie wygasa'),
+      ),
+    );
+
+    await expect(postExtension(ID, '2026-12-23T22:59:00.000Z')).rejects.toThrow(
+      'Token nie wygasa',
+    );
   });
 
   it('deletes a token', async () => {

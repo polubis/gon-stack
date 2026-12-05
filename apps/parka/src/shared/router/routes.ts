@@ -207,6 +207,7 @@ export const API_ROUTER = {
   mcpTokens: route('/api/mcp-tokens/'),
   mcpTokenById: routeById('/api/mcp-tokens/'),
   mcpTokenRotate: (id: string) => `/api/mcp-tokens/${id}/rotate/` as const,
+  mcpTokenExtend: (id: string) => `/api/mcp-tokens/${id}/extend/` as const,
   mcpTokenRevoke: (id: string) => `/api/mcp-tokens/${id}/revoke/` as const,
   mcpTokenResume: (id: string) => `/api/mcp-tokens/${id}/resume/` as const,
   mcp: route('/api/mcp/'),
