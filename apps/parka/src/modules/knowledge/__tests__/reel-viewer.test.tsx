@@ -206,6 +206,65 @@ describe('reel viewer', () => {
     expect(await screen.findByText('Druga')).toBeVisible();
   });
 
+  it('leaves a slanted vertical scroll to the reel instead of moving it sideways', async () => {
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
+    const capture = vi.fn();
+    stage.setPointerCapture = capture;
+    stage.hasPointerCapture = () => false;
+    const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true };
+
+    fireEvent.pointerDown(stage, {
+      ...touch,
+      clientX: 200,
+      clientY: 300,
+      button: 0,
+    });
+    fireEvent.pointerMove(stage, { ...touch, clientX: 185, clientY: 220 });
+    fireEvent.pointerMove(stage, { ...touch, clientX: 150, clientY: 120 });
+    fireEvent.pointerUp(stage, { ...touch, clientX: 150, clientY: 120 });
+
+    expect(capture).not.toHaveBeenCalled();
+    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    expect(screen.getByText('Pierwsza')).toBeVisible();
+  });
+
+  it('keeps sideways scroll of a code snippet from swiping the reel', async () => {
+    seed();
+    backend.state.reels[0] = reel({
+      id: 'r-1',
+      body: 'Pierwsza\n\n```ts\nconst a = 1;\n```',
+    });
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const code = document.querySelector('pre')!;
+
+    fireEvent.pointerDown(code, {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: 300,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(code, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerUp(code, {
+      pointerId: 1,
+      isPrimary: true,
+      clientX: 100,
+      clientY: 100,
+    });
+
+    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    expect(code).toHaveClass('overscroll-x-contain');
+  });
+
   it('goes to the next lesson with ArrowDown on the last reel and back with ArrowUp', async () => {
     const user = userEvent.setup();
     seed();

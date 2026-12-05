@@ -227,7 +227,17 @@ export const ReelViewer = ({
     const dx = event.clientX - g.x;
     const dy = event.clientY - g.y;
     if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) > AXIS_LOCK) {
-      g.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      // Vertical belongs to the reel's own scroll; only a pull past its edge
+      // toward a neighbouring lesson is ours. Anything else: hands off.
+      if (
+        g.axis === 'y' &&
+        !(dy > 0 && onLastReel && next && atEdge(scroller.current, 'bottom')) &&
+        !(dy < 0 && onFirstReel && prev && atEdge(scroller.current, 'top'))
+      ) {
+        gesture.current = null;
+        return;
+      }
       // Capture only once it is a swipe, so a long press can still select text.
       event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -387,7 +397,7 @@ export const ReelViewer = ({
                     : undefined
                 }
                 className={cn(
-                  'mx-auto flex h-full w-full max-w-2xl flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 motion-reduce:animate-none',
+                  'mx-auto flex h-full w-full max-w-2xl flex-col gap-4 overflow-y-auto overflow-x-hidden overscroll-contain px-4 py-4 motion-reduce:animate-none',
                   !drag && ENTER[motion],
                 )}
               >
