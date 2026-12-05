@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   hashMcpToken,
+  isValidMcpTokenExtension,
   issueMcpToken,
   looksLikeMcpToken,
   mcpTokenStatus,
@@ -108,5 +109,42 @@ describe('mcp token status', () => {
         NOW,
       ),
     ).toBe('revoked');
+  });
+});
+
+describe('mcp token extending', () => {
+  const CURRENT = '2026-11-20T10:00:00.000Z';
+
+  it('accepts a date after the current expiry', () => {
+    expect(
+      isValidMcpTokenExtension(CURRENT, '2026-11-27T10:00:00.000Z', NOW),
+    ).toBe(true);
+  });
+
+  it('refuses a date before or at the current expiry', () => {
+    expect(isValidMcpTokenExtension(CURRENT, CURRENT, NOW)).toBe(false);
+    expect(
+      isValidMcpTokenExtension(CURRENT, '2026-11-19T10:00:00.000Z', NOW),
+    ).toBe(false);
+  });
+
+  it('refuses a date in the past even for an expired token', () => {
+    expect(
+      isValidMcpTokenExtension(
+        '2026-11-01T10:00:00.000Z',
+        '2026-11-10T10:00:00.000Z',
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it('accepts a future date for an expired token', () => {
+    expect(
+      isValidMcpTokenExtension(
+        '2026-11-01T10:00:00.000Z',
+        '2026-11-25T10:00:00.000Z',
+        NOW,
+      ),
+    ).toBe(true);
   });
 });

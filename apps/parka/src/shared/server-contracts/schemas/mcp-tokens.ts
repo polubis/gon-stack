@@ -65,6 +65,16 @@ export const rotateMcpTokenSchema = () =>
     ]),
   });
 
+/** Moves the expiry of a token that expires to a later date; the secret stays. */
+export const extendMcpTokenSchema = () =>
+  z.object({
+    in: z.object({ id: z.uuid(), expiresAt: z.iso.datetime() }),
+    out: z.union([
+      z.object({ code: z.literal(200), data: mcpToken() }),
+      writeErrors,
+    ]),
+  });
+
 export const revokeMcpTokenSchema = () =>
   z.object({
     in: z.object({ id: z.uuid() }),

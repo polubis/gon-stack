@@ -353,6 +353,60 @@ const commands = {
     expect((await mcp(page, latest(page), 'tools/list')).status).toBe(200);
   },
 
+  'i extend the token to a picked day': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await getByE2ePrefix('access-tokens:extend:').click();
+    await expect(page).toHaveURL(/modal=token-extend/);
+    const target = new Date(Date.now() + 30 * 86_400_000);
+    const day = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+    await getByE2e('access-tokens:extend-date').fill(day);
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes('/extend/') && r.status() === 200,
+      ),
+      getByE2e('access-tokens:extend-submit').click(),
+    ]);
+    const { data } = (await response.json()) as {
+      data: { expiresAt: string };
+    };
+    const days = (new Date(data.expiresAt).getTime() - Date.now()) / 86_400_000;
+    expect(days).toBeGreaterThan(29);
+    expect(days).toBeLessThan(31.1);
+    await expect(getByE2ePrefix('access-tokens:status:')).toHaveText('Aktywny');
+  },
+
+  'the form refuses a day in the past': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await getByE2ePrefix('access-tokens:extend:').click();
+    await getByE2e('access-tokens:extend-date').fill('2020-01-01');
+    await expect(getByE2e('access-tokens:extend-submit')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(getByE2e('access-tokens:extend-form')).toBeHidden();
+  },
+
+  'the server refuses an earlier expiry': async ({ page, getByE2ePrefix }) => {
+    const id = (
+      (await getByE2ePrefix('access-tokens:row:').getAttribute('data-e2e')) ??
+      ''
+    )
+      .split(':')
+      .at(-1);
+    const response = await page.request.post(API_ROUTER.mcpTokenExtend(id!), {
+      data: { expiresAt: '2020-01-01T00:00:00.000Z' },
+    });
+    expect(response.status()).toBe(400);
+  },
+
+  'the paused token offers no extend': async ({ getByE2ePrefix }) => {
+    await expect(getByE2ePrefix('access-tokens:extend:')).toHaveCount(0);
+  },
+
   'i delete the token after confirming': async ({
     page,
     getByE2e,
@@ -458,8 +512,12 @@ test.describe('mcp access tokens', () => {
       ['the token shows when it was last used'],
       ['i pause the token after confirming'],
       ['the paused token is refused'],
+      ['the paused token offers no extend'],
       ['i resume the token without confirming'],
       ['the resumed token works again'],
+      ['i extend the token to a picked day'],
+      ['the form refuses a day in the past'],
+      ['the server refuses an earlier expiry'],
       ['i delete the token after confirming'],
     );
   });

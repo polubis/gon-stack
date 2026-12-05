@@ -36,5 +36,6 @@ export const NOT_ALLOWED =
 export const MODAL = {
   create: 'token-new',
   revoke: 'token-revoke',
+  extend: 'token-extend',
   remove: 'token-delete',
 } as const;

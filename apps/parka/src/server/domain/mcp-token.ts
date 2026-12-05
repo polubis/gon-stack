@@ -52,6 +52,16 @@ export const issueMcpToken = async (
   };
 };
 
+/** The new expiry must lie in the future and after the current one. */
+export const isValidMcpTokenExtension = (
+  current: string,
+  next: string,
+  now: Date,
+): boolean => {
+  const at = new Date(next).getTime();
+  return at > now.getTime() && at > new Date(current).getTime();
+};
+
 export const mcpTokenStatus = (
   token: { revokedAt: string | null; expiresAt: string | null },
   now: Date,

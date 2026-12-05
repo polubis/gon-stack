@@ -10,6 +10,9 @@ export const ACCESS_TOKENS_E2E_IDS = [
   'access-tokens:name',
   'access-tokens:ttl',
   'access-tokens:submit',
+  'access-tokens:extend-form',
+  'access-tokens:extend-date',
+  'access-tokens:extend-submit',
   'access-tokens:secret-dialog',
   'access-tokens:secret',
   'access-tokens:secret-copy',
@@ -25,6 +28,7 @@ export type AccessTokensE2eDynamicId =
   | `access-tokens:last-used:${string}`
   | `access-tokens:revoke:${string}`
   | `access-tokens:resume:${string}`
+  | `access-tokens:extend:${string}`
   | `access-tokens:delete:${string}`;
 
 export type AccessTokensE2eId =

@@ -25,6 +25,7 @@ import type { AccessToken, TokenId } from '../domain/models';
 import { ConfirmDialog } from './confirm-dialog';
 import { Provider, useContext } from './context';
 import { CreateDialog } from './create-dialog';
+import { ExtendDialog } from './extend-dialog';
 import { SecretDialog } from './secret-dialog';
 import { ListSkeleton } from './skeleton';
 import { TokenRow } from './token-row';
@@ -63,6 +64,12 @@ const Modals = ({ tokens }: { tokens: AccessToken[] }) => {
           return <CreateDialog key={entry} modal={entry} />;
 
         const [kind, id] = entry.split(':');
+        if (kind === MODAL.extend) {
+          const target = tokens.find((t) => t.id === id);
+          return target?.expiresAt ? (
+            <ExtendDialog key={entry} modal={entry} token={target} />
+          ) : null;
+        }
         const confirm = CONFIRMS.find((c) => c.modal === kind);
         const token = tokens.find((t) => t.id === id);
         if (!confirm || !token) return null;
