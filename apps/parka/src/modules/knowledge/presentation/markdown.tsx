@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CodeBlock } from './code-block';
 import { parseQuiz, Quiz } from './quiz';
+import { Slideshow } from './slideshow';
+import { Timeline } from './timeline';
 
 type Block =
   | { type: 'heading'; level: 1 | 2 | 3; text: string }
@@ -194,6 +196,10 @@ const render = (block: Block, key: number): ReactNode => {
       );
     }
     case 'code': {
+      if (block.lang === 'slideshow')
+        return <Slideshow key={key} source={block.text} />;
+      if (block.lang === 'timeline')
+        return <Timeline key={key} source={block.text} />;
       const quiz = block.lang === 'quiz' ? parseQuiz(block.text) : null;
       if (quiz) return <Quiz key={key} items={quiz} />;
       return <CodeBlock key={key} code={block.text} lang={block.lang} />;
@@ -262,7 +268,8 @@ const render = (block: Block, key: number): ReactNode => {
  * Safe Markdown: parsed into React elements, never HTML. Raw tags show as
  * text, only `http(s)` and `mailto` links are kept (opened with `noopener`).
  * Supports headings, lists, bold/italic, inline code, fenced code,
- * blockquotes, tables, rules and links.
+ * blockquotes, tables, rules and links. Fences tagged `slideshow` and
+ * `timeline` render as a slide carousel and a staged timeline.
  */
 export const Markdown = ({ source }: { source: string }) => (
   <div className="flex flex-col gap-3 break-words text-base leading-relaxed text-ink">

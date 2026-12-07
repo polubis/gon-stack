@@ -588,6 +588,18 @@
       transform: none;
     }
   }
+  /* Timeline stages and slideshow slides fade in with a slight rise. */
+  --animate-timeline-in: timeline-in 0.3s var(--ease-enter) both;
+  @keyframes timeline-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
   --animate-lesson-next: lesson-next 0.35s var(--ease-enter) both;
   @keyframes lesson-next {
     from {

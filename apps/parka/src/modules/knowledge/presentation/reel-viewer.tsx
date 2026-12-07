@@ -211,7 +211,9 @@ export const ReelViewer = ({
     if (event.button !== 0 || !event.isPrimary) return;
     if (
       event.target instanceof Element &&
-      event.target.closest('a,button,video,pre,table,input,textarea')
+      event.target.closest(
+        'a,button,video,pre,table,input,textarea,[data-no-swipe]',
+      )
     )
       return;
     gesture.current = {
