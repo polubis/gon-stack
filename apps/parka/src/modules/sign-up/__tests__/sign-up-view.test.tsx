@@ -61,6 +61,14 @@ describe('sign up view', () => {
     expect(screen.getByLabelText('Hasło')).toHaveAttribute('type', 'password');
   });
 
+  it('tells the password rule up front and ties it to the field', () => {
+    render(<Main />);
+
+    expect(screen.getByLabelText('Hasło')).toHaveAccessibleDescription(
+      'Min. 6 znaków.',
+    );
+  });
+
   it('shows no message before anything is submitted', () => {
     render(<Main />);
 

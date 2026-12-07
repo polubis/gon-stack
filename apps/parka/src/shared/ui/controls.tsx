@@ -212,7 +212,11 @@ export const Button = ({
   );
 };
 
-const FieldContext = createContext<{ id: string; label: string } | null>(null);
+const FieldContext = createContext<{
+  id: string;
+  label: string;
+  hintId?: string;
+} | null>(null);
 
 /** Id + visible label of the surrounding `Field`, if any. */
 export const useField = () => useContext(FieldContext);
@@ -239,7 +243,9 @@ export const Field = ({
     : undefined;
   const marked = { 'data-required': required ? '' : undefined };
   return (
-    <FieldContext.Provider value={{ id, label }}>
+    <FieldContext.Provider
+      value={{ id, label, hintId: hint ? `${id}-hint` : undefined }}
+    >
       <div className="block">
         {action ? (
           <div className="mb-1 flex items-center justify-between gap-2">
@@ -263,7 +269,9 @@ export const Field = ({
         )}
         {children}
         {hint ? (
-          <span className="mt-1 block text-xs text-ink-soft">{hint}</span>
+          <span id={`${id}-hint`} className="mt-1 block text-xs text-ink-soft">
+            {hint}
+          </span>
         ) : null}
       </div>
     </FieldContext.Provider>
@@ -278,6 +286,7 @@ export const Input = ({ className, id, ...props }: ComponentProps<'input'>) => {
   const field = useField();
   return (
     <input
+      aria-describedby={field?.hintId}
       {...props}
       id={id ?? field?.id}
       className={cn(inputClass, className)}

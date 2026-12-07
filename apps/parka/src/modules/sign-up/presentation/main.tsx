@@ -66,7 +66,7 @@ const SignUpView = () => {
               placeholder="twoj@email.com"
             />
           </Field>
-          <Field label="Hasło" required>
+          <Field label="Hasło" required hint={MESSAGES.passwordHint}>
             <PasswordInput
               name="password"
               autoComplete="new-password"
