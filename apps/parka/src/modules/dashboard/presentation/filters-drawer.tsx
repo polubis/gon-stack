@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { RotateCcw, X } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { categoryLabel } from '@/shared/i18n/category-label';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
@@ -176,7 +177,7 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
                     className="mr-2 size-2.5 rounded-full"
                     style={{ backgroundColor: category.color }}
                   />
-                  {category.name}
+                  {categoryLabel(category.name)}
                 </Toggle>
               ))}
             </Group>
