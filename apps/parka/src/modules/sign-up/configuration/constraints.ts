@@ -7,6 +7,7 @@ export const ERROR_CODES = {
 } as const;
 
 export const MESSAGES = {
+  passwordHint: 'Min. 6 znaków.',
   invalidInput: 'Podaj poprawny e-mail i hasło (min. 6 znaków).',
   rejectedFallback: 'Sign-up failed. Try again.',
   confirmation: 'Sprawdź skrzynkę e-mail i potwierdź rejestrację.',
