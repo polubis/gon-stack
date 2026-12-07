@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { ChartColumn } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { APP_ROUTER } from '@/shared/router/routes';
-import { Button } from '@/shared/ui/controls';
+import { Button, Segmented } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
 import { shiftPeriod, type Period } from '@/shared/period/period';
@@ -18,15 +19,34 @@ import { niceStep } from './selectors';
 
 const percentOf = (value: number, top: number): number => (value / top) * 100;
 
-const Legend = ({ period }: { period: Period }) => (
+type Focus = 'current' | 'previous';
+
+const FOCUS_OPTIONS: { value: Focus; label: string }[] = [
+  { value: 'current', label: 'Aktualny' },
+  { value: 'previous', label: 'Poprzedni' },
+];
+
+const SOLID = 'bg-brand/70';
+const GHOST = 'bg-brand/25';
+
+const Legend = ({ period, focus }: { period: Period; focus: Focus }) => (
   <ul className="flex flex-col gap-1 text-xs text-ink-soft md:flex-row md:items-center md:gap-4">
     <li className="flex items-center gap-1.5">
-      <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
+      <span
+        className={cn(
+          'h-2 w-2 rounded-xs',
+          focus === 'current' ? SOLID : GHOST,
+        )}
+        aria-hidden="true"
+      />
       {periodTitle(period)}
     </li>
     <li className="flex items-center gap-1.5">
       <span
-        className="w-4 border-t-2 border-dashed border-ink-soft"
+        className={cn(
+          'h-2 w-2 rounded-xs',
+          focus === 'previous' ? SOLID : GHOST,
+        )}
         aria-hidden="true"
       />
       {periodTitle(shiftPeriod(period, -1))}
@@ -34,7 +54,15 @@ const Legend = ({ period }: { period: Period }) => (
   </ul>
 );
 
-const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
+const Chart = ({
+  period,
+  summary,
+  focus,
+}: {
+  period: Period;
+  summary: Summary;
+  focus: Focus;
+}) => {
   const { series, previousSeries } = summary;
   const step = niceStep(
     Math.max(
@@ -45,9 +73,6 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
   );
   const top = step * CHART_TICKS;
   const ticks = Array.from({ length: CHART_TICKS + 1 }, (_, i) => i * step);
-  const linePoints = previousSeries
-    .map((d, i) => `${i + 0.5},${100 - percentOf(d.total, top)}`)
-    .join(' ');
 
   return (
     <figure className="m-0">
@@ -72,41 +97,40 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
             </ul>
             <div className="absolute inset-0 flex items-end gap-px">
               {series.map((d) => (
-                <div
-                  key={d.index}
-                  className="group relative flex h-full flex-1 items-end"
-                >
-                  <div
-                    className={cn(
-                      d.total > 0 && 'min-h-0.5',
-                      'w-full rounded-t-sm bg-brand/70 group-hover:bg-brand',
-                      series.length <= 12 && 'mx-auto max-w-10',
-                    )}
-                    style={{ height: `${percentOf(d.total, top)}%` }}
-                  />
+                <div key={d.index} className="group relative h-full flex-1">
+                  {(['previous', 'current'] as const).map((kind) => {
+                    const total =
+                      kind === 'current'
+                        ? d.total
+                        : (previousSeries[d.index - 1]?.total ?? 0);
+                    return (
+                      <div
+                        key={kind}
+                        className={cn(
+                          'absolute bottom-0 left-0 right-0 rounded-t-sm',
+                          total > 0 && 'min-h-0.5',
+                          kind === focus ? SOLID : GHOST,
+                          // Emphasised period always sits on top.
+                          kind === focus ? 'z-(--z-raised)' : 'z-0',
+                          series.length <= 12 && 'mx-auto max-w-10',
+                        )}
+                        style={{ height: `${percentOf(total, top)}%` }}
+                      />
+                    );
+                  })}
                   <span className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-card px-2 py-1 text-xs shadow-popover group-hover:block">
                     <span className="block text-ink-soft">
                       {pointTitle(period, d.index)}
                     </span>
                     <span className="font-semibold">{money(d.total)}</span>
+                    <span className="block text-ink-soft">
+                      Poprzedni:{' '}
+                      {money(previousSeries[d.index - 1]?.total ?? 0)}
+                    </span>
                   </span>
                 </div>
               ))}
             </div>
-            <svg
-              viewBox={`0 0 ${previousSeries.length} 100`}
-              preserveAspectRatio="none"
-              className="pointer-events-none absolute inset-0 h-full w-full text-ink-soft"
-            >
-              <polyline
-                points={linePoints}
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeDasharray="4 3"
-                vectorEffect="non-scaling-stroke"
-              />
-            </svg>
           </div>
           <ul className="relative mt-1 h-4 text-xs text-ink-soft">
             {labelledPoints(period.kind, series.length).map((index, i) => (
@@ -133,6 +157,7 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
             <tr>
               <th scope="col">Okres</th>
               <th scope="col">Wydatki</th>
+              <th scope="col">Poprzedni okres</th>
             </tr>
           </thead>
           <tbody>
@@ -140,6 +165,7 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
               <tr key={d.index}>
                 <th scope="row">{pointTitle(period, d.index)}</th>
                 <td>{money(d.total)}</td>
+                <td>{money(previousSeries[d.index - 1]?.total ?? 0)}</td>
               </tr>
             ))}
           </tbody>
@@ -156,6 +182,7 @@ export const SpendingChart = ({
   period: Period;
   summary: Summary;
 }) => {
+  const [focus, setFocus] = useState<Focus>('current');
   const empty = [...summary.series, ...summary.previousSeries].every(
     (d) => d.total === 0,
   );
@@ -163,7 +190,15 @@ export const SpendingChart = ({
     <Card className="space-y-4 xl:col-span-12 xl:row-start-3">
       <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
         <h2 className="text-base font-semibold">Wydatki w czasie</h2>
-        <Legend period={period} />
+        <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-4">
+          <Legend period={period} focus={focus} />
+          <Segmented<Focus>
+            label="Wyróżniony okres"
+            options={FOCUS_OPTIONS}
+            value={focus}
+            onChange={setFocus}
+          />
+        </div>
       </div>
       {empty ? (
         // Same height as the chart with its labels: the card never jumps.
@@ -184,7 +219,7 @@ export const SpendingChart = ({
           }
         />
       ) : (
-        <Chart period={period} summary={summary} />
+        <Chart period={period} summary={summary} focus={focus} />
       )}
     </Card>
   );
