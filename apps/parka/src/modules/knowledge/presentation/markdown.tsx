@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { CodeBlock } from './code-block';
+import { MermaidBlock } from './mermaid-block';
 import { parseQuiz, Quiz } from './quiz';
 import { Slideshow } from './slideshow';
 import { Timeline } from './timeline';
@@ -14,7 +15,7 @@ type Block =
   | { type: 'paragraph'; text: string };
 
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
-const FENCE = /^```\s*([\w+-]*)\s*$/;
+const FENCE = /^(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
@@ -59,11 +60,16 @@ const parse = (source: string): Block[] => {
     const fence = FENCE.exec(line);
     if (fence) {
       const code: string[] = [];
+      const marker = fence[1]!;
+      const close = new RegExp(`^\\${marker[0]}{${marker.length},}\\s*$`);
       i++;
-      while (i < lines.length && !/^```\s*$/.test(lines[i]!))
-        code.push(lines[i++]!);
+      while (i < lines.length && !close.test(lines[i]!)) code.push(lines[i++]!);
       i++;
-      blocks.push({ type: 'code', text: code.join('\n'), lang: fence[1]! });
+      blocks.push({
+        type: 'code',
+        text: code.join('\n'),
+        lang: fence[2]!.toLowerCase(),
+      });
       continue;
     }
     const heading = HEADING.exec(line);
@@ -202,6 +208,8 @@ const render = (block: Block, key: number): ReactNode => {
         return <Timeline key={key} source={block.text} />;
       const quiz = block.lang === 'quiz' ? parseQuiz(block.text) : null;
       if (quiz) return <Quiz key={key} items={quiz} />;
+      if (block.lang === 'mermaid')
+        return <MermaidBlock key={key} code={block.text} />;
       return <CodeBlock key={key} code={block.text} lang={block.lang} />;
     }
     case 'quote':
