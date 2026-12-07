@@ -57,3 +57,19 @@ export const ScreenSkeleton = () => (
     <ListSkeleton />
   </div>
 );
+
+/** Mimics the statistics cards below the topics: a heading and a chart each. */
+export const InsightsSkeleton = () => (
+  <div
+    aria-hidden="true"
+    data-e2e="knowledge:stats-skeleton"
+    className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
+  >
+    {range(4).map((i) => (
+      <Card key={i} className="space-y-4 xl:col-span-6">
+        <Skeleton className="h-9 w-28" />
+        <Skeleton className="h-36 w-full" />
+      </Card>
+    ))}
+  </div>
+);

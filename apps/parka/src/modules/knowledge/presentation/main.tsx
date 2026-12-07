@@ -15,6 +15,7 @@ import { BacklogButton } from './backlog-button';
 import { Provider, useContext } from './context';
 import { EmptyCatalog, EmptyKnowledge } from './empty';
 import { FiltersButton } from './filters-button';
+import { Insights } from './insights';
 import { Summary } from './summary';
 import { CatalogPicker, cycleCatalog } from './catalog-picker';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
@@ -22,7 +23,7 @@ import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-stati
 import { useSwipeDeck } from '@/shared/swipe-deck/presentation/use-swipe-deck';
 import type { CatalogId } from '../domain/models';
 import { Modals } from './modals';
-import { ScreenSkeleton } from './skeleton';
+import { InsightsSkeleton, ScreenSkeleton } from './skeleton';
 import { TopicList } from './topic-list';
 
 const ADD_BUTTON =
@@ -187,6 +188,11 @@ const Screen = () => {
             </div>
           )}
         </SwipeDeck>
+        {error ? null : initializing || (isLoading && !loaded) ? (
+          <InsightsSkeleton />
+        ) : (
+          <Insights />
+        )}
       </main>
       {/* Zero-height rail above the nav: the button floats over the content. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
