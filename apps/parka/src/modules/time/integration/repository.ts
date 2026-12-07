@@ -19,7 +19,8 @@ import type {
 } from '@schemas/time';
 import { browserTimeZone } from '@/shared/date/date';
 import { API_ROUTER } from '@/shared/router/routes';
-import { createRequestCache } from '@/shared/request-cache/request-cache';
+import { TIME_TTL } from '../configuration/constraints';
+import { timeCache } from './cache';
 import type {
   BacklogTask,
   Category,
@@ -53,20 +54,18 @@ export type TimeData = {
   backlog: BacklogTask[];
 };
 
-const cache = createRequestCache();
-
 /** Reads are shared and kept briefly; any write drops them, also when it ends. */
 const send = async (...args: Parameters<typeof fetch>) => {
-  cache.clear();
+  timeCache.clear();
   try {
     return await fetch(...args);
   } finally {
-    cache.clear();
+    timeCache.clear();
   }
 };
 
 /** A freshly opened module never starts from reads another module outdated. */
-export const resetTimeReads = () => cache.clear();
+export const resetTimeReads = () => timeCache.clear();
 
 /** Every task with a day, rules materialized up to `until`. */
 const readTime = async (until: string): Promise<TimeData> => {
@@ -85,9 +84,17 @@ const readTime = async (until: string): Promise<TimeData> => {
   };
 };
 
-/** Nothing else in this module reads. */
-export const fetchTime = (until: string): Promise<TimeData> =>
-  cache.read(until, () => readTime(until));
+/** Tasks change often: kept briefly, shared by every range read. */
+export const fetchTime = timeCache.wrap(readTime, {
+  name: 'time',
+  ttl: TIME_TTL.tasks,
+});
+
+/** An outside change: drops every read and overwrites the tasks at once. */
+export const refreshTime = (until: string): Promise<TimeData> => {
+  timeCache.clear();
+  return fetchTime.revalidate(until);
+};
 
 export const postTask = async (task: Task): Promise<Task> => {
   const response = await send(API_ROUTER.timeTasks(), {

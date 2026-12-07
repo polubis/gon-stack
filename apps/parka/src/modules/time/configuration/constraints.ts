@@ -5,6 +5,15 @@ import type { TimeKind } from '../domain/models';
 
 export const FEATURE_NAME = 'Time';
 
+const SECOND = 1_000;
+
+/** Fresh time of cached reads: the more it changes, the shorter. */
+export const TIME_TTL = {
+  tasks: 30 * SECOND,
+  moves: 60 * SECOND,
+  history: 5 * 60 * SECOND,
+} as const;
+
 export const TIME_KINDS: readonly {
   kind: TimeKind;
   label: string;
