@@ -5,7 +5,7 @@ import { signInAsTestUser } from '@/__e2e__/session';
 import {
   installBackend,
   type Seed,
-} from '@/modules/dashboard/__e2e__/fake-backend';
+} from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 const PHONE = {
@@ -100,17 +100,17 @@ const commands = {
     );
   },
   'i open the expenses': async ({ page, getByE2e }) => {
-    await page.goto(APP_ROUTER.dashboard());
-    await expect(getByE2e('dashboard:main')).toBeVisible();
+    await page.goto(APP_ROUTER.finance());
+    await expect(getByE2e('finance:main')).toBeVisible();
   },
   'the "Piekarnia" row shows "Telefon Ani"': async ({ getByE2ePrefix }) => {
     await expect(
-      getByE2ePrefix('dashboard:expense:').filter({ hasText: 'Piekarnia' }),
+      getByE2ePrefix('finance:expense:').filter({ hasText: 'Piekarnia' }),
     ).toContainText('Telefon Ani');
   },
   'the "Kawiarnia" row shows the model': async ({ getByE2ePrefix }) => {
     await expect(
-      getByE2ePrefix('dashboard:expense:').filter({ hasText: 'Kawiarnia' }),
+      getByE2ePrefix('finance:expense:').filter({ hasText: 'Kawiarnia' }),
     ).toContainText('SM-S918B · Android 14 · Chrome');
   },
 } satisfies CommandRegistry<Ctx>;

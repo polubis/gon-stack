@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
-import { installBackend } from '@/modules/dashboard/__e2e__/fake-backend';
+import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 type Geometry = {
@@ -39,7 +39,7 @@ const geometry = (page: Page): Promise<Geometry> =>
       (c) => getComputedStyle(c).overflowY === 'auto',
     )!;
     const button = document
-      .querySelector('[data-e2e="dashboard:expense-fab"]')!
+      .querySelector('[data-e2e="finance:expense-fab"]')!
       .getBoundingClientRect();
     return {
       columnHeight: column.getBoundingClientRect().height,
@@ -68,7 +68,7 @@ const layoutOf = ({
 }: Geometry) => ({ columnHeight, scrollHeight, scrollTop, navHeight });
 
 const commands = {
-  'i open the dashboard': async ({ page, getByE2e }) => {
+  'i open the finance': async ({ page, getByE2e }) => {
     await signInAsTestUser(page);
     await installBackend(page, {
       categories: [],
@@ -76,19 +76,19 @@ const commands = {
       limits: [],
       recurring: [],
     });
-    await page.goto(APP_ROUTER.dashboard());
+    await page.goto(APP_ROUTER.finance());
     await page.waitForLoadState('networkidle');
-    await expect(getByE2e('dashboard:expense-fab')).toBeVisible();
+    await expect(getByE2e('finance:expense-fab')).toBeVisible();
     await page.waitForTimeout(500);
     resting = await geometry(page);
   },
   'i open the add menu': async ({ getByE2e }) => {
-    await getByE2e('dashboard:expense-fab').click();
-    await expect(getByE2e('dashboard:add-menu')).toBeVisible();
+    await getByE2e('finance:expense-fab').click();
+    await expect(getByE2e('finance:add-menu')).toBeVisible();
   },
   'i close the add menu': async ({ page, getByE2e }) => {
     await page.keyboard.press('Escape');
-    await expect(getByE2e('dashboard:add-menu')).toHaveCount(0);
+    await expect(getByE2e('finance:add-menu')).toHaveCount(0);
   },
   'the bottom nav is hidden': async ({ page }) => {
     await expect(
@@ -131,14 +131,14 @@ test.describe('on a narrow screen', () => {
 
   test('the add button rests close above the nav', async ({ e2e }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['the add button rests at its usual distance from the nav'],
     );
   });
 
   test('opening the add menu does not move the layout', async ({ e2e }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['i open the add menu'],
       ['the layout is unchanged'],
     );
@@ -148,7 +148,7 @@ test.describe('on a narrow screen', () => {
     e2e,
   }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['i open the add menu'],
       ['the add button sits in the nav corner'],
     );
@@ -158,7 +158,7 @@ test.describe('on a narrow screen', () => {
     e2e,
   }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['i open the add menu'],
       ['i close the add menu'],
       ['the layout is unchanged'],
@@ -170,7 +170,7 @@ test.describe('on a narrow screen', () => {
     e2e,
   }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['i open the add menu'],
       ['the bottom nav is hidden'],
       ['i close the add menu'],
@@ -180,7 +180,7 @@ test.describe('on a narrow screen', () => {
 
   test('no blurry fade stays behind the open add menu', async ({ e2e }) => {
     await interpreter(commands, e2e)(
-      ['i open the dashboard'],
+      ['i open the finance'],
       ['the page bottom fades into the nav'],
       ['i open the add menu'],
       ['no fade is left over the page bottom'],

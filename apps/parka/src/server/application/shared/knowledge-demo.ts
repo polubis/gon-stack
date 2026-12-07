@@ -33,7 +33,7 @@ export const DEMO_TAGS = [
 
 export const DEMO_LESSONS: DemoLesson[] = [
   {
-    title: '1. Projects and the dashboard',
+    title: '1. Projects and the finance',
     description: 'What a Supabase project is and where to click first.',
     tags: ['supabase'],
     reels: [
@@ -49,7 +49,7 @@ Each project gives you:
 - an auto-generated REST API`,
       `# Create a project
 
-In the dashboard choose **New project** and set:
+In the finance choose **New project** and set:
 
 - **name** and **organization**
 - **region** (pick one near your users)
@@ -90,7 +90,7 @@ Access is decided by Postgres roles and **Row Level Security**.`,
 - Paid plans add backups and bigger compute
 - Check **Reports** and **Logs** to see usage
 
-Treat the dashboard as a window onto your database, not the source of truth for schema: use migrations.`,
+Treat the finance as a window onto your database, not the source of truth for schema: use migrations.`,
     ],
   },
   {
@@ -203,7 +203,7 @@ Do not add columns to \`auth.users\` itself.`,
 
 - Verify users with \`supabase.auth.getUser()\`, which asks the Auth server
 - Do **not** trust \`getSession()\` alone on the server: it reads the cookie without verifying
-- Configure **redirect URLs** in the dashboard for OAuth and email links`,
+- Configure **redirect URLs** in the finance for OAuth and email links`,
     ],
   },
   {
@@ -224,7 +224,7 @@ Without a policy an RLS-enabled table returns **no rows**.`,
 alter table public.todos enable row level security;
 \`\`\`
 
-Tables created in the dashboard Table Editor have RLS on by default; tables created with SQL do not. **Always enable it on exposed tables.**`,
+Tables created in the finance Table Editor have RLS on by default; tables created with SQL do not. **Always enable it on exposed tables.**`,
       `# Owner-only policy
 
 \`\`\`sql
@@ -340,7 +340,7 @@ Add the table to the publication:
 alter publication supabase_realtime add table public.todos;
 \`\`\`
 
-Or use **Database -> Replication** in the dashboard.`,
+Or use **Database -> Replication** in the finance.`,
       `# Listen to changes
 
 \`\`\`ts
@@ -598,7 +598,7 @@ Then assert that user B sees **zero** rows of user A.`,
 
 - Paid plans have **daily backups**, **PITR** is an add-on
 - Use the **connection pooler** (Supavisor) for serverless apps
-- Set **rate limits** for auth and watch the **Advisors** (security and performance) in the dashboard`,
+- Set **rate limits** for auth and watch the **Advisors** (security and performance) in the finance`,
       `# Keep learning
 
 - Docs: supabase.com/docs

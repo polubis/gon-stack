@@ -91,7 +91,7 @@ export const CategoriesDialog = ({ modal }: { modal: string }) => {
           code={ERROR_CODES.load}
           description={error}
           onRetry={ctx.load}
-          backHref={APP_ROUTER.dashboard()}
+          backHref={APP_ROUTER.finance()}
         />
       ) : initializing ? (
         <div className="space-y-2" aria-busy="true">

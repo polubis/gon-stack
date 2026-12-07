@@ -1,9 +1,9 @@
-# Parka - dashboard and finance improvements
+# Parka - finance improvements
 
 Static audit (code only, app and tests not run). Not read: `charts.tsx`, `product-card.tsx`, expenses-management `recurring-form.tsx`, reports module, `limit-form.tsx`.
 Effort: S < 0.5d, M ~1d, L 2d+.
 
-## Dashboard UI problems
+## Finance UI problems
 
 - Dark mode unreachable: `index.css` defines `:root[data-theme='dark']`, nothing sets `data-theme`, no toggle, no `prefers-color-scheme`. No contrast/font-size prefs. Reduced motion only on spinners.
 - Hierarchy: expenses list (main purpose) ~500px down on mobile, below chart. Hero says "this month" for past months. Hero limit duplicates Limits card. "Add expense" in header and card. Emoji in greeting. Month select has no prev/next. Avatar hidden on mobile.
@@ -17,7 +17,7 @@ Effort: S < 0.5d, M ~1d, L 2d+.
 
 ## Finance module gaps
 
-- No standalone expenses list: one month inside a dashboard card, no search/date range/sort/pagination. `DashboardQuery.range` unused. `GET /api/expenses` has no frontend caller found (verify).
+- No standalone expenses list: one month inside a finance card, no search/date range/sort/pagination. `FinanceQuery.range` unused. `GET /api/expenses` has no frontend caller found (verify).
 - Mobile nav: only Finance and More; no persistent add-expense action; reports/export/categories/notifications hidden.
 - Edit: only merchant/amount/category; date, payment method, items, receipt missing; no validation (empty merchant, amount 0 saved).
 - Delete: no confirm/undo; recurring delete wipes series + history.
@@ -33,8 +33,8 @@ Effort: S < 0.5d, M ~1d, L 2d+.
 - `ux.md` 1, 2, 4, 6: back target, skeleton parity, create not optimistic/no toast, layout shifts.
 - `accessibility.md` 3: chart tooltips mouse-only, `Segmented` no arrows, `Sheet` trap gaps.
 - `styling.md` 1, 3: raw arbitrary values (low). `general.md` 2: emoji.
-- `testing.md`: e2e covers only dashboard recalculation; none for create/receipt/recurring.
-- `architecture.md`: layers ok; recurring/format/models duplicated between dashboard and expenses-management (confirm intentional).
+- `testing.md`: e2e covers only finance recalculation; none for create/receipt/recurring.
+- `architecture.md`: layers ok; recurring/format/models duplicated between finance and expenses-management (confirm intentional).
 
 ## Prioritized fixes
 
@@ -42,8 +42,8 @@ Effort: S < 0.5d, M ~1d, L 2d+.
 
 1. Fake receipt scan - S to hide/label "coming soon"; L for real OCR + storage + migration + server validation. Decision needed. `server/application/procedures/scan-receipt`, `server/domain/receipt-scan`, `expenses-management/presentation/receipt-upload.tsx`.
 2. Switchable dark mode + a11y prefs - M. `core/layouts/main-layout.astro`, `core/app-router/shell.tsx`, `modules/settings/presentation/main.tsx`.
-3. Fix back target - S. `dashboard/presentation/main.tsx`, `expenses-management/presentation/main.tsx`.
-4. Confirm/undo for destructive actions - M. `expense-detail.tsx`, `dashboard/presentation/recurring-form.tsx`.
+3. Fix back target - S. `finance/presentation/main.tsx`, `expenses-management/presentation/main.tsx`.
+4. Confirm/undo for destructive actions - M. `expense-detail.tsx`, `finance/presentation/recurring-form.tsx`.
 5. Validate expense edit - S. `expense-detail.tsx`.
 
 ### P1
@@ -60,7 +60,7 @@ Effort: S < 0.5d, M ~1d, L 2d+.
 
 ### P2
 
-15. Dashboard hierarchy: list before chart on mobile, merge hero limit with Limits card, month-aware hero label, prev/next month - M.
+15. Finance hierarchy: list before chart on mobile, merge hero limit with Limits card, month-aware hero label, prev/next month - M.
 16. Chart touch/keyboard tooltips, last-day label, 320/480 check - M.
 17. Missing breakpoints + max-width container - M.
 18. "Show more" instead of nested fixed-height scroll on mobile - M.

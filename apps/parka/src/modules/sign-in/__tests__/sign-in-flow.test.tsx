@@ -64,7 +64,7 @@ describe('sign in', () => {
     expect(received).not.toHaveBeenCalled();
   });
 
-  it('goes to the dashboard after a successful sign in', async () => {
+  it('goes to the finance after a successful sign in', async () => {
     stubServer(redirect);
 
     await fillAndSubmit('a@b.co', 'secret1');

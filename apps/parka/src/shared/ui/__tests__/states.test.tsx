@@ -50,7 +50,7 @@ describe('error state', () => {
         code="EXPENSES_LOAD"
         description="Spróbuj za chwilę"
         onRetry={() => {}}
-        backHref="/dashboard"
+        backHref="/finance"
       />,
     );
 
@@ -69,7 +69,7 @@ describe('error state', () => {
         code="X"
         description="d"
         onRetry={onRetry}
-        backHref="/dashboard"
+        backHref="/finance"
       />,
     );
 

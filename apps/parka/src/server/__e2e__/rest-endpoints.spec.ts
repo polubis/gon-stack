@@ -264,12 +264,12 @@ const commands = {
     ).json();
     expect(chargedBy(body.data, 'e2e-rec-1')).toHaveLength(3);
   },
-  'the dashboard counts the charged payments and not the upcoming one': async ({
+  'the finance counts the charged payments and not the upcoming one': async ({
     page,
   }) => {
     const body = await (
       await page.request.get(
-        API_ROUTER.dashboard({
+        API_ROUTER.finance({
           kind: 'custom',
           from: dayFromToday(-30),
           to: dayFromToday(0),
@@ -753,7 +753,7 @@ test('REST endpoints CRUD each finance entity through Postgres', async ({
     ['a new rule has charged nothing until it is read'],
     ['the first read catches up every payment that came due'],
     ['reading again charges nothing twice'],
-    ['the dashboard counts the charged payments and not the upcoming one'],
+    ['the finance counts the charged payments and not the upcoming one'],
     ['i delete one charged payment'],
     ['the deleted payment does not come back and the rule stays'],
     ['i edit the rule and cannot move its materialization mark'],

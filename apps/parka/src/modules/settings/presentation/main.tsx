@@ -207,7 +207,7 @@ const SettingsView = () => {
             code={ERROR_CODES.load}
             description={error}
             onRetry={ctx.load}
-            backHref={APP_ROUTER.dashboard()}
+            backHref={APP_ROUTER.finance()}
           />
         ) : null}
 
@@ -235,7 +235,7 @@ export const Main = () => (
         code={ERROR_CODES.render}
         description={error.message}
         onRetry={reset}
-        backHref={APP_ROUTER.dashboard()}
+        backHref={APP_ROUTER.finance()}
       />
     )}
   >

@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
-import { installBackend } from '@/modules/dashboard/__e2e__/fake-backend';
+import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { COLORS } from '../configuration/constraints';
 

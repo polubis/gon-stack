@@ -121,7 +121,7 @@ describe('sign in view', () => {
     await waitFor(() => expect(navigateTo).toHaveBeenCalled());
   });
 
-  it('opens the dashboard after a successful sign in', async () => {
+  it('opens the finance after a successful sign in', async () => {
     login(redirect);
     const user = userEvent.setup();
     render(<Main />);

@@ -30,9 +30,7 @@ export const logoutUser = publicProcedure({
     return {
       code: 200 as const,
       location:
-        sessions.list().length > 0
-          ? APP_ROUTER.dashboard()
-          : APP_ROUTER.signIn(),
+        sessions.list().length > 0 ? APP_ROUTER.finance() : APP_ROUTER.signIn(),
     };
   },
 });

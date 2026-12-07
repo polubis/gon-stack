@@ -158,7 +158,7 @@ const Screen = () => {
               code={ERROR_CODES.load}
               description={error}
               onRetry={() => load({ filters: viewFilters })}
-              backHref={APP_ROUTER.dashboard()}
+              backHref={APP_ROUTER.finance()}
             />
           ) : initializing || (isLoading && !loaded) ? (
             <ScreenSkeleton />
@@ -223,7 +223,7 @@ export const Main = () => (
         code={ERROR_CODES.render}
         description={error.message}
         onRetry={reset}
-        backHref={APP_ROUTER.dashboard()}
+        backHref={APP_ROUTER.finance()}
       />
     )}
   >

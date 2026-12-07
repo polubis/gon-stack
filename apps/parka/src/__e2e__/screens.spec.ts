@@ -12,10 +12,10 @@ const SCREENS: Screen[] = [
   { path: APP_ROUTER.home(), root: 'home:main', heading: /Parka/ },
   { path: APP_ROUTER.signIn(), root: 'auth:main', heading: /Witaj ponownie/ },
   { path: APP_ROUTER.signUp(), root: 'auth:main', heading: /Załóż konto/ },
-  { path: APP_ROUTER.dashboard(), root: 'dashboard:main', heading: /Finanse/ },
+  { path: APP_ROUTER.finance(), root: 'finance:main', heading: /Finanse/ },
   {
-    path: APP_ROUTER.dashboard(),
-    root: 'dashboard:limits',
+    path: APP_ROUTER.finance(),
+    root: 'finance:limits',
     heading: /Limity/,
   },
   {
@@ -58,8 +58,8 @@ const SCREENS: Screen[] = [
 ];
 
 const commands = {
-  'i mock the dashboard': async ({ page }) => {
-    // The dashboard loads every list together with the summary.
+  'i mock the finance': async ({ page }) => {
+    // The finance loads every list together with the summary.
     for (const url of [
       API_ROUTER.expenses(),
       API_ROUTER.categories(),
@@ -73,10 +73,10 @@ const commands = {
           body: JSON.stringify({ code: 200, data: [] }),
         }),
       );
-    // Dashboard is backend-only (see modules/dashboard/AGENTS.md) — stub the
+    // Finance is backend-only (see modules/finance/AGENTS.md) — stub the
     // response so the a11y check doesn't depend on an authenticated session.
     await page.route(
-      `**${API_ROUTER.dashboard({ kind: '', from: '' })}**`,
+      `**${API_ROUTER.finance({ kind: '', from: '' })}**`,
       async (route) => {
         await route.fulfill({
           status: 200,
@@ -104,7 +104,7 @@ const commands = {
     { page, getByE2e }: Ctx,
     screen: Screen,
   ) => {
-    if (screen.path.startsWith(APP_ROUTER.dashboard()))
+    if (screen.path.startsWith(APP_ROUTER.finance()))
       await signInAsTestUser(page);
     await page.goto(screen.path);
     await expect(getByE2e(screen.root)).toBeVisible();
@@ -118,8 +118,7 @@ for (const screen of SCREENS) {
     e2e,
   }) => {
     const run = interpreter(commands, e2e);
-    if (screen.path === APP_ROUTER.dashboard())
-      await run(['i mock the dashboard']);
+    if (screen.path === APP_ROUTER.finance()) await run(['i mock the finance']);
     await run(['the screen renders with no wcag violations', screen]);
   });
 }

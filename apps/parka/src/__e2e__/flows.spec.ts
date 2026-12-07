@@ -5,14 +5,14 @@ import { categoryRow, expenseRow } from './locators';
 import { API_ROUTER, APP_ROUTER } from '@/shared/router/routes';
 import { signInAsTestUser } from './session';
 import { stashReceiptPhoto } from './stash-receipt';
-import { installBackend } from '@/modules/dashboard/__e2e__/fake-backend';
+import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
 
 /**
  * Navigate and wait for the Astro islands on the page to hydrate before the
  * test starts clicking — `client:load` handlers attach a task after `load`.
  */
 const open = async (page: Page, path: string): Promise<void> => {
-  if (path.startsWith(APP_ROUTER.dashboard())) await signInAsTestUser(page);
+  if (path.startsWith(APP_ROUTER.finance())) await signInAsTestUser(page);
   await page.goto(path);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(200);
@@ -107,8 +107,8 @@ const commands = {
     await expect(getByE2e('auth:main')).toBeVisible();
   },
 
-  'i mock the dashboard totals': async ({ page }) => {
-    // The dashboard counts totals from the expenses it reads, so give it one
+  'i mock the finance totals': async ({ page }) => {
+    // The finance counts totals from the expenses it reads, so give it one
     // expense per month with a deterministic amount.
     const current = new Date();
     const previous = new Date(
@@ -132,31 +132,28 @@ const commands = {
       ],
     });
   },
-  'the dashboard shows the current month totals': async ({
-    page,
-    getByE2e,
-  }) => {
+  'the finance shows the current month totals': async ({ page, getByE2e }) => {
     const current = new Date();
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await expect(getByE2e('period-control:label')).toContainText(
       String(current.getUTCFullYear()),
     );
-    const total = await getByE2e('dashboard:total').textContent();
+    const total = await getByE2e('finance:total').textContent();
     currentTotalByPage.set(page, total ?? '');
   },
   'the previous month shows a different total': async ({ page, getByE2e }) => {
     await getByE2e('period-control:prev').click();
-    await expect(getByE2e('dashboard:total')).not.toHaveText(
+    await expect(getByE2e('finance:total')).not.toHaveText(
       currentTotalByPage.get(page) ?? '',
     );
   },
 
-  'the dashboard links to limits': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
+  'the finance links to limits': async ({ page, getByE2e }) => {
+    await open(page, APP_ROUTER.finance());
     await page.evaluate(() => Object.assign(window, { spaMarker: true }));
-    await getByE2e('dashboard:limit-link').click();
-    await expect(getByE2e('dashboard:limits')).toBeInViewport();
-    await expect(getByE2e('dashboard:limits')).toBeFocused();
+    await getByE2e('finance:limit-link').click();
+    await expect(getByE2e('finance:limits')).toBeInViewport();
+    await expect(getByE2e('finance:limits')).toBeFocused();
     expect(
       await page.evaluate(() => 'spaMarker' in window),
       'navigation stays client-side',
@@ -197,7 +194,7 @@ const commands = {
     );
     await expect(getByE2e('expense-form:total')).toContainText('3,20');
     await getByE2e('expense-form:save').click();
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
   },
 
   'i scan a receipt with several products': async ({
@@ -312,7 +309,7 @@ const commands = {
     expect(saved.toISOString()).toBe(
       new Date(2026, 2, 10, 14, 30).toISOString(),
     );
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
   },
 
   'the expense form starts at the current date and time and requires it':
@@ -411,12 +408,12 @@ const commands = {
     await getByE2e('expenses-management:recurring-name').fill('Netflix');
     await getByE2e('expenses-management:recurring-cost').fill('30');
     await getByE2e('expenses-management:recurring-save').click();
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
   },
 
   'i mock the expenses list': async ({ page }) => {
     await mockState(page);
-    // Expenses section of the dashboard is backend-only (see modules/dashboard core/
+    // Expenses section of the finance is backend-only (see modules/finance core/
     // facade) — stub categories/expenses so the view has deterministic rows
     // to assert against instead of relying on the removed local demo mode.
     const category = {
@@ -454,7 +451,7 @@ const commands = {
       items: [],
     };
 
-    // Stateful: a saved change reloads the dashboard, so reads must reflect it.
+    // Stateful: a saved change reloads the finance, so reads must reflect it.
     let expenses = [billExpense, purchaseExpense];
 
     await page.route(`**${API_ROUTER.categories()}**`, async (route) => {
@@ -509,8 +506,8 @@ const commands = {
     getByE2e,
     getByE2ePrefix,
   }) => {
-    await open(page, APP_ROUTER.dashboard());
-    await getByE2e('dashboard:filter:cat-1').click();
+    await open(page, APP_ROUTER.finance());
+    await getByE2e('finance:filter:cat-1').click();
     await expect(expenseRow(getByE2ePrefix, /^Tauron/)).toBeVisible();
     await expect(expenseRow(getByE2ePrefix, /^Kino Helios/)).toHaveCount(0);
   },
@@ -520,10 +517,10 @@ const commands = {
     getByE2e,
     getByE2ePrefix,
   }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await expenseRow(getByE2ePrefix, /^Kino Helios/).click();
-    await expect(getByE2e('dashboard:detail')).toBeVisible();
-    await getByE2e('dashboard:edit').click();
+    await expect(getByE2e('finance:detail')).toBeVisible();
+    await getByE2e('finance:edit').click();
     await page.waitForURL('**/app/expenses/edit/**');
     await page.waitForLoadState('networkidle');
     await expect(getByE2e('expense-form:merchant')).toHaveValue('Kino Helios');
@@ -546,7 +543,7 @@ const commands = {
     const body = (await saved).postDataJSON();
     expect(body.merchant).toBe('Kino Nowe Horyzonty');
     expect(body.items).toHaveLength(1);
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
   },
   'the saved product shows in the expense popup': async ({
     page,
@@ -555,37 +552,37 @@ const commands = {
   }) => {
     await page.waitForLoadState('networkidle');
     await expenseRow(getByE2ePrefix, /^Kino Nowe Horyzonty/).click();
-    await expect(getByE2e('dashboard:detail')).toBeVisible();
+    await expect(getByE2e('finance:detail')).toBeVisible();
     await expect(getByE2e('expense-form:merchant')).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await expect(getByE2e('dashboard:detail')).toHaveCount(0);
+    await expect(getByE2e('finance:detail')).toHaveCount(0);
   },
   'i delete the updated expense': async ({ getByE2e, getByE2ePrefix }) => {
     await expenseRow(getByE2ePrefix, /^Kino Nowe Horyzonty/).click();
-    await getByE2e('dashboard:delete').click();
-    await getByE2e('dashboard:delete-confirm').click();
+    await getByE2e('finance:delete').click();
+    await getByE2e('finance:delete-confirm').click();
     await expect(expenseRow(getByE2ePrefix, 'Kino Nowe Horyzonty')).toHaveCount(
       0,
     );
   },
 
-  'the dashboard shows the month summary': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
-    await expect(getByE2e('dashboard:total')).toBeVisible();
+  'the finance shows the month summary': async ({ page, getByE2e }) => {
+    await open(page, APP_ROUTER.finance());
+    await expect(getByE2e('finance:total')).toBeVisible();
   },
 
   'i create an 80 percent category limit': async ({ page, getByE2e }) => {
     await mockState(page);
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
 
-    await getByE2e('dashboard:limits-manage').click();
-    await getByE2e('dashboard:limits-dialog-add').click();
-    await getByE2e('dashboard:limit-form-amount').fill('450');
-    await getByE2e('dashboard:limit-form-save').click();
-    await expect(getByE2e('dashboard:limit-form')).toHaveCount(0);
+    await getByE2e('finance:limits-manage').click();
+    await getByE2e('finance:limits-dialog-add').click();
+    await getByE2e('finance:limit-form-amount').fill('450');
+    await getByE2e('finance:limit-form-save').click();
+    await expect(getByE2e('finance:limit-form')).toHaveCount(0);
   },
 
-  'i open a dashboard with a category limit': async ({ page }) => {
+  'i open a finance with a category limit': async ({ page }) => {
     await mockState(page, {
       limits: [
         {
@@ -597,27 +594,27 @@ const commands = {
         },
       ],
     });
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
   },
   'i raise the category limit': async ({ getByE2e }) => {
-    await getByE2e('dashboard:limits-manage').click();
-    await getByE2e('dashboard:limit-edit:limit-1').click();
-    await getByE2e('dashboard:limit-form-amount').fill('900');
-    await getByE2e('dashboard:limit-form-save').click();
-    await expect(getByE2e('dashboard:limit-form')).toHaveCount(0);
-    await expect(getByE2e('dashboard:limits-dialog-list')).toContainText(
+    await getByE2e('finance:limits-manage').click();
+    await getByE2e('finance:limit-edit:limit-1').click();
+    await getByE2e('finance:limit-form-amount').fill('900');
+    await getByE2e('finance:limit-form-save').click();
+    await expect(getByE2e('finance:limit-form')).toHaveCount(0);
+    await expect(getByE2e('finance:limits-dialog-list')).toContainText(
       '900,00',
     );
-    await getByE2e('dashboard:dialog-close:dashboard:limits-dialog').click();
-    await expect(getByE2e('dashboard:limits-dialog')).toHaveCount(0);
+    await getByE2e('finance:dialog-close:finance:limits-dialog').click();
+    await expect(getByE2e('finance:limits-dialog')).toHaveCount(0);
   },
   'i remove the category limit': async ({ getByE2e }) => {
-    await getByE2e('dashboard:limits-manage').click();
-    await getByE2e('dashboard:limit-edit:limit-1').click();
-    await getByE2e('dashboard:limit-delete').click();
-    await getByE2e('dashboard:delete-confirm').click();
-    await expect(getByE2e('dashboard:limit-form')).toHaveCount(0);
-    await expect(getByE2e('dashboard:limits-dialog-empty')).toBeVisible();
+    await getByE2e('finance:limits-manage').click();
+    await getByE2e('finance:limit-edit:limit-1').click();
+    await getByE2e('finance:limit-delete').click();
+    await getByE2e('finance:delete-confirm').click();
+    await expect(getByE2e('finance:limit-form')).toHaveCount(0);
+    await expect(getByE2e('finance:limits-dialog-empty')).toBeVisible();
   },
   'a new category appears in the list': async ({
     page,
@@ -662,7 +659,7 @@ const commands = {
     getByE2e,
     getByE2ePrefix,
   }) => {
-    // Stateful: a rule change reloads the dashboard, which must read it back.
+    // Stateful: a rule change reloads the finance, which must read it back.
     // Fixed mid-month present: next week stays inside the shown month.
     const now = new Date();
     const present = new Date(now.getFullYear(), now.getMonth(), 10, 12);
@@ -673,9 +670,9 @@ const commands = {
       { categories: [CATEGORY], expenses: [], limits: [], recurring: [] },
       present.toLocaleDateString('en-CA'),
     );
-    await open(page, APP_ROUTER.dashboard());
-    await getByE2e('dashboard:expense-new').click();
-    await getByE2e('dashboard:add-option:expense').click();
+    await open(page, APP_ROUTER.finance());
+    await getByE2e('finance:expense-new').click();
+    await getByE2e('finance:add-option:expense').click();
     await getByE2e('expenses-management:kind-recurring').click();
     await getByE2e('expenses-management:recurring-name').fill('Siłownia');
     await getByE2e('expenses-management:recurring-cost').fill('99');
@@ -686,15 +683,15 @@ const commands = {
       `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`,
     );
     await getByE2e('expenses-management:recurring-save').click();
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
-    await expect(getByE2e('dashboard:upcoming')).toBeVisible();
-    await getByE2ePrefix('dashboard:upcoming:')
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
+    await expect(getByE2e('finance:upcoming')).toBeVisible();
+    await getByE2ePrefix('finance:upcoming:')
       .filter({ hasText: 'Siłownia' })
       .click();
-    await getByE2e('dashboard:recurring-delete').click();
+    await getByE2e('finance:recurring-delete').click();
     await getByE2e('ui:scope:all').check();
     await getByE2e('ui:scope-confirm').click();
-    await expect(getByE2e('dashboard:main')).not.toContainText('Siłownia');
+    await expect(getByE2e('finance:main')).not.toContainText('Siłownia');
   },
   'a recurring expense counts in this month': async ({ page, getByE2e }) => {
     // Due today: the server turns it into an ordinary expense on read.
@@ -717,9 +714,9 @@ const commands = {
         },
       ],
     });
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     const today = new Date().toLocaleDateString('en-CA');
-    await expect(getByE2e(`dashboard:expense:rec-2:${today}`)).toContainText(
+    await expect(getByE2e(`finance:expense:rec-2:${today}`)).toContainText(
       'Spotify',
     );
   },
@@ -728,9 +725,9 @@ const commands = {
     getByE2e,
   }) => {
     await mockState(page);
-    await open(page, APP_ROUTER.dashboard());
-    await getByE2e('dashboard:expense-new').click();
-    await getByE2e('dashboard:add-option:expense').click();
+    await open(page, APP_ROUTER.finance());
+    await getByE2e('finance:expense-new').click();
+    await getByE2e('finance:add-option:expense').click();
     await getByE2e('expenses-management:kind-recurring').click();
     await expect(getByE2e('expenses-management:recurring-form')).toBeVisible();
   },
@@ -772,7 +769,7 @@ const commands = {
 
   'i update my profile name': async ({ page, getByE2e }) => {
     await mockState(page);
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     await getByE2e('account-menu:edit').click();
     await getByE2e('settings:profile-name').fill('Anna Testowa');
@@ -820,16 +817,16 @@ test('month selection changes the spending overview period', async ({
   e2e,
 }) => {
   await interpreter(commands, e2e)(
-    ['i mock the dashboard totals'],
-    ['the dashboard shows the current month totals'],
+    ['i mock the finance totals'],
+    ['the finance shows the current month totals'],
     ['the previous month shows a different total'],
   );
 });
 
 test('spending overview links to the limits section', async ({ e2e }) => {
   await interpreter(commands, e2e)(
-    ['i mock the dashboard totals'],
-    ['the dashboard links to limits'],
+    ['i mock the finance totals'],
+    ['the finance links to limits'],
   );
 });
 
@@ -911,10 +908,10 @@ test('an expense is edited on its own page and then removed', async ({
   );
 });
 
-test('the dashboard exposes the month summary', async ({ e2e }) => {
+test('the finance exposes the month summary', async ({ e2e }) => {
   await interpreter(commands, e2e)(
-    ['i mock the dashboard totals'],
-    ['the dashboard shows the month summary'],
+    ['i mock the finance totals'],
+    ['the finance shows the month summary'],
   );
 });
 
@@ -926,7 +923,7 @@ test('a category spending limit with an 80% alert can be created', async ({
 
 test('a category limit can be raised and then removed', async ({ e2e }) => {
   await interpreter(commands, e2e)(
-    ['i open a dashboard with a category limit'],
+    ['i open a finance with a category limit'],
     ['i raise the category limit'],
     ['i remove the category limit'],
   );

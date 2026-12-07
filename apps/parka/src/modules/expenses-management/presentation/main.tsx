@@ -94,7 +94,7 @@ const ExpensesManagementView = () => {
   }, [ctx, expenseId]);
 
   useEffect(() => {
-    if (saved) navigateTo(APP_ROUTER.dashboard({ month: saved }));
+    if (saved) navigateTo(APP_ROUTER.finance({ month: saved }));
   }, [saved]);
 
   const changeKind = (next: ExpenseKind) => {
@@ -117,7 +117,7 @@ const ExpensesManagementView = () => {
               : 'Nowy wydatek'
         }
         onClose={() =>
-          navigateTo(APP_ROUTER.dashboard({ month: month ?? undefined }))
+          navigateTo(APP_ROUTER.finance({ month: month ?? undefined }))
         }
       >
         {error ? (
@@ -127,7 +127,7 @@ const ExpensesManagementView = () => {
             code={ERROR_CODES.load}
             description={error}
             onRetry={ctx.load}
-            backHref={APP_ROUTER.dashboard()}
+            backHref={APP_ROUTER.finance()}
           />
         ) : null}
 
@@ -151,7 +151,7 @@ const ExpensesManagementView = () => {
               code={ERROR_CODES.notFound}
               description="Ten wydatek nie istnieje lub został już usunięty."
               onRetry={() => expenseId && ctx.loadExpense(expenseId)}
-              backHref={APP_ROUTER.dashboard({ month: month ?? undefined })}
+              backHref={APP_ROUTER.finance({ month: month ?? undefined })}
               backLabel="Wróć do podsumowania"
             />
           )
@@ -207,7 +207,7 @@ export const Main = () => (
         code={ERROR_CODES.render}
         description={error.message}
         onRetry={reset}
-        backHref={APP_ROUTER.dashboard()}
+        backHref={APP_ROUTER.finance()}
       />
     )}
   >

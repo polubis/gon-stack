@@ -214,7 +214,7 @@ const Screen = ({ kind, children }: Props) => {
               code={ERROR_CODES.load}
               description={error}
               onRetry={() => load(kind, from, to)}
-              backHref={APP_ROUTER.dashboard()}
+              backHref={APP_ROUTER.finance()}
             />
           ) : initializing || (isLoading && !loaded) ? (
             <ScreenSkeleton kind={kind} anchor={anchor} />
@@ -261,7 +261,7 @@ export const TimeScreen = ({ kind, children }: Props) => (
         code={ERROR_CODES.render}
         description={error.message}
         onRetry={reset}
-        backHref={APP_ROUTER.dashboard()}
+        backHref={APP_ROUTER.finance()}
       />
     )}
   >

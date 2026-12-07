@@ -70,10 +70,7 @@ const DataExportView = () => {
             title="Brak danych do eksportu"
             description="Dodaj pierwszy wydatek, aby pobrać swoje dane."
             action={
-              <Button
-                className="w-auto px-3 py-2"
-                href={APP_ROUTER.dashboard()}
-              >
+              <Button className="w-auto px-3 py-2" href={APP_ROUTER.finance()}>
                 Dodaj wydatek
               </Button>
             }
