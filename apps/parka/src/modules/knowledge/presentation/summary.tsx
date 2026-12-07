@@ -1,4 +1,5 @@
 import { Ring } from '@/shared/ui/ring';
+import { HeroStat } from '@/shared/ui/stats';
 import { useContext } from './context';
 
 /** Summary card on the obsidian hero: finished vs unfinished topics. */
@@ -43,15 +44,9 @@ export const Summary = () => {
             ['Nieukończone', unfinished, 'knowledge:unfinished'],
           ] as const
         ).map(([label, value, id]) => (
-          <div key={label} className="flex flex-col items-center gap-0.5 px-2">
-            <dt className="text-center text-xs text-on-hero-soft">{label}</dt>
-            <dd
-              data-e2e={id}
-              className="text-sm font-semibold tabular-nums md:text-base"
-            >
-              {value}
-            </dd>
-          </div>
+          <HeroStat key={label} label={label}>
+            <span data-e2e={id}>{value}</span>
+          </HeroStat>
         ))}
       </dl>
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ListChecks } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { Donut } from '@/shared/ui/charts';
@@ -6,13 +6,20 @@ import { ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
 import { Ring } from '@/shared/ui/ring';
+import {
+  BucketChart,
+  BucketLegend,
+  CardTitle,
+  HeroStat,
+  StatRow,
+} from '@/shared/ui/stats';
 import { dayLabel } from '@/shared/date/date';
 import type { TimeKind } from '../domain/models';
 import type { PriorityLevel } from '../domain/priority';
 import { moveStats, type Move, type MoveStats } from '../domain/moves';
 import { fetchMoves } from '../integration/moves';
 import { rangeOf } from '../domain/schedule';
-import { taskStats, type Bucket, type TaskStats } from '../domain/stats';
+import { taskStats, type TaskStats } from '../domain/stats';
 import { useContext } from './context';
 import { TaskKey } from './task-key';
 
@@ -30,24 +37,6 @@ const PRIORITY_TONE: Record<PriorityLevel, 'danger' | 'warn' | 'brand'> = {
 
 const decimal = (value: number): string =>
   value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
-
-const Stat = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex min-w-0 flex-col items-center gap-0.5 px-2">
-    <dt className="flex min-h-8 items-end text-center text-xs text-on-hero-soft">
-      {label}
-    </dt>
-    <dd className="text-sm font-semibold tabular-nums md:text-base">
-      {children}
-    </dd>
-  </div>
-);
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-3 py-2 text-sm">
-    <dt className="text-ink-soft">{label}</dt>
-    <dd className="text-right font-medium tabular-nums">{children}</dd>
-  </div>
-);
 
 const Hero = ({ stats }: { stats: TaskStats }) => (
   <div
@@ -76,20 +65,20 @@ const Hero = ({ stats }: { stats: TaskStats }) => (
       </div>
     </div>
     <dl className="grid grid-cols-3 divide-x divide-hero-line border-t border-hero-line pt-4">
-      <Stat label="Wszystkie">
+      <HeroStat label="Wszystkie">
         <span data-e2e="time:stats-total">{stats.total}</span>
-      </Stat>
-      <Stat label="Średnio dziennie">
+      </HeroStat>
+      <HeroStat label="Średnio dziennie">
         <span data-e2e="time:stats-per-day">{decimal(stats.perDay)}</span>
-      </Stat>
-      <Stat label="Po terminie">
+      </HeroStat>
+      <HeroStat label="Po terminie">
         <span
           data-e2e="time:stats-overdue"
           className={cn(stats.overdue > 0 && 'text-hero-danger')}
         >
           {stats.overdue}
         </span>
-      </Stat>
+      </HeroStat>
     </dl>
   </div>
 );
@@ -99,9 +88,7 @@ const StatusCard = ({ stats }: { stats: TaskStats }) => (
     data-e2e="time:stats-status"
     className="space-y-4 xl:-order-1 xl:col-span-6"
   >
-    <h2 className="flex min-h-9 items-center text-base font-semibold">
-      Status
-    </h2>
+    <CardTitle>Status</CardTitle>
     <Donut
       caption="Podział zadań wg statusu"
       format={(value) => String(value)}
@@ -120,9 +107,7 @@ const StatusCard = ({ stats }: { stats: TaskStats }) => (
 
 const CategoriesCard = ({ stats }: { stats: TaskStats }) => (
   <Card data-e2e="time:stats" className="space-y-4 xl:col-span-6">
-    <h2 className="flex min-h-9 items-center text-base font-semibold">
-      Kategorie
-    </h2>
+    <CardTitle>Kategorie</CardTitle>
     <Donut
       caption="Podział zadań wg kategorii"
       format={(value) => String(value)}
@@ -137,9 +122,7 @@ const CategoriesCard = ({ stats }: { stats: TaskStats }) => (
 
 const PrioritiesCard = ({ stats }: { stats: TaskStats }) => (
   <Card className="space-y-4 xl:col-span-6">
-    <h2 className="flex min-h-9 items-center text-base font-semibold">
-      Priorytety
-    </h2>
+    <CardTitle>Priorytety</CardTitle>
     <ul className="space-y-4">
       {stats.byPriority.map((entry) => (
         <li key={entry.level} className="space-y-1.5">
@@ -160,100 +143,6 @@ const PrioritiesCard = ({ stats }: { stats: TaskStats }) => (
   </Card>
 );
 
-const percentOf = (value: number, top: number): number => (value / top) * 100;
-
-/** Bars of the tasks per bucket, the done part drawn over the rest. */
-const Chart = ({ buckets, title }: { buckets: Bucket[]; title: string }) => {
-  const top = Math.max(1, ...buckets.map((b) => b.total));
-  const crowded = buckets.length > 12;
-  return (
-    <figure className="m-0">
-      <figcaption className="sr-only">{title}</figcaption>
-      <div className="flex gap-2">
-        <ul
-          aria-hidden="true"
-          className="flex h-48 w-6 shrink-0 flex-col-reverse justify-between text-right text-xs leading-3 text-ink-soft md:h-56"
-        >
-          {[0, top].map((tick) => (
-            <li key={tick}>{tick}</li>
-          ))}
-        </ul>
-        <div className="min-w-0 flex-1">
-          <div className="relative flex h-48 items-end gap-px border-b border-t border-line md:h-56">
-            {buckets.map((b) => (
-              <div
-                key={b.key}
-                tabIndex={0}
-                role="img"
-                aria-label={`${b.title}: zrobione ${b.done} z ${b.total}`}
-                className="group relative flex h-full flex-1 items-end rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <div
-                  className={cn(
-                    'relative flex w-full items-end overflow-hidden rounded-t-sm bg-brand/25',
-                    b.total > 0 && 'min-h-0.5',
-                    !crowded && 'mx-auto max-w-10',
-                  )}
-                  style={{ height: `${percentOf(b.total, top)}%` }}
-                >
-                  <div
-                    className="w-full bg-brand"
-                    style={{ height: `${percentOf(b.done, b.total || 1)}%` }}
-                  />
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-card px-2 py-1 text-xs shadow-popover group-focus-within:block group-hover:block"
-                >
-                  <span className="block text-ink-soft">{b.title}</span>
-                  <span className="font-semibold">
-                    {b.done} z {b.total}
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <ul
-            aria-hidden="true"
-            className="mt-1 flex gap-px text-xs text-ink-soft"
-          >
-            {buckets.map((b, index) => (
-              <li
-                key={b.key}
-                className={cn(
-                  'relative h-4 min-w-0 flex-1',
-                  crowded &&
-                    index !== 0 &&
-                    (index + 1) % 5 !== 0 &&
-                    'invisible',
-                )}
-              >
-                {/* Centred on its bar, never clipped by a narrow column. */}
-                <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">
-                  {b.label}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </figure>
-  );
-};
-
-const Legend = () => (
-  <ul className="flex flex-col gap-1 text-xs text-ink-soft md:flex-row md:items-center md:gap-4">
-    <li className="flex items-center gap-1.5">
-      <span className="h-2 w-2 rounded-full bg-brand" aria-hidden="true" />
-      Zrobione
-    </li>
-    <li className="flex items-center gap-1.5">
-      <span className="h-2 w-2 rounded-full bg-brand/25" aria-hidden="true" />
-      Wszystkie
-    </li>
-  </ul>
-);
-
 const ActivityCard = ({
   stats,
   kind,
@@ -266,9 +155,9 @@ const ActivityCard = ({
     <Card className="space-y-4 xl:col-span-12">
       <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
         <h2 className="text-base font-semibold">{title}</h2>
-        <Legend />
+        <BucketLegend done="Zrobione" all="Wszystkie" />
       </div>
-      <Chart buckets={stats.buckets} title={title} />
+      <BucketChart buckets={stats.buckets} title={title} doneLabel="zrobione" />
     </Card>
   );
 };
@@ -279,12 +168,7 @@ const ActiveCard = ({ stats }: { stats: TaskStats }) => (
     aria-labelledby="stats-active"
     className="space-y-4 xl:col-span-6"
   >
-    <h2
-      id="stats-active"
-      className="flex min-h-9 items-center text-base font-semibold"
-    >
-      W trakcie
-    </h2>
+    <CardTitle id="stats-active">W trakcie</CardTitle>
     {stats.active.length === 0 ? (
       <EmptyState
         variant="card"
@@ -315,37 +199,33 @@ const ActiveCard = ({ stats }: { stats: TaskStats }) => (
 
 const DetailsCard = ({ stats }: { stats: TaskStats }) => (
   <Card className="space-y-2 xl:col-span-6">
-    <h2 className="flex min-h-9 items-center text-base font-semibold">
-      Szczegóły
-    </h2>
+    <CardTitle>Szczegóły</CardTitle>
     <dl className="divide-y divide-line">
-      <Row label="Z godziną">{stats.timed}</Row>
-      <Row label="Cały dzień">{stats.allDay}</Row>
-      <Row label="Cykliczne">{stats.recurring}</Row>
+      <StatRow label="Z godziną">{stats.timed}</StatRow>
+      <StatRow label="Cały dzień">{stats.allDay}</StatRow>
+      <StatRow label="Cykliczne">{stats.recurring}</StatRow>
       {stats.busiest ? (
-        <Row label="Najbardziej obciążony dzień">
+        <StatRow label="Najbardziej obciążony dzień">
           {dayLabel(stats.busiest.day, 'long', false)} ({stats.busiest.count})
-        </Row>
+        </StatRow>
       ) : null}
-      <Row label="W backlogu">
+      <StatRow label="W backlogu">
         <span data-e2e="time:stats-backlog">{stats.backlog}</span>
-      </Row>
+      </StatRow>
     </dl>
   </Card>
 );
 
 const MovesCard = ({ moves }: { moves: MoveStats }) => (
   <Card data-e2e="time:stats-moves" className="space-y-2 xl:col-span-6">
-    <h2 className="flex min-h-9 items-center text-base font-semibold">
-      Przeniesienia
-    </h2>
+    <CardTitle>Przeniesienia</CardTitle>
     <dl className="divide-y divide-line">
-      <Row label="Przeniesienia terminu">
+      <StatRow label="Przeniesienia terminu">
         <span data-e2e="time:stats-moves-total">{moves.total}</span>
-      </Row>
-      <Row label="Przeniesione zadania">
+      </StatRow>
+      <StatRow label="Przeniesione zadania">
         <span data-e2e="time:stats-moves-tasks">{moves.tasks}</span>
-      </Row>
+      </StatRow>
     </dl>
   </Card>
 );
