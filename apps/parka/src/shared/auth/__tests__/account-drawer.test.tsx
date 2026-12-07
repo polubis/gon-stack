@@ -372,7 +372,7 @@ describe('account drawer', () => {
     );
   });
 
-  it('switches account and reloads onto the dashboard', async () => {
+  it('switches account and reloads onto the finance', async () => {
     const switched = backend();
     await openMenu();
 
@@ -381,7 +381,7 @@ describe('account drawer', () => {
     );
 
     await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith(APP_ROUTER.dashboard()),
+      expect(assign).toHaveBeenCalledWith(APP_ROUTER.finance()),
     );
     expect(switched).toEqual([{ userId: ID_B }]);
   });

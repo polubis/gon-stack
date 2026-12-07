@@ -58,7 +58,7 @@ export const registerAndConfirm = async (
 
   await page.goto(link!);
   // The tour adds `?modal=tour` as soon as it opens.
-  await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+  await page.waitForURL(`**${APP_ROUTER.finance()}**`);
   if (keepTour) return;
   await getByE2e('finance-tour:close').click();
   await expect(getByE2e('finance-tour:dialog')).toBeHidden();

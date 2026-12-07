@@ -1,6 +1,6 @@
 import { localDay, today } from '@/shared/date/date';
 
-/** Calendar span the dashboard shows. Days are `YYYY-MM-DD`, both ends inclusive. */
+/** Calendar span the finance shows. Days are `YYYY-MM-DD`, both ends inclusive. */
 export type PeriodKind = 'day' | 'week' | 'month' | 'year' | 'custom';
 
 export type Period = { kind: PeriodKind; from: string; to: string };

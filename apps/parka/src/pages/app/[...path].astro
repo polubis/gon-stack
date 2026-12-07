@@ -10,7 +10,7 @@ export const getStaticPaths = () =>
   APP_PAGES.map((page) => ({
     params: {
       path:
-        page.url.slice(APP_ROUTER.dashboard().length).replace(/\/$/, '') ||
+        page.url.slice(APP_ROUTER.finance().length).replace(/\/$/, '') ||
         undefined,
     },
     props: page,

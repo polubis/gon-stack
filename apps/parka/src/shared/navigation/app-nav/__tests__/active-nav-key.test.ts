@@ -3,8 +3,8 @@ import { APP_ROUTER } from '@/shared/router/routes';
 import { activeNavKeyFromPathname } from '../domain/active-nav-key';
 
 describe('active nav section', () => {
-  it('marks the dashboard as finances', () => {
-    expect(activeNavKeyFromPathname(APP_ROUTER.dashboard())).toBe('finances');
+  it('marks the finance as finances', () => {
+    expect(activeNavKeyFromPathname(APP_ROUTER.finance())).toBe('finances');
   });
 
   it('marks every time view as time', () => {

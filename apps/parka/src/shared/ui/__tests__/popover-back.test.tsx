@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ExpenseMenu } from '@/modules/dashboard/presentation/expense-menu';
-import type { Expense } from '@/modules/dashboard/domain/models';
-import { AddMenu } from '@/modules/dashboard/presentation/add-menu';
+import { ExpenseMenu } from '@/modules/finance/presentation/expense-menu';
+import type { Expense } from '@/modules/finance/domain/models';
+import { AddMenu } from '@/modules/finance/presentation/add-menu';
 import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { currentPeriod } from '@/shared/period/period';
 import { SelectPopover } from '../select-popover';

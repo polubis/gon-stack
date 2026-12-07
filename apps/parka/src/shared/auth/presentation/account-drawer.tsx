@@ -399,7 +399,7 @@ export const AccountDrawer = () => {
     setSwitchingTo(account);
     try {
       await switchAccount(account.id);
-      window.location.assign(APP_ROUTER.dashboard());
+      window.location.assign(APP_ROUTER.finance());
     } catch {
       setSwitchingTo(null);
       fail(

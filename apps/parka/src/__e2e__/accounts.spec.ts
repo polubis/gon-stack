@@ -81,7 +81,7 @@ const CHARGES = 3;
 const totalsOf = async (page: Page): Promise<Totals> => {
   const { data } = await getJson(
     page,
-    API_ROUTER.dashboard({
+    API_ROUTER.finance({
       kind: 'custom',
       from: dayFromToday(-30),
       to: dayFromToday(0),
@@ -217,7 +217,7 @@ const expectNothingOf = async (
     ['expenses', expenses],
     ['recurring', rules],
     ['notifications', notifications],
-    ['dashboard', totals],
+    ['finance', totals],
   ] as const)
     expect(mentions(value, other), name).toEqual([]);
 
@@ -268,7 +268,7 @@ const expectNoAccess = async (page: Page, seeds: Seed[]): Promise<void> => {
     API_ROUTER.notifications(),
     API_ROUTER.categories(),
     API_ROUTER.settings(),
-    API_ROUTER.dashboard({
+    API_ROUTER.finance({
       kind: 'custom',
       from: dayFromToday(-30),
       to: dayFromToday(0),
@@ -347,7 +347,7 @@ const commands = {
     }
   },
   'the page cannot read any session cookie': async ({ page }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     expect(await page.evaluate(() => document.cookie)).not.toContain('parka-');
   },
 
@@ -385,11 +385,11 @@ const commands = {
 
   'i switch to account A from the account menu': async ({ page, getByE2e }) => {
     const idA = await idOf(page, EMAIL_A);
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     const item = getByE2e(`account-menu:account:${idA}`);
     await expect(item).toHaveAttribute('aria-checked', 'false');
-    // The dashboard URL is already current: the switch reloads the page.
+    // The finance URL is already current: the switch reloads the page.
     await Promise.all([page.waitForEvent('load'), item.click()]);
     await page.waitForLoadState('networkidle');
   },
@@ -484,9 +484,9 @@ const PNG = Buffer.from(
 const switchTo = async (ctx: Ctx, email: string): Promise<void> => {
   const { page, getByE2e } = ctx;
   const id = await idOf(page, email);
-  await open(page, APP_ROUTER.dashboard());
+  await open(page, APP_ROUTER.finance());
   await getByE2e('account-menu:trigger').filter({ visible: true }).click();
-  // The dashboard URL is already current: the switch reloads the page.
+  // The finance URL is already current: the switch reloads the page.
   await Promise.all([
     page.waitForEvent('load'),
     getByE2e(`account-menu:account:${id}`).click(),
@@ -540,7 +540,7 @@ const isolation = {
       await addCategory(page, `iso-cat-a-${STAMP}`, 'Iso A');
       isoSeedA = await seedData(page, 'iso-a', `iso-cat-a-${STAMP}`);
     },
-  'account B sees no expense, dashboard total or notification of account A':
+  'account B sees no expense, finance total or notification of account A':
     async ({ page }) => {
       await expectNothingOf(page, isoSeedA, null);
     },
@@ -591,7 +591,7 @@ const isolation = {
   },
 
   'i remember a form value as account A': async ({ page }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await page.evaluate(
       (key) => window.localStorage.setItem(key, '{"merchant":"Sklep Alicji"}'),
       FORM_MEMORY_KEY,
@@ -610,9 +610,9 @@ const isolation = {
     ).toBeNull();
   },
 
-  'a second tab shows the dashboard of account A': async ({ page }) => {
+  'a second tab shows the finance of account A': async ({ page }) => {
     secondTab = await page.context().newPage();
-    await open(secondTab, APP_ROUTER.dashboard());
+    await open(secondTab, APP_ROUTER.finance());
     await secondTab.evaluate(() => {
       (window as unknown as { staleMarker: boolean }).staleMarker = true;
     });
@@ -635,7 +635,7 @@ test('switching accounts leaks nothing between them', async ({ e2e }) => {
     ['account A stores an expense, a recurring rule and a notification too'],
     ['i register account B while A stays signed in too'],
     ['account B sees no data of account A'],
-    ['account B sees no expense, dashboard total or notification of account A'],
+    ['account B sees no expense, finance total or notification of account A'],
     ['per-account responses are never cacheable'],
     ['i switch back to account A from the account menu'],
     ['account A still sees its own data'],
@@ -644,7 +644,7 @@ test('switching accounts leaks nothing between them', async ({ e2e }) => {
     ['i switch to account B from the account menu'],
     ['nothing remembered by account A is left on the device'],
     ['i switch back to account A from the account menu'],
-    ['a second tab shows the dashboard of account A'],
+    ['a second tab shows the finance of account A'],
     ['i switch to account B from the account menu'],
     ['the second tab reloads itself onto account B'],
   );

@@ -46,7 +46,7 @@ const routeById =
   (id: string): WithId<Base> =>
     `${base}${id}/` as WithId<Base>;
 
-export type DashboardQuery = {
+export type FinanceQuery = {
   month?: string;
   /** Period kind other than month: `day`, `week` or `year`. */
   range?: string;
@@ -93,7 +93,7 @@ export type NewExpenseQuery = {
  */
 export const APP_ROUTER = {
   home: route('/'),
-  dashboard: routeWithQuery<'/app/', DashboardQuery>('/app/'),
+  finance: routeWithQuery<'/app/', FinanceQuery>('/app/'),
   settings: route('/app/settings/'),
   categories: route('/app/categories/'),
   categoryNew: route('/app/categories/new/'),
@@ -136,10 +136,10 @@ export type PageUrl = ReturnType<(typeof APP_ROUTER)[PageRouteKey]>;
  * origin suffixes, so client and server can never drift.
  */
 export const API_ROUTER = {
-  dashboard: routeWithRequiredQuery<
-    '/api/dashboard/',
+  finance: routeWithRequiredQuery<
+    '/api/finance/',
     { kind: string; from: string; to?: string; tz?: string }
-  >('/api/dashboard/'),
+  >('/api/finance/'),
   expenses: routeWithQuery<'/api/expenses/', { tz?: string }>('/api/expenses/'),
   expenseById: routeById('/api/expenses/'),
   scanReceipt: route('/api/receipts/scan/'),

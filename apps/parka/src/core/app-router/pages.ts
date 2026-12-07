@@ -8,7 +8,7 @@ export type AppPage = {
 
 export const APP_PAGES: readonly AppPage[] = [
   {
-    url: APP_ROUTER.dashboard(),
+    url: APP_ROUTER.finance(),
     title: 'Podsumowanie | Parka',
     description: 'Twoje wydatki w wybranym miesiącu.',
   },

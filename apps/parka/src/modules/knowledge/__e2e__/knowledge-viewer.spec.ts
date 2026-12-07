@@ -22,7 +22,7 @@ import {
 
 const EMAIL = `e2e-knowledge-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
-const FIRST = '1. Projects and the dashboard';
+const FIRST = '1. Projects and the finance';
 const SECOND = '2. Postgres tables and SQL';
 
 /** 1x1 PNG. */

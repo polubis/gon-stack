@@ -6,7 +6,7 @@ import { APP_ROUTER } from '@/shared/router/routes';
 import {
   installBackend,
   type Seed,
-} from '@/modules/dashboard/__e2e__/fake-backend';
+} from '@/modules/finance/__e2e__/fake-backend';
 
 const FOOD = { id: 'cat-1', name: 'Spożywcze', icon: 'cart', color: '#0f7a4f' };
 const items = Array.from({ length: 12 }, (_, i) => ({

@@ -58,20 +58,20 @@ const commands = {
   },
   'the tour never comes back after a reload': async ({ getByE2e, page }) => {
     await reload(page);
-    await expect(getByE2e('dashboard:total')).toBeVisible();
+    await expect(getByE2e('finance:total')).toBeVisible();
     await expect(getByE2e('finance-tour:dialog')).toBeHidden();
     expect(new URL(page.url()).searchParams.getAll('modal')).toEqual([]);
   },
 
-  'the dashboard opens on the current month': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
+  'the finance opens on the current month': async ({ page, getByE2e }) => {
+    await open(page, APP_ROUTER.finance());
     await expect(getByE2e('period-control:next')).toBeDisabled();
-    await expect(getByE2e('dashboard:total')).toContainText('zł');
+    await expect(getByE2e('finance:total')).toContainText('zł');
   },
   'month navigation reads other months from the db': async ({ getByE2e }) => {
     await getByE2e('period-control:prev').click();
     await expect(getByE2e('period-control:next')).toBeEnabled();
-    await expect(getByE2e('dashboard:total')).toContainText('zł');
+    await expect(getByE2e('finance:total')).toContainText('zł');
     await getByE2e('period-control:next').click();
     await expect(getByE2e('period-control:next')).toBeDisabled();
   },
@@ -121,7 +121,7 @@ const commands = {
     await getByE2ePrefix('expense-form:product-name:').fill('Chleb razowy');
     await getByE2ePrefix('expense-form:product-price:').fill('3.20');
     await getByE2e('expense-form:save').click();
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
     await expect(expenseRow(getByE2ePrefix, 'Sklep E2E Backend')).toBeVisible();
     await reload(page);
     await expect(expenseRow(getByE2ePrefix, 'Sklep E2E Backend')).toBeVisible();
@@ -132,10 +132,10 @@ const commands = {
     getByE2e,
     getByE2ePrefix,
   }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await expenseRow(getByE2ePrefix, 'Sklep E2E Backend').click();
-    await expect(getByE2e('dashboard:detail')).toBeVisible();
-    await getByE2e('dashboard:edit').click();
+    await expect(getByE2e('finance:detail')).toBeVisible();
+    await getByE2e('finance:edit').click();
     await page.waitForURL('**/app/expenses/edit/**');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(150);
@@ -144,26 +144,26 @@ const commands = {
       synced(page, 'PUT', API_ROUTER.expenses()),
       getByE2e('expense-form:save').click(),
     ]);
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}**`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}**`);
     await expect(expenseRow(getByE2ePrefix, 'Sklep Nowy')).toBeVisible();
     await reload(page);
     await expect(expenseRow(getByE2ePrefix, 'Sklep Nowy')).toBeVisible();
 
     await expenseRow(getByE2ePrefix, 'Sklep Nowy').click();
-    await getByE2e('dashboard:delete').click();
+    await getByE2e('finance:delete').click();
     await Promise.all([
       synced(page, 'DELETE', API_ROUTER.expenses()),
-      getByE2e('dashboard:delete-confirm').click(),
+      getByE2e('finance:delete-confirm').click(),
     ]);
     await expect(expenseRow(getByE2ePrefix, 'Sklep Nowy')).toHaveCount(0);
     await reload(page);
     await expect(expenseRow(getByE2ePrefix, 'Sklep Nowy')).toHaveCount(0);
   },
 
-  'the dashboard exposes the month summary': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
-    await expect(getByE2e('dashboard:transactions')).toBeVisible();
-    await expect(getByE2e('dashboard:total')).toContainText('zł');
+  'the finance exposes the month summary': async ({ page, getByE2e }) => {
+    await open(page, APP_ROUTER.finance());
+    await expect(getByE2e('finance:transactions')).toBeVisible();
+    await expect(getByE2e('finance:total')).toContainText('zł');
   },
   'the report totals and downloads a csv': async ({ page, getByE2e }) => {
     await open(page, APP_ROUTER.reports());
@@ -176,23 +176,23 @@ const commands = {
   },
 
   'i create a category limit': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
-    await getByE2e('dashboard:limits-manage').click();
-    await getByE2e('dashboard:limits-dialog-add').click();
-    await getByE2e('dashboard:limit-form-amount').fill('450');
+    await open(page, APP_ROUTER.finance());
+    await getByE2e('finance:limits-manage').click();
+    await getByE2e('finance:limits-dialog-add').click();
+    await getByE2e('finance:limit-form-amount').fill('450');
     await Promise.all([
       synced(page, 'POST', API_ROUTER.limits(), 201),
-      getByE2e('dashboard:limit-form-save').click(),
+      getByE2e('finance:limit-form-save').click(),
     ]);
-    await expect(getByE2e('dashboard:limit-form')).toHaveCount(0);
+    await expect(getByE2e('finance:limit-form')).toHaveCount(0);
     await reload(page);
-    await expect(getByE2e('dashboard:limits-dialog-list')).toContainText(
+    await expect(getByE2e('finance:limits-dialog-list')).toContainText(
       'Spożywcze',
     );
   },
 
   'i update my settings profile': async ({ page, getByE2e }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     await getByE2e('account-menu:edit').click();
     await getByE2e('settings:profile-name').fill('Anna Backendowa');
@@ -224,19 +224,19 @@ const commands = {
     await getByE2e('auth:email').fill(EMAIL);
     await getByE2e('auth:password').fill(PASSWORD);
     await getByE2e('auth:submit').click();
-    await page.waitForURL(`**${APP_ROUTER.dashboard()}`);
+    await page.waitForURL(`**${APP_ROUTER.finance()}`);
   },
   'data persisted in postgres after sign back in': async ({
     page,
     getByE2e,
     getByE2ePrefix,
   }) => {
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     await expect(getByE2e('account-menu:name')).toHaveText('Anna Backendowa');
     await open(page, APP_ROUTER.categories());
     await expect(categoryRow(getByE2ePrefix, 'Kultura')).toBeVisible();
-    await open(page, APP_ROUTER.dashboard());
+    await open(page, APP_ROUTER.finance());
     await expect(expenseRow(getByE2ePrefix, 'Sklep Nowy')).toHaveCount(0);
   },
 } satisfies CommandRegistry<Ctx>;
@@ -250,13 +250,13 @@ test.skip('every feature works against the real Supabase backend', async ({
     ['the finance tour greets the new account'],
     ['i walk the tour to the end'],
     ['the tour never comes back after a reload'],
-    ['the dashboard opens on the current month'],
+    ['the finance opens on the current month'],
     ['month navigation reads other months from the db'],
     ['i add suggested categories and they survive a reload'],
     ['i create a category and it survives a reload'],
     ['i add an expense with a product and save it'],
     ['i update and delete an expense'],
-    ['the dashboard exposes the month summary'],
+    ['the finance exposes the month summary'],
     ['the report totals and downloads a csv'],
     ['i create a category limit'],
     ['i update my settings profile'],

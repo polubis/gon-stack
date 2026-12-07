@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
-import { installBackend } from '@/modules/dashboard/__e2e__/fake-backend';
+import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -25,7 +25,7 @@ const linkBoxes = (page: Page): Promise<Box[]> =>
     );
 
 const commands = {
-  'i open the dashboard': async ({ page }) => {
+  'i open the finance': async ({ page }) => {
     await signInAsTestUser(page);
     await installBackend(page, {
       categories: [],
@@ -33,7 +33,7 @@ const commands = {
       limits: [],
       recurring: [],
     });
-    await page.goto(APP_ROUTER.dashboard());
+    await page.goto(APP_ROUTER.finance());
     await page.waitForLoadState('networkidle');
     await expect(
       visibleNav(page).getByRole('link', { name: 'Finanse' }),
@@ -75,7 +75,7 @@ for (const [name, viewport] of [
 
     test('navigating moves only the highlight', async ({ e2e }) => {
       await interpreter(commands, e2e)(
-        ['i open the dashboard'],
+        ['i open the finance'],
         ['i go to time'],
         ['every nav item keeps its place and size'],
         ['the highlight settles exactly under the current item'],

@@ -6,7 +6,7 @@ import { signInAsTestUser } from '@/__e2e__/session';
 import {
   installBackend,
   type Seed,
-} from '@/modules/dashboard/__e2e__/fake-backend';
+} from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 const SEED: Seed = {
@@ -43,8 +43,8 @@ const commands = {
     ).toBeChecked();
   },
   'i open the expenses': async ({ page, getByE2e }) => {
-    await page.goto(APP_ROUTER.dashboard());
-    await expect(getByE2e('dashboard:main')).toBeVisible();
+    await page.goto(APP_ROUTER.finance());
+    await expect(getByE2e('finance:main')).toBeVisible();
   },
   'the "Kawiarnia" row shows the rocket': async ({ getByE2ePrefix }) => {
     await expect(

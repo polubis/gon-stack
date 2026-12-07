@@ -209,7 +209,7 @@ describe('adding an expense on its own page', () => {
     expect(bar).toHaveTextContent('Razem');
   });
 
-  it('shows the form in a popup that closes back to the dashboard', async () => {
+  it('shows the form in a popup that closes back to the finance', async () => {
     mockBackend();
     const user = await open();
 
@@ -220,7 +220,7 @@ describe('adding an expense on its own page', () => {
   });
 
   describe('manual expense', () => {
-    it('saves the expense and opens the dashboard of its month', async () => {
+    it('saves the expense and opens the finance of its month', async () => {
       const written = mockBackend();
       const user = await open();
 
@@ -573,7 +573,7 @@ describe('adding an expense on its own page', () => {
       );
     });
 
-    it('saves the rule and opens the dashboard', async () => {
+    it('saves the rule and opens the finance', async () => {
       const written = mockBackend();
       const user = await open();
 

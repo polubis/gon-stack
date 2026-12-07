@@ -57,7 +57,7 @@ export const PublicNav = () => {
         >
           {session === 'signed-in' && (
             <a
-              href={APP_ROUTER.dashboard()}
+              href={APP_ROUTER.finance()}
               data-e2e="public-nav:app"
               className={cn(LINK, 'cta shadow-cta')}
             >

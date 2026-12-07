@@ -234,7 +234,7 @@ const commands = {
     await expect(getByE2e('notifications:actions-menu')).toBeVisible();
     await getByE2e('notifications:delete-selected').click();
     expect(new URL(page.url()).searchParams.toString()).not.toBe('');
-    await getByE2e('dashboard:delete-confirm').click();
+    await getByE2e('finance:delete-confirm').click();
   },
   'the two are gone and the rest stays': async ({
     getByE2e,

@@ -26,7 +26,7 @@ const SignInView = () => {
   const error = selectErrorMessage(invalidInput, submitError);
 
   useEffect(() => {
-    if (redirected) navigateTo(APP_ROUTER.dashboard());
+    if (redirected) navigateTo(APP_ROUTER.finance());
   }, [redirected]);
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {

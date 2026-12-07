@@ -5,7 +5,7 @@ import type { Ctx } from './test';
 type Prefixer = Ctx['getByE2ePrefix'];
 
 export const expenseRow = (prefix: Prefixer, text: string | RegExp) =>
-  prefix('dashboard:expense:').filter({ hasText: text });
+  prefix('finance:expense:').filter({ hasText: text });
 
 export const categoryRow = (prefix: Prefixer, name: string) =>
   prefix('categories:row:').filter({ hasText: name });

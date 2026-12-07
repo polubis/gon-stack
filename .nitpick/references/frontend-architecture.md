@@ -62,4 +62,4 @@ src/
 ## Examples
 
 - `apps/romantic-app/src/modules/user-profile-setup`
-- `apps/parka/src/modules/dashboard`
+- `apps/parka/src/modules/finance`

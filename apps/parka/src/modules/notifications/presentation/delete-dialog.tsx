@@ -3,7 +3,7 @@ import {
   closeModalThen,
   useModal,
 } from '@/shared/router/modal-stack';
-import { ConfirmDeleteDialog } from '@/modules/dashboard/presentation/confirm-delete-dialog';
+import { ConfirmDeleteDialog } from '@/modules/finance/presentation/confirm-delete-dialog';
 import { DELETE_MODAL } from '../configuration/constraints';
 import { useContext } from './context';
 

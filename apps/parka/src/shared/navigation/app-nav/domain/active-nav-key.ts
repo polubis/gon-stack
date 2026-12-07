@@ -4,9 +4,9 @@ import type { NavKey } from './models';
 export const activeNavKeyFromPathname = (pathname: string): NavKey | null => {
   const p = normalizePath(pathname);
 
-  // Dashboard lives at the `/app/` root, so it must match exactly — every
+  // Finance lives at the `/app/` root, so it must match exactly — every
   // other `/app/*` page is a prefix-match of it.
-  if (p === APP_ROUTER.dashboard()) return 'finances';
+  if (p === APP_ROUTER.finance()) return 'finances';
 
   if (p.startsWith(APP_ROUTER.time())) return 'time';
 

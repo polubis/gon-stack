@@ -47,7 +47,7 @@ const Stat = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 );
 
-/** Dashboard `TotalHero`: month total, change, daily average, limit left. */
+/** Finance `TotalHero`: month total, change, daily average, limit left. */
 export const SummaryIllustration = () => (
   <Frame>
     <Card className="w-full max-w-72 py-4 text-center shadow-popover">
@@ -158,7 +158,7 @@ const STARTS = SHARES.map((_, i) =>
   SHARES.slice(0, i).reduce((sum, { pct }) => sum + pct, 0),
 );
 
-/** Dashboard "Kategorie": donut + legend, filter chips. */
+/** Finance "Kategorie": donut + legend, filter chips. */
 export const CategoriesIllustration = () => (
   <Frame className="flex-col gap-3">
     <Card className="flex w-full max-w-72 items-center gap-4 shadow-popover">
@@ -204,7 +204,7 @@ export const CategoriesIllustration = () => (
   </Frame>
 );
 
-/** Dashboard "Limity": monthly limit and a per-category one. */
+/** Finance "Limity": monthly limit and a per-category one. */
 export const LimitsIllustration = () => (
   <Frame>
     <Card className="w-full max-w-72 space-y-3 shadow-popover">
@@ -235,7 +235,7 @@ export const LimitsIllustration = () => (
   </Frame>
 );
 
-/** Dashboard upcoming charge of a recurring rule + the expense type switch. */
+/** Finance upcoming charge of a recurring rule + the expense type switch. */
 export const RecurringIllustration = () => (
   <Frame className="flex-col gap-3">
     <div className="flex w-full max-w-72 gap-1 rounded-xl bg-brand-soft p-1 text-xs font-medium">

@@ -98,8 +98,8 @@ const timeTree = timeRoute.addChildren([
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     page(
-      APP_ROUTER.dashboard(),
-      () => import('@/modules/dashboard/presentation/main'),
+      APP_ROUTER.finance(),
+      () => import('@/modules/finance/presentation/main'),
     ),
     page(
       APP_ROUTER.settings(),

@@ -45,7 +45,7 @@ export const EditExpenseForm = ({
           <Button
             variant="ghost"
             className="w-auto"
-            href={APP_ROUTER.dashboard({ month: month ?? undefined })}
+            href={APP_ROUTER.finance({ month: month ?? undefined })}
           >
             Anuluj
           </Button>

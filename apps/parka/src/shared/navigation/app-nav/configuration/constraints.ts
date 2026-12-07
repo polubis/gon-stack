@@ -15,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     key: 'finances',
     label: 'Finanse',
-    href: APP_ROUTER.dashboard(),
+    href: APP_ROUTER.finance(),
     icon: Wallet,
     mobile: true,
   },

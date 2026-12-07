@@ -5,7 +5,7 @@ import { signInAsTestUser } from '@/__e2e__/session';
 import {
   installBackend,
   type Seed,
-} from '@/modules/dashboard/__e2e__/fake-backend';
+} from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 const SEED: Seed = { categories: [], expenses: [], limits: [], recurring: [] };
@@ -19,7 +19,7 @@ const commands = {
   'i open the profile editor': async ({ page, getByE2e }) => {
     await signInAsTestUser(page);
     await installBackend(page, SEED);
-    await page.goto(APP_ROUTER.dashboard());
+    await page.goto(APP_ROUTER.finance());
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     await getByE2e('account-menu:edit').click();
   },

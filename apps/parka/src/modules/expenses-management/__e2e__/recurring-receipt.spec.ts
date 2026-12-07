@@ -6,7 +6,7 @@ import { stashReceiptPhoto } from '@/__e2e__/stash-receipt';
 import {
   installBackend,
   type Seed,
-} from '@/modules/dashboard/__e2e__/fake-backend';
+} from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 const SEED: Seed = {

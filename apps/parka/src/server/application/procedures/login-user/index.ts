@@ -54,7 +54,7 @@ export const loginUser = publicProcedure({
 
     return {
       code: 303,
-      location: APP_ROUTER.dashboard(),
+      location: APP_ROUTER.finance(),
     };
   },
 });
