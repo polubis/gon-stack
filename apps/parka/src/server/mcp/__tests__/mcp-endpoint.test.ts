@@ -1331,6 +1331,84 @@ describe('mcp knowledge', () => {
     expect(markdown).not.toContain('answers in a separate reel');
   });
 
+  it('teaches the mermaid, slideshow and timeline blocks with their rules', async () => {
+    const { rpc } = setup();
+
+    const { json } = await call(rpc, 'get_course_authoring_guide', {
+      language: 'en',
+    });
+
+    const { markdown } = json.result.structuredContent as unknown as {
+      markdown: string;
+    };
+    expect(markdown).toContain('## Mermaid block');
+    expect(markdown).toContain('## Slideshow block');
+    expect(markdown).toContain('## Timeline block');
+    expect(markdown).toContain('`http` and `https`');
+    expect(markdown).toContain('`---`');
+  });
+
+  it('names the new blocks in the descriptions of the reel tools', async () => {
+    const { rpc } = setup();
+
+    const { json } = await rpc('tools/list', {});
+
+    const tools = (
+      json.result as unknown as {
+        tools: { name: string; description: string }[];
+      }
+    ).tools;
+    for (const name of [
+      'create_knowledge_lesson',
+      'create_knowledge_reel',
+      'update_knowledge_reel',
+    ]) {
+      const text = tools.find((t) => t.name === name)?.description ?? '';
+      expect(text).toContain('mermaid');
+      expect(text).toContain('slideshow');
+      expect(text).toContain('timeline');
+    }
+  });
+
+  it('creates a lesson whose reels hold mermaid, slideshow and timeline blocks', async () => {
+    const { rpc } = setup();
+    const mermaid = '```mermaid\nflowchart LR\n  A --> B\n```';
+    const slideshow =
+      '```slideshow\n## One\n---\n![Alt](https://example.com/a.png)\n```';
+    const timeline = '~~~timeline\n2020\nStart\n---\n2021\nGrowth\n~~~';
+
+    const { json } = await call(rpc, 'create_knowledge_lesson', {
+      catalogId: K.catalog,
+      title: 'Lesson',
+      reels: [mermaid, slideshow, timeline],
+    });
+
+    const out = json.result.structuredContent as unknown as {
+      reels: { body: string }[];
+    };
+    expect(json.result.isError).not.toBe(true);
+    expect(out.reels.map((r) => r.body)).toEqual([
+      mermaid,
+      slideshow,
+      timeline,
+    ]);
+  });
+
+  it('accepts a reel with a diagram up to the 8000 character limit', async () => {
+    const { rpc } = setup();
+    const head = '```mermaid\nflowchart LR\n';
+    const tail = '\n```';
+    const body = head + 'x'.repeat(8000 - head.length - tail.length) + tail;
+
+    const { json } = await call(rpc, 'create_knowledge_reel', {
+      topicId: K.topic,
+      body,
+    });
+
+    expect(body).toHaveLength(8000);
+    expect(json.result.isError).not.toBe(true);
+  });
+
   it('returns the guide in English by default', async () => {
     const { rpc } = setup();
 

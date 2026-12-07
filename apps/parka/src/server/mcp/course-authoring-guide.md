@@ -19,7 +19,7 @@ A topic without `studyDay` lands in the backlog. Set a study day, or leave it em
 2. Intro with a problem: what hurts without this knowledge.
 3. Build a real thing, step by step, one reel per step.
 4. Break it on purpose, then fix it. Show the error text.
-5. ASCII diagram, about 50 characters wide at most, inside a code block.
+5. Diagram: a `mermaid` block (see Mermaid block), or ASCII about 50 characters wide at most inside a code block.
 6. Exam traps, each as: situation / why / what you do.
 7. Quiz: few questions in one reel as a `quiz` block (see Quiz block). Answers are marked in the block, no separate answers reel.
 8. Summary.
@@ -52,6 +52,56 @@ question: Which are Postgres roles used by Supabase?
 - [ ] guest
 ```
 
+## Mermaid block
+
+A fenced block (``` or ~~~) with the language `mermaid` renders as a diagram. Plain Mermaid source, for example `flowchart`, `sequenceDiagram`, `erDiagram`.
+
+- Source up to 20000 characters, but a reel is 8000 anyway.
+- Strict mode: no HTML in labels, no click handlers or links. Use plain text labels.
+- Invalid source shows as plain code, so keep the syntax simple and correct.
+- Alt text of the diagram is fixed, so describe the diagram in the text around it.
+
+```mermaid
+flowchart LR
+  A[Request] --> B{RLS policy}
+  B -->|allowed| C[Rows]
+  B -->|denied| D[Nothing]
+```
+
+## Slideshow block
+
+A fenced block with the language `slideshow` becomes a carousel (buttons, arrow keys, swipe). Slides are separated by a line with `---`. Empty slides are dropped.
+
+- A slide is Markdown: headings, lists, bold, code, tables.
+- A line that is only `![alt](https://...)` becomes an image. Only `http` and `https` URLs, no `data:` or relative paths. Any other URL shows as plain text. Give a real `alt`.
+- An image must be alone on its line. Inline images in a sentence are not supported.
+- A code fence inside a slide needs a longer outer fence (four backticks) or `~~~` outside. Never put a line with `---` inside a slide code, it splits the slide.
+
+```slideshow
+## Step 1
+Create the table.
+---
+## Step 2
+![Schema diagram](https://example.com/schema.png)
+Enable RLS.
+```
+
+## Timeline block
+
+A fenced block with the language `timeline` becomes a vertical timeline. Stages are separated by a line with `---`. The first line of a stage is its title (a leading `#` is dropped), the rest is Markdown shown in smaller type.
+
+- Good for history, release steps, request flow in time.
+- No images in a timeline. Keep each stage short.
+- A line with `---` inside stage code splits the stage, so avoid it.
+
+```timeline
+1995
+Brendan Eich writes the first version in 10 days.
+---
+2015
+ES6 lands: `let`, `const`, classes.
+```
+
 ## Beginner perspective
 
 Explain every term at its first use, in one plain sentence. Never assume prior knowledge that the glossary does not give.
@@ -63,7 +113,7 @@ Explain every term at its first use, in one plain sentence. Never assume prior k
 - Tags: call `list_knowledge_tags` first and reuse names. No duplicates (case is ignored). Missing tags are created by `create_knowledge_lesson`.
 - Delete nothing without an explicit request. Deleting a catalog deletes all its content.
 - Mark facts you did not verify, in the text (for example "unverified").
-- One reel stays under 8000 characters. A lesson has at most 30 reels per call: split longer lessons.
+- One reel stays under 8000 characters, blocks included (quiz, mermaid, slideshow, timeline). A lesson has at most 30 reels per call: split longer lessons.
 
 ## Style
 
