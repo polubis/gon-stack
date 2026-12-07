@@ -211,7 +211,11 @@ const FinanceView = () => {
       )}
       <LimitModals />
       {modals.includes(FILTERS_MODAL) ? (
-        <FiltersDrawer modal={FILTERS_MODAL} />
+        <FiltersDrawer
+          modal={FILTERS_MODAL}
+          period={period}
+          onPeriodChange={go}
+        />
       ) : null}
       {notice ? (
         <Toast
@@ -240,6 +244,7 @@ const FinanceView = () => {
           period={period}
           today={today}
           onChange={go}
+          hostsRange={!modals.includes(FILTERS_MODAL)}
           renderRange={(range) => <PeriodRangeDialog {...range} />}
         />
 

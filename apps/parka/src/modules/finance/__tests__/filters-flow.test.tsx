@@ -29,6 +29,12 @@ const expense = (
   items: [],
 });
 
+const lastMonth = () => {
+  const now = new Date();
+  const last = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+  return `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
+};
+
 const server = startBackend();
 
 const openFilters = async () => {
@@ -139,5 +145,39 @@ describe('finance filters', () => {
     );
     expect(await list.findByText('Orlen')).toBeVisible();
     expect(list.queryByText('Biedronka')).not.toBeInTheDocument();
+  });
+
+  it('counts only the expenses of the shown period and follows its change', async () => {
+    answerApi(server, ({ url }) =>
+      readBody(url, {
+        expenses: [
+          expense('e-1', 'Biedronka', 'c-1', 'Karta'),
+          expense('e-2', 'Orlen', 'c-2', 'Gotówka'),
+          {
+            ...expense('e-3', 'Stary rachunek', 'c-1', 'Karta'),
+            date: `${lastMonth()}-15T10:00:00`,
+          },
+        ],
+        categories: [FOOD, FUEL],
+      }),
+    );
+    render(<Main />);
+    const panel = within(await openFilters());
+
+    const period = within(panel.getByRole('group', { name: 'Okres filtrów' }));
+    expect(
+      period.getByRole('button', { name: /^Wybierz miesiąc: / }),
+    ).toBeVisible();
+    expect(
+      await panel.findByRole('button', { name: 'Pokaż wydatki: 2' }),
+    ).toBeVisible();
+
+    await userEvent.click(
+      period.getByRole('button', { name: 'Poprzedni okres' }),
+    );
+
+    expect(
+      await panel.findByRole('button', { name: 'Pokaż wydatki: 1' }),
+    ).toBeVisible();
   });
 });

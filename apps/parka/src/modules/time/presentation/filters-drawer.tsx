@@ -5,6 +5,7 @@ import { cn } from '@repo/react-kit/cn';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
+import { containsDay, type Period } from '@/shared/period/period';
 import { CategoryIcon } from '@/shared/ui/icon';
 import {
   activeFilterCount,
@@ -20,6 +21,8 @@ import {
   type TimingFilter,
 } from '../domain/filters';
 import { useContext } from './context';
+import { PeriodFilter } from '@/shared/period-control/presentation/period-filter';
+import { RangeControl } from './range-control';
 import { PRIORITY_TONE, PriorityMeter } from './priority-badge';
 import { priorityLevel } from '../domain/priority';
 
@@ -153,14 +156,27 @@ const Radios = <T extends string>({
 
 /**
  * Filters and sorting of the task lists, in the look of the account drawer.
+ * The period field is the one of the screen, so the counter on the apply
+ * button counts the tasks the lists show.
  * Lives in the URL modal stack; every choice is written to the query params at
  * once, so the lists change behind it and a link restores the same view.
  */
-export const FiltersDrawer = ({ modal }: { modal: string }) => {
+export const FiltersDrawer = ({
+  modal,
+  period,
+  onPeriodChange,
+}: {
+  modal: string;
+  period: Period;
+  onPeriodChange: (period: Period) => void;
+}) => {
   const { filters, setFilters, categories, priorities, visibleTasks } =
     useContext();
   useModalMounted(modal);
   const active = activeFilterCount(filters);
+  const shown = visibleTasks.filter((task) =>
+    containsDay(period, task.day),
+  ).length;
   const dirty = active > 0 || filters.sort !== NO_FILTERS.sort;
   return (
     <Dialog.Root
@@ -200,6 +216,9 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
             </Dialog.Close>
           </div>
           <div className="flex flex-1 flex-col gap-4 px-1 pt-4">
+            <PeriodFilter>
+              <RangeControl period={period} onChange={onPeriodChange} />
+            </PeriodFilter>
             <ClearableInput
               type="search"
               data-e2e="time:filter-query"
@@ -313,7 +332,7 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
               onClick={() => closeModal(modal)}
               className="flex-1"
             >
-              {`Pokaż zadania: ${visibleTasks.length}`}
+              {`Pokaż zadania: ${shown}`}
             </Button>
           </div>
         </Dialog.Content>

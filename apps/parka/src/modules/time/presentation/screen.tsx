@@ -8,19 +8,17 @@ import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { Toast } from '@/shared/ui/toast';
 import { FabRail } from '@/shared/navigation/overlay-nav/presentation/fab-rail';
 import { APP_ROUTER } from '@/shared/router/routes';
-import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
 import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
-import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
 import {
-  addDays,
   containsDay,
   resolvePeriod,
   shiftPeriod,
   type Period,
 } from '@/shared/period/period';
 import { navigateTo } from '@/shared/router/navigation';
+import { useModal } from '@/shared/router/modal-stack';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { ERROR_CODES, TIME_KINDS } from '../configuration/constraints';
 import type { TimeE2eId } from '../configuration/e2e-ids';
@@ -28,6 +26,8 @@ import { FILTER_PARAMS } from '../domain/filters';
 import type { TimeKind } from '../domain/models';
 import { rangeOf } from '../domain/schedule';
 import { AddMenu } from './add-menu';
+import { FILTERS_MODAL } from './modal-ids';
+import { RangeControl } from './range-control';
 import { BacklogButton } from './backlog-button';
 import { FiltersButton } from './filters-button';
 import { Context, Provider, useContext } from './context';
@@ -46,9 +46,6 @@ const ADD_BUTTON =
 /** Day the period is anchored on: today while it is inside, else its start. */
 const anchorOf = (period: Period, today: string): string =>
   containsDay(period, today) ? today : period.from;
-
-/** How far past today an own range may reach (tasks live in the future too). */
-const RANGE_AHEAD_DAYS = 366;
 
 /** Moves to a period: same kind keeps the route, another kind switches it. */
 const usePeriodChange = (kind: TimeKind) => {
@@ -74,28 +71,6 @@ const usePeriodChange = (kind: TimeKind) => {
     navigateTo(url.pathname + url.search);
   };
 };
-
-/** Shared period control; the route holds the kind, the store the anchor. */
-const RangeControl = ({
-  period,
-  onChange,
-}: {
-  period: Period;
-  onChange: (period: Period) => void;
-}) => (
-  <PeriodControl
-    period={period}
-    today={useContext().now.day}
-    onChange={onChange}
-    allowFuture
-    renderRange={(range) => (
-      <PeriodRangeDialog
-        {...range}
-        last={addDays(range.today, RANGE_AHEAD_DAYS)}
-      />
-    )}
-  />
-);
 
 /** The three blocks of a period: summary, the view itself, insights. */
 const Body = ({ kind, children }: Props) => {
@@ -141,6 +116,7 @@ const Screen = ({ kind, children }: Props) => {
     dismissNotice,
   } = useContext();
   const eyebrow = useOwnerEyebrow('Twój');
+  const filtersOpen = useModal(FILTERS_MODAL).isOpen;
   const period = resolvePeriod(kind, anchor, rangeTo);
   const { gesture, deck, go } = usePeriodSwipe({
     period,
@@ -190,7 +166,7 @@ const Screen = ({ kind, children }: Props) => {
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
-        <RangeControl period={period} onChange={go} />
+        <RangeControl period={period} onChange={go} hostsRange={!filtersOpen} />
         <SwipeDeck
           key={kind}
           lean={deck.lean}
@@ -239,7 +215,7 @@ const Screen = ({ kind, children }: Props) => {
           <Plus className="h-6 w-6" aria-hidden="true" />
         </AddMenu>
       </FabRail>
-      <TaskModals defaultDay={defaultDay} />
+      <TaskModals defaultDay={defaultDay} period={period} onPeriodChange={go} />
       {notice ? (
         <Toast
           key={notice.id}

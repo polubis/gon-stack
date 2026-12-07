@@ -6,6 +6,10 @@ import { categoryLabel } from '@/shared/i18n/category-label';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
+import { PeriodControl } from '@/shared/period-control/presentation/period-control';
+import { PeriodFilter } from '@/shared/period-control/presentation/period-filter';
+import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
+import { todayDay, type Period } from '@/shared/period/period';
 import { QUERY_MAX_LENGTH } from '../configuration/constraints';
 import {
   activeFilterCount,
@@ -16,6 +20,7 @@ import {
   SOURCE_LABELS,
 } from '../domain/filters';
 import { useContext } from './context';
+import { expensesInPeriod } from './selectors';
 
 const CHIP =
   'pressable inline-flex min-h-9 items-center rounded-full border px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand';
@@ -99,15 +104,25 @@ const Radios = <T extends string>({
 
 /**
  * Filters of the finance cards, in the look of the knowledge and time panels.
+ * The period field is the one of the main view, so the counter on the apply
+ * button counts what the cards show.
  * Lives in the URL modal stack; every choice is written to the query params at
  * once, so the cards change behind it and a link restores the same view.
  */
-export const FiltersDrawer = ({ modal }: { modal: string }) => {
+export const FiltersDrawer = ({
+  modal,
+  period,
+  onPeriodChange,
+}: {
+  modal: string;
+  period: Period;
+  onPeriodChange: (period: Period) => void;
+}) => {
   const ctx = useContext();
   const filters = ctx.useFilters();
   const categories = ctx.useCategories();
   const methods = ctx.usePaymentMethods();
-  const shown = ctx.useExpenses().length;
+  const shown = expensesInPeriod(ctx.useExpenses(), period).length;
   const { setFilters } = ctx;
   useModalMounted(modal);
   const active = activeFilterCount(filters);
@@ -148,6 +163,14 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
             </Dialog.Close>
           </div>
           <div className="flex flex-1 flex-col gap-4 px-1 pt-4">
+            <PeriodFilter>
+              <PeriodControl
+                period={period}
+                today={todayDay()}
+                onChange={onPeriodChange}
+                renderRange={(range) => <PeriodRangeDialog {...range} />}
+              />
+            </PeriodFilter>
             <ClearableInput
               type="search"
               data-e2e="finance:filter-query"

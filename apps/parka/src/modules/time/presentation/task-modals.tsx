@@ -8,6 +8,7 @@ import { CategoriesDialog } from './categories-dialog';
 import { CategoryDialog } from './category-dialog';
 import { useContext } from './context';
 import { DeleteDialog } from './delete-dialog';
+import type { Period } from '@/shared/period/period';
 import { FiltersDrawer } from './filters-drawer';
 import { BacklogAddDialog } from './backlog-add-dialog';
 import { BacklogDialog } from './backlog-dialog';
@@ -46,7 +47,16 @@ import { TaskDialog } from './task-dialog';
 import { TaskDetails } from './task-details';
 
 /** Renders the popups that are open in the URL stack. */
-export const TaskModals = ({ defaultDay }: { defaultDay: string }) => {
+export const TaskModals = ({
+  defaultDay,
+  period,
+  onPeriodChange,
+}: {
+  defaultDay: string;
+  /** Period the screen shows; the filters panel counts and edits it. */
+  period: Period;
+  onPeriodChange: (period: Period) => void;
+}) => {
   const {
     tasks,
     backlog,
@@ -115,7 +125,14 @@ export const TaskModals = ({ defaultDay }: { defaultDay: string }) => {
     if (modal === BACKLOG_MODAL)
       return <BacklogDialog key={modal} modal={modal} />;
     if (modal === FILTERS_MODAL)
-      return <FiltersDrawer key={modal} modal={modal} />;
+      return (
+        <FiltersDrawer
+          key={modal}
+          modal={modal}
+          period={period}
+          onPeriodChange={onPeriodChange}
+        />
+      );
     if (modal === NEW_BACKLOG_MODAL)
       return <BacklogAddDialog key={modal} modal={modal} />;
     if (modal === NEW_CATEGORY_MODAL)
