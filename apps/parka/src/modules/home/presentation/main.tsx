@@ -47,8 +47,10 @@ const Preview = () => (
               key={label}
               className="flex items-baseline justify-between gap-3 py-2"
             >
-              <dt className="text-xs text-on-hero-soft">{label}</dt>
-              <dd className="text-sm font-semibold tabular-nums">{value}</dd>
+              <dt className="min-w-0 text-xs text-on-hero-soft">{label}</dt>
+              <dd className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">
+                {value}
+              </dd>
             </div>
           ))}
         </dl>
@@ -71,8 +73,8 @@ const Preview = () => (
               <span
                 className={
                   done
-                    ? 'min-w-0 flex-1 truncate text-ink-soft line-through'
-                    : 'min-w-0 flex-1 truncate font-medium'
+                    ? 'min-w-0 flex-1 text-ink-soft line-through'
+                    : 'min-w-0 flex-1 font-medium'
                 }
               >
                 {title}
