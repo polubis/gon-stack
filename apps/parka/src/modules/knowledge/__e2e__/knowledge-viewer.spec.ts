@@ -173,6 +173,30 @@ const commands = {
     await expect(save).toBeDisabled();
     await expect(getByE2e('knowledge:toast')).toBeHidden();
   },
+
+  'i put a mermaid chart in a reel and see it drawn in the viewer': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await getByE2ePrefix('knowledge:reel-body:')
+      .first()
+      .fill(
+        '## Przepływ\n\n```mermaid\nflowchart LR\n  A[Rolka] --> B{Wykres}\n  B -->|tak| C[Rysuje się]\n  B -->|nie| D[Kod]\n```',
+      );
+    const sent = page.waitForResponse((r) => r.request().method() === 'PUT');
+    await getByE2e('knowledge:reels-save').click();
+    expect((await sent).ok()).toBe(true);
+    await page.keyboard.press('Escape');
+    await topicPlay(getByE2ePrefix, FIRST).click();
+    await page.getByRole('button', { name: 'Poprzednia rolka' }).click();
+    const diagram = getByE2e('knowledge:viewer-stage').getByRole('img', {
+      name: 'Diagram Mermaid',
+    });
+    await expect(diagram).toBeVisible();
+    await diagram.scrollIntoViewIfNeeded();
+    await expect(diagram).toBeInViewport();
+  },
 } satisfies CommandRegistry<Ctx>;
 
 test.describe('knowledge viewer', () => {
@@ -192,6 +216,7 @@ test.describe('knowledge viewer', () => {
       ['i filter the lessons by a phrase'],
       ['i upload a picture to a reel and see it in the viewer'],
       ['i edit a reel and save it with the footer button'],
+      ['i put a mermaid chart in a reel and see it drawn in the viewer'],
     );
   });
 });
