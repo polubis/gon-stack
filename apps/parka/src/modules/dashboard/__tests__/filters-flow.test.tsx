@@ -68,6 +68,23 @@ describe('finance filters', () => {
     ).toBeVisible();
   });
 
+  it('names default categories in plain words in the panel', async () => {
+    answerApi(server, ({ url }) =>
+      readBody(url, {
+        expenses: [expense('e-1', 'Biedronka', 'c-3', 'Karta')],
+        categories: [
+          FOOD,
+          { id: 'c-3', name: 'category.other', icon: 'tag', color: '#64748b' },
+        ],
+      }),
+    );
+    render(<Main />);
+    const panel = within(await openFilters());
+
+    expect(await panel.findByRole('button', { name: 'Inne' })).toBeVisible();
+    expect(panel.queryByText('category.other')).not.toBeInTheDocument();
+  });
+
   it('offers the payment methods found in the expenses', async () => {
     render(<Main />);
     const panel = within(await openFilters());
