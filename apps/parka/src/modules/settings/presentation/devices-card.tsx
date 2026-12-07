@@ -1,5 +1,5 @@
 import { cn } from '@repo/react-kit/cn';
-import { ImagePlus, LocateFixed } from 'lucide-react';
+import { ImagePlus, LocateFixed, Plus, Smartphone } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   DEVICE_AVATARS,
@@ -19,7 +19,9 @@ import { DeviceIcon } from '@/shared/device/presentation/device-icon';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { useImageEditor } from '@/shared/image-editor/presentation/use-image-editor';
 import { Button } from '@/shared/ui/controls';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
+import { APP_ROUTER } from '@/shared/router/routes';
 
 type Patch = Partial<Pick<Device, 'avatar' | 'customName'>>;
 
@@ -306,9 +308,23 @@ export const DevicesCard = ({
         {announcement}
       </p>
       {devices.length === 0 ? (
-        <p className="text-sm text-ink-soft">
-          Urządzenia pojawią się tu po dodaniu pierwszego wydatku.
-        </p>
+        <EmptyState
+          variant="card"
+          icon={Smartphone}
+          title="Brak urządzeń"
+          description="Urządzenia pojawią się tu po dodaniu pierwszego wydatku."
+          data-e2e="settings:devices-empty"
+          action={
+            <Button
+              href={APP_ROUTER.newExpense()}
+              data-e2e="settings:devices-empty-new-expense"
+              className="w-auto px-3 py-1.5"
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Dodaj wydatek
+            </Button>
+          }
+        />
       ) : (
         <>
           {!current ? (

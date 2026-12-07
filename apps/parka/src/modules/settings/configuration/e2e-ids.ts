@@ -8,6 +8,8 @@ export const SETTINGS_E2E_IDS = [
   'settings:push-hint',
   'settings:devices',
   'settings:identify-device',
+  'settings:devices-empty',
+  'settings:devices-empty-new-expense',
   'settings:device-announcement',
   'settings:avatar',
   'settings:avatar-image',
