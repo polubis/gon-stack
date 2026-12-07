@@ -814,7 +814,7 @@ const knowledgeReel = () =>
     body: z
       .string()
       .describe(
-        'Markdown, with ```quiz blocks for quizzes (see get_course_authoring_guide)',
+        'Markdown, with ```quiz, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
       ),
     position: z.number().int(),
     mediaKind: z
@@ -1141,7 +1141,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
@@ -1155,7 +1155,9 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
             .trim()
             .min(1)
             .max(MAX_REEL_LENGTH)
-            .describe('Markdown of one reel'),
+            .describe(
+              'Markdown of one reel, may hold ```quiz, ```mermaid, ```slideshow, ```timeline blocks',
+            ),
         )
         .min(1)
         .max(MAX_LESSON_REELS),
@@ -1212,7 +1214,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'create_knowledge_reel',
     title: 'Create a knowledge reel',
     description:
-      'Adds a reel (one short portion of Markdown, 1 to 8000 characters) at the end of a topic.',
+      'Adds a reel (one short portion of Markdown, 1 to 8000 characters) at the end of a topic. Besides Markdown it renders ```quiz, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide.',
     input: z.strictObject({
       topicId: kId('Topic'),
       body: z
@@ -1221,7 +1223,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         .min(1)
         .max(8000)
         .describe(
-          'Markdown, with ```quiz blocks for quizzes (see get_course_authoring_guide)',
+          'Markdown, with ```quiz, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
         ),
     }),
     output: knowledgeReel(),
@@ -1239,7 +1241,8 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'update_knowledge_reel',
     title: 'Update a knowledge reel',
-    description: 'Changes the Markdown body or the position of a reel.',
+    description:
+      'Changes the Markdown body or the position of a reel. The body may hold ```quiz, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide.',
     input: z
       .strictObject({
         id: kId('Reel'),
