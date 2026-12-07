@@ -88,7 +88,7 @@ const DataExportView = () => {
                   as="label"
                   key={f}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3',
+                    'flex cursor-pointer items-center gap-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand',
                     f === format && 'border-brand',
                   )}
                 >
@@ -127,16 +127,18 @@ const DataExportView = () => {
               Eksportuj
             </Button>
 
-            {done ? (
-              <p
-                role="status"
-                className="inline-flex items-center gap-2 text-sm font-medium text-brand-dark"
-                data-e2e="data-export:done"
-              >
-                <Check className="h-4 w-4" aria-hidden="true" /> Plik został
-                pobrany.
-              </p>
-            ) : null}
+            <p
+              role="status"
+              className="inline-flex min-h-6 items-center gap-2 text-sm font-medium text-brand-dark"
+              data-e2e="data-export:done"
+            >
+              {done ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" /> Plik został
+                  pobrany.
+                </>
+              ) : null}
+            </p>
           </>
         ) : null}
       </main>

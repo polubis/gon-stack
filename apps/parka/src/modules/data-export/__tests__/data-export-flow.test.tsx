@@ -159,4 +159,19 @@ describe('data export page', () => {
       screen.queryByRole('status', { name: 'Wczytywanie danych do eksportu' }),
     ).toBeNull();
   });
+
+  it('keeps an empty confirmation slot until the file is downloaded', async () => {
+    stubApi(true);
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    render(<Main />);
+    const run = await screen.findByRole('button', { name: 'Eksportuj' });
+
+    const slot = () => screen.getAllByRole('status').at(-1);
+    expect(slot()?.textContent).toBe('');
+
+    await userEvent.click(run);
+
+    expect(slot()?.textContent).toContain('Plik został pobrany');
+  });
 });
