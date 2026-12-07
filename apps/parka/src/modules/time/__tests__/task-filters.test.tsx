@@ -243,4 +243,31 @@ describe('task order in the day view', () => {
       screen.queryByRole('button', detailsOf('Zrobione')),
     ).not.toBeInTheDocument();
   });
+
+  it('counts only the tasks of the shown period and follows its change', async () => {
+    const user = userEvent.setup();
+    backend.seed([
+      task({ id: 't-1', title: 'Dziś jeden', day: '2026-10-20' }),
+      task({ id: 't-2', title: 'Dziś dwa', day: '2026-10-20', at: '11:00' }),
+      task({ id: 't-3', title: 'Jutro', day: '2026-10-21' }),
+    ]);
+    renderTime();
+    const panel = await openPanel(user);
+
+    const period = panel.getByRole('group', { name: 'Okres filtrów' });
+    expect(
+      within(period).getByRole('button', { name: /^Wybierz dzień: / }),
+    ).toBeVisible();
+    expect(
+      await panel.findByRole('button', { name: 'Pokaż zadania: 2' }),
+    ).toBeVisible();
+
+    await user.click(
+      within(period).getByRole('button', { name: 'Następny okres' }),
+    );
+
+    expect(
+      await panel.findByRole('button', { name: 'Pokaż zadania: 1' }),
+    ).toBeVisible();
+  });
 });

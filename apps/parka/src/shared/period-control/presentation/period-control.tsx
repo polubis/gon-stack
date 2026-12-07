@@ -165,6 +165,12 @@ type Props = {
     today: string;
     onPick: (period: Period) => void;
   }) => ReactNode;
+  /**
+   * Whether this control mounts the own-range popup. Two controls on screen
+   * (the page one and the one in the filters) share one popup: the page one
+   * hands it over while the filters are open. Default: it does.
+   */
+  hostsRange?: boolean;
 };
 
 const KINDS_WITHOUT_RANGE: readonly PeriodKind[] = PERIOD_KINDS.filter(
@@ -184,6 +190,7 @@ export const PeriodControl = ({
   onChange,
   allowFuture = false,
   renderRange,
+  hostsRange = true,
 }: Props) => {
   const { open: valueOpen, setOpen: setValueOpen } = usePopoverOpen(
     'period-control:value',
@@ -335,7 +342,8 @@ export const PeriodControl = ({
         </Popover.Portal>
       </Popover.Root>
 
-      {range.isOpen &&
+      {hostsRange &&
+        range.isOpen &&
         own &&
         renderRange?.({ period, today, onPick: onChange })}
 

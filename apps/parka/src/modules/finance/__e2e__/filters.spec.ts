@@ -3,7 +3,7 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
 import { APP_ROUTER } from '@/shared/router/routes';
-import { todayDay } from '@/shared/period/period';
+import { currentPeriod, shiftPeriod, todayDay } from '@/shared/period/period';
 import { installBackend, type Seed } from './fake-backend';
 
 const expenseOf = (
@@ -23,6 +23,10 @@ const expenseOf = (
   items: [],
 });
 
+/** A day of the month before the present one. */
+const lastMonthDay = (): string =>
+  shiftPeriod(currentPeriod('month', todayDay()), -1).from;
+
 const SEED: Seed = {
   categories: [
     { id: 'cat-food', name: 'Jedzenie', icon: 'cart', color: '#0f7a4f' },
@@ -31,6 +35,10 @@ const SEED: Seed = {
   expenses: [
     expenseOf('e-1', 'Biedronka', 'cat-food', 'Karta'),
     expenseOf('e-2', 'Orlen', 'cat-fuel', 'Gotówka'),
+    {
+      ...expenseOf('e-3', 'Stary rachunek', 'cat-food', 'Karta'),
+      date: `${lastMonthDay()}T10:00:00.000Z`,
+    },
   ],
   limits: [],
   recurring: [],
@@ -53,6 +61,27 @@ const commands = {
     await getByE2e('finance:filters-drawer')
       .getByRole('button', { name: 'Paliwo' })
       .click();
+  },
+  'the panel period is the shown month and counts its expenses': async ({
+    getByE2e,
+  }) => {
+    const panel = getByE2e('finance:filters-drawer');
+    await expect(
+      panel.getByRole('button', { name: /^Wybierz miesiąc: / }),
+    ).toBeVisible();
+    await expect(getByE2e('finance:filters-apply')).toHaveText(
+      'Pokaż wydatki: 2',
+    );
+  },
+  'i step the panel period back': async ({ getByE2e }) => {
+    await getByE2e('finance:filters-drawer')
+      .getByRole('button', { name: 'Poprzedni okres' })
+      .click();
+  },
+  'the panel counts the previous month': async ({ getByE2e }) => {
+    await expect(getByE2e('finance:filters-apply')).toHaveText(
+      'Pokaż wydatki: 1',
+    );
   },
   'i close the filters panel': async ({ getByE2e }) => {
     await getByE2e('finance:filters-apply').click();
@@ -83,6 +112,18 @@ test.describe('finance filters', () => {
       ['i close the filters panel'],
       ['only the fuel expense is listed'],
       ['the filters button counts one active filter'],
+    );
+  });
+
+  test('the panel period is the shown one and its counter follows it', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i open the finance'],
+      ['i open the filters panel'],
+      ['the panel period is the shown month and counts its expenses'],
+      ['i step the panel period back'],
+      ['the panel counts the previous month'],
     );
   });
 });
