@@ -297,9 +297,9 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
    - two migrations in the same app (ordering matters),
    - dry-run merge fails: \`git merge --no-commit --no-ff\` of both heads onto a scratch state, then \`git merge --abort\`.
 5. Pick set: greedy, oldest PR first; add a PR only when independent from every one already picked. Skipped = conflicts with a picked one (name it and why). Respect max size.
-6. Bundle branch: \`git switch -c merge-queue/<YYYYMMDD-HHmmss>\` from fresh \`main\`. Merge picked heads ONE PER COMMIT: \`git merge --no-ff --no-commit origin/<head>\` then commit \`chore(merge-queue): merge PR #<n>\` + \`- \` list (hooks demand a rich commit and exactly one new decision log per commit, so no octopus merge). Merge conflict after all → abort that merge, move PR to skipped, continue. Never resolve conflicts by hand.
-7. Checks: run basic repo checks for touched packages (typecheck/lint/test). Fail → bisect, drop offender to skipped, rebuild. Flaky timing test failing the commit gate: retry once, else skip that PR and say so.
-8. Final commit: one decision entry in \`decisions/\` for the bundle, ticket in file name (${ref('decision-log')}). Commit per ${ref('git')} (${ref('rich-commit')}).
+6. Bundle branch: \`git switch -c merge-queue/<YYYYMMDD-HHmmss>\` from fresh \`origin/main\`. Bundle = ONE commit: no octopus, no per-PR commit. Stage every picked PR without committing, one after another: \`git diff $(git merge-base origin/main origin/<head>) origin/<head> | git apply --3way --index\` (not \`git merge --squash\`: it refuses a dirty index once the 2nd PR touches the same tree). Apply fails or leaves conflict markers → \`git reset --hard origin/main\` (bundle branch only, nothing committed yet), move that PR to skipped, redo the bundle from fresh \`origin/main\` without it. Never resolve conflicts by hand.
+7. Checks: run basic repo checks for touched packages (typecheck/lint/test) on the staged tree. Fail → bisect by rebuilding without the offender, drop it to skipped. Flaky timing test failing the commit gate: retry once, else skip that PR and say so.
+8. Single commit. Hooks allow exactly one new file in \`decisions/\` per commit, so before committing unstage the source PR decision logs (\`git rm -f --cached\` + delete the files, keep the list for the body). Write ONE bundle decision entry in \`decisions/\`, ticket in file name (${ref('decision-log')}): \`ticket\` \`none\` or shared ticket, bullets name each included PR and its ticket, slug starts with scope then an imperative verb (\`repo-add-bundle-of-four-prs\`). When an included PR touches \`.nitpick/\`, run \`pnpm nitpick:sync\` first, else the commit-msg hook fails on stale \`.claude/\`. Commit per ${ref('git')} (${ref('rich-commit')}): subject \`chore(merge-queue): bundle PR #a #b #c\`, blank line, \`- \` list with one item per included PR (number, ticket, what). Verify \`git rev-list --count main..HEAD\` = 1.
 9. Push branch, \`gh pr create\` (draft when checks not green):
    - title: \`chore(merge-queue): bundle PR #a #b #c\`
    - body: **Included** table (PR, ticket, scope, why independent), **Skipped** table (PR, reason, conflicting PR/file), checks run. No \`Closes\` keywords: dev merges bundle, then closes sources by hand.
@@ -309,6 +309,7 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
 
 - Never merge any PR. Never push to \`main\`.
 - Never force-push, never rewrite source PR branches.
+- Bundle branch holds exactly one commit on top of \`main\`.
 - Never use git worktree.
 - Doubt = skip. Wrong skip costs one deploy, wrong include costs a broken main.
 - Fewer than 2 independent PRs → no bundle, say so.
