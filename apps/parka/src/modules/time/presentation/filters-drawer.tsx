@@ -45,6 +45,8 @@ const SORT_LABELS: Record<TaskSort, string> = {
   time: 'Godzina',
   priority: 'Priorytet',
   title: 'Nazwa',
+  key: 'Klucz',
+  status: 'Status',
 };
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (

@@ -12,13 +12,14 @@ export const Main = () => {
   const {
     visibleTasks: tasks,
     priorities,
+    statuses,
     anchor,
     now,
     initializing,
     filters,
   } = useContext();
   const scope = `${anchor}:${initializing}`;
-  const day = tasksOn(tasks, anchor, priorities, filters.sort);
+  const day = tasksOn(tasks, anchor, priorities, filters.sort, statuses);
   const nowTask =
     anchor === now.day && filters.sort === 'time'
       ? day.filter(isTimed)[nowIndexOf(day.filter(isTimed), now.time)]

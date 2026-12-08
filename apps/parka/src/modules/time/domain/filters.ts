@@ -15,7 +15,13 @@ export type TimingFilter = (typeof TIMING_FILTERS)[number];
 export const RECURRING_FILTERS = ['all', 'only', 'none'] as const;
 export type RecurringFilter = (typeof RECURRING_FILTERS)[number];
 
-export const TASK_SORTS = ['time', 'priority', 'title'] as const;
+export const TASK_SORTS = [
+  'time',
+  'priority',
+  'title',
+  'key',
+  'status',
+] as const;
 export type TaskSort = (typeof TASK_SORTS)[number];
 
 export const STATUS_LABELS: Record<StatusFilter, string> = {
