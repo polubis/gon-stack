@@ -341,6 +341,7 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
     evidence: { source: './skills/evidence' },
     'feature-workflow': { source: './skills/feature-workflow' },
     gdpr: { source: './skills/gdpr' },
+    'lesson-from-source': { source: './skills/lesson-from-source' },
     'loop-article-web': { source: './skills/loop-article-web' },
     'mp4-powerpoint': { source: './skills/mp4-powerpoint' },
     mti: { source: './skills/mti' },

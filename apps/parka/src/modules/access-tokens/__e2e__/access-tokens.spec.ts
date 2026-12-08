@@ -195,7 +195,7 @@ const commands = {
     );
   },
 
-  'the client lists exactly the forty-four tools': async ({ page }) => {
+  'the client lists exactly the forty-five tools': async ({ page }) => {
     const { status, json } = await mcp(page, latest(page), 'tools/list');
     expect(status).toBe(200);
     expect(json.result!.tools!.map((t) => t.name).sort()).toEqual([
@@ -220,6 +220,7 @@ const commands = {
       'get_course_authoring_guide',
       'get_expense',
       'get_knowledge_topic',
+      'get_lesson_from_source_guide',
       'get_task',
       'get_task_history',
       'list_categories',
@@ -504,7 +505,7 @@ test.describe('mcp access tokens', () => {
       ['i close the secret dialog'],
       ['the token is listed only in masked form'],
       ['i reload and the secret is gone for good'],
-      ['the client lists exactly the forty-four tools'],
+      ['the client lists exactly the forty-five tools'],
       ['the client reads the task and the expense'],
       ['the client marks the task done'],
       ['the app shows the task as done'],

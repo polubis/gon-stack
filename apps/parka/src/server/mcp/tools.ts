@@ -8,6 +8,7 @@ import { API_ROUTER } from '@/shared/router/routes';
 import { isDay } from '@/shared/period/period';
 import { CATEGORY_ICON_IDS } from '@/shared/ui/category-icon-ids';
 import { buildCourseGuide } from './course-guide';
+import { buildLessonFromSourceGuide } from './lesson-guide';
 import { McpInputError, type McpGateway } from './gateway';
 
 /** Raised by a tool for a failure the model should read and may act on. */
@@ -1136,6 +1137,16 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
       language: args.language,
       markdown: buildCourseGuide(args.language, args.subject),
     }),
+  }),
+  defineTool({
+    name: 'get_lesson_from_source_guide',
+    title: 'Get the lesson-from-source guide',
+    description:
+      'Read-only. Returns the Markdown instructions for turning a transcript, notes or a concept list into one knowledge lesson with reels: general concepts only (never app-specific), pre-save checklist, long source handling, didactics, block selection, no invented facts. Call it together with get_course_authoring_guide BEFORE create_knowledge_lesson.',
+    input: z.strictObject({}),
+    output: z.object({ markdown: z.string() }),
+    annotations: READ_ONLY,
+    run: async () => ({ markdown: buildLessonFromSourceGuide() }),
   }),
   defineTool({
     ...KNOWLEDGE,
