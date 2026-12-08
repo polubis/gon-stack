@@ -47,6 +47,26 @@ describe('time screen structure', () => {
     expect(task_.compareDocumentPosition(categories) & before).toBeTruthy();
   });
 
+  it('opens a work in progress modal from the statistics button below everything', async () => {
+    const user = userEvent.setup();
+    seedWeek();
+    renderTime('week');
+    await row('Gotowe');
+
+    const button = await screen.findByRole('button', { name: 'Statystyki' });
+    const categories = screen.getByRole('heading', { name: 'Kategorie' });
+    expect(
+      categories.compareDocumentPosition(button) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    await user.click(button);
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Statystyki' }),
+    ).toHaveTextContent('Work in progress');
+  });
+
   it('lays summary, tasks and statistics out as cards of one grid, like finance', async () => {
     seedWeek();
     renderTime('week');

@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
+import { StatsButton } from '@/shared/ui/stats-button';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { cn } from '@repo/react-kit/cn';
 import { CategoryModals } from '@/modules/categories/presentation/category-modals';
@@ -261,6 +262,7 @@ const FinanceView = () => {
             <FinanceSkeleton />
           )}
         </SwipeDeck>
+        {ready ? <StatsButton /> : null}
         {ready ? overlays : null}
       </main>
       <CategoryModals />
