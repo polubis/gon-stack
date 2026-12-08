@@ -123,7 +123,6 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     backlog: facade.useBacklog(),
     reels,
     mediaBusy: facade.useMediaBusy(),
-    saving: facade.usePending() > 0,
     loaded: facade.useLoaded(),
     initializing: facade.useInitializing(),
     isLoading: facade.useIsLoading(),

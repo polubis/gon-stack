@@ -20,7 +20,7 @@ import {
   KNOWLEDGE_MEDIA_ACCEPT,
   knowledgeMediaRejection,
 } from '@/shared/attachments/knowledge-media';
-import { openModal } from '@/shared/router/modal-stack';
+import { closeModal, openModal } from '@/shared/router/modal-stack';
 import { ExpandableTextarea } from '@/shared/ui/expandable-textarea';
 import { Button, Field } from '@/shared/ui/controls';
 import { ModalFooter } from '@/shared/ui/modal-footer';
@@ -239,7 +239,7 @@ export const ReelsDialog = ({
   modal: string;
   topic: Topic;
 }) => {
-  const { reels, loadReels, createReel, updateReel, saving } = useContext();
+  const { reels, loadReels, createReel, updateReel } = useContext();
   const [draft, setDraft] = useState('');
   const [edits, setEdits] = useState<Record<string, string>>({});
   const own = reels[topic.id];
@@ -263,6 +263,8 @@ export const ReelsDialog = ({
     if (draft.trim() !== '') createReel(topic.id, draft.trim());
     setEdits({});
     setDraft('');
+    // Optimistic: the store already shows the result; sync, toast and rollback run behind.
+    closeModal(modal);
   };
 
   return (
@@ -311,18 +313,10 @@ export const ReelsDialog = ({
           <Button
             type="submit"
             data-e2e="knowledge:reels-save"
-            disabled={!canSave || saving}
-            aria-busy={saving}
+            disabled={!canSave}
             className="w-auto"
           >
-            {saving ? (
-              <LoaderCircle
-                className="size-4 animate-spin motion-reduce:animate-none"
-                aria-hidden="true"
-              />
-            ) : (
-              <Save className="size-4" aria-hidden="true" />
-            )}
+            <Save className="size-4" aria-hidden="true" />
             Zapisz
           </Button>
         </ModalFooter>

@@ -178,8 +178,10 @@ const commands = {
     const sent = page.waitForResponse((r) => r.request().method() === 'PUT');
     await save.click();
     expect((await sent).ok()).toBe(true);
-    await expect(save).toBeDisabled();
-    await expect(getByE2e('knowledge:toast')).toBeHidden();
+    await expect(getByE2e('knowledge:reels-dialog')).toBeHidden();
+    await expect(getByE2e('knowledge:toast')).toBeHidden({ timeout: 15_000 });
+    await topicMore(getByE2ePrefix, FIRST).click();
+    await topicReels(getByE2ePrefix).click();
   },
 
   'i put a mermaid chart in a reel and see it drawn in the viewer': async ({
@@ -195,7 +197,7 @@ const commands = {
     const sent = page.waitForResponse((r) => r.request().method() === 'PUT');
     await getByE2e('knowledge:reels-save').click();
     expect((await sent).ok()).toBe(true);
-    await page.keyboard.press('Escape');
+    await expect(getByE2e('knowledge:reels-dialog')).toBeHidden();
     await topicPlay(getByE2ePrefix, FIRST).click();
     await page.getByRole('button', { name: 'Poprzednia rolka' }).click();
     const diagram = getByE2e('knowledge:viewer-stage').getByRole('img', {
