@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { ChartColumn } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { APP_ROUTER } from '@/shared/router/routes';
-import { Button, Segmented } from '@/shared/ui/controls';
+import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
 import { shiftPeriod, type Period } from '@/shared/period/period';
@@ -19,50 +18,24 @@ import { niceStep } from './selectors';
 
 const percentOf = (value: number, top: number): number => (value / top) * 100;
 
-type Focus = 'current' | 'previous';
-
-const FOCUS_OPTIONS: { value: Focus; label: string }[] = [
-  { value: 'current', label: 'Aktualny' },
-  { value: 'previous', label: 'Poprzedni' },
-];
-
-const SOLID = 'bg-brand/70';
+// Same colors as the time and knowledge bar charts.
+const SOLID = 'bg-brand';
 const GHOST = 'bg-brand/25';
 
-const Legend = ({ period, focus }: { period: Period; focus: Focus }) => (
+const Legend = ({ period }: { period: Period }) => (
   <ul className="flex flex-col gap-1 text-xs text-ink-soft md:flex-row md:items-center md:gap-4">
     <li className="flex items-center gap-1.5">
-      <span
-        className={cn(
-          'h-2 w-2 rounded-xs',
-          focus === 'current' ? SOLID : GHOST,
-        )}
-        aria-hidden="true"
-      />
+      <span className={cn('h-2 w-2 rounded-full', SOLID)} aria-hidden="true" />
       {periodTitle(period)}
     </li>
     <li className="flex items-center gap-1.5">
-      <span
-        className={cn(
-          'h-2 w-2 rounded-xs',
-          focus === 'previous' ? SOLID : GHOST,
-        )}
-        aria-hidden="true"
-      />
+      <span className={cn('h-2 w-2 rounded-full', GHOST)} aria-hidden="true" />
       {periodTitle(shiftPeriod(period, -1))}
     </li>
   </ul>
 );
 
-const Chart = ({
-  period,
-  summary,
-  focus,
-}: {
-  period: Period;
-  summary: Summary;
-  focus: Focus;
-}) => {
+const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
   const { series, previousSeries } = summary;
   const step = niceStep(
     Math.max(
@@ -109,9 +82,9 @@ const Chart = ({
                         className={cn(
                           'absolute bottom-0 left-0 right-0 rounded-t-sm',
                           total > 0 && 'min-h-0.5',
-                          kind === focus ? SOLID : GHOST,
+                          kind === 'current' ? SOLID : GHOST,
                           // Emphasised period always sits on top.
-                          kind === focus ? 'z-(--z-raised)' : 'z-0',
+                          kind === 'current' ? 'z-(--z-raised)' : 'z-0',
                           series.length <= 12 && 'mx-auto max-w-10',
                         )}
                         style={{ height: `${percentOf(total, top)}%` }}
@@ -182,7 +155,6 @@ export const SpendingChart = ({
   period: Period;
   summary: Summary;
 }) => {
-  const [focus, setFocus] = useState<Focus>('current');
   const empty = [...summary.series, ...summary.previousSeries].every(
     (d) => d.total === 0,
   );
@@ -190,15 +162,7 @@ export const SpendingChart = ({
     <Card className="space-y-4 xl:col-span-12 xl:row-start-3">
       <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
         <h2 className="text-base font-semibold">Wydatki w czasie</h2>
-        <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:gap-4">
-          <Legend period={period} focus={focus} />
-          <Segmented<Focus>
-            label="Wyróżniony okres"
-            options={FOCUS_OPTIONS}
-            value={focus}
-            onChange={setFocus}
-          />
-        </div>
+        <Legend period={period} />
       </div>
       {empty ? (
         // Same height as the chart with its labels: the card never jumps.
@@ -219,7 +183,7 @@ export const SpendingChart = ({
           }
         />
       ) : (
-        <Chart period={period} summary={summary} focus={focus} />
+        <Chart period={period} summary={summary} />
       )}
     </Card>
   );
