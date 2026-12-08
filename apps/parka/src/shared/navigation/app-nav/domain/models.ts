@@ -1,1 +1,1 @@
-export type NavKey = 'finances' | 'time' | 'knowledge';
+export type NavKey = 'dashboard' | 'finances' | 'time' | 'knowledge';

@@ -28,13 +28,14 @@ describe('bottom app nav', () => {
     expect(screen.getByText('Czas')).toHaveClass('sr-only');
     expect(screen.getByText('Finanse')).toHaveClass('sr-only');
     expect(screen.getByText('Wiedza')).toHaveClass('sr-only');
+    expect(screen.getByText('Pulpit')).toHaveClass('sr-only');
   });
 
   it('has no "Więcej" entry, settings live in the account panel', () => {
     render(<AppNav active={null} />);
 
     expect(screen.queryByRole('link', { name: 'Więcej' })).toBeNull();
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 
   it('highlights nothing outside the sections', () => {

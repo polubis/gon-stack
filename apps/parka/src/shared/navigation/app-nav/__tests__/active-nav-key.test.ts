@@ -7,6 +7,10 @@ describe('active nav section', () => {
     expect(activeNavKeyFromPathname(APP_ROUTER.finance())).toBe('finances');
   });
 
+  it('marks the dashboard as dashboard', () => {
+    expect(activeNavKeyFromPathname(APP_ROUTER.dashboard())).toBe('dashboard');
+  });
+
   it('marks every time view as time', () => {
     expect(activeNavKeyFromPathname(APP_ROUTER.timeWeek())).toBe('time');
   });

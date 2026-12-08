@@ -1,0 +1,208 @@
+import { CalendarCheck, CalendarPlus, CircleCheck, Clock } from 'lucide-react';
+import { cn } from '@repo/react-kit/cn';
+import { APP_ROUTER } from '@/shared/router/routes';
+import { Button } from '@/shared/ui/controls';
+import { EmptyState } from '@/shared/ui/empty-state';
+import { Ring } from '@/shared/ui/ring';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { ERROR_CODES, WEEK_DAYS } from '../configuration/constraints';
+import { dayNumber, shareOf, weekdayShort } from '../domain/format';
+import type { TimeSnapshot } from '../domain/models';
+import { useContext } from './context';
+import { Widget } from './widget';
+
+const Pill = ({
+  label,
+  value,
+  alert = false,
+}: {
+  label: string;
+  value: number;
+  alert?: boolean;
+}) => (
+  <li
+    className={cn(
+      'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium',
+      alert && value > 0
+        ? 'bg-danger-soft text-danger'
+        : 'bg-brand-softer text-ink-soft',
+    )}
+  >
+    <span className="font-semibold tabular-nums">{value}</span>
+    {label}
+  </li>
+);
+
+const TodayList = ({ data }: { data: TimeSnapshot }) =>
+  data.todayOpen.length === 0 ? (
+    <p className="flex items-center gap-2 rounded-2xl bg-brand-softer px-3 py-2.5 text-sm text-ink-soft">
+      <CircleCheck className="size-4 shrink-0 text-brand" aria-hidden="true" />
+      {data.todayTotal === 0
+        ? 'Na dziś nic nie zaplanowano.'
+        : 'Wszystko na dziś zrobione. Brawo!'}
+    </p>
+  ) : (
+    <ul aria-label="Otwarte zadania na dziś" className="flex flex-col gap-1">
+      {data.todayOpen.map((task) => (
+        <li
+          key={task.id}
+          className="flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 odd:bg-brand-softer"
+        >
+          <span
+            aria-hidden="true"
+            className="h-6 w-1 shrink-0 rounded-full bg-track"
+            style={task.color ? { backgroundColor: task.color } : undefined}
+          />
+          <span className="min-w-0 flex-1 truncate text-sm">{task.title}</span>
+          <span className="shrink-0 text-xs tabular-nums text-ink-soft">
+            {task.at ?? 'Cały dzień'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+
+/** Next seven days: bar of planned tasks, filled part done. */
+const WeekStrip = ({ data }: { data: TimeSnapshot }) => {
+  const top = Math.max(1, ...data.week.map((d) => d.total));
+  return (
+    <ol
+      aria-label="Zadania w najbliższym tygodniu"
+      className="grid grid-cols-7 gap-1.5 border-t border-line pt-4"
+    >
+      {data.week.map((d, i) => (
+        <li
+          key={d.day}
+          className={cn(
+            'flex flex-col items-center gap-1 rounded-2xl py-2',
+            i === 0 && 'bg-brand-soft',
+          )}
+        >
+          <span className="sr-only">
+            {`${weekdayShort(d.day)} ${dayNumber(d.day)}: zrobione ${d.done} z ${d.total}`}
+          </span>
+          <span
+            aria-hidden="true"
+            className="text-micro uppercase text-ink-soft"
+          >
+            {weekdayShort(d.day)}
+          </span>
+          <span
+            aria-hidden="true"
+            className="relative flex h-10 w-2 items-end overflow-hidden rounded-full bg-track"
+          >
+            <span
+              className="w-full rounded-full bg-brand/30"
+              style={{ height: `${shareOf(d.total, top)}%` }}
+            >
+              <span
+                className="block w-full rounded-full bg-brand"
+                style={{ height: `${shareOf(d.done, d.total)}%` }}
+              />
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'text-xs tabular-nums',
+              i === 0 ? 'font-semibold' : 'text-ink-soft',
+            )}
+          >
+            {dayNumber(d.day)}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+};
+
+const Ready = ({ data }: { data: TimeSnapshot }) => {
+  const pct = shareOf(data.todayDone, data.todayTotal);
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <Ring
+          pct={pct}
+          label={`Zrobiono ${data.todayDone} z ${data.todayTotal} zadań na dziś`}
+          className="size-20"
+        >
+          <span className="text-base">
+            {data.todayDone}/{data.todayTotal}
+          </span>
+        </Ring>
+        <div className="flex min-w-0 flex-col gap-2">
+          <p className="text-sm text-ink-soft">Dzisiejsze zadania</p>
+          <ul className="flex flex-wrap gap-1.5">
+            <Pill label="zaległe" value={data.overdue} alert />
+            <Pill label="bez terminu" value={data.backlog} />
+          </ul>
+        </div>
+      </div>
+      <TodayList data={data} />
+      <WeekStrip data={data} />
+    </>
+  );
+};
+
+const TimeSkeleton = () => (
+  <div className="flex flex-col gap-4">
+    <div className="flex items-center gap-4">
+      <Skeleton className="size-20 shrink-0 rounded-full" />
+      <div className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-6 w-44 rounded-full" />
+      </div>
+    </div>
+    <Skeleton className="h-10 w-full rounded-2xl" />
+    <Skeleton className="h-10 w-full rounded-2xl" />
+    <div className="grid grid-cols-7 gap-1.5">
+      {Array.from({ length: WEEK_DAYS }, (_, i) => (
+        <Skeleton key={i} className="h-20 rounded-2xl" />
+      ))}
+    </div>
+  </div>
+);
+
+const isEmpty = (data: TimeSnapshot): boolean =>
+  data.overdue === 0 &&
+  data.backlog === 0 &&
+  data.week.every((d) => d.total === 0);
+
+export const TimeWidget = ({ className }: { className?: string }) => {
+  const ctx = useContext();
+  const time = ctx.useTime();
+  return (
+    <Widget
+      data-e2e="dashboard:time"
+      title="Czas"
+      icon={Clock}
+      href={APP_ROUTER.time()}
+      module="czas"
+      order={1}
+      className={className}
+      resource={time}
+      errorTitle="Nie udało się wczytać zadań"
+      code={ERROR_CODES.time}
+      onRetry={() => ctx.load('time')}
+      skeleton={<TimeSkeleton />}
+      empty={(data) =>
+        isEmpty(data) ? (
+          <EmptyState
+            variant="card"
+            icon={CalendarCheck}
+            title="Brak zadań na najbliższe dni"
+            description="Zaplanuj dzień, a tu zobaczysz postęp, zaległości i cały tydzień."
+            action={
+              <Button href={APP_ROUTER.time()} className="w-auto px-4 py-2">
+                <CalendarPlus className="size-4" aria-hidden="true" /> Zaplanuj
+                dzień
+              </Button>
+            }
+          />
+        ) : null
+      }
+    >
+      {(data) => <Ready data={data} />}
+    </Widget>
+  );
+};
