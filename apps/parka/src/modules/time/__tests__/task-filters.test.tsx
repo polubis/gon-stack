@@ -131,6 +131,47 @@ describe('task filters', () => {
     ]);
   });
 
+  it('sorts by task key in natural order', async () => {
+    const user = userEvent.setup();
+    backend.seed([
+      task({ id: 't-1', title: 'Dziesiąte', key: 'VYB-10', at: '08:00' }),
+      task({ id: 't-2', title: 'Drugie', key: 'VYB-2', at: '09:00' }),
+    ]);
+    renderTime();
+    const panel = await openPanel(user);
+
+    await user.click(panel.getByRole('radio', { name: 'Klucz' }));
+
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Szczegóły zadania/, hidden: true })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Szczegóły zadania: Drugie', 'Szczegóły zadania: Dziesiąte']);
+  });
+
+  it('groups by status from open to done', async () => {
+    const user = userEvent.setup();
+    backend.seed([
+      task({ id: 't-1', title: 'Gotowe', at: '08:00', done: true }),
+      task({ id: 't-2', title: 'Trwa', at: '09:00', inProgress: true }),
+      task({ id: 't-3', title: 'Nowe', at: '10:00' }),
+    ]);
+    renderTime();
+    const panel = await openPanel(user);
+
+    await user.click(panel.getByRole('radio', { name: 'Status' }));
+
+    expect(
+      screen
+        .getAllByRole('button', { name: /^Szczegóły zadania/, hidden: true })
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual([
+      'Szczegóły zadania: Nowe',
+      'Szczegóły zadania: Trwa',
+      'Szczegóły zadania: Gotowe',
+    ]);
+  });
+
   it('restores filters from the link', async () => {
     seedTasks();
     renderTime('day', '2026-10-20', '&status=done');

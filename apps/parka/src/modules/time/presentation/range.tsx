@@ -14,12 +14,13 @@ const DaySection = ({ day }: { day: string }) => {
   const {
     visibleTasks: tasks,
     priorities,
+    statuses,
     now,
     initializing,
     filters,
   } = useContext();
   const rows = useListChanges(
-    tasksOn(tasks, day, priorities, filters.sort),
+    tasksOn(tasks, day, priorities, filters.sort, statuses),
     taskKey,
     `${day}:${initializing}`,
   );
