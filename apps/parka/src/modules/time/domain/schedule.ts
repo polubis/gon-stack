@@ -4,8 +4,9 @@ import {
   resolvePeriod,
 } from '@/shared/period/period';
 import type { TaskSort } from './filters';
-import type { Priority, Task, TimeKind } from './models';
+import type { Priority, Status, Task, TimeKind } from './models';
 import { priorityWeight } from './priority';
+import { DEFAULT_STATUSES, stepOf, workflow } from './status';
 
 /**
  * Timed tasks first (by hour), then whole-day ones. Within the same hour (or
@@ -32,18 +33,40 @@ export const sortTasks = (
 const byTitle = (a: Task, b: Task): number =>
   a.title.localeCompare(b.title, 'pl');
 
-/** Tasks of a day in the chosen order (`time` is the default `sortTasks`). */
+/** `ABC-2` before `ABC-10`; tasks without a key go last. */
+const byKey = (a: Task, b: Task): number => {
+  if (a.key === b.key) return 0;
+  if (a.key === null) return 1;
+  if (b.key === null) return -1;
+  return a.key.localeCompare(b.key, 'en', { numeric: true });
+};
+
+/**
+ * Tasks of a day in the chosen order (`time` is the default `sortTasks`).
+ * `status` follows the workflow: open, the steps in order, done.
+ */
 export const tasksOn = (
   tasks: readonly Task[],
   day: string,
   priorities: readonly Priority[],
   sort: TaskSort = 'time',
+  statuses: Status[] = DEFAULT_STATUSES,
 ): Task[] => {
   const ofDay = sortTasks(
     tasks.filter((task) => task.day === day),
     priorities,
   );
   if (sort === 'title') return ofDay.sort(byTitle);
+  if (sort === 'key') return ofDay.sort(byKey);
+  if (sort === 'status') {
+    const steps = workflow(statuses);
+    // A removed step reads as the first started one, like `nextStep`.
+    const rank = (task: Task) => {
+      const at = steps.indexOf(stepOf(task));
+      return at === -1 ? 1 : at;
+    };
+    return ofDay.sort((a, b) => rank(a) - rank(b));
+  }
   // Stable: ties keep the time order.
   if (sort === 'priority')
     return ofDay.sort(
