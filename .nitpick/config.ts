@@ -17,6 +17,8 @@ export default config({
   entry: {
     doc: ({ insert, ref }) => `# gon-stack \`.claude\`
 
+Always use English for communication and every change (commits, PRs, task updates, code, docs), even when the input is Polish, unless the user explicitly asks for another language.
+
 ## Rules
 
 - ${ref('git')}
