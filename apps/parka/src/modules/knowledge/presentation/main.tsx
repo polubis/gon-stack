@@ -6,6 +6,7 @@ import { FabRail } from '@/shared/navigation/overlay-nav/presentation/fab-rail';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Card, ScreenHeader } from '@/shared/ui/layout';
+import { StatsButton } from '@/shared/ui/stats-button';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { Toast } from '@/shared/ui/toast';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
@@ -193,6 +194,7 @@ const Screen = () => {
         ) : (
           <Insights />
         )}
+        <StatsButton />
       </main>
       {/* Zero-height rail above the nav: the button floats over the content. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">

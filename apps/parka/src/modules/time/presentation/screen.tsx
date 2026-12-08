@@ -4,6 +4,7 @@ import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { cn } from '@repo/react-kit/cn';
 import { ErrorState } from '@/shared/ui/error-state';
 import { ScreenHeader } from '@/shared/ui/layout';
+import { StatsButton } from '@/shared/ui/stats-button';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { Toast } from '@/shared/ui/toast';
 import { FabRail } from '@/shared/navigation/overlay-nav/presentation/fab-rail';
@@ -198,6 +199,7 @@ const Screen = ({ kind, children }: Props) => {
             <Body kind={kind}>{children}</Body>
           )}
         </SwipeDeck>
+        <StatsButton />
       </main>
       {/* Zero-height rail in the layer above the nav (as in finance): the button
           floats over the content, which scrolls clear of it thanks to <main>
