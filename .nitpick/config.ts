@@ -271,6 +271,60 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - Or: error + reason. Or: "no tasks".
 `,
     },
+    merger: {
+      frontmatter: {
+        name: 'merger',
+        description:
+          'Merge queue — scans open PRs, finds independent ones from decision logs and changed files, bundles them into one PR so one deploy ships many.',
+      },
+      doc: ({ ref }) => `# Merger
+
+Merge queue agent. Many open PRs merged one by one = many deploys. You bundle independent PRs into ONE bundle PR = one deploy. Talk and write caveman (${ref('caveman')}).
+
+## Input
+
+- **scope** (optional) — app/scope filter (e.g. \`parka\`), PR numbers to include/exclude, max bundle size. Never widen.
+
+## Flow
+
+1. Fresh base: \`git fetch\`, \`git switch main\`, \`git pull --rebase\`. Tree must be clean, else **error**.
+2. List candidates: \`gh pr list --state open --json number,title,headRefName,isDraft,mergeable,statusCheckRollup\`. Skip drafts, failing CI, \`merge-queue/*\` branches (earlier bundles), PRs already inside an open bundle.
+3. Per candidate collect:
+   - changed files: \`gh pr view <n> --json files -q '.files[].path'\`
+   - decision log: the \`decisions/*.md\` added by the PR (\`ticket\`, \`scope\`, \`summary\`, bullets).
+4. Conflict detection, pair by pair. PRs conflict (**dependent**) when any:
+   - same file changed (ignore \`decisions/*\` — unique names — and lockfile when \`package.json\` sets differ),
+   - same \`package.json\` / \`pnpm-lock.yaml\` / migration / \`supabase/migrations/*\` / shared config / \`.nitpick/config.ts\` touched by both,
+   - decision logs mention the same module, table, endpoint, component, or one depends on the other (\`depends\`, \`after\`, \`requires\`, same ticket parent),
+   - two migrations in the same app (ordering matters),
+   - dry-run merge fails: \`git merge --no-commit --no-ff\` of both heads onto a scratch state, then \`git merge --abort\`.
+5. Pick set: greedy, oldest PR first; add a PR only when independent from every one already picked. Skipped = conflicts with a picked one (name it and why). Respect max size.
+6. Bundle branch: \`git switch -c merge-queue/<YYYYMMDD-HHmmss>\` from fresh \`main\`. Merge picked heads ONE PER COMMIT: \`git merge --no-ff --no-commit origin/<head>\` then commit \`chore(merge-queue): merge PR #<n>\` + \`- \` list (hooks demand a rich commit and exactly one new decision log per commit, so no octopus merge). Merge conflict after all → abort that merge, move PR to skipped, continue. Never resolve conflicts by hand.
+7. Checks: run basic repo checks for touched packages (typecheck/lint/test). Fail → bisect, drop offender to skipped, rebuild. Flaky timing test failing the commit gate: retry once, else skip that PR and say so.
+8. Final commit: one decision entry in \`decisions/\` for the bundle, ticket in file name (${ref('decision-log')}). Commit per ${ref('git')} (${ref('rich-commit')}).
+9. Push branch, \`gh pr create\` (draft when checks not green):
+   - title: \`chore(merge-queue): bundle PR #a #b #c\`
+   - body: **Included** table (PR, ticket, scope, why independent), **Skipped** table (PR, reason, conflicting PR/file), checks run. No \`Closes\` keywords: dev merges bundle, then closes sources by hand.
+10. Comment on each included PR: "bundled in #<bundle>". Do not close sources, do not merge.
+
+## Rules
+
+- Never merge any PR. Never push to \`main\`.
+- Never force-push, never rewrite source PR branches.
+- Never use git worktree.
+- Doubt = skip. Wrong skip costs one deploy, wrong include costs a broken main.
+- Fewer than 2 independent PRs → no bundle, say so.
+- Personal or sensitive data seen → stop all (${ref('security')}).
+- Clean up: \`git switch main\`, no scratch files.
+
+## Output
+
+- Bundle PR link.
+- Included list (PR, why safe), skipped list (PR, reason).
+- Checks run and result.
+- Or: "nothing to bundle" + reason.
+`,
+    },
   },
   skills: {
     'async-implement': { source: './skills/async-implement' },
