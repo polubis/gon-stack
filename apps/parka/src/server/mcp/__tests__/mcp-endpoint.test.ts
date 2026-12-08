@@ -494,6 +494,7 @@ describe('mcp tools list', () => {
       'get_course_authoring_guide',
       'get_expense',
       'get_knowledge_topic',
+      'get_lesson_from_source_guide',
       'get_task',
       'get_task_history',
       'list_categories',
@@ -1436,6 +1437,31 @@ describe('mcp knowledge', () => {
       markdown: string;
     };
     expect(markdown).toContain('Do not translate jokes literally');
+  });
+
+  it('returns the lesson-from-source guide without touching data', async () => {
+    const { rpc, calls } = setup();
+
+    const { json } = await call(rpc, 'get_lesson_from_source_guide', {});
+
+    const { markdown } = json.result.structuredContent as unknown as {
+      markdown: string;
+    };
+    expect(markdown).toContain('Lesson from source guide');
+    expect(markdown).toContain('Teach universal concepts, not one app');
+    expect(markdown).toContain('CHECK (before save)');
+    expect(markdown).toContain('work file');
+    expect(calls).toEqual([]);
+  });
+
+  it('refuses unknown arguments for the lesson-from-source guide', async () => {
+    const { rpc } = setup();
+
+    const { json } = await call(rpc, 'get_lesson_from_source_guide', {
+      extra: 1,
+    });
+
+    expect(json.result.isError).toBe(true);
   });
 
   it('refuses a language that is not a BCP-47 code', async () => {
