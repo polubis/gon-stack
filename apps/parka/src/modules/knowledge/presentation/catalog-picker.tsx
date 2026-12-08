@@ -31,13 +31,18 @@ export const CatalogPicker = ({
   catalog,
   onStep,
   onPick,
+  inFilters = false,
 }: {
   catalogs: readonly Catalog[];
   catalog: Catalog | null;
   onStep: (by: 1 | -1) => void;
   onPick: (id: CatalogId) => void;
+  /** Same picker as a field of the filters panel: own popover and e2e id, so both never clash. */
+  inFilters?: boolean;
 }) => {
-  const { open, setOpen } = usePopoverOpen('knowledge:catalog-picker');
+  const { open, setOpen } = usePopoverOpen(
+    inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
+  );
   return (
     <div
       role="group"
@@ -46,7 +51,7 @@ export const CatalogPicker = ({
     >
       <button
         type="button"
-        data-e2e="knowledge:catalog-prev"
+        data-e2e={inFilters ? undefined : 'knowledge:catalog-prev'}
         aria-label="Poprzedni katalog"
         onClick={() => onStep(-1)}
         className={STEP_BUTTON}
@@ -55,12 +60,16 @@ export const CatalogPicker = ({
       </button>
       <Popover.Root modal open={open} onOpenChange={setOpen}>
         <Popover.Trigger
-          data-e2e="knowledge:catalog-picker"
+          data-e2e={
+            inFilters
+              ? 'knowledge:filters-catalog-picker'
+              : 'knowledge:catalog-picker'
+          }
           aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}`}
           className="pressable flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold shadow-card hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <span
-            data-e2e="knowledge:catalog-label"
+            data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
             aria-hidden="true"
             className="truncate"
           >
@@ -111,7 +120,7 @@ export const CatalogPicker = ({
       </Popover.Root>
       <button
         type="button"
-        data-e2e="knowledge:catalog-next"
+        data-e2e={inFilters ? undefined : 'knowledge:catalog-next'}
         aria-label="Następny katalog"
         onClick={() => onStep(1)}
         className={STEP_BUTTON}
