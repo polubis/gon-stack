@@ -121,12 +121,11 @@ export const TaskRow = ({
         entrance.entering && step !== undefined ? stagger(step) : undefined
       }
       className={cn(
-        'relative flex items-start gap-0.5 pb-1.5 pt-1 transition-colors duration-200 hover:bg-hover-soft motion-reduce:transition-none',
-        flat
-          ? 'border-b border-line last:border-b-0'
-          : 'rounded-2xl pl-3 pr-0.5',
+        'relative flex items-start gap-0.5 transition-colors duration-200 hover:bg-hover-soft motion-reduce:transition-none',
+        flat ? 'border-b border-line last:border-b-0' : 'rounded-2xl',
         entrance.entering && 'animate-item-in motion-reduce:animate-none',
         change.className,
+        flat && phase === 'flash' && 'rounded-2xl',
         now && 'bg-accent-soft',
       )}
     >
@@ -144,7 +143,12 @@ export const TaskRow = ({
           />
         </span>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col py-1.5">
+      <div
+        className={cn(
+          'flex min-w-0 flex-1 flex-col pb-3 pt-2.5',
+          !flat && 'pl-3',
+        )}
+      >
         <button
           type="button"
           aria-label={`Szczegóły zadania: ${task.title}`}
@@ -195,42 +199,49 @@ export const TaskRow = ({
           {priority ? <PriorityBadge priority={priority} compact /> : null}
         </p>
       </div>
-      {board && current ? (
-        <button
-          type="button"
-          aria-label={
-            board.done
-              ? `Otwórz ponownie: ${task.title}`
-              : `Następny krok: ${task.title}`
-          }
-          title={
-            board.done
-              ? 'Otwórz ponownie'
-              : `Następny krok: ${stepName(nextStep(board, statuses), statuses)}`
-          }
-          data-e2e={`time:task-advance:${task.id}`}
-          onClick={() => {
-            const next = advance(board, statuses);
-            updateTask(next.task, next.message);
-          }}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          {board.done ? (
-            <RotateCcw
-              key="reopen"
-              className="h-4 w-4 animate-item-in motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          ) : (
-            <ChevronsRight
-              key="next"
-              className="h-4.5 w-4.5 animate-item-in motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          )}
-        </button>
-      ) : null}
-      <TaskMenu task={task} />
+      <div
+        className={cn(
+          'flex items-start gap-0.5 pb-1.5 pt-1',
+          !flat && 'pr-0.5',
+        )}
+      >
+        {board && current ? (
+          <button
+            type="button"
+            aria-label={
+              board.done
+                ? `Otwórz ponownie: ${task.title}`
+                : `Następny krok: ${task.title}`
+            }
+            title={
+              board.done
+                ? 'Otwórz ponownie'
+                : `Następny krok: ${stepName(nextStep(board, statuses), statuses)}`
+            }
+            data-e2e={`time:task-advance:${task.id}`}
+            onClick={() => {
+              const next = advance(board, statuses);
+              updateTask(next.task, next.message);
+            }}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {board.done ? (
+              <RotateCcw
+                key="reopen"
+                className="h-4 w-4 animate-item-in motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : (
+              <ChevronsRight
+                key="next"
+                className="h-4.5 w-4.5 animate-item-in motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        ) : null}
+        <TaskMenu task={task} />
+      </div>
     </li>
   );
 };
