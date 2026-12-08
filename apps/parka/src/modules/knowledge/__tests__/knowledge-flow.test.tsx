@@ -334,6 +334,27 @@ describe('knowledge screen', () => {
 });
 
 describe('knowledge filters', () => {
+  it('switches the catalog from the filters panel like the main picker', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge();
+    await screen.findByText('Phrasal verbs');
+
+    await user.click(screen.getByRole('button', { name: 'Filtry' }));
+    const drawer = within(
+      await screen.findByRole('dialog', { name: /Filtry/ }),
+    );
+    await user.click(drawer.getByRole('button', { name: /Wybierz katalog: / }));
+    await user.click(await screen.findByRole('button', { name: 'Go' }));
+
+    expect(
+      drawer.getByRole('button', { name: 'Pokaż tematy: 1' }),
+    ).toBeVisible();
+    await user.click(drawer.getByRole('button', { name: /Pokaż tematy/ }));
+    expect(await screen.findByText('Gorutyny')).toBeVisible();
+    expect(screen.queryByText('Phrasal verbs')).toBeNull();
+  });
+
   it('narrows the list by phrase and names it in the empty message', async () => {
     const user = userEvent.setup();
     seed();

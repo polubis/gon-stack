@@ -23,6 +23,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:catalog-prev',
   'knowledge:catalog-next',
   'knowledge:catalog-picker',
+  'knowledge:filters-catalog-picker',
   'knowledge:catalog-label',
   'knowledge:list',
   'knowledge:empty',
