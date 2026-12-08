@@ -47,6 +47,27 @@ describe('time screen structure', () => {
     expect(task_.compareDocumentPosition(categories) & before).toBeTruthy();
   });
 
+  it('opens a work in progress modal from the circular statistics button left of backlog', async () => {
+    const user = userEvent.setup();
+    seedWeek();
+    renderTime('week');
+    await row('Gotowe');
+
+    const button = await screen.findByRole('button', { name: 'Statystyki' });
+    const backlog = screen.getByRole('button', { name: /^Backlog/ });
+    expect(
+      button.compareDocumentPosition(backlog) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(button.nextElementSibling).toBe(backlog);
+
+    await user.click(button);
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Statystyki' }),
+    ).toHaveTextContent('Work in progress');
+  });
+
   it('lays summary, tasks and statistics out as cards of one grid, like finance', async () => {
     seedWeek();
     renderTime('week');
