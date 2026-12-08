@@ -8,6 +8,7 @@ import { useUnreadSummary } from '@/shared/auth/presentation/unread-summary';
 import { ScreenHeader } from '@/shared/ui/layout';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { AddMenu, ADD_BUTTON } from './add-menu';
+import { StatsButton } from '@/shared/ui/stats-button';
 import { FiltersButton } from './filters-button';
 
 export const Header = ({ avatar }: { avatar: Avatar | null }) => {
@@ -52,6 +53,7 @@ export const Header = ({ avatar }: { avatar: Avatar | null }) => {
               </button>
               <UnreadBadge />
             </div>
+            <StatsButton />
             <FiltersButton />
             <AddMenu
               side="bottom"
