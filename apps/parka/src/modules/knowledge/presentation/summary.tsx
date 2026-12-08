@@ -1,10 +1,9 @@
 import { Ring } from '@/shared/ui/ring';
 import { HeroStat } from '@/shared/ui/stats';
-import { useContext } from './context';
+import type { KnowledgeSummary as SummaryStats } from '../domain/learning';
 
 /** Summary card on the obsidian hero: finished vs unfinished topics. */
-export const Summary = () => {
-  const { summary } = useContext();
+export const Summary = ({ summary }: { summary: SummaryStats }) => {
   const unfinished = summary.topics - summary.doneTopics;
   const pct =
     summary.topics === 0

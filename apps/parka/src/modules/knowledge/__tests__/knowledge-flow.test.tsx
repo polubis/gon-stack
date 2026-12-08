@@ -235,6 +235,19 @@ describe('knowledge screen', () => {
     expect(screen.getByText('Joiny')).toBeInTheDocument();
   });
 
+  it('previews the next catalog own summary, not a copy of the current one', async () => {
+    seed();
+    renderKnowledge();
+    await screen.findByText('Phrasal verbs');
+    const area = screen.getByRole('main');
+
+    fireEvent.touchStart(area, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(area, { touches: [{ clientX: 200, clientY: 100 }] });
+
+    expect(screen.getAllByText('0 z 3')).toHaveLength(1);
+    expect(screen.getByText('1 z 1')).toBeInTheDocument();
+  });
+
   it('opens the backlog with undated topics and the count on its button', async () => {
     const user = userEvent.setup();
     seed();

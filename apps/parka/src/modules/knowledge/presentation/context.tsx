@@ -101,6 +101,12 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
   return {
     today,
     filters,
+    /** Summary of any catalog, so a swipe neighbour counts its own topics. */
+    summaryFor: (id: CatalogId | null) =>
+      summaryOf(allTopics.filter((t) => t.catalogId === id)),
+    /** Filtered topics of any catalog, as the picked one lists them. */
+    topicsFor: (id: CatalogId | null) =>
+      listed.filter((t) => t.catalogId === id),
     /** Moves to another catalog; the lists stay loaded. */
     selectCatalog: (id: CatalogId) => {
       const next = { ...filters, catalogId: id };

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
@@ -29,24 +29,38 @@ import { TopicList } from './topic-list';
 const ADD_BUTTON =
   'pressable cta shadow-cta inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
 
-/** The neighbour catalog as it will look: its topics are at hand already. */
-const CatalogPreview = ({ id }: { id: CatalogId | null }) => {
-  const { allTopics } = useContext();
-  const own = allTopics.filter((t) => t.catalogId === id);
+/**
+ * One catalog as the screen shows it, from its own filtered topics. The
+ * picked catalog and its swipe neighbours share it, so the neighbour that
+ * slides in is exactly what stays: no duplicate, no swap.
+ */
+const CatalogView = ({
+  id,
+  empty,
+  scope,
+}: {
+  id: CatalogId | null;
+  empty: ReactNode;
+  scope: string;
+}) => {
+  const { summaryFor, topicsFor } = useContext();
+  const topics = topicsFor(id);
   return (
-    <>
+    <div className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start">
       <div className="xl:col-span-5">
-        <Summary />
+        <Summary summary={summaryFor(id)} />
       </div>
       <Card className="flex flex-col gap-4 xl:col-span-7">
-        <h2 className="min-w-0 truncate text-base font-semibold">Tematy</h2>
-        {own.length === 0 ? (
-          <EmptyCatalog />
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-base font-semibold">Tematy</h2>
+        </div>
+        {topics.length === 0 ? (
+          empty
         ) : (
-          <TopicList topics={own} scope={`preview:${id}`} />
+          <TopicList topics={topics} scope={scope} />
         )}
       </Card>
-    </>
+    </div>
   );
 };
 
@@ -55,7 +69,6 @@ const Screen = () => {
     today,
     catalog,
     filters,
-    topics,
     allTopics,
     catalogs,
     initializing,
@@ -142,13 +155,17 @@ const Screen = () => {
           trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4"
           previous={
-            <CatalogPreview
+            <CatalogView
               id={cycleCatalog(catalogs, catalog?.id ?? null, -1)}
+              empty={<EmptyCatalog />}
+              scope={`${cycleCatalog(catalogs, catalog?.id ?? null, -1)}:${filtersKey}`}
             />
           }
           next={
-            <CatalogPreview
+            <CatalogView
               id={cycleCatalog(catalogs, catalog?.id ?? null, 1)}
+              empty={<EmptyCatalog />}
+              scope={`${cycleCatalog(catalogs, catalog?.id ?? null, 1)}:${filtersKey}`}
             />
           }
         >
@@ -164,28 +181,13 @@ const Screen = () => {
           ) : initializing || (isLoading && !loaded) ? (
             <ScreenSkeleton />
           ) : (
-            <div className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start">
-              <div className="xl:col-span-5">
-                <Summary />
-              </div>
-              <Card className="flex flex-col gap-4 xl:col-span-7">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="min-w-0 truncate text-base font-semibold">
-                    Tematy
-                  </h2>
-                </div>
-                {nothing && !isLoading ? (
-                  <EmptyKnowledge />
-                ) : topics.length === 0 ? (
-                  <EmptyCatalog />
-                ) : (
-                  <TopicList
-                    topics={topics}
-                    scope={`${catalog?.id}:${filtersKey}`}
-                  />
-                )}
-              </Card>
-            </div>
+            <CatalogView
+              id={catalog?.id ?? null}
+              empty={
+                nothing && !isLoading ? <EmptyKnowledge /> : <EmptyCatalog />
+              }
+              scope={`${catalog?.id}:${filtersKey}`}
+            />
           )}
         </SwipeDeck>
         {error ? null : initializing || (isLoading && !loaded) ? (
