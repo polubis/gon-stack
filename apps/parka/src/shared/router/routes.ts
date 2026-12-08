@@ -93,6 +93,7 @@ export type NewExpenseQuery = {
  */
 export const APP_ROUTER = {
   home: route('/'),
+  dashboard: route('/app/dashboard/'),
   finance: routeWithQuery<'/app/', FinanceQuery>('/app/'),
   settings: route('/app/settings/'),
   categories: route('/app/categories/'),

@@ -18,11 +18,11 @@ export const AppNav = ({ active }: Props) => {
       aria-label="Nawigacja główna"
       className="glass mx-auto mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-1 w-[calc(100%-2rem)] max-w-md rounded-full p-1.5"
     >
-      <div className="relative grid grid-cols-4 gap-1">
+      <div className="relative grid grid-cols-5 gap-1">
         <NavIndicator
           axis="x"
           index={activeIndex < 0 ? null : activeIndex}
-          className="h-12 w-[calc((100%-3*var(--spacing))/4)]"
+          className="h-12 w-[calc((100%-4*var(--spacing))/5)]"
         />
         {MOBILE_ITEMS.map(({ key, label, href, icon: Icon }) => {
           const isActive = key === active;

@@ -1,4 +1,4 @@
-import { Brain, Clock, Wallet } from 'lucide-react';
+import { Brain, Clock, LayoutDashboard, Wallet } from 'lucide-react';
 import { APP_ROUTER } from '@/shared/router/routes';
 import type { NavKey } from '../domain/models';
 
@@ -12,6 +12,13 @@ type NavItem = {
 };
 
 export const NAV_ITEMS: NavItem[] = [
+  {
+    key: 'dashboard',
+    label: 'Pulpit',
+    href: APP_ROUTER.dashboard(),
+    icon: LayoutDashboard,
+    mobile: true,
+  },
   {
     key: 'finances',
     label: 'Finanse',
