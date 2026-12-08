@@ -30,8 +30,36 @@ describe('reels editor', () => {
     await user.type(dialog.getByLabelText('Nowa rolka'), 'Trzecia');
     await user.click(dialog.getByRole('button', { name: 'Zapisz' }));
 
-    expect(await dialog.findByDisplayValue('Trzecia')).toBeVisible();
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
+      ).toBeNull(),
+    );
     await waitFor(() => expect(backend.state.reels).toHaveLength(3));
+  });
+
+  it('closes the editor at once on save, before the server answers', async () => {
+    const user = userEvent.setup();
+    open();
+    backend.state.writeDelayMs = 400;
+
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
+    );
+    await user.type(await dialog.findByLabelText('Rolka 1'), ' bis');
+    await user.click(dialog.getByRole('button', { name: 'Zapisz' }));
+
+    // Faster than the 400 ms server answer: the close is not waiting for it.
+    await waitFor(
+      () =>
+        expect(
+          screen.queryByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
+        ).toBeNull(),
+      { timeout: 150 },
+    );
+    await waitFor(() =>
+      expect(backend.state.reels[0]).toMatchObject({ body: 'Pierwsza bis' }),
+    );
   });
 
   it('saves all edited bodies with the single footer button', async () => {

@@ -59,7 +59,6 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => ({
   useBacklog: () => store.$backlog.use(),
   useReels: () => store.$reels.use(),
   useMediaBusy: () => store.$mediaBusy.use(),
-  usePending: () => store.$pending.use(),
   useLoaded: () => store.$loaded.use(),
   useInitializing: () => store.$initializing.use(),
   useIsLoading: () => store.$isLoading.use(),
