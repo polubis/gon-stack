@@ -14,6 +14,7 @@ import {
   SORT_LABELS,
   SORTS,
 } from '../domain/filters';
+import { CatalogPicker, cycleCatalog } from './catalog-picker';
 import { useContext } from './context';
 
 const CHIP =
@@ -102,7 +103,16 @@ const Radios = <T extends string>({
  * lists change behind it and a link restores the same view.
  */
 export const FiltersDrawer = ({ modal }: { modal: string }) => {
-  const { filters, setFilters, categories, tags, topics } = useContext();
+  const {
+    filters,
+    setFilters,
+    categories,
+    tags,
+    topics,
+    catalogs,
+    catalog,
+    selectCatalog,
+  } = useContext();
   useModalMounted(modal);
   const active = activeFilterCount(filters);
   const dirty = active > 0 || filters.sort !== NO_FILTERS.sort;
@@ -143,6 +153,28 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
             </Dialog.Close>
           </div>
           <div className="flex flex-1 flex-col gap-4 px-1 pt-4">
+            <div
+              role="group"
+              aria-label="Katalog filtrów"
+              className="flex flex-col gap-2 border-b border-line pb-4"
+            >
+              <span
+                aria-hidden="true"
+                className="text-sm font-semibold text-ink"
+              >
+                Katalog
+              </span>
+              <CatalogPicker
+                inFilters
+                catalogs={catalogs}
+                catalog={catalog}
+                onStep={(by) => {
+                  const id = cycleCatalog(catalogs, catalog?.id ?? null, by);
+                  if (id) selectCatalog(id);
+                }}
+                onPick={selectCatalog}
+              />
+            </div>
             <ClearableInput
               type="search"
               data-e2e="knowledge:filter-query"
