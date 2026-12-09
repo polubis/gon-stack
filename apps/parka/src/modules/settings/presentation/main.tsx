@@ -14,6 +14,7 @@ import { Card, ScreenHeader } from '@/shared/ui/layout';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { Toast } from '@/shared/ui/toast';
+import { SoundCard } from '@/shared/sound-effects/presentation/sound-card';
 import type { Device } from '@/shared/device/domain/models';
 import type { ThemeMode } from '@/shared/theme/theme';
 import { useThemeMode } from '@/shared/theme/use-theme-mode';
@@ -140,6 +141,8 @@ const SettingsContent = ({ settings }: { settings: Settings }) => {
           })}
         </ul>
       </Card>
+
+      <SoundCard />
 
       <nav aria-label="Ustawienia szczegółowe">
         <ul className="h-full overflow-hidden rounded-2xl border border-line bg-card">
