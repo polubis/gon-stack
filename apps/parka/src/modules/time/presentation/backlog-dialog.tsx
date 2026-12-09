@@ -5,6 +5,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { SKELETON_ROWS } from '../configuration/constraints';
+import { applyFilters, describeFilters } from '../domain/filters';
 import { sortByPriority } from '../domain/priority';
 import { useContext } from './context';
 import { NEW_BACKLOG_MODAL } from './modal-ids';
@@ -15,9 +16,11 @@ const rows = Array.from({ length: SKELETON_ROWS }, (_, i) => i);
 
 /** Tasks without a day; the row menu puts a task on a day. */
 export const BacklogDialog = ({ modal }: { modal: string }) => {
-  const { backlog, priorities, initializing } = useContext();
+  const { backlog, priorities, categories, filters, initializing } =
+    useContext();
+  const visible = applyFilters(backlog, filters);
   const rowsOf = useListChanges(
-    sortByPriority(backlog, priorities),
+    sortByPriority(visible, priorities),
     (task) => task.id,
     String(initializing),
   );
@@ -64,6 +67,14 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
           />
         ) : (
           <>
+            {backlog.length > 0 && visible.length === 0 ? (
+              <EmptyState
+                data-e2e="time:backlog-no-results"
+                icon={Inbox}
+                title={`Brak wyników: ${describeFilters(filters, categories, priorities)}`}
+                description="Żadne zadanie z backlogu nie pasuje do aktywnych filtrów."
+              />
+            ) : null}
             <TaskGroups rows={rowsOf} data-e2e="time:task-list:backlog" />
             <div className="sticky -bottom-5 modal-bleed-5 -mb-5 flex justify-end bg-card modal-px-5 pb-5 pt-3">
               <Button
