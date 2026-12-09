@@ -118,13 +118,20 @@ export const activeFilterCount = (filters: TaskFilters): number =>
     filters.recurring !== 'all',
   ].filter(Boolean).length;
 
-const statusOf = (task: Task): StatusFilter =>
+/** What the filters read; a backlog task has no status, time or series. */
+type Filterable = Pick<
+  Task,
+  'title' | 'description' | 'categoryId' | 'priorityId'
+> &
+  Partial<Pick<Task, 'done' | 'inProgress' | 'at' | 'recurringId'>>;
+
+const statusOf = (task: Filterable): StatusFilter =>
   task.done ? 'done' : task.inProgress ? 'started' : 'open';
 
-export const applyFilters = (
-  tasks: readonly Task[],
+export const applyFilters = <T extends Filterable>(
+  tasks: readonly T[],
   filters: TaskFilters,
-): Task[] => {
+): T[] => {
   const query = normalized(filters.query);
   return tasks.filter(
     (task) =>
@@ -138,9 +145,9 @@ export const applyFilters = (
       (filters.priorityIds.length === 0 ||
         filters.priorityIds.includes(task.priorityId)) &&
       (filters.timing === 'all' ||
-        (filters.timing === 'timed') === (task.at !== null)) &&
+        (filters.timing === 'timed') === (task.at != null)) &&
       (filters.recurring === 'all' ||
-        (filters.recurring === 'only') === (task.recurringId !== null)),
+        (filters.recurring === 'only') === (task.recurringId != null)),
   );
 };
 

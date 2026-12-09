@@ -29,8 +29,9 @@ export const moveBacklogTask = (store: Store, bus: Bus) => {
     }),
     tap(({ id, task }) => {
       store.$backlog.set(store.$backlog.get().filter((t) => t.id !== id));
-      const range = store.$range.get();
-      if (range && task.day >= range.from && task.day <= range.to)
+      // Every loaded day (up to the horizon) lives in the store, not only the viewed range.
+      const horizon = store.$horizon.get();
+      if (horizon !== null && task.day <= horizon)
         store.$tasks.set(sortTasks([...store.$tasks.get(), task]));
     }),
     concatMap(({ id, day, label, item, task }) =>

@@ -306,6 +306,54 @@ describe('backlog moving', () => {
   });
 });
 
+describe('backlog on another day', () => {
+  it('shows a task moved to tomorrow once that day is opened', async () => {
+    const user = userEvent.setup();
+    backend.seedBacklog([backlogTask()]);
+    renderTime();
+    const list = await openBacklog(user);
+
+    await moveFromMenu(user, list, /^Następny dzień/);
+    await closeBacklog(user);
+    await user.click(screen.getByRole('button', { name: 'Następny okres' }));
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Szczegóły zadania: Umówić dentystę',
+      }),
+    ).toBeVisible();
+  });
+});
+
+describe('backlog filters', () => {
+  it('lists only backlog tasks matching the applied filters', async () => {
+    const user = userEvent.setup();
+    backend.seedBacklog([
+      backlogTask({ id: 'b-1', title: 'Dentysta', categoryId: 'health' }),
+      backlogTask({ id: 'b-2', title: 'Raport', categoryId: 'work' }),
+    ]);
+    renderTime('day', TODAY, '&q=raport');
+
+    const dialog = await openBacklog(user);
+
+    expect(await dialog.findByText('Raport')).toBeVisible();
+    expect(dialog.queryByText('Dentysta')).toBeNull();
+  });
+
+  it('says nothing matches when filters hide every backlog task', async () => {
+    const user = userEvent.setup();
+    backend.seedBacklog([backlogTask({ title: 'Dentysta' })]);
+    renderTime('day', TODAY, '&q=xyz');
+
+    const dialog = await openBacklog(user);
+
+    expect(
+      await dialog.findByRole('heading', { name: /^Brak wyników: „xyz”/ }),
+    ).toBeVisible();
+    expect(dialog.queryByText('Dentysta')).toBeNull();
+  });
+});
+
 describe('backlog order', () => {
   it('lists the highest priority first, ties in saved order', async () => {
     const user = userEvent.setup();
