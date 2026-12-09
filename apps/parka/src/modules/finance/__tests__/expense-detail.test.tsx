@@ -135,8 +135,8 @@ describe('expense popup', () => {
 
     await user.click(dialog.getByRole('button', { name: 'Więcej: Sklep 1' }));
 
-    expect(
-      await screen.findAllByRole('menuitem', { hidden: true }),
-    ).toHaveLength(1);
+    expect(await screen.findAllByRole('menu', { hidden: true })).toHaveLength(
+      1,
+    );
   });
 });

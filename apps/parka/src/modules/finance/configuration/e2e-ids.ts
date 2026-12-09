@@ -83,6 +83,7 @@ export type FinanceDynamicE2eId =
   | `finance:expense-day:${string}`
   | `finance:expense-more:${string | number}`
   | `finance:expense-duplicate:${string | number}`
+  | `finance:expense-move-today:${string | number}`
   | `finance:upcoming:${string}`
   | `finance:limit-edit:${string | number}`
   | `finance:filter:${string | number}`

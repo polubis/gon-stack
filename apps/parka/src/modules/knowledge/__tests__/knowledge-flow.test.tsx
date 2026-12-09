@@ -635,3 +635,56 @@ describe('knowledge writes', () => {
     expect(backend.writes()).toHaveLength(0);
   });
 });
+
+describe('topic moved to today', () => {
+  it('offers the move on a topic planned for another day', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge();
+    const idioms = await row('Idiomy');
+
+    await user.click(idioms.getByRole('button', { name: 'Więcej: Idiomy' }));
+
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Przenieś na dzisiaj temat: Idiomy',
+      }),
+    ).toBeVisible();
+  });
+
+  it('offers the move on a backlog topic', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge();
+    const lagging = await row('Zaległy temat');
+
+    await user.click(
+      lagging.getByRole('button', { name: 'Więcej: Zaległy temat' }),
+    );
+
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Przenieś na dzisiaj temat: Zaległy temat',
+      }),
+    ).toBeVisible();
+  });
+
+  it('hides the move on a topic planned for today', async () => {
+    const user = userEvent.setup();
+    seed();
+    backend.state.topics = [
+      topic({ id: 't-1', title: 'Dzisiejszy', studyDay: '2026-10-20' }),
+    ];
+    renderKnowledge();
+    const today = await row('Dzisiejszy');
+
+    await user.click(today.getByRole('button', { name: 'Więcej: Dzisiejszy' }));
+
+    expect(
+      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: /Przenieś na dzisiaj/ }),
+    ).toBeNull();
+  });
+});

@@ -1,7 +1,8 @@
 import * as Popover from '@radix-ui/react-popover';
-import { Copy, Ellipsis } from 'lucide-react';
+import { CalendarCheck, Copy, Ellipsis } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
-import { localMonth } from '@/shared/date/date';
+import { dayAtCurrentTime, localDay, localMonth } from '@/shared/date/date';
+import { todayDay } from '@/shared/period/period';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import type { Expense } from '../domain/models';
@@ -15,10 +16,14 @@ import { ITEM, moveFocus } from './add-menu';
 export const ExpenseMenu = ({
   expense,
   scope,
+  onMoveToday,
 }: {
   expense: Expense;
   scope: string;
+  /** Moves the expense onto today; without it the menu has no such item. */
+  onMoveToday?: (expense: Expense) => void;
 }) => {
+  const today = todayDay();
   const { open, setOpen } = usePopoverOpen(
     `expense-menu:${scope}:${expense.id}`,
   );
@@ -55,6 +60,25 @@ export const ExpenseMenu = ({
             onKeyDown={moveFocus}
             className="flex flex-col gap-1"
           >
+            {!onMoveToday || localDay(expense.date) === today ? null : (
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Przenieś na dzisiaj: ${expense.merchant}`}
+                data-e2e={`finance:expense-move-today:${expense.id}`}
+                onClick={() => {
+                  setOpen(false);
+                  onMoveToday({ ...expense, date: dayAtCurrentTime(today) });
+                }}
+                className={ITEM}
+              >
+                <CalendarCheck
+                  className="h-4 w-4 text-ink-soft"
+                  aria-hidden="true"
+                />
+                Przenieś na dzisiaj
+              </button>
+            )}
             <a
               role="menuitem"
               aria-label={`Duplikuj: ${expense.merchant}`}

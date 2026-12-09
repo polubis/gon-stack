@@ -7,6 +7,7 @@ export const PERIOD_CONTROL_E2E_IDS = [
   'period-control:kind',
   'period-control:day',
   'period-control:today',
+  'period-control:today-mark',
   'period-control:range-dialog',
   'period-control:range-close',
   'period-control:range-prev',
