@@ -85,6 +85,21 @@ const commands = {
     );
   },
 
+  'i jump to a reel from the picker and it closes': async ({
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    const status = getByE2e('knowledge:viewer-status');
+    await getByE2e('knowledge:viewer-jump').click();
+    await expect(getByE2e('knowledge:reel-jump')).toBeVisible();
+    await getByE2ePrefix('knowledge:reel-jump-item:').nth(2).click();
+    await expect(getByE2e('knowledge:reel-jump')).toBeHidden();
+    await expect(status).toHaveText(/^Rolka 3 z \d+$/);
+    await getByE2e('knowledge:viewer-jump').click();
+    await getByE2ePrefix('knowledge:reel-jump-item:').first().click();
+    await expect(status).toHaveText(/^Rolka 1 z \d+$/);
+  },
+
   'i swipe down past the last reel into the next lesson': async ({
     page,
     getByE2e,
@@ -221,6 +236,7 @@ test.describe('knowledge viewer', () => {
       ['i see the statistics of the library'],
       ['i open the first lesson'],
       ['i swipe left and right between reels'],
+      ['i jump to a reel from the picker and it closes'],
       ['i swipe down past the last reel into the next lesson'],
       ['i close the viewer'],
       ['i reset the progress of the first lesson'],

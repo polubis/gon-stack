@@ -44,3 +44,18 @@ export const resumeIndex = (reels: readonly Reel[]): number => {
   const at = reels.findIndex((r) => !r.done);
   return at < 0 ? 0 : at;
 };
+
+/** Short title of a reel: its first non-empty line, markdown marks stripped. */
+export const reelTitle = (body: string): string => {
+  const line = body
+    .split('\n')
+    .map((l) =>
+      l
+        .replace(/^\s*(#{1,6}|[-*+>]|\d+\.)\s+/, '')
+        .replace(/[*_`~]/g, '')
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .trim(),
+    )
+    .find((l) => l && !l.startsWith('```'));
+  return line ?? 'Bez tytułu';
+};
