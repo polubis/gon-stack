@@ -75,7 +75,11 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
                 description="Żadne zadanie z backlogu nie pasuje do aktywnych filtrów."
               />
             ) : null}
-            <TaskGroups rows={rowsOf} data-e2e="time:task-list:backlog" />
+            <TaskGroups
+              rows={rowsOf}
+              bleed="modal"
+              data-e2e="time:task-list:backlog"
+            />
             <div className="sticky -bottom-5 modal-bleed-5 -mb-5 flex justify-end bg-card modal-px-5 pb-5 pt-3">
               <Button
                 data-e2e="time:backlog-add"

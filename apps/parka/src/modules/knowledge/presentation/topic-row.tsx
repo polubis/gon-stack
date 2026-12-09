@@ -13,6 +13,7 @@ import { cn } from '@repo/react-kit/cn';
 import { dayLabel } from '@/shared/date/date';
 import { openModal } from '@/shared/router/modal-stack';
 import { ProgressBar } from '@/shared/ui/controls';
+import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { changeProps, type ChangePhase } from '@/shared/ui/list-changes';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { progressLabel, topicFill } from '../domain/learning';
@@ -163,10 +164,12 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
 export const TopicRow = ({
   topic,
   scope,
+  bleed,
   phase = 'idle',
 }: {
   topic: Topic;
   scope: string;
+  bleed: ListBleed;
   phase?: ChangePhase;
 }) => {
   const change = changeProps(phase);
@@ -177,6 +180,7 @@ export const TopicRow = ({
       inert={change.inert}
       className={cn(
         'flex items-center gap-1 border-b border-line last:border-b-0',
+        LIST_BLEED[bleed].row,
         change.className,
       )}
     >

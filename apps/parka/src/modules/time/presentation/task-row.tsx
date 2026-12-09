@@ -16,6 +16,7 @@ import {
   useEntrance,
   type ChangePhase,
 } from '@/shared/ui/list-changes';
+import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import type { BacklogTask, Status, Task } from '../domain/models';
 import {
   IN_PROGRESS,
@@ -42,8 +43,10 @@ type Props = {
   step?: number;
   /** What just happened to the row: created, updated or leaving. */
   phase?: ChangePhase;
-  /** Flush with the list edges, divided by lines, like the expenses list. */
+  /** Category lives in a group heading above, so the row leaves it out. */
   flat?: boolean;
+  /** Tile the list sits in: the row reaches its edges, divided by lines. */
+  bleed?: ListBleed;
 };
 
 /** The next step of the user's workflow; after the last one (done) the task is reopened. */
@@ -96,6 +99,7 @@ export const TaskRow = ({
   step,
   phase = 'idle',
   flat = false,
+  bleed,
 }: Props) => {
   const { categories, priorities, statuses, updateTask } = useContext();
   const board = 'day' in task ? task : null;
@@ -122,17 +126,21 @@ export const TaskRow = ({
       }
       className={cn(
         'relative flex items-start gap-0.5 transition-colors duration-200 hover:bg-hover-soft motion-reduce:transition-none',
-        flat ? 'border-b border-line last:border-b-0' : 'rounded-2xl',
+        bleed
+          ? cn('border-b border-line last:border-b-0', LIST_BLEED[bleed].row)
+          : 'rounded-2xl',
         entrance.entering && 'animate-item-in motion-reduce:animate-none',
         change.className,
-        flat && phase === 'flash' && 'rounded-2xl',
         now && 'bg-accent-soft',
       )}
     >
       {shimmer.shimmering ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl motion-reduce:hidden"
+          className={cn(
+            'pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden',
+            !bleed && 'rounded-2xl',
+          )}
         >
           <span
             onAnimationEnd={(event) => {
@@ -146,7 +154,7 @@ export const TaskRow = ({
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col pb-3 pt-2.5',
-          !flat && 'pl-3',
+          !flat && !bleed && 'pl-3',
         )}
       >
         <button
@@ -202,7 +210,7 @@ export const TaskRow = ({
       <div
         className={cn(
           'flex items-start gap-0.5 pb-1.5 pt-1',
-          !flat && 'pr-0.5',
+          !flat && !bleed && 'pr-0.5',
         )}
       >
         {board && current ? (
