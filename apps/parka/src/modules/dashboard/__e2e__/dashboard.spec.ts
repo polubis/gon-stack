@@ -108,10 +108,93 @@ const commands = {
       'Brak powiadomień',
     );
   },
+  'i have no data in any module': async ({ page }) => {
+    await signInAsTestUser(page);
+    await stub(page, pathOf(API_ROUTER.finance({ kind: 'month', from: '' })), {
+      ...FINANCE,
+      data: {
+        ...FINANCE.data,
+        total: 0,
+        change: 0,
+        transactions: 0,
+        dailyAverage: 0,
+        categories: [],
+      },
+    });
+    await stub(page, pathOf(API_ROUTER.time({ to: '' })), {
+      code: 200,
+      data: {
+        categories: [],
+        priorities: [],
+        statuses: [],
+        tasks: [],
+        backlog: [],
+      },
+    });
+    await stub(page, API_ROUTER.knowledge(), {
+      code: 200,
+      data: {
+        categories: [],
+        catalogs: [],
+        tags: [],
+        topics: [],
+        summary: {
+          topics: 0,
+          startedTopics: 0,
+          doneTopics: 0,
+          reels: 0,
+          doneReels: 0,
+        },
+      },
+    });
+    await stub(page, API_ROUTER.notifications(), {
+      code: 200,
+      data: [],
+      nextCursor: null,
+      unread: 0,
+    });
+  },
+  'i open the dashboard': async ({ page }) => {
+    await page.goto(APP_ROUTER.dashboard());
+  },
+  'the empty task action opens the new task form in time': async ({ page }) => {
+    await page.getByRole('link', { name: /Zaplanuj dzień/ }).click();
+    await expect(page).toHaveURL(/\/app\/time\/\?modal=task-new/);
+    await expect(
+      page.getByRole('dialog', { name: 'Nowe zadanie' }),
+    ).toBeVisible();
+  },
+  'the empty topic action opens the new topic form in knowledge': async ({
+    page,
+  }) => {
+    await page.getByRole('link', { name: /Dodaj temat/ }).click();
+    await expect(page).toHaveURL(/\/app\/knowledge\/\?modal=topic-new/);
+    await expect(
+      page.getByRole('dialog', { name: 'Nowy temat' }),
+    ).toBeVisible();
+  },
+  'the empty expense action opens the new expense form': async ({ page }) => {
+    await page.getByRole('link', { name: 'Dodaj wydatek' }).click();
+    await expect(page).toHaveURL(/\/app\/expenses\/new\//);
+  },
   'the dashboard has no a11y violations': async ({ page }) => {
     await expectNoA11yViolations(page);
   },
 } satisfies CommandRegistry<Ctx>;
+
+test.describe('empty dashboard', () => {
+  test('every empty action opens its add form', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have no data in any module'],
+      ['i open the dashboard'],
+      ['the empty expense action opens the new expense form'],
+      ['i open the dashboard'],
+      ['the empty task action opens the new task form in time'],
+      ['i open the dashboard'],
+      ['the empty topic action opens the new topic form in knowledge'],
+    );
+  });
+});
 
 for (const [name, viewport] of [
   ['narrow', { width: 390, height: 844 }],
