@@ -58,6 +58,31 @@ describe('data export page', () => {
     expect(await screen.findByText(/Plik został pobrany/)).toBeTruthy();
   });
 
+  it('shows a retryable error toast when the file cannot be created', async () => {
+    stubApi(true);
+    URL.createObjectURL = vi.fn(() => {
+      throw new Error('disk full');
+    });
+    URL.revokeObjectURL = vi.fn();
+    render(<Main />);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Eksportuj' }),
+    );
+
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.getByText('DATA_EXPORT_DOWNLOAD')).toBeTruthy();
+    expect(screen.queryByText(/Plik został pobrany/)).toBeNull();
+
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    );
+
+    expect(await screen.findByText(/Plik został pobrany/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows a retryable error when data cannot be loaded', async () => {
     stubApi(false);
     render(<Main />);
