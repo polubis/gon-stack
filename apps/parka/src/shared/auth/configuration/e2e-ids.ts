@@ -8,6 +8,8 @@ export const AUTH_E2E_IDS = [
   'account-menu:add',
   'account-menu:logout',
   'account-menu:logout-all',
+  'account-menu:logout-dialog',
+  'account-menu:logout-confirm',
   'account-menu:switching',
   'account-menu:toast',
   'account-menu:unread-badge',

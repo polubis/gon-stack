@@ -413,7 +413,10 @@ const commands = {
     await getByE2e('account-menu:trigger').filter({ visible: true }).click();
     await Promise.all([
       page.waitForResponse((r) => r.url().includes(API_ROUTER.authLogout())),
-      getByE2e('account-menu:logout').click(),
+      (async () => {
+        await getByE2e('account-menu:logout').click();
+        await getByE2e('account-menu:logout-confirm').click();
+      })(),
     ]);
     await page.waitForLoadState('networkidle');
     await expect

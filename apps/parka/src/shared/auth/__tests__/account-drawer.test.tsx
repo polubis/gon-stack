@@ -407,6 +407,11 @@ describe('account drawer', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Wyloguj to konto' }),
     );
+    await userEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Wylogować to konto?' }),
+      ).getByRole('button', { name: 'Wyloguj' }),
+    );
 
     await waitFor(() => expect(assign).toHaveBeenCalledWith('/sign-in/'));
   });
@@ -427,6 +432,11 @@ describe('account drawer', () => {
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Wyloguj to konto' }),
+    );
+    await userEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Wylogować to konto?' }),
+      ).getByRole('button', { name: 'Wyloguj' }),
     );
 
     await waitFor(() => expect(unsubscribe).toHaveBeenCalledTimes(1));
@@ -454,10 +464,73 @@ describe('account drawer', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Wyloguj to konto' }),
     );
+    await userEvent.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Wylogować to konto?' }),
+      ).getByRole('button', { name: 'Wyloguj' }),
+    );
 
     expect(
       await screen.findByText('Nie udało się wylogować'),
     ).toBeInTheDocument();
     expect(unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it('asks before signing out and does nothing when cancelled', async () => {
+    const logout = vi.fn();
+    backend();
+    server.use(
+      http.post('/api/auth/logout/', () => {
+        logout();
+        return HttpResponse.json({ code: 200, location: '/sign-in/' });
+      }),
+    );
+    await openMenu();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Wyloguj to konto' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Wylogować to konto?',
+    });
+    expect(dialog).toHaveTextContent('a@parka.test');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Anuluj' }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Wylogować to konto?' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('dialog', { name: 'Ada' })).toBeInTheDocument();
+    expect(logout).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('asks before signing out of every account', async () => {
+    const bodies: unknown[] = [];
+    backend();
+    server.use(
+      http.post('/api/auth/logout/', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ code: 200, location: '/sign-in/' });
+      }),
+    );
+    await openMenu();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Wyloguj ze wszystkich' }),
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Wylogować ze wszystkich kont?',
+    });
+    expect(bodies).toEqual([]);
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Wyloguj' }),
+    );
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/sign-in/'));
+    expect(bodies).toEqual([{ all: true }]);
   });
 });
