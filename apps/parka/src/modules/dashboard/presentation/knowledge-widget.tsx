@@ -5,10 +5,12 @@ import { Button, ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Ring } from '@/shared/ui/ring';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { ERROR_CODES } from '../configuration/constraints';
+import { ERROR_CODES, FOCUS_TOPICS } from '../configuration/constraints';
 import { shareOf } from '../domain/format';
 import type { FocusTopic, KnowledgeSnapshot } from '../domain/models';
 import { useContext } from './context';
+import { reelsModal } from '@/modules/knowledge/presentation/modal-ids';
+import type { TopicId } from '@/modules/knowledge/domain/models';
 import { Widget } from './widget';
 
 const when = (topic: FocusTopic): string =>
@@ -24,17 +26,25 @@ const Focus = ({ topics }: { topics: FocusTopic[] }) =>
       </h3>
       <ul className="flex flex-col gap-3">
         {topics.map((t) => (
-          <li key={t.id} className="flex flex-col gap-1.5">
-            <div className="flex items-baseline gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate font-medium">
-                {t.title}
-              </span>
-              <span className="shrink-0 text-xs text-ink-soft">{when(t)}</span>
-            </div>
-            <ProgressBar
-              pct={shareOf(t.doneCount, t.reelCount)}
-              label={`${t.title}: przerobiono ${t.doneCount} z ${t.reelCount} rolek`}
-            />
+          <li key={t.id}>
+            <a
+              href={`${APP_ROUTER.knowledge()}?modal=${reelsModal(t.id as TopicId)}`}
+              aria-label={`Rolki tematu: ${t.title}`}
+              className="pressable flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <div className="flex items-baseline gap-2 text-sm">
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {t.title}
+                </span>
+                <span className="shrink-0 text-xs text-ink-soft">
+                  {when(t)}
+                </span>
+              </div>
+              <ProgressBar
+                pct={shareOf(t.doneCount, t.reelCount)}
+                label={`${t.title}: przerobiono ${t.doneCount} z ${t.reelCount} rolek`}
+              />
+            </a>
           </li>
         ))}
       </ul>
@@ -80,9 +90,14 @@ const KnowledgeSkeleton = () => (
         <Skeleton className="h-16 rounded-2xl" />
       </div>
     </div>
-    <Skeleton className="h-4 w-24" />
-    <Skeleton className="h-8 w-full" />
-    <Skeleton className="h-8 w-full" />
+    <div className="flex flex-col gap-2 border-t border-transparent pt-4">
+      <Skeleton className="h-4 w-24" />
+      <div className="flex flex-col gap-3">
+        {Array.from({ length: FOCUS_TOPICS }, (_, i) => (
+          <Skeleton key={i} className="h-8.5 w-full" />
+        ))}
+      </div>
+    </div>
   </div>
 );
 

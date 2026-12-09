@@ -5,10 +5,16 @@ import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Ring } from '@/shared/ui/ring';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { ERROR_CODES, WEEK_DAYS } from '../configuration/constraints';
+import {
+  ERROR_CODES,
+  TODAY_TASKS,
+  WEEK_DAYS,
+} from '../configuration/constraints';
 import { dayNumber, shareOf, weekdayShort } from '../domain/format';
 import type { TimeSnapshot } from '../domain/models';
+import type { TaskId } from '@/modules/time/domain/models';
 import { useContext } from './context';
+import { viewTaskModal } from '@/modules/time/presentation/modal-ids';
 import { Widget } from './widget';
 
 const Pill = ({
@@ -44,19 +50,24 @@ const TodayList = ({ data }: { data: TimeSnapshot }) =>
   ) : (
     <ul aria-label="Otwarte zadania na dziś" className="flex flex-col gap-1">
       {data.todayOpen.map((task) => (
-        <li
-          key={task.id}
-          className="flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 odd:bg-brand-softer"
-        >
-          <span
-            aria-hidden="true"
-            className="h-6 w-1 shrink-0 rounded-full bg-track"
-            style={task.color ? { backgroundColor: task.color } : undefined}
-          />
-          <span className="min-w-0 flex-1 truncate text-sm">{task.title}</span>
-          <span className="shrink-0 text-xs tabular-nums text-ink-soft">
-            {task.at ?? 'Cały dzień'}
-          </span>
+        <li key={task.id} className="odd:bg-brand-softer rounded-2xl">
+          <a
+            href={`${APP_ROUTER.time()}?modal=${viewTaskModal(task.id as TaskId)}`}
+            aria-label={`Szczegóły zadania: ${task.title}`}
+            className="pressable flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            <span
+              aria-hidden="true"
+              className="h-6 w-1 shrink-0 rounded-full bg-track"
+              style={task.color ? { backgroundColor: task.color } : undefined}
+            />
+            <span className="min-w-0 flex-1 truncate text-sm">
+              {task.title}
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-ink-soft">
+              {task.at ?? 'Cały dzień'}
+            </span>
+          </a>
         </li>
       ))}
     </ul>
@@ -74,7 +85,7 @@ const WeekStrip = ({ data }: { data: TimeSnapshot }) => {
         <li
           key={d.day}
           className={cn(
-            'flex flex-col items-center gap-1 rounded-2xl py-2',
+            'flex h-25 flex-col items-center justify-center gap-1 rounded-2xl',
             i === 0 && 'bg-brand-soft',
           )}
         >
@@ -153,11 +164,14 @@ const TimeSkeleton = () => (
         <Skeleton className="h-6 w-44 rounded-full" />
       </div>
     </div>
-    <Skeleton className="h-10 w-full rounded-2xl" />
-    <Skeleton className="h-10 w-full rounded-2xl" />
-    <div className="grid grid-cols-7 gap-1.5">
+    <div className="flex flex-col gap-1">
+      {Array.from({ length: TODAY_TASKS }, (_, i) => (
+        <Skeleton key={i} className="h-10 w-full rounded-2xl" />
+      ))}
+    </div>
+    <div className="grid grid-cols-7 gap-1.5 border-t border-transparent pt-4">
       {Array.from({ length: WEEK_DAYS }, (_, i) => (
-        <Skeleton key={i} className="h-20 rounded-2xl" />
+        <Skeleton key={i} className="h-25 rounded-2xl" />
       ))}
     </div>
   </div>

@@ -88,10 +88,13 @@ const commands = {
       .click();
     await expect(page).toHaveURL(new RegExp(`${APP_ROUTER.dashboard()}$`));
   },
-  'i see the month spend with the greeting': async ({ page, getByE2e }) => {
+  'i see the month spend under the summary title': async ({
+    page,
+    getByE2e,
+  }) => {
     await expect(getByE2e('dashboard:finance-total')).toContainText('1250,00');
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Pulpit' }),
+      page.getByRole('heading', { level: 1, name: 'Podsumowanie' }),
     ).toBeVisible();
   },
   'only the time widget shows an error': async ({ getByE2e }) => {
@@ -121,7 +124,7 @@ for (const [name, viewport] of [
       await interpreter(commands, e2e)(
         ['i have data in finance and a broken time module'],
         ['i open the dashboard from the navigation'],
-        ['i see the month spend with the greeting'],
+        ['i see the month spend under the summary title'],
         ['only the time widget shows an error'],
         ['the dashboard has no a11y violations'],
       );
