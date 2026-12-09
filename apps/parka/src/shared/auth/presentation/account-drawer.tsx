@@ -8,6 +8,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   Bell,
   Check,
+  GraduationCap,
   LogOut,
   Pencil,
   Settings,
@@ -26,6 +27,7 @@ import {
 } from '@/shared/router/modal-stack';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Toast, type ToastNotice } from '@/shared/ui/toast';
+import { OPEN_TOUR_EVENT } from '@/shared/walkthrough/configuration/constraints';
 import { navigateTo } from '@/shared/router/navigation';
 import { APP_ROUTER } from '@/shared/router/routes';
 import {
@@ -120,6 +122,19 @@ const AreaLinks = () => {
         <Settings className="size-4" aria-hidden="true" />
         Ustawienia
       </a>
+      <button
+        type="button"
+        data-e2e="account-menu:tour"
+        onClick={() =>
+          closeModalThen(ACCOUNT_MODAL, () =>
+            window.dispatchEvent(new Event(OPEN_TOUR_EVENT)),
+          )
+        }
+        className={ITEM}
+      >
+        <GraduationCap className="size-4" aria-hidden="true" />
+        Przewodnik po aplikacji
+      </button>
     </nav>
   );
 };

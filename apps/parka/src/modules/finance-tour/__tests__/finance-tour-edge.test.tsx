@@ -82,14 +82,14 @@ describe('Finance tour edge cases', () => {
     await user.keyboard('{Enter}');
 
     await screen.findByRole('heading', {
-      name: 'Paragon zamiast przepisywania',
+      name: 'Finanse: wydatki i paragony',
     });
   });
 
   it('turns off for good when Back closes it', async () => {
     mockState(due);
     render(<Main />);
-    await screen.findByRole('dialog', { name: 'Przewodnik po finansach' });
+    await screen.findByRole('dialog', { name: 'Przewodnik po Parce' });
 
     window.history.back();
 

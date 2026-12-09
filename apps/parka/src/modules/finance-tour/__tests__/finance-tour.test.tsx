@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { OPEN_TOUR_EVENT } from '@/shared/walkthrough/configuration/constraints';
 import { Main } from '../presentation/main';
 
 const server = setupServer();
@@ -47,7 +48,7 @@ describe('Finance tour works when', () => {
     render(<Main />);
 
     await tourHeading();
-    screen.getByRole('dialog', { name: 'Przewodnik po finansach' });
+    screen.getByRole('dialog', { name: 'Przewodnik po Parce' });
     expect(new URLSearchParams(window.location.search).getAll('modal')).toEqual(
       ['tour'],
     );
@@ -76,18 +77,18 @@ describe('Finance tour works when', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('walks every finance step and remembers it was completed', async () => {
+  it('walks every module step and remembers it was completed', async () => {
     const user = userEvent.setup();
     mockBackend(null);
     render(<Main />);
     await tourHeading();
 
     for (const title of [
-      'Paragon zamiast przepisywania',
-      'Kategorie mówią, gdzie znikają pieniądze',
-      'Limity, które pilnują budżetu',
-      'Stałe płatności same się dopiszą',
-      'Raport w jednym kliknięciu',
+      'Finanse: wydatki i paragony',
+      'Finanse: limity i raporty',
+      'Czas: zadania i plan',
+      'Wiedza: nauka krok po kroku',
+      'Powiadomienia i asystenci AI',
     ]) {
       await user.click(
         screen.getByRole('button', { name: /Pokaż więcej|Dalej/ }),
@@ -98,6 +99,17 @@ describe('Finance tour works when', () => {
 
     await waitFor(() => expect(saved).toEqual([{ outcome: 'completed' }]));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens by hand for an account that already finished it', async () => {
+    mockBackend('completed');
+    render(<Main />);
+    await waitFor(() => expect(saved).toEqual([]));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    window.dispatchEvent(new Event(OPEN_TOUR_EVENT));
+
+    await tourHeading();
   });
 
   it('turns off for good with skip', async () => {

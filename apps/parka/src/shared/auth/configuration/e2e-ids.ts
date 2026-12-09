@@ -13,6 +13,7 @@ export const AUTH_E2E_IDS = [
   'account-menu:unread-badge',
   'account-menu:notifications',
   'account-menu:settings',
+  'account-menu:tour',
 ] as const;
 
 export type AuthE2eDynamicId = `account-menu:account:${string}`;
