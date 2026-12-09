@@ -21,9 +21,19 @@ import {
   STATUSES_MODAL,
 } from './modal-ids';
 
-const OPTIONS: readonly { label: string; modal: string; icon: LucideIcon }[] = [
-  { label: 'Zadanie', modal: NEW_TASK_MODAL, icon: ListChecks },
-  { label: 'Zadanie cykliczne', modal: NEW_RECURRING_TASK_MODAL, icon: Repeat },
+const OPTIONS: readonly {
+  label: string;
+  modal: string;
+  icon: LucideIcon;
+  shortcut?: string;
+}[] = [
+  { label: 'Zadanie', modal: NEW_TASK_MODAL, icon: ListChecks, shortcut: 'N' },
+  {
+    label: 'Zadanie cykliczne',
+    modal: NEW_RECURRING_TASK_MODAL,
+    icon: Repeat,
+    shortcut: 'C',
+  },
   { label: 'Do backlogu', modal: NEW_BACKLOG_MODAL, icon: Inbox },
   { label: 'Kategorie', modal: CATEGORIES_MODAL, icon: Tag },
   { label: 'Priorytety', modal: PRIORITIES_MODAL, icon: Flag },
@@ -88,12 +98,14 @@ export const AddMenu = ({
             onKeyDown={moveFocus}
             className="flex flex-col gap-1"
           >
-            {OPTIONS.map(({ label, modal, icon: Icon }) => (
+            {OPTIONS.map(({ label, modal, icon: Icon, shortcut }) => (
               <button
                 key={modal}
                 type="button"
                 role="menuitem"
                 data-e2e={`time:add-option:${modal}`}
+                aria-label={label}
+                aria-keyshortcuts={shortcut}
                 onClick={() => openModal(modal)}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
@@ -101,6 +113,11 @@ export const AddMenu = ({
               >
                 <Icon className="h-4 w-4 text-ink-soft" aria-hidden="true" />
                 {label}
+                {shortcut && (
+                  <kbd className="ml-auto rounded-md border border-line px-1.5 text-xs text-ink-soft max-md:hidden">
+                    {shortcut}
+                  </kbd>
+                )}
               </button>
             ))}
           </div>

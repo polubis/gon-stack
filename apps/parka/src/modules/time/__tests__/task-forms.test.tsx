@@ -80,7 +80,7 @@ describe('time add menu', () => {
     await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
 
     const items = await screen.findAllByRole('menuitem');
-    expect(items.map((item) => item.textContent)).toEqual([
+    expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
       'Zadanie',
       'Zadanie cykliczne',
       'Do backlogu',

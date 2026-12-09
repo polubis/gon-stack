@@ -9,6 +9,8 @@ import { Card, ScreenHeader } from '@/shared/ui/layout';
 import { StatsButton } from '@/shared/ui/stats-button';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { Toast } from '@/shared/ui/toast';
+import { openModal } from '@/shared/router/modal-stack';
+import { useShortcut } from '@/shared/keyboard/use-shortcut';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { ERROR_CODES } from '../configuration/constraints';
 import { AddMenu } from './add-menu';
@@ -23,6 +25,7 @@ import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
 import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { useSwipeDeck } from '@/shared/swipe-deck/presentation/use-swipe-deck';
 import type { CatalogId } from '../domain/models';
+import { newModal } from './modal-ids';
 import { Modals } from './modals';
 import { InsightsSkeleton, ScreenSkeleton } from './skeleton';
 import { TopicList } from './topic-list';
@@ -82,6 +85,7 @@ const Screen = () => {
     dismissNotice,
   } = useContext();
   const eyebrow = useOwnerEyebrow('Twoja');
+  useShortcut('n', () => openModal(newModal('topic')));
   // The picked catalog is shown from loaded data: switching never reloads.
   const viewFilters = { ...filters, catalogId: null };
   const filtersKey = JSON.stringify(viewFilters);

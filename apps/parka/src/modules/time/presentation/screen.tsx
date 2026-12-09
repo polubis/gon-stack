@@ -19,7 +19,8 @@ import {
   type Period,
 } from '@/shared/period/period';
 import { navigateTo } from '@/shared/router/navigation';
-import { useModal } from '@/shared/router/modal-stack';
+import { openModal, useModal } from '@/shared/router/modal-stack';
+import { useShortcut } from '@/shared/keyboard/use-shortcut';
 import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { ERROR_CODES, TIME_KINDS } from '../configuration/constraints';
 import type { TimeE2eId } from '../configuration/e2e-ids';
@@ -27,7 +28,11 @@ import { FILTER_PARAMS } from '../domain/filters';
 import type { TimeKind } from '../domain/models';
 import { rangeOf } from '../domain/schedule';
 import { AddMenu } from './add-menu';
-import { FILTERS_MODAL } from './modal-ids';
+import {
+  FILTERS_MODAL,
+  NEW_RECURRING_TASK_MODAL,
+  NEW_TASK_MODAL,
+} from './modal-ids';
 import { RangeControl } from './range-control';
 import { BacklogButton } from './backlog-button';
 import { FiltersButton } from './filters-button';
@@ -117,6 +122,8 @@ const Screen = ({ kind, children }: Props) => {
     dismissNotice,
   } = useContext();
   const eyebrow = useOwnerEyebrow('Twój');
+  useShortcut('n', () => openModal(NEW_TASK_MODAL));
+  useShortcut('c', () => openModal(NEW_RECURRING_TASK_MODAL));
   const filtersOpen = useModal(FILTERS_MODAL).isOpen;
   const period = resolvePeriod(kind, anchor, rangeTo);
   const { gesture, deck, go } = usePeriodSwipe({
