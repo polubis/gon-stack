@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { LIST_BLEED } from '@/shared/ui/list-bleed';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { ALL_DAY_LABEL } from '../configuration/constraints';
 import { monthNameLabel, weekdayLabel } from '@/shared/date/date';
@@ -75,9 +76,9 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
         <AddDayButton day={day} />
       </div>
       {allDayRows.length + timedRows.length ? (
-        <ul className="flex flex-col gap-2">
+        <ul className={LIST_BLEED.card.list}>
           {allDayRows.map(({ key, item, phase }) => (
-            <TaskRow key={key} task={item} phase={phase} />
+            <TaskRow key={key} task={item} phase={phase} bleed="card" />
           ))}
           {timedRows.map(({ key, item, phase, at }) => (
             <Fragment key={key}>
@@ -85,6 +86,7 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
                 task={item}
                 now={at >= 0 && at === nowIndex}
                 phase={phase}
+                bleed="card"
               />
               {at >= 0 && at === nowIndex ? (
                 <NowMarker time={now.time} />

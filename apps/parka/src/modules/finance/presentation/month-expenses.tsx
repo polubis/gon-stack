@@ -12,6 +12,7 @@ import {
   useListChanges,
 } from '@/shared/ui/list-changes';
 import { Card } from '@/shared/ui/layout';
+import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { cn } from '@repo/react-kit/cn';
 import {
   EXPENSES_LIST_HEIGHT,
@@ -130,10 +131,21 @@ const daySums = (expenses: Expense[]): Map<string, number> => {
 };
 
 /** Day heading: label left, day total right. */
-const DayHeading = ({ day, sum }: { day: string; sum: number | undefined }) => (
+const DayHeading = ({
+  day,
+  sum,
+  bleed,
+}: {
+  day: string;
+  sum: number | undefined;
+  bleed: ListBleed;
+}) => (
   <li
     data-e2e={`finance:expense-day:${day}`}
-    className="flex items-baseline justify-between gap-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-soft uppercase first:pt-0"
+    className={cn(
+      'flex items-baseline justify-between gap-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-ink-soft uppercase first:pt-0',
+      LIST_BLEED[bleed].row,
+    )}
   >
     <h3>{dayHeading(day, todayDay())}</h3>
     {sum === undefined ? null : (
@@ -152,6 +164,7 @@ const ExpenseList = ({
   period,
   sums,
   empty,
+  bleed,
 }: {
   expenses: Expense[];
   categories: Category[];
@@ -166,12 +179,18 @@ const ExpenseList = ({
   sums: Map<string, number>;
   /** Shown once no row is left, after the last one finished leaving. */
   empty?: ReactNode;
+  /**
+   * Tile the list sits in: rows reach its edges. The card list sits in a clipping
+   * wrapper that bleeds itself, so only the modal list bleeds here.
+   */
+  bleed: ListBleed;
 }) => {
   const { updateExpense } = useContext();
   const rows = useListChanges(expenses, expenseKey, scope);
-  if (rows.length === 0 && empty) return empty;
+  if (rows.length === 0 && empty)
+    return <div className={cn('h-full', LIST_BLEED[bleed].row)}>{empty}</div>;
   return (
-    <ul>
+    <ul className={bleed === 'modal' ? LIST_BLEED.modal.list : undefined}>
       {rows.map(({ key, item: e, phase }, i) => {
         const category = categoryOf(categories, e.categoryId);
         const change = changeProps(phase);
@@ -179,13 +198,16 @@ const ExpenseList = ({
         const newDay = i === 0 || dayOf(rows[i - 1].item.date) !== day;
         return (
           <Fragment key={key}>
-            {newDay ? <DayHeading day={day} sum={sums.get(day)} /> : null}
+            {newDay ? (
+              <DayHeading day={day} sum={sums.get(day)} bleed={bleed} />
+            ) : null}
             <li
               ref={(el) => scrollToChanged(el, phase)}
               aria-hidden={change['aria-hidden']}
               inert={change.inert}
               className={cn(
                 'group flex items-center gap-1 border-b border-line last:border-b-0',
+                LIST_BLEED[bleed].row,
                 change.className,
               )}
             >
@@ -433,7 +455,13 @@ export const MonthExpenses = ({
           />
         ) : null}
 
-        <div className={cn('relative overflow-hidden', EXPENSES_LIST_HEIGHT)}>
+        <div
+          className={cn(
+            'relative overflow-hidden',
+            LIST_BLEED.card.list,
+            EXPENSES_LIST_HEIGHT,
+          )}
+        >
           <ExpenseList
             expenses={visible.slice(0, MAX_VISIBLE_EXPENSES)}
             categories={categories}
@@ -441,6 +469,7 @@ export const MonthExpenses = ({
             scope={scope}
             menuScope="card"
             period={period}
+            bleed="card"
             sums={sums}
             empty={
               <EmptyState
@@ -520,6 +549,7 @@ export const MonthExpenses = ({
             scope={scope}
             menuScope="all"
             period={period}
+            bleed="modal"
             sums={sums}
           />
         </DetailDialog>

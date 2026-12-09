@@ -50,6 +50,7 @@ export const Main = () => {
             rows={regular}
             nowId={nowTask?.id}
             firstStep={0}
+            bleed="card"
           />
         </Card>
       ) : null}
@@ -63,6 +64,7 @@ export const Main = () => {
             rows={recurring}
             nowId={nowTask?.id}
             firstStep={regular.length}
+            bleed="card"
           />
         </Card>
       ) : null}

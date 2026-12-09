@@ -1,4 +1,6 @@
+import { cn } from '@repo/react-kit/cn';
 import { Card } from '@/shared/ui/layout';
+import { LIST_BLEED } from '@/shared/ui/list-bleed';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { addDays, daysBetween } from '@/shared/period/period';
 import { fullDate } from '../domain/period-title';
@@ -29,14 +31,19 @@ const DaySection = ({ day }: { day: string }) => {
     <li
       aria-current={day === now.day ? 'date' : undefined}
       data-e2e={`time:range-day:${day}`}
-      className="flex flex-col gap-1"
+      className={cn('flex flex-col gap-1', LIST_BLEED.card.list)}
     >
-      <h2 className="border-b border-line px-2 pb-1 text-sm font-semibold first-letter:uppercase">
+      <h2
+        className={cn(
+          'border-b border-line pb-1 text-sm font-semibold first-letter:uppercase',
+          LIST_BLEED.card.row,
+        )}
+      >
         {fullDate(day)}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul>
         {rows.map(({ key, item, phase, at }) => (
-          <TaskRow key={key} task={item} step={at} phase={phase} />
+          <TaskRow key={key} task={item} step={at} phase={phase} bleed="card" />
         ))}
       </ul>
     </li>
