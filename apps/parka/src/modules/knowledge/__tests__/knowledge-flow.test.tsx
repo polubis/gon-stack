@@ -284,6 +284,25 @@ describe('knowledge screen', () => {
     expect(await dialog.findByText('Zaległy temat')).toBeVisible();
   });
 
+  it('counts the filtered backlog and offers to reset the filters in it', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge('?q=Zaległy');
+    await user.click(
+      await screen.findByRole('button', { name: 'Backlog, tematów: 1' }),
+    );
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Backlog' }),
+    );
+
+    expect(dialog.getByRole('note')).toHaveTextContent(
+      'Backlog zawężają filtry: „Zaległy”',
+    );
+    await user.click(dialog.getByRole('button', { name: 'Resetuj filtry' }));
+
+    expect(dialog.queryByRole('note')).toBeNull();
+  });
+
   it('keeps only key info on a row and no duplicate add button', async () => {
     seed();
     renderKnowledge();

@@ -1,11 +1,17 @@
 import { Inbox, Plus } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
+import { BacklogFiltersNote } from '@/shared/ui/backlog-filters-note';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { SKELETON_ROWS } from '../configuration/constraints';
-import { applyFilters, describeFilters } from '../domain/filters';
+import {
+  activeFilterCount,
+  applyFilters,
+  describeFilters,
+  NO_FILTERS,
+} from '../domain/filters';
 import { sortByPriority } from '../domain/priority';
 import { useContext } from './context';
 import { NEW_BACKLOG_MODAL } from './modal-ids';
@@ -16,7 +22,7 @@ const rows = Array.from({ length: SKELETON_ROWS }, (_, i) => i);
 
 /** Tasks without a day; the row menu puts a task on a day. */
 export const BacklogDialog = ({ modal }: { modal: string }) => {
-  const { backlog, priorities, categories, filters, initializing } =
+  const { backlog, priorities, categories, filters, setFilters, initializing } =
     useContext();
   const visible = applyFilters(backlog, filters);
   const rowsOf = useListChanges(
@@ -67,6 +73,15 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
           />
         ) : (
           <>
+            {activeFilterCount(filters) > 0 ? (
+              <BacklogFiltersNote
+                data-e2e="time:backlog-filters-note"
+                description={describeFilters(filters, categories, priorities)}
+                onReset={() =>
+                  setFilters({ ...NO_FILTERS, sort: filters.sort })
+                }
+              />
+            ) : null}
             {backlog.length > 0 && visible.length === 0 ? (
               <EmptyState
                 data-e2e="time:backlog-no-results"

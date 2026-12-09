@@ -1,6 +1,7 @@
 import { Inbox, Plus, SlidersHorizontal } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
+import { BacklogFiltersNote } from '@/shared/ui/backlog-filters-note';
 import { EmptyState } from '@/shared/ui/empty-state';
 import {
   activeFilterCount,
@@ -24,6 +25,20 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
       title="Backlog"
       description="Tematy bez dnia nauki."
     >
+      {narrowed && backlog.length > 0 ? (
+        <BacklogFiltersNote
+          data-e2e="knowledge:backlog-filters-note"
+          className="mb-3"
+          description={describeFilters(filters, categories, catalogs, tags)}
+          onReset={() =>
+            setFilters({
+              ...NO_FILTERS,
+              catalogId: filters.catalogId,
+              sort: filters.sort,
+            })
+          }
+        />
+      ) : null}
       <div className="mb-3 flex justify-end">
         <Button
           className="w-auto px-3 py-2"

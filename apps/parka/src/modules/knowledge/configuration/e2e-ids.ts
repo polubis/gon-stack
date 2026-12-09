@@ -43,6 +43,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:backlog-open',
   'knowledge:backlog-dialog',
   'knowledge:backlog-clear-filters',
+  'knowledge:backlog-filters-note',
   'knowledge:topics-dialog',
   'knowledge:topics-toggle',
   'knowledge:structure-open',

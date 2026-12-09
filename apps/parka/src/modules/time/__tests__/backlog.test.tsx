@@ -568,3 +568,39 @@ describe('move to today', () => {
     ).toBeVisible();
   });
 });
+
+describe('backlog filters', () => {
+  const seedMixed = () =>
+    backend.seedBacklog([
+      backlogTask({ id: 'b-1', title: 'Dentysta', categoryId: 'health' }),
+      backlogTask({ id: 'b-2', title: 'Raport', categoryId: 'work' }),
+    ]);
+
+  it('counts only the backlog tasks the filters leave', async () => {
+    seedMixed();
+    renderTime('day', TODAY, '&q=Raport');
+
+    expect(
+      await screen.findByRole('button', { name: 'Backlog, zadań: 1' }),
+    ).toBeVisible();
+  });
+
+  it('says filters narrow the backlog and resets them from there', async () => {
+    const user = userEvent.setup();
+    seedMixed();
+    renderTime('day', TODAY, '&q=Raport');
+    const list = await openBacklog(user);
+
+    expect(list.getByRole('note')).toHaveTextContent(
+      'Backlog zawężają filtry: „Raport”',
+    );
+    expect(list.queryByText('Dentysta')).toBeNull();
+    await user.click(list.getByRole('button', { name: 'Resetuj filtry' }));
+
+    expect(await list.findByText('Dentysta')).toBeVisible();
+    expect(list.queryByRole('note')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Backlog, zadań: 2', hidden: true }),
+    ).toBeVisible();
+  });
+});
