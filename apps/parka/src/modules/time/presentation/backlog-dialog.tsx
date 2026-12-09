@@ -78,7 +78,11 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
                 data-e2e="time:backlog-filters-note"
                 description={describeFilters(filters, categories, priorities)}
                 onReset={() =>
-                  setFilters({ ...NO_FILTERS, sort: filters.sort })
+                  setFilters({
+                    ...NO_FILTERS,
+                    sort: filters.sort,
+                    direction: filters.direction,
+                  })
                 }
               />
             ) : null}

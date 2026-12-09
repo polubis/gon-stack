@@ -13,6 +13,7 @@ import {
   RECURRING_FILTERS,
   STATUS_FILTERS,
   STATUS_LABELS,
+  TASK_SORT_DIRECTIONS,
   TASK_SORTS,
   TIMING_FILTERS,
   toggled,
@@ -25,6 +26,8 @@ import { PeriodFilter } from '@/shared/period-control/presentation/period-filter
 import { RangeControl } from './range-control';
 import { PRIORITY_TONE, PriorityMeter } from './priority-badge';
 import { priorityLevel } from '../domain/priority';
+
+import { SortDirectionRadios } from '@/shared/ui/sort-direction';
 
 const CHIP =
   'pressable inline-flex min-h-9 items-center rounded-full border px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand';
@@ -179,7 +182,10 @@ export const FiltersDrawer = ({
   const shown = visibleTasks.filter((task) =>
     containsDay(period, task.day),
   ).length;
-  const dirty = active > 0 || filters.sort !== NO_FILTERS.sort;
+  const dirty =
+    active > 0 ||
+    filters.sort !== NO_FILTERS.sort ||
+    filters.direction !== NO_FILTERS.direction;
   return (
     <Dialog.Root
       open
@@ -316,7 +322,18 @@ export const FiltersDrawer = ({
               options={TASK_SORTS}
               labels={SORT_LABELS}
               value={filters.sort}
-              onChange={(sort) => setFilters({ ...filters, sort })}
+              onChange={(sort) =>
+                setFilters({
+                  ...filters,
+                  sort,
+                  direction: TASK_SORT_DIRECTIONS[sort],
+                })
+              }
+            />
+            <SortDirectionRadios
+              data-e2e="time:filter-direction"
+              value={filters.direction}
+              onChange={(direction) => setFilters({ ...filters, direction })}
             />
           </div>
           <div className="sticky bottom-0 modal-bleed-3 mt-auto flex gap-2 bg-card modal-px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

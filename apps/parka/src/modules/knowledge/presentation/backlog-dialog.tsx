@@ -35,6 +35,7 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
               ...NO_FILTERS,
               catalogId: filters.catalogId,
               sort: filters.sort,
+              direction: filters.direction,
             })
           }
         />

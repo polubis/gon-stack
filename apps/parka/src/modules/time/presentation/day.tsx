@@ -19,9 +19,16 @@ export const Main = () => {
     filters,
   } = useContext();
   const scope = `${anchor}:${initializing}`;
-  const day = tasksOn(tasks, anchor, priorities, filters.sort, statuses);
+  const day = tasksOn(
+    tasks,
+    anchor,
+    priorities,
+    filters.sort,
+    statuses,
+    filters.direction,
+  );
   const nowTask =
-    anchor === now.day && filters.sort === 'time'
+    anchor === now.day && filters.sort === 'time' && filters.direction === 'asc'
       ? day.filter(isTimed)[nowIndexOf(day.filter(isTimed), now.time)]
       : undefined;
   const regular = useListChanges(

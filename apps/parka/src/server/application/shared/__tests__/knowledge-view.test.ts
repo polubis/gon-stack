@@ -128,6 +128,25 @@ describe('filter knowledge topics', () => {
     ).toEqual(['a', 'b']);
   });
 
+  it('reverses the order when the direction is flipped', () => {
+    const topics = [
+      topic('b', { createdAt: '2026-11-02T10:00:00.000Z' }),
+      topic('a', { createdAt: '2026-11-03T10:00:00.000Z' }),
+    ];
+
+    expect(
+      filterTopics(topics, catalogs, { sort: 'title', direction: 'desc' }).map(
+        (t) => t.id,
+      ),
+    ).toEqual(['b', 'a']);
+    expect(
+      filterTopics(topics, catalogs, {
+        sort: 'newest',
+        direction: 'asc',
+      }).map((t) => t.id),
+    ).toEqual(['b', 'a']);
+  });
+
   it('keeps stored order without a sort', () => {
     const topics = [topic('z'), topic('a')];
 

@@ -8,9 +8,12 @@ export const place = (store: Store, topic: Topic): void => {
   const catalogs = store.$catalogs.get();
   const without = (list: Topic[]) => list.filter((t) => t.id !== topic.id);
   const sort = view?.filters.sort ?? 'position';
+  const direction = view?.filters.direction;
   const fits = view !== null && matchesFilters(topic, view.filters, catalogs);
   const into = (list: Topic[], yes: boolean) =>
-    yes ? sortTopics([...without(list), topic], sort) : without(list);
+    yes
+      ? sortTopics([...without(list), topic], sort, direction)
+      : without(list);
   store.$all.set(sortTopics([...without(store.$all.get()), topic], 'position'));
   store.$listed.set(into(store.$listed.get(), fits));
   store.$backlog.set(

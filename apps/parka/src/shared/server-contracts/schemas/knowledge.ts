@@ -98,6 +98,8 @@ export const listKnowledgeSchema = () =>
         tagId: id().optional(),
         progress: z.enum(KNOWLEDGE_PROGRESS_FILTERS).optional(),
         sort: z.enum(KNOWLEDGE_SORTS).optional(),
+        /** Defaults to the sort's natural direction (`newest` is `desc`). */
+        direction: z.enum(['asc', 'desc']).optional(),
         /**
          * Study day range (inclusive). A range keeps only topics planned inside
          * it, so undated ones need `scope: 'undated'` (the range is ignored then).

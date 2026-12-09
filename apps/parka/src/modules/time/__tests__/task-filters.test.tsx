@@ -131,6 +131,29 @@ describe('task filters', () => {
     ]);
   });
 
+  it('flips the sort direction from the panel', async () => {
+    const user = userEvent.setup();
+    backend.seed([
+      task({ id: 't-1', title: 'Bravo', at: '08:00' }),
+      task({ id: 't-2', title: 'Alfa', at: '09:00' }),
+    ]);
+    renderTime();
+    const listed = () =>
+      screen
+        .getAllByRole('button', { name: /^Szczegóły zadania/, hidden: true })
+        .map((button) => button.getAttribute('aria-label'));
+    const panel = await openPanel(user);
+    await user.click(panel.getByRole('radio', { name: 'Nazwa' }));
+
+    await user.click(panel.getByRole('radio', { name: 'Malejąco' }));
+
+    expect(listed()).toEqual([
+      'Szczegóły zadania: Bravo',
+      'Szczegóły zadania: Alfa',
+    ]);
+    expect(params().get('dir')).toBe('desc');
+  });
+
   it('sorts by task key in natural order', async () => {
     const user = userEvent.setup();
     backend.seed([

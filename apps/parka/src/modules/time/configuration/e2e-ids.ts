@@ -26,6 +26,7 @@ export const TIME_E2E_IDS = [
   'time:stats-moves-tasks',
   'time:filters-open',
   'time:filters-drawer',
+  'time:filter-direction',
   'time:filters-clear',
   'time:filters-apply',
   'time:filter-query',

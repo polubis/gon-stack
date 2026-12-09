@@ -3,7 +3,8 @@ import {
   periodContaining,
   resolvePeriod,
 } from '@/shared/period/period';
-import type { TaskSort } from './filters';
+import { directed, type SortDirection } from '@/shared/sort/direction';
+import { TASK_SORT_DIRECTIONS, type TaskSort } from './filters';
 import type { Priority, Status, Task, TimeKind } from './models';
 import { priorityWeight } from './priority';
 import { DEFAULT_STATUSES, stepOf, workflow } from './status';
@@ -51,6 +52,20 @@ export const tasksOn = (
   priorities: readonly Priority[],
   sort: TaskSort = 'time',
   statuses: Status[] = DEFAULT_STATUSES,
+  direction: SortDirection = TASK_SORT_DIRECTIONS[sort],
+): Task[] =>
+  directed(
+    naturalTasksOn(tasks, day, priorities, sort, statuses),
+    TASK_SORT_DIRECTIONS[sort],
+    direction,
+  );
+
+const naturalTasksOn = (
+  tasks: readonly Task[],
+  day: string,
+  priorities: readonly Priority[],
+  sort: TaskSort,
+  statuses: Status[],
 ): Task[] => {
   const ofDay = sortTasks(
     tasks.filter((task) => task.day === day),

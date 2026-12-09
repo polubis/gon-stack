@@ -49,9 +49,16 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
   } = useContext();
   const scope = `${day}:${initializing}`;
   const today = day === now.day;
-  const ofDay = tasksOn(tasks, day, priorities, filters.sort, statuses);
+  const ofDay = tasksOn(
+    tasks,
+    day,
+    priorities,
+    filters.sort,
+    statuses,
+    filters.direction,
+  );
   // Title and priority orders ignore the hour: one list, not two groups.
-  const byHour = filters.sort === 'time';
+  const byHour = filters.sort === 'time' && filters.direction === 'asc';
   const timed = byHour ? ofDay.filter(isTimed) : [];
   const nowIndex = today ? nowIndexOf(timed, now.time) : -1;
   const allDayRows = useListChanges(
@@ -126,7 +133,14 @@ const HourGrid = ({ days }: { days: string[] }) => {
     filters,
   } = useContext();
   const timedOf = (day: string) =>
-    tasksOn(tasks, day, priorities, filters.sort, statuses).filter(isTimed);
+    tasksOn(
+      tasks,
+      day,
+      priorities,
+      filters.sort,
+      statuses,
+      filters.direction,
+    ).filter(isTimed);
   const nowHour = hourLabel(Number(now.time.slice(0, 2)));
   return (
     <div className="hidden overflow-hidden rounded-2xl border border-line bg-card 2xl:block">
@@ -174,7 +188,14 @@ const HourGrid = ({ days }: { days: string[] }) => {
             {days.map((day) => (
               <td key={day} className="p-1 align-top">
                 <ul className="flex min-h-9 flex-col gap-2">
-                  {tasksOn(tasks, day, priorities, filters.sort, statuses)
+                  {tasksOn(
+                    tasks,
+                    day,
+                    priorities,
+                    filters.sort,
+                    statuses,
+                    filters.direction,
+                  )
                     .filter((task) => task.at === null)
                     .map((task) => (
                       <TaskRow key={task.id} task={task} />

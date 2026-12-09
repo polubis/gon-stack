@@ -37,6 +37,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:add-menu',
   'knowledge:filters-open',
   'knowledge:filters-drawer',
+  'knowledge:filter-direction',
   'knowledge:filters-clear',
   'knowledge:filters-apply',
   'knowledge:filter-query',

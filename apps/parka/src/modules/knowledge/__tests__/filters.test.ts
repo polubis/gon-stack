@@ -75,6 +75,7 @@ describe('knowledge filters', () => {
       tag: null,
       progress: null,
       sort: null,
+      dir: null,
     });
     expect(
       filtersToParams({ ...NO_FILTERS, progress: 'started' }).progress,
@@ -90,10 +91,13 @@ describe('knowledge filters', () => {
   });
 
   it('builds the server query from the filters', () => {
-    expect(toListQuery(NO_FILTERS)).toEqual({ sort: 'position' });
+    expect(toListQuery(NO_FILTERS)).toEqual({
+      sort: 'position',
+      direction: 'asc',
+    });
     expect(
       toListQuery({ ...NO_FILTERS, query: ' sql ', tagId: 'g-1' as TagId }),
-    ).toEqual({ q: 'sql', tagId: 'g-1', sort: 'position' });
+    ).toEqual({ q: 'sql', tagId: 'g-1', sort: 'position', direction: 'asc' });
   });
 
   it('tells where a topic stands by its finished reels', () => {
@@ -142,6 +146,40 @@ describe('knowledge filters', () => {
         catalogs,
       ),
     ).toBe(false);
+  });
+
+  it('reads the sort direction from the link and falls back to the natural one', () => {
+    expect(
+      filtersFromParams(new URLSearchParams('sort=title&dir=desc')).direction,
+    ).toBe('desc');
+    expect(
+      filtersFromParams(new URLSearchParams('sort=newest')).direction,
+    ).toBe('desc');
+    expect(filtersFromParams(new URLSearchParams('dir=zzz')).direction).toBe(
+      'asc',
+    );
+  });
+
+  it('writes the direction only when it differs from the sort default', () => {
+    expect(
+      filtersToParams({ ...NO_FILTERS, sort: 'newest', direction: 'desc' }).dir,
+    ).toBeNull();
+    expect(
+      filtersToParams({ ...NO_FILTERS, sort: 'newest', direction: 'asc' }).dir,
+    ).toBe('asc');
+  });
+
+  it('reverses the topics when the direction is flipped', () => {
+    const a = topic({ id: 'a' as TopicId, title: 'Alfa', position: 1 });
+    const b = topic({ id: 'b' as TopicId, title: 'Beta', position: 2 });
+    expect(sortTopics([a, b], 'title', 'desc').map((t) => t.id)).toEqual([
+      'b',
+      'a',
+    ]);
+    expect(sortTopics([a, b], 'position', 'desc').map((t) => t.id)).toEqual([
+      'b',
+      'a',
+    ]);
   });
 
   it('sorts by position, title and newest', () => {

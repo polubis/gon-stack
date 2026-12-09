@@ -1,3 +1,9 @@
+import {
+  DIRECTION_PARAM,
+  directed,
+  directionOf,
+  type SortDirection,
+} from '@/shared/sort/direction';
 import type {
   Catalog,
   CatalogId,
@@ -19,6 +25,13 @@ export type ProgressFilter = (typeof PROGRESS_FILTERS)[number];
 export const SORTS = ['position', 'title', 'newest'] as const;
 export type Sort = (typeof SORTS)[number];
 
+/** Direction each sort starts in (newest first). */
+export const SORT_DIRECTIONS_DEFAULT: Record<Sort, SortDirection> = {
+  position: 'asc',
+  title: 'asc',
+  newest: 'desc',
+};
+
 export const PROGRESS_LABELS: Record<ProgressFilter, string> = {
   all: 'Wszystkie',
   untouched: 'Nieruszone',
@@ -29,7 +42,7 @@ export const PROGRESS_LABELS: Record<ProgressFilter, string> = {
 export const SORT_LABELS: Record<Sort, string> = {
   position: 'Kolejność',
   title: 'Nazwa',
-  newest: 'Najnowsze',
+  newest: 'Data dodania',
 };
 
 /** What narrows the lists and how they are ordered; lives in the URL. */
@@ -40,6 +53,7 @@ export type KnowledgeFilters = {
   tagId: TagId | null;
   progress: ProgressFilter;
   sort: Sort;
+  direction: SortDirection;
 };
 
 export const NO_FILTERS: KnowledgeFilters = {
@@ -49,6 +63,7 @@ export const NO_FILTERS: KnowledgeFilters = {
   tagId: null,
   progress: 'all',
   sort: 'position',
+  direction: 'asc',
 };
 
 export const FILTER_PARAMS = {
@@ -58,6 +73,7 @@ export const FILTER_PARAMS = {
   tagId: 'tag',
   progress: 'progress',
   sort: 'sort',
+  direction: DIRECTION_PARAM,
 } as const;
 
 const oneOf = <T extends string>(
@@ -68,15 +84,27 @@ const oneOf = <T extends string>(
 
 export const filtersFromParams = (
   params: URLSearchParams,
-): KnowledgeFilters => ({
-  query: params.get(FILTER_PARAMS.query) ?? '',
-  categoryId: (params.get(FILTER_PARAMS.categoryId) ||
-    null) as CategoryId | null,
-  catalogId: (params.get(FILTER_PARAMS.catalogId) || null) as CatalogId | null,
-  tagId: (params.get(FILTER_PARAMS.tagId) || null) as TagId | null,
-  progress: oneOf(PROGRESS_FILTERS, params.get(FILTER_PARAMS.progress), 'all'),
-  sort: oneOf(SORTS, params.get(FILTER_PARAMS.sort), 'position'),
-});
+): KnowledgeFilters => {
+  const sort = oneOf(SORTS, params.get(FILTER_PARAMS.sort), 'position');
+  return {
+    query: params.get(FILTER_PARAMS.query) ?? '',
+    categoryId: (params.get(FILTER_PARAMS.categoryId) ||
+      null) as CategoryId | null,
+    catalogId: (params.get(FILTER_PARAMS.catalogId) ||
+      null) as CatalogId | null,
+    tagId: (params.get(FILTER_PARAMS.tagId) || null) as TagId | null,
+    progress: oneOf(
+      PROGRESS_FILTERS,
+      params.get(FILTER_PARAMS.progress),
+      'all',
+    ),
+    sort,
+    direction: directionOf(
+      params.get(FILTER_PARAMS.direction),
+      SORT_DIRECTIONS_DEFAULT[sort],
+    ),
+  };
+};
 
 /** Param updates for the filters: defaults become `null` (param removed). */
 export const filtersToParams = (
@@ -89,6 +117,10 @@ export const filtersToParams = (
   [FILTER_PARAMS.progress]:
     filters.progress === 'all' ? null : filters.progress,
   [FILTER_PARAMS.sort]: filters.sort === 'position' ? null : filters.sort,
+  [FILTER_PARAMS.direction]:
+    filters.direction === SORT_DIRECTIONS_DEFAULT[filters.sort]
+      ? null
+      : filters.direction,
 });
 
 /** Trimmed phrase the server and the local matching both use. */
@@ -111,6 +143,7 @@ export type ListQuery = {
   tagId?: string;
   progress?: ProgressFilter;
   sort?: Sort;
+  direction?: SortDirection;
   from?: string;
   to?: string;
   scope?: 'all' | 'scheduled' | 'undated';
@@ -123,6 +156,7 @@ export const toListQuery = (filters: KnowledgeFilters): ListQuery => ({
   ...(filters.tagId ? { tagId: filters.tagId } : {}),
   ...(filters.progress !== 'all' ? { progress: filters.progress } : {}),
   sort: filters.sort,
+  direction: filters.direction,
 });
 
 export type TopicState = 'untouched' | 'started' | 'done';
@@ -158,13 +192,21 @@ export const matchesFilters = (
 const byPosition = (a: Topic, b: Topic) =>
   a.position - b.position || a.createdAt.localeCompare(b.createdAt);
 
-export const sortTopics = (topics: readonly Topic[], sort: Sort): Topic[] =>
-  [...topics].sort(
-    sort === 'title'
-      ? (a, b) => a.title.localeCompare(b.title)
-      : sort === 'newest'
-        ? (a, b) => b.createdAt.localeCompare(a.createdAt)
-        : byPosition,
+export const sortTopics = (
+  topics: readonly Topic[],
+  sort: Sort,
+  direction: SortDirection = SORT_DIRECTIONS_DEFAULT[sort],
+): Topic[] =>
+  directed(
+    [...topics].sort(
+      sort === 'title'
+        ? (a, b) => a.title.localeCompare(b.title)
+        : sort === 'newest'
+          ? (a, b) => b.createdAt.localeCompare(a.createdAt)
+          : byPosition,
+    ),
+    SORT_DIRECTIONS_DEFAULT[sort],
+    direction,
   );
 
 /** Names the narrowing in words, e.g. `„raport”, Nieruszone, Angielski`. */

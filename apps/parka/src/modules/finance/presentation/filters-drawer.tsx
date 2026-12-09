@@ -6,6 +6,7 @@ import { categoryLabel } from '@/shared/i18n/category-label';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
+import { SortDirectionRadios } from '@/shared/ui/sort-direction';
 import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { PeriodFilter } from '@/shared/period-control/presentation/period-filter';
 import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
@@ -13,6 +14,9 @@ import { todayDay, type Period } from '@/shared/period/period';
 import { QUERY_MAX_LENGTH } from '../configuration/constraints';
 import {
   activeFilterCount,
+  EXPENSE_SORT_DIRECTIONS,
+  EXPENSE_SORT_LABELS,
+  EXPENSE_SORTS,
   KIND_FILTERS,
   KIND_LABELS,
   NO_FILTERS,
@@ -126,6 +130,10 @@ export const FiltersDrawer = ({
   const { setFilters } = ctx;
   useModalMounted(modal);
   const active = activeFilterCount(filters);
+  const dirty =
+    active > 0 ||
+    filters.sort !== NO_FILTERS.sort ||
+    filters.direction !== NO_FILTERS.direction;
   return (
     <Dialog.Root
       open
@@ -237,12 +245,30 @@ export const FiltersDrawer = ({
               value={filters.source}
               onChange={(source) => setFilters({ ...filters, source })}
             />
+            <Radios
+              label="Sortuj według"
+              options={EXPENSE_SORTS}
+              labels={EXPENSE_SORT_LABELS}
+              value={filters.sort}
+              onChange={(sort) =>
+                setFilters({
+                  ...filters,
+                  sort,
+                  direction: EXPENSE_SORT_DIRECTIONS[sort],
+                })
+              }
+            />
+            <SortDirectionRadios
+              data-e2e="finance:filter-direction"
+              value={filters.direction}
+              onChange={(direction) => setFilters({ ...filters, direction })}
+            />
           </div>
           <div className="sticky bottom-0 modal-bleed-3 mt-auto flex gap-2 bg-card modal-px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
             <Button
               variant="ghost"
               data-e2e="finance:filters-clear"
-              disabled={active === 0}
+              disabled={!dirty}
               onClick={() => setFilters(NO_FILTERS)}
               className="flex-1 disabled:opacity-50"
             >

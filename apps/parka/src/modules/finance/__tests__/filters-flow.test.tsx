@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { currentMonth } from '../domain/format';
@@ -102,6 +102,32 @@ describe('finance filters', () => {
     );
     expect(await list.findByText('Orlen')).toBeVisible();
     expect(list.queryByText('Prąd')).not.toBeInTheDocument();
+  });
+
+  it('flips the expenses order with the sort direction', async () => {
+    answerApi(server, ({ url }) =>
+      readBody(url, {
+        expenses: [
+          { ...expense('e-1', 'Biedronka', 'c-1', 'Karta'), amount: 10 },
+          { ...expense('e-2', 'Orlen', 'c-2', 'Gotówka'), amount: 90 },
+        ],
+        categories: [FOOD, FUEL],
+      }),
+    );
+    render(<Main />);
+    const panel = within(await openFilters());
+    await userEvent.click(panel.getByRole('radio', { name: 'Kwota' }));
+    const merchants = () =>
+      within(screen.getByRole('region', { name: 'Wydatki', hidden: true }))
+        .getAllByText(/^(Biedronka|Orlen)$/)
+        .map((node) => node.textContent);
+    await waitFor(() => expect(merchants()).toEqual(['Orlen', 'Biedronka']));
+
+    await userEvent.click(panel.getByRole('radio', { name: 'Rosnąco' }));
+
+    await waitFor(() => expect(merchants()).toEqual(['Biedronka', 'Orlen']));
+    expect(window.location.search).toContain('sort=amount');
+    expect(window.location.search).toContain('dir=asc');
   });
 
   it('keeps only bills for the bill kind', async () => {
