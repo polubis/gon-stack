@@ -22,6 +22,7 @@ import {
   closeModal,
   openModal,
   useModalMounted,
+  useModalStack,
 } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -30,8 +31,9 @@ import { lessonOrder, neighbourLessons, resumeIndex } from '../domain/lessons';
 import type { Reel, Topic, TopicId } from '../domain/models';
 import { useContext } from './context';
 import { Markdown } from './markdown';
-import { resetProgressModal } from './modal-ids';
+import { reelPickerModal, resetProgressModal } from './modal-ids';
 import { ReelMediaView } from './reel-media';
+import { ReelPicker } from './reel-picker';
 
 /** Drag distances (in CSS px) that count as a swipe, and where the axis locks. */
 const SWIPE_X = 60;
@@ -108,6 +110,7 @@ export const ReelViewer = ({
   topic: Topic;
 }) => {
   useModalMounted(modal);
+  const stack = useModalStack();
   const {
     reels,
     allTopics,
@@ -118,6 +121,8 @@ export const ReelViewer = ({
     setProgress,
   } = useContext();
   const [viewedId, setViewedId] = useState<TopicId>(topic.id);
+  const picker = reelPickerModal(viewedId);
+  const pickerOpen = stack.includes(picker);
   const [position, setPosition] = useState<{
     topicId: TopicId;
     index: number;
@@ -131,6 +136,7 @@ export const ReelViewer = ({
     id: number;
   } | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const marked = useRef(new Set<string>());
 
   const viewed = allTopics.find((t) => t.id === viewedId) ?? topic;
@@ -284,6 +290,7 @@ export const ReelViewer = ({
     >
       <Dialog.Portal>
         <Dialog.Content
+          ref={frame}
           data-e2e="knowledge:reel-viewer"
           onKeyDown={onKeyDown}
           onOpenAutoFocus={(e) => {
@@ -494,12 +501,16 @@ export const ReelViewer = ({
               >
                 <ChevronLeft className="size-6" aria-hidden="true" />
               </button>
-              <span
-                aria-hidden="true"
-                className="text-sm font-medium tabular-nums text-ink-soft"
+              <button
+                type="button"
+                aria-label={`Przejdź do rolki (${status})`}
+                data-e2e="knowledge:viewer-jump"
+                disabled={index === null || total === 0}
+                onClick={() => openModal(picker)}
+                className="min-h-11 rounded-full px-4 text-sm font-medium tabular-nums text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
                 {status}
-              </span>
+              </button>
               <button
                 type="button"
                 aria-label="Następna rolka"
@@ -514,6 +525,18 @@ export const ReelViewer = ({
           </nav>
         </Dialog.Content>
       </Dialog.Portal>
+      {pickerOpen && own && index !== null ? (
+        <ReelPicker
+          modal={picker}
+          reels={own}
+          index={index}
+          onClosed={() => frame.current?.focus()}
+          onPick={(to) => {
+            goTo(to, to > index ? 'next' : 'prev');
+            closeModal(picker);
+          }}
+        />
+      ) : null}
     </Dialog.Root>
   );
 };

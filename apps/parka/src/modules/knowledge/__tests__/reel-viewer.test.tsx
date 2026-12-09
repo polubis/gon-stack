@@ -64,6 +64,32 @@ describe('reel viewer', () => {
     ).toBeDisabled();
   });
 
+  it('jumps to a picked reel and closes the picker', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+
+    await screen.findByText('Pierwsza');
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Przejdź do rolki \(Rolka 1 z 3\)$/,
+      }),
+    );
+    const picker = await screen.findByRole('dialog', {
+      name: 'Przejdź do rolki',
+    });
+    expect(within(picker).getByText('Trzecia')).toBeVisible();
+    await user.click(within(picker).getByRole('button', { name: /Trzecia/ }));
+
+    expect(await screen.findByText('Trzecia')).toBeVisible();
+    expect(await status()).toHaveTextContent('Rolka 3 z 3');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Przejdź do rolki' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   it('swipes with a drag', async () => {
     seed();
     renderKnowledge(VIEWER);

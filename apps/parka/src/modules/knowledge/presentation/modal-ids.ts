@@ -76,6 +76,10 @@ export const viewedTopicOf = (modal: string): TopicId | null =>
     ? (modal.slice(REEL_VIEWER_PREFIX.length) as TopicId)
     : null;
 
+/** Reel picker stacked over the viewer of a topic. */
+export const reelPickerModal = (id: TopicId): string =>
+  `knowledge:reel-jump?topic=${id}`;
+
 export type EntityModal = {
   entity: Entity;
   action: 'new' | 'edit' | 'delete';
