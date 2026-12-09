@@ -9,6 +9,7 @@ import {
   useModalStack,
 } from '@/shared/router/modal-stack';
 import { Main as Walkthrough } from '@/shared/walkthrough/presentation/main';
+import { OPEN_TOUR_EVENT } from '@/shared/walkthrough/configuration/constraints';
 import type { WalkthroughOutcome } from '@/shared/walkthrough/domain/models';
 import { ERROR_CODES, TOUR_MODAL } from '../configuration/constraints';
 import { fetchOutcome, saveOutcome } from '../integration/repository';
@@ -55,7 +56,7 @@ const TourDialog = ({
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <Dialog.Title className="text-xs font-semibold tracking-wide text-brand-dark uppercase">
-              Przewodnik po finansach
+              Przewodnik po Parce
             </Dialog.Title>
             <Dialog.Close
               data-e2e="finance-tour:close"
@@ -73,7 +74,8 @@ const TourDialog = ({
 };
 
 /**
- * First-run tour of the finance features. Opens by itself once per account:
+ * Tour of the app modules. Opens by itself once per account (again after the
+ * saved choice expires), or by hand from the account menu:
  * finishing, skipping or closing it in any way (X, Esc, Back) ends it for
  * good. Any doubt (no answer, error) keeps it closed.
  */
@@ -86,11 +88,23 @@ export const Main = () => {
   useEffect(() => {
     const controller = new AbortController();
     fetchOutcome(controller.signal)
-      .then((outcome) => setStatus(outcome === null ? 'due' : 'done'))
+      .then((outcome) =>
+        setStatus((now) =>
+          now !== 'checking' ? now : outcome === null ? 'due' : 'done',
+        ),
+      )
       .catch(() => {
-        if (!controller.signal.aborted) setStatus('done');
+        if (!controller.signal.aborted)
+          setStatus((now) => (now === 'checking' ? 'done' : now));
       });
     return () => controller.abort();
+  }, []);
+
+  // Manual launch (account menu): same tour, shown whatever was saved.
+  useEffect(() => {
+    const open = () => setStatus('due');
+    window.addEventListener(OPEN_TOUR_EVENT, open);
+    return () => window.removeEventListener(OPEN_TOUR_EVENT, open);
   }, []);
 
   const persist = (outcome: WalkthroughOutcome) => {

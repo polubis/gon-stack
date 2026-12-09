@@ -18,6 +18,7 @@ import {
   vi,
 } from 'vitest';
 import { APP_ROUTER } from '@/shared/router/routes';
+import { OPEN_TOUR_EVENT } from '@/shared/walkthrough/configuration/constraints';
 import { Provider as OverlayNavProvider } from '@/shared/navigation/overlay-nav/presentation/context';
 import { NavSlot } from '@/shared/navigation/overlay-nav/presentation/nav-slot';
 import { AccountDrawer } from '../presentation/account-drawer';
@@ -228,6 +229,21 @@ describe('account drawer', () => {
       expect(push).toHaveBeenCalledWith(APP_ROUTER.settings()),
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('launches the app tour from the open panel', async () => {
+    backend();
+    const opened = vi.fn();
+    window.addEventListener(OPEN_TOUR_EVENT, opened);
+    await openMenu();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Przewodnik po aplikacji' }),
+    );
+
+    await waitFor(() => expect(opened).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    window.removeEventListener(OPEN_TOUR_EVENT, opened);
   });
 
   it('offers adding an account and signing out', async () => {
