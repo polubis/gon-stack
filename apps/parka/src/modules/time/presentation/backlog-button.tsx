@@ -3,10 +3,10 @@ import { openModal } from '@/shared/router/modal-stack';
 import { useContext } from './context';
 import { BACKLOG_MODAL } from './modal-ids';
 
-/** Header button that opens the backlog list; shows how many tasks wait in it. */
+/** Header button that opens the backlog list; shows how many tasks wait in it under the active filters. */
 export const BacklogButton = () => {
-  const { backlog } = useContext();
-  const count = backlog.length;
+  const { visibleBacklog } = useContext();
+  const count = visibleBacklog.length;
   return (
     <button
       type="button"

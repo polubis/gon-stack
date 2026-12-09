@@ -119,6 +119,8 @@ export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
       writeFilterMemory('time', filtersToParams(next));
     },
     backlog,
+    /** Backlog tasks the filters leave; what the backlog button counts. */
+    visibleBacklog: applyFilters(backlog, filters),
     /** Most used first (all tasks and backlog), ties keep stored order. */
     categories: sortByUsage(categories, [...tasks, ...backlog]),
     priorities: facade.usePriorities(),

@@ -61,6 +61,7 @@ export const TIME_E2E_IDS = [
   'time:backlog-add',
   'time:backlog-empty',
   'time:backlog-no-results',
+  'time:backlog-filters-note',
   'time:backlog-skeleton',
   'time:backlog-form',
   'time:backlog-save',
