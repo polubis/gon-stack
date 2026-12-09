@@ -17,6 +17,7 @@ import {
   NavSlot,
 } from '@/shared/navigation/overlay-nav/presentation/nav-slot';
 import { SyncedAppNav } from '@/shared/navigation/app-nav/presentation/synced-app-nav';
+import { SoundEffects } from '@/shared/sound-effects/presentation/sound-effects';
 import { navigateTo, registerNavigator } from '@/shared/router/navigation';
 import { normalizePath } from '@/shared/router/routes';
 import { trackKeyboardInset } from '@/shared/ui/keyboard-inset';
@@ -96,6 +97,7 @@ const Shell = () => {
         <AppUpdateBanner />
         <AccountProfileSync />
         <UnreadSync />
+        <SoundEffects />
         <AccountDrawer />
         <ProfileEditModal />
         <FinanceTour />

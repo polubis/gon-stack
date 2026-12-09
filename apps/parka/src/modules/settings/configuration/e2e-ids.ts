@@ -5,6 +5,7 @@ export const SETTINGS_E2E_IDS = [
   'settings:save-profile',
   'settings:appearance',
   'settings:notifications',
+  'settings:sounds',
   'settings:push-hint',
   'settings:devices',
   'settings:identify-device',
@@ -26,6 +27,7 @@ export type SettingsE2eDynamicId =
   | `settings:device-photo-input:${string}`
   | `settings:device-photo-change:${string}`
   | `settings:device-bubble:${string}`
+  | `settings:sound:${string}`
   | `settings:theme:${string}`
   | `settings:theme-icon:${string}`;
 
