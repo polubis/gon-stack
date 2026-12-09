@@ -14,6 +14,9 @@ import { deleteCategory } from './handlers/delete-category';
 import { createPriority } from './handlers/create-priority';
 import { updatePriority } from './handlers/update-priority';
 import { deletePriority } from './handlers/delete-priority';
+import { createTemplate } from './handlers/create-template';
+import { updateTemplate } from './handlers/update-template';
+import { deleteTemplate } from './handlers/delete-template';
 import { saveStatuses } from './handlers/save-statuses';
 import { refresh } from './handlers/refresh';
 import { dismissNotice } from './handlers/dismiss-notice';
@@ -38,6 +41,9 @@ export const createRegistry = (store: Store) => {
     createPriority(store, bus),
     updatePriority(store, bus),
     deletePriority(store, bus),
+    createTemplate(store, bus),
+    updateTemplate(store, bus),
+    deleteTemplate(store, bus),
     saveStatuses(store, bus),
     refresh(store, bus),
     dismissNotice(store, bus),

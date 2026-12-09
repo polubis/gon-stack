@@ -8,6 +8,7 @@ export type RecurringId = Brand<string, 'TimeRecurringId'>;
 export type CategoryId = Brand<string, 'TimeCategoryId'>;
 export type PriorityId = Brand<string, 'TimePriorityId'>;
 export type StatusId = Brand<string, 'TimeStatusId'>;
+export type TemplateId = Brand<string, 'TimeTemplateId'>;
 
 export type Category = {
   id: CategoryId;
@@ -47,6 +48,18 @@ export type Task = {
   recurringId: RecurringId | null;
   /** How often that rule repeats; `null` for an ordinary one. */
   recurringInterval: TaskRecurringInterval | null;
+};
+
+/** Saved setup that prefills the add-task form: a task without a day or state. */
+export type Template = {
+  id: TemplateId;
+  title: string;
+  /** Longer notes; `null` when there are none. */
+  description: string | null;
+  categoryId: CategoryId;
+  priorityId: PriorityId;
+  /** `HH:MM`; `null` lasts the whole day. */
+  at: string | null;
 };
 
 /** File kept with a task (the bytes stay on the server). */

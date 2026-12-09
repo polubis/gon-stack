@@ -37,6 +37,7 @@ const UPFRONT_EMAIL = `e2e-time-upfront-${Date.now()}@parka.test`;
 const STRUCTURE_EMAIL = `e2e-time-structure-${Date.now()}@parka.test`;
 const RANGE_EMAIL = `e2e-time-range-${Date.now()}@parka.test`;
 const BAR_EMAIL = `e2e-time-backlog-bar-${Date.now()}@parka.test`;
+const TEMPLATES_EMAIL = `e2e-time-templates-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
 const ATTACHMENT_TEXT = 'Treść załącznika E2E';
 const LONG_TITLE = `Długi tytuł ${'x'.repeat(147)}`;
@@ -245,6 +246,44 @@ const commands = {
     await expect(getByE2e('time:backlog-empty')).toBeVisible();
     await open(page, APP_ROUTER.time({ date: NEXT_WEEK }));
     await expect(taskInfo(getByE2ePrefix, 'Auto E2E')).toBeVisible();
+  },
+
+  'i register an account for templates': async (ctx) => {
+    await registerAndConfirm(ctx, TEMPLATES_EMAIL, PASSWORD);
+    await ctx.page.waitForLoadState('networkidle');
+  },
+
+  'a saved template prefills a new task and survives a reload': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await open(page, APP_ROUTER.time({ date: DAY }));
+    await getByE2e('time:add-trigger').click();
+    await getByE2e('time:add-option:templates').click();
+    await getByE2e('time:templates-dialog')
+      .getByRole('button', { name: 'Dodaj' })
+      .click();
+    await getByE2e('time:template-name').fill('Raport E2E');
+    await Promise.all([
+      synced(page, 'POST', 201),
+      getByE2e('time:template-save').click(),
+    ]);
+    await expect(
+      page.getByRole('button', { name: 'Edytuj szablon Raport E2E' }),
+    ).toBeVisible();
+    await getByE2e('time:modal-close:templates').click();
+    await reload(page);
+    await getByE2e('time:add-trigger').click();
+    await getByE2e('time:add-option:task-new').click();
+    await getByE2e('time:template-select').click();
+    await page.getByRole('option', { name: 'Raport E2E' }).click();
+    await expect(getByE2e('time:task-name')).toHaveValue('Raport E2E');
+    await Promise.all([
+      synced(page, 'POST', 201),
+      getByE2e('time:task-save').click(),
+    ]);
+    await expect(taskInfo(getByE2ePrefix, 'Raport E2E')).toBeVisible();
   },
 
   'i register an account for popover actions': async (ctx) => {
@@ -1468,5 +1507,14 @@ test('the backlog add button sits flush with the dialog bottom on the real backe
   await interpreter(commands, e2e)(
     ['i register an account for the backlog bar'],
     ['a long backlog keeps the add button flush with the bottom of the dialog'],
+  );
+});
+
+test('a saved template prefills a new task on the real backend', async ({
+  e2e,
+}) => {
+  await interpreter(commands, e2e)(
+    ['i register an account for templates'],
+    ['a saved template prefills a new task and survives a reload'],
   );
 });

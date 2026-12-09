@@ -4,6 +4,7 @@ import type {
   RecurringId,
   StatusId,
   TaskId,
+  TemplateId,
 } from './models';
 
 /** Client-generated ids, valid for the server (`min(1)`). */
@@ -20,3 +21,6 @@ export const newRecurringId = (): RecurringId =>
 
 export const newStatusId = (): StatusId =>
   `tstatus-${crypto.randomUUID()}` as StatusId;
+
+export const newTemplateId = (): TemplateId =>
+  `ttpl-${crypto.randomUUID()}` as TemplateId;

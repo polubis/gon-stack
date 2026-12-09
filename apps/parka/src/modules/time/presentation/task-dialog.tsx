@@ -18,7 +18,7 @@ import {
   TASK_TITLE_MAX_LENGTH,
 } from '../configuration/constraints';
 import { newRecurringId, newTaskId } from '../domain/ids';
-import type { CategoryId, PriorityId, Task } from '../domain/models';
+import type { CategoryId, PriorityId, Task, Template } from '../domain/models';
 import {
   IN_PROGRESS,
   stepName,
@@ -33,6 +33,7 @@ import { DescriptionField } from './description-field';
 import { deleteTaskModal } from './modal-ids';
 import { ModalShell } from './modal-shell';
 import { PriorityPicker } from './priority-picker';
+import { TemplatePicker } from './template-picker';
 import { RecurringMark } from './recurring-mark';
 import { TaskDeviceDetail } from './task-device';
 import { ModalFooter } from '@/shared/ui/modal-footer';
@@ -122,6 +123,15 @@ export const TaskDialog = ({
     void loadDeviceHints();
   }, []);
 
+  const applyTemplate = (template: Template) => {
+    setTitle(template.title);
+    setDescription(template.description ?? '');
+    setCategoryId(template.categoryId);
+    setPriorityId(template.priorityId);
+    setAllDay(template.at === null);
+    if (template.at !== null) setAt(template.at);
+  };
+
   const titleError = title.trim() === '' ? 'Podaj nazwę zadania.' : null;
   const dayError = day === '' ? 'Podaj dzień.' : null;
   const atError = !allDay && at === '' ? 'Podaj godzinę.' : null;
@@ -199,6 +209,7 @@ export const TaskDialog = ({
         }
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          {!editing ? <TemplatePicker onPick={applyTemplate} /> : null}
           <Field label="Nazwa" required>
             <ClearableInput
               type="text"

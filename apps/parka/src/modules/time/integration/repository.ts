@@ -15,6 +15,9 @@ import type {
   listTimeSchema,
   saveTimeStatusesSchema,
   sendTimeTaskToBacklogSchema,
+  createTimeTemplateSchema,
+  updateTimeTemplateSchema,
+  deleteTimeTemplateSchema,
   updateTimeTaskSchema,
 } from '@schemas/time';
 import { browserTimeZone } from '@/shared/date/date';
@@ -30,6 +33,8 @@ import type {
   Status,
   Task,
   TaskId,
+  Template,
+  TemplateId,
 } from '../domain/models';
 import {
   toBacklogTask,
@@ -37,6 +42,7 @@ import {
   toPriority,
   toStatus,
   toTask,
+  toTemplate,
 } from './mappers';
 
 type Out<T extends () => z.ZodType<{ out: unknown }>> = z.infer<
@@ -51,6 +57,7 @@ export type TimeData = {
   statuses: Status[];
   tasks: Task[];
   backlog: BacklogTask[];
+  templates: Template[];
 };
 
 const cache = createRequestCache();
@@ -82,6 +89,7 @@ const readTime = async (until: string): Promise<TimeData> => {
     statuses: json.data.statuses.map(toStatus),
     tasks: json.data.tasks.map(toTask),
     backlog: json.data.backlog.map(toBacklogTask),
+    templates: json.data.templates.map(toTemplate),
   };
 };
 
@@ -258,5 +266,36 @@ export const removePriority = async (id: PriorityId): Promise<void> => {
   });
   const json = (await response.json()) as Out<typeof deleteTimePrioritySchema>;
   if (json.code === 409) throw new PriorityInUseError(json.message);
+  if (json.code !== 200) throw new Error(json.message);
+};
+
+export const postTemplate = async (template: Template): Promise<Template> => {
+  const response = await send(API_ROUTER.timeTemplates(), {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(template),
+  });
+  const json = (await response.json()) as Out<typeof createTimeTemplateSchema>;
+  if (json.code !== 201) throw new Error(json.message);
+  return toTemplate(json.data);
+};
+
+export const putTemplate = async (template: Template): Promise<Template> => {
+  const response = await send(API_ROUTER.timeTemplateById(template.id), {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(template),
+  });
+  const json = (await response.json()) as Out<typeof updateTimeTemplateSchema>;
+  if (json.code !== 200) throw new Error(json.message);
+  return toTemplate(json.data);
+};
+
+export const removeTemplate = async (id: TemplateId): Promise<void> => {
+  const response = await send(API_ROUTER.timeTemplateById(id), {
+    method: 'DELETE',
+    headers: JSON_HEADERS,
+  });
+  const json = (await response.json()) as Out<typeof deleteTimeTemplateSchema>;
   if (json.code !== 200) throw new Error(json.message);
 };

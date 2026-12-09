@@ -124,6 +124,10 @@ export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
     /** Most used first (all tasks and backlog), ties keep stored order. */
     categories: sortByUsage(categories, [...tasks, ...backlog]),
     priorities: facade.usePriorities(),
+    templates: facade.useTemplates(),
+    createTemplate: facade.createTemplate,
+    updateTemplate: facade.updateTemplate,
+    deleteTemplate: facade.deleteTemplate,
     statuses: facade.useStatuses(),
     initializing: facade.useInitializing(),
     loaded,

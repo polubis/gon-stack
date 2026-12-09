@@ -31,6 +31,16 @@ export const backlogTask = (overrides: Json = {}): Json => ({
   ...overrides,
 });
 
+export const template = (overrides: Json = {}): Json => ({
+  id: 'tpl-1',
+  title: 'Cotygodniowy raport',
+  description: 'Zebrać liczby z tygodnia',
+  categoryId: 'work',
+  priorityId: 'high',
+  at: '09:30',
+  ...overrides,
+});
+
 export const task = (overrides: Json = {}): Json => ({
   id: 't-1',
   key: null,
@@ -70,6 +80,7 @@ export const setupTimeBackend = () => {
     backlog: [] as Json[],
     categories: [...CATEGORIES] as Json[],
     priorities: [...PRIORITIES] as Json[],
+    templates: [] as Json[],
     /** Steps between open and done, like the server's default. */
     statuses: [{ id: 'in_progress', name: 'W trakcie' }] as Json[],
     failWrites: false,
@@ -146,6 +157,7 @@ export const setupTimeBackend = () => {
               ((t.day as string) >= from && (t.day as string) <= to),
           ),
           backlog: state.backlog,
+          templates: state.templates,
         },
       });
     }),
@@ -397,6 +409,26 @@ export const setupTimeBackend = () => {
       state.priorities = state.priorities.filter((p) => p.id !== params.id);
       return HttpResponse.json({ code: 200, ok: true });
     }),
+    http.post('/api/time/templates/', async ({ request }) => {
+      const body = await record(request);
+      if (state.failWrites) return HttpResponse.json(FAILURE);
+      state.templates.push(body!);
+      return HttpResponse.json({ code: 201, data: body });
+    }),
+    http.put('/api/time/templates/:id/', async ({ request }) => {
+      const body = await record(request);
+      if (state.failWrites) return HttpResponse.json(FAILURE);
+      state.templates = state.templates.map((t) =>
+        t.id === body!.id ? body! : t,
+      );
+      return HttpResponse.json({ code: 200, data: body });
+    }),
+    http.delete('/api/time/templates/:id/', async ({ request, params }) => {
+      await record(request);
+      if (state.failWrites) return HttpResponse.json(FAILURE);
+      state.templates = state.templates.filter((t) => t.id !== params.id);
+      return HttpResponse.json({ code: 200, ok: true });
+    }),
     http.post('/api/time/priorities/', async ({ request }) => {
       const body = await record(request);
       if (state.failWrites) return HttpResponse.json(FAILURE);
@@ -415,6 +447,7 @@ export const setupTimeBackend = () => {
     state.backlog = [];
     state.categories = [...CATEGORIES];
     state.priorities = [...PRIORITIES];
+    state.templates = [];
     state.failWrites = false;
     state.deviceProfile = null;
     state.failReads = false;
@@ -444,6 +477,9 @@ export const setupTimeBackend = () => {
     },
     seed: (tasks: Json[]) => {
       state.tasks = [...tasks];
+    },
+    seedTemplates: (templates: Json[]) => {
+      state.templates = [...templates];
     },
     seedBacklog: (tasks: Json[]) => {
       state.backlog = [...tasks];

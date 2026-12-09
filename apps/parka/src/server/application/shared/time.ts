@@ -35,6 +35,22 @@ export const toTimeBacklogTask = (
   device: toDevice(row, profiles),
 });
 
+export const toTimeTemplate = (row: {
+  id: string;
+  title: string;
+  description: string | null;
+  category_id: string;
+  priority_id: string;
+  at: string | null;
+}) => ({
+  id: row.id,
+  title: row.title,
+  description: row.description,
+  categoryId: row.category_id,
+  priorityId: row.priority_id,
+  at: toHourMinute(row.at),
+});
+
 export const toTimeTask = (
   row: TaskRow,
   profiles?: ProfilesByDevice,

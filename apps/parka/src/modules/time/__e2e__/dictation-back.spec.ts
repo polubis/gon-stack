@@ -61,6 +61,7 @@ const stubTime = (page: Page) =>
             statuses: [{ id: 'in_progress', name: 'W trakcie' }],
             tasks: [],
             backlog: [],
+            templates: [],
           },
         }),
       }),

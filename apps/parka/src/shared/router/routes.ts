@@ -186,6 +186,8 @@ export const API_ROUTER = {
   timeCategoryById: routeById('/api/time/categories/'),
   timePriorities: route('/api/time/priorities/'),
   timePriorityById: routeById('/api/time/priorities/'),
+  timeTemplates: route('/api/time/templates/'),
+  timeTemplateById: routeById('/api/time/templates/'),
   timeStatuses: route('/api/time/statuses/'),
   knowledge: routeWithQuery<'/api/knowledge/'>('/api/knowledge/'),
   knowledgeCategories: route('/api/knowledge/categories/'),
