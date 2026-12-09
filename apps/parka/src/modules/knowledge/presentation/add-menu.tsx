@@ -12,8 +12,13 @@ import { useSequencedOpen } from '@/shared/navigation/overlay-nav/presentation/u
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { LIST_MODAL, NEW_BACKLOG_TOPIC_MODAL, newModal } from './modal-ids';
 
-const OPTIONS: readonly { label: string; modal: string; icon: LucideIcon }[] = [
-  { label: 'Temat', modal: newModal('topic'), icon: ListChecks },
+const OPTIONS: readonly {
+  label: string;
+  modal: string;
+  icon: LucideIcon;
+  shortcut?: string;
+}[] = [
+  { label: 'Temat', modal: newModal('topic'), icon: ListChecks, shortcut: 'N' },
   { label: 'Temat do backlogu', modal: NEW_BACKLOG_TOPIC_MODAL, icon: Inbox },
   { label: 'Katalogi', modal: LIST_MODAL.catalog, icon: FolderTree },
   { label: 'Kategorie', modal: LIST_MODAL.category, icon: Layers },
@@ -88,17 +93,24 @@ export const AddMenu = ({
             onKeyDown={moveFocus}
             className="flex flex-col gap-1"
           >
-            {OPTIONS.map(({ label, modal, icon: Icon }) => (
+            {OPTIONS.map(({ label, modal, icon: Icon, shortcut }) => (
               <button
                 key={modal}
                 type="button"
                 role="menuitem"
                 data-e2e={`knowledge:add-option:${modal}`}
+                aria-label={label}
+                aria-keyshortcuts={shortcut}
                 onClick={() => openModal(modal)}
                 className={ITEM}
               >
                 <Icon className="h-4 w-4 text-ink-soft" aria-hidden="true" />
                 {label}
+                {shortcut && (
+                  <kbd className="ml-auto rounded-md border border-line px-1.5 text-xs text-ink-soft max-md:hidden">
+                    {shortcut}
+                  </kbd>
+                )}
               </button>
             ))}
           </div>
