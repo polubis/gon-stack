@@ -31,6 +31,8 @@ import { APP_ROUTER } from '@/shared/router/routes';
 import {
   ACCOUNT_MODAL,
   ERROR_CODES,
+  LOGOUT_ALL_MODAL,
+  LOGOUT_MODAL,
   MAX_ACCOUNTS,
   PROFILE_MODAL,
 } from '../configuration/constraints';
@@ -41,6 +43,7 @@ import {
   switchAccount,
 } from '../integration/repository';
 import { AccountAvatar } from './account-avatar';
+import { LogoutDialog } from './logout-dialog';
 import { useAuthContext } from './context';
 import { useProfileSummary, type ProfileSummary } from './profile-summary';
 import { useUnreadSummary } from './unread-summary';
@@ -380,6 +383,9 @@ export const AccountDrawer = () => {
   const auth = useAuthContext();
   const { isOpen } = useModal(ACCOUNT_MODAL);
   const [switchingTo, setSwitchingTo] = useState<Account | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const logout = useModal(LOGOUT_MODAL);
+  const logoutAll = useModal(LOGOUT_ALL_MODAL);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
 
   if (auth.status !== 'authenticated') return null;
@@ -411,10 +417,12 @@ export const AccountDrawer = () => {
   };
 
   const onLogout = async (target: 'active' | 'all') => {
-    closeModal(ACCOUNT_MODAL);
+    setLoggingOut(true);
     try {
       window.location.assign(await logoutAccount(target));
     } catch {
+      setLoggingOut(false);
+      closeModal(target === 'all' ? LOGOUT_ALL_MODAL : LOGOUT_MODAL);
       fail(
         'Nie udało się wylogować',
         ERROR_CODES.logout,
@@ -430,7 +438,18 @@ export const AccountDrawer = () => {
           user={user}
           busy={switchingTo !== null}
           onSwitch={(account) => void onSwitch(account)}
-          onLogout={(target) => void onLogout(target)}
+          onLogout={(target) =>
+            openModal(target === 'all' ? LOGOUT_ALL_MODAL : LOGOUT_MODAL)
+          }
+        />
+      ) : null}
+      {isOpen && (logout.isOpen || logoutAll.isOpen) ? (
+        <LogoutDialog
+          modal={logoutAll.isOpen ? LOGOUT_ALL_MODAL : LOGOUT_MODAL}
+          all={logoutAll.isOpen}
+          email={user.email}
+          busy={loggingOut}
+          onConfirm={() => void onLogout(logoutAll.isOpen ? 'all' : 'active')}
         />
       ) : null}
       {switchingTo ? <SwitchingScreen email={switchingTo.email} /> : null}

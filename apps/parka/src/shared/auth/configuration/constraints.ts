@@ -10,3 +10,5 @@ export const ERROR_CODES = {
 /** URL ids of the account modals (see `shared/router/modal-stack`). */
 export const ACCOUNT_MODAL = 'account';
 export const PROFILE_MODAL = 'profile';
+export const LOGOUT_MODAL = 'logout';
+export const LOGOUT_ALL_MODAL = 'logout-all';
