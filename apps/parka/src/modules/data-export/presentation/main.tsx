@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card, ScreenHeader } from '@/shared/ui/layout';
 import { ErrorState } from '@/shared/ui/error-state';
+import { Toast, type ToastNotice } from '@/shared/ui/toast';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
 import { ERROR_CODES, FORMATS } from '../configuration/constraints';
 import { toFile, toRows } from './selectors';
@@ -24,6 +25,7 @@ const DataExportView = () => {
   const isLoading = ctx.useIsLoading();
   const [format, setFormat] = useState<Format>('csv');
   const [done, setDone] = useState(false);
+  const [failure, setFailure] = useState<ToastNotice | null>(null);
 
   useEffect(() => {
     ctx.load();
@@ -33,8 +35,21 @@ const DataExportView = () => {
   const ready = !initializing && error === null && !isEmpty;
 
   const exportNow = () => {
-    download(toFile(format, toRows(expenses, categories)));
-    setDone(true);
+    setFailure(null);
+    try {
+      download(toFile(format, toRows(expenses, categories)));
+      setDone(true);
+    } catch (e) {
+      setDone(false);
+      setFailure({
+        tone: 'error',
+        title: 'Nie udało się pobrać pliku',
+        code: ERROR_CODES.download,
+        description:
+          e instanceof Error && e.message ? e.message : 'Spróbuj ponownie.',
+        retry: exportNow,
+      });
+    }
   };
 
   return (
@@ -142,6 +157,14 @@ const DataExportView = () => {
           </>
         ) : null}
       </main>
+
+      {failure ? (
+        <Toast
+          data-e2e="data-export:toast"
+          notice={failure}
+          onClose={() => setFailure(null)}
+        />
+      ) : null}
     </div>
   );
 };
