@@ -373,6 +373,7 @@ export const TASK_HISTORY_FIELDS = [
   'at',
   'done',
   'in_progress',
+  'status',
 ] as const;
 
 /** One immutable fact about a task; `bot` names the MCP token behind it (never the secret). */
