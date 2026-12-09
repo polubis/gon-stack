@@ -61,6 +61,21 @@ describe('task filters', () => {
     expect(found.map((task) => task.title)).toEqual(['a']);
   });
 
+  it('reads the sort direction from the link and falls back to the natural one', () => {
+    const read = (query: string) =>
+      filtersFromParams(new URLSearchParams(query)).direction;
+    expect(read('sort=title&dir=desc')).toBe('desc');
+    expect(read('sort=priority')).toBe('desc');
+    expect(read('dir=zzz')).toBe('asc');
+  });
+
+  it('writes the direction only when it differs from the sort default', () => {
+    expect(filtersToParams({ ...NO_FILTERS, direction: 'asc' }).dir).toBeNull();
+    expect(filtersToParams({ ...NO_FILTERS, direction: 'desc' }).dir).toBe(
+      'desc',
+    );
+  });
+
   it('counts only filters that narrow, not the sort', () => {
     expect(activeFilterCount({ ...NO_FILTERS, sort: 'title' })).toBe(0);
     expect(

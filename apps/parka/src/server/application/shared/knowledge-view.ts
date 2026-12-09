@@ -20,6 +20,7 @@ export type KnowledgeFilters = {
   tagId?: string | undefined;
   progress?: 'all' | 'untouched' | 'started' | 'done' | undefined;
   sort?: 'position' | 'title' | 'newest' | undefined;
+  direction?: 'asc' | 'desc' | undefined;
   from?: string | undefined;
   to?: string | undefined;
   scope?: 'all' | 'scheduled' | 'undated' | undefined;
@@ -66,11 +67,14 @@ export const filterTopics = <T extends Topic>(
         filters.progress === 'all' ||
         stateOf(t) === filters.progress),
   );
+  const natural = filters.sort === 'newest' ? 'desc' : 'asc';
   if (filters.sort === 'title')
-    return kept.sort((a, b) => a.title.localeCompare(b.title));
-  if (filters.sort === 'newest')
-    return kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return kept;
+    kept.sort((a, b) => a.title.localeCompare(b.title));
+  else if (filters.sort === 'newest')
+    kept.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return !filters.direction || filters.direction === natural
+    ? kept
+    : kept.reverse();
 };
 
 /** Progress over all topics; a topic without reels counts as untouched. */

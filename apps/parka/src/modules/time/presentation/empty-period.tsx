@@ -39,7 +39,13 @@ export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
             <Button
               variant="ghost"
               data-e2e="time:empty-clear-filters"
-              onClick={() => setFilters({ ...NO_FILTERS, sort: filters.sort })}
+              onClick={() =>
+                setFilters({
+                  ...NO_FILTERS,
+                  sort: filters.sort,
+                  direction: filters.direction,
+                })
+              }
               className="w-auto px-3 py-2"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />{' '}

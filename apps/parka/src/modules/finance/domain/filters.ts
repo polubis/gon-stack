@@ -1,4 +1,24 @@
+import {
+  DIRECTION_PARAM,
+  directed,
+  directionOf,
+  type SortDirection,
+} from '@/shared/sort/direction';
 import type { CategoryId, Category, Expense } from './models';
+
+export const EXPENSE_SORTS = ['date', 'amount'] as const;
+export type ExpenseSort = (typeof EXPENSE_SORTS)[number];
+
+export const EXPENSE_SORT_LABELS: Record<ExpenseSort, string> = {
+  date: 'Data',
+  amount: 'Kwota',
+};
+
+/** Both orders start with the newest / biggest on top. */
+export const EXPENSE_SORT_DIRECTIONS: Record<ExpenseSort, SortDirection> = {
+  date: 'desc',
+  amount: 'desc',
+};
 
 export const KIND_FILTERS = ['all', 'bill', 'recurring', 'single'] as const;
 export type KindFilter = (typeof KIND_FILTERS)[number];
@@ -26,6 +46,8 @@ export type FinanceFilters = {
   paymentMethod: string | null;
   kind: KindFilter;
   source: SourceFilter;
+  sort: ExpenseSort;
+  direction: SortDirection;
 };
 
 export const NO_FILTERS: FinanceFilters = {
@@ -34,6 +56,8 @@ export const NO_FILTERS: FinanceFilters = {
   paymentMethod: null,
   kind: 'all',
   source: 'all',
+  sort: 'date',
+  direction: 'desc',
 };
 
 export const FILTER_PARAMS = {
@@ -42,6 +66,8 @@ export const FILTER_PARAMS = {
   paymentMethod: 'pay',
   kind: 'kind',
   source: 'source',
+  sort: 'sort',
+  direction: DIRECTION_PARAM,
 } as const;
 
 const oneOf = <T extends string>(
@@ -50,14 +76,22 @@ const oneOf = <T extends string>(
   fallback: T,
 ): T => options.find((option) => option === value) ?? fallback;
 
-export const filtersFromParams = (params: URLSearchParams): FinanceFilters => ({
-  query: params.get(FILTER_PARAMS.query) ?? '',
-  categoryId: (params.get(FILTER_PARAMS.categoryId) ||
-    null) as CategoryId | null,
-  paymentMethod: params.get(FILTER_PARAMS.paymentMethod) || null,
-  kind: oneOf(KIND_FILTERS, params.get(FILTER_PARAMS.kind), 'all'),
-  source: oneOf(SOURCE_FILTERS, params.get(FILTER_PARAMS.source), 'all'),
-});
+export const filtersFromParams = (params: URLSearchParams): FinanceFilters => {
+  const sort = oneOf(EXPENSE_SORTS, params.get(FILTER_PARAMS.sort), 'date');
+  return {
+    query: params.get(FILTER_PARAMS.query) ?? '',
+    categoryId: (params.get(FILTER_PARAMS.categoryId) ||
+      null) as CategoryId | null,
+    paymentMethod: params.get(FILTER_PARAMS.paymentMethod) || null,
+    kind: oneOf(KIND_FILTERS, params.get(FILTER_PARAMS.kind), 'all'),
+    source: oneOf(SOURCE_FILTERS, params.get(FILTER_PARAMS.source), 'all'),
+    sort,
+    direction: directionOf(
+      params.get(FILTER_PARAMS.direction),
+      EXPENSE_SORT_DIRECTIONS[sort],
+    ),
+  };
+};
 
 /** Param updates for the filters: defaults become `null` (param removed). */
 export const filtersToParams = (
@@ -68,8 +102,30 @@ export const filtersToParams = (
   [FILTER_PARAMS.paymentMethod]: filters.paymentMethod,
   [FILTER_PARAMS.kind]: filters.kind === 'all' ? null : filters.kind,
   [FILTER_PARAMS.source]: filters.source === 'all' ? null : filters.source,
+  [FILTER_PARAMS.sort]: filters.sort === 'date' ? null : filters.sort,
+  [FILTER_PARAMS.direction]:
+    filters.direction === EXPENSE_SORT_DIRECTIONS[filters.sort]
+      ? null
+      : filters.direction,
 });
 
+/** Expenses in the chosen order (the list is not changed). */
+export const sortExpenses = (
+  expenses: readonly Expense[],
+  sort: ExpenseSort,
+  direction: SortDirection,
+): Expense[] =>
+  directed(
+    [...expenses].sort(
+      sort === 'amount'
+        ? (a, b) => b.amount - a.amount
+        : (a, b) => Date.parse(b.date) - Date.parse(a.date),
+    ),
+    EXPENSE_SORT_DIRECTIONS[sort],
+    direction,
+  );
+
+/** Sorting does not hide anything, so it is not counted. */
 export const phraseOf = (query: string): string => query.trim();
 
 export const activeFilterCount = (filters: FinanceFilters): number =>

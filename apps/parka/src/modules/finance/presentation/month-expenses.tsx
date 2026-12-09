@@ -30,6 +30,7 @@ import {
   activeFilterCount,
   describeFilters,
   NO_FILTERS,
+  sortExpenses,
 } from '../domain/filters';
 import { periodTitle } from '../domain/period';
 import type {
@@ -185,7 +186,10 @@ const ExpenseList = ({
    */
   bleed: ListBleed;
 }) => {
-  const { updateExpense } = useContext();
+  const ctx = useContext();
+  const { updateExpense } = ctx;
+  // Day headings only make sense while the list follows the dates.
+  const byDate = ctx.useFilters().sort === 'date';
   const rows = useListChanges(expenses, expenseKey, scope);
   if (rows.length === 0 && empty)
     return <div className={cn('h-full', LIST_BLEED[bleed].row)}>{empty}</div>;
@@ -195,7 +199,8 @@ const ExpenseList = ({
         const category = categoryOf(categories, e.categoryId);
         const change = changeProps(phase);
         const day = dayOf(e.date);
-        const newDay = i === 0 || dayOf(rows[i - 1].item.date) !== day;
+        const newDay =
+          byDate && (i === 0 || dayOf(rows[i - 1].item.date) !== day);
         return (
           <Fragment key={key}>
             {newDay ? (
@@ -384,7 +389,11 @@ export const MonthExpenses = ({
     : [];
   // The modal lists every rule, however far its next payment is.
   const everyUpcoming = upcomingCharges(recurring, today);
-  const inPeriod = expensesInPeriod(expenses, period);
+  const inPeriod = sortExpenses(
+    expensesInPeriod(expenses, period),
+    filters.sort,
+    filters.direction,
+  );
   const tabs = categoryTabs(inPeriod, categories);
   // The chosen category may have no expenses in another period: show all then.
   const active = tabs.some((t) => t.category.id === filter) ? filter : null;
@@ -492,7 +501,13 @@ export const MonthExpenses = ({
                     <Button
                       variant="ghost"
                       data-e2e="finance:filters-reset"
-                      onClick={() => ctx.setFilters(NO_FILTERS)}
+                      onClick={() =>
+                        ctx.setFilters({
+                          ...NO_FILTERS,
+                          sort: filters.sort,
+                          direction: filters.direction,
+                        })
+                      }
                       className="w-auto px-3 py-1.5"
                     >
                       Wyczyść filtry

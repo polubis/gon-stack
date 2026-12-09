@@ -5,12 +5,14 @@ import { cn } from '@repo/react-kit/cn';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
+import { SortDirectionRadios } from '@/shared/ui/sort-direction';
 import { QUERY_MAX_LENGTH } from '../configuration/constraints';
 import {
   activeFilterCount,
   NO_FILTERS,
   PROGRESS_FILTERS,
   PROGRESS_LABELS,
+  SORT_DIRECTIONS_DEFAULT,
   SORT_LABELS,
   SORTS,
 } from '../domain/filters';
@@ -115,7 +117,10 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
   } = useContext();
   useModalMounted(modal);
   const active = activeFilterCount(filters);
-  const dirty = active > 0 || filters.sort !== NO_FILTERS.sort;
+  const dirty =
+    active > 0 ||
+    filters.sort !== NO_FILTERS.sort ||
+    filters.direction !== NO_FILTERS.direction;
   return (
     <Dialog.Root
       open
@@ -236,7 +241,18 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
               options={SORTS}
               labels={SORT_LABELS}
               value={filters.sort}
-              onChange={(sort) => setFilters({ ...filters, sort })}
+              onChange={(sort) =>
+                setFilters({
+                  ...filters,
+                  sort,
+                  direction: SORT_DIRECTIONS_DEFAULT[sort],
+                })
+              }
+            />
+            <SortDirectionRadios
+              data-e2e="knowledge:filter-direction"
+              value={filters.direction}
+              onChange={(direction) => setFilters({ ...filters, direction })}
             />
           </div>
           <div className="sticky bottom-0 modal-bleed-3 mt-auto flex gap-2 bg-card modal-px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

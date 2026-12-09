@@ -22,7 +22,7 @@ const DaySection = ({ day }: { day: string }) => {
     filters,
   } = useContext();
   const rows = useListChanges(
-    tasksOn(tasks, day, priorities, filters.sort, statuses),
+    tasksOn(tasks, day, priorities, filters.sort, statuses, filters.direction),
     taskKey,
     `${day}:${initializing}`,
   );

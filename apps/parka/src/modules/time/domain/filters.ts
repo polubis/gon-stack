@@ -1,3 +1,8 @@
+import {
+  DIRECTION_PARAM,
+  directionOf,
+  type SortDirection,
+} from '@/shared/sort/direction';
 import type {
   Category,
   CategoryId,
@@ -24,6 +29,15 @@ export const TASK_SORTS = [
 ] as const;
 export type TaskSort = (typeof TASK_SORTS)[number];
 
+/** Direction each sort starts in (priority: highest first). */
+export const TASK_SORT_DIRECTIONS: Record<TaskSort, SortDirection> = {
+  time: 'asc',
+  priority: 'desc',
+  title: 'asc',
+  key: 'asc',
+  status: 'asc',
+};
+
 export const STATUS_LABELS: Record<StatusFilter, string> = {
   open: 'Niezrobione',
   started: 'W trakcie',
@@ -42,6 +56,7 @@ export type TaskFilters = {
   timing: TimingFilter;
   recurring: RecurringFilter;
   sort: TaskSort;
+  direction: SortDirection;
 };
 
 export const NO_FILTERS: TaskFilters = {
@@ -52,6 +67,7 @@ export const NO_FILTERS: TaskFilters = {
   timing: 'all',
   recurring: 'all',
   sort: 'time',
+  direction: 'asc',
 };
 
 /** Query params of the filters (see `filtersFromParams`). */
@@ -63,6 +79,7 @@ export const FILTER_PARAMS = {
   timing: 'timing',
   recurring: 'rec',
   sort: 'sort',
+  direction: DIRECTION_PARAM,
 } as const;
 
 const oneOf = <T extends string>(
@@ -74,21 +91,28 @@ const oneOf = <T extends string>(
 const listOf = (value: string | null): string[] =>
   value ? value.split(',').filter(Boolean) : [];
 
-export const filtersFromParams = (params: URLSearchParams): TaskFilters => ({
-  query: params.get(FILTER_PARAMS.query) ?? '',
-  statuses: STATUS_FILTERS.filter((status) =>
-    listOf(params.get(FILTER_PARAMS.statuses)).includes(status),
-  ),
-  categoryIds: listOf(params.get(FILTER_PARAMS.categoryIds)) as CategoryId[],
-  priorityIds: listOf(params.get(FILTER_PARAMS.priorityIds)) as PriorityId[],
-  timing: oneOf(TIMING_FILTERS, params.get(FILTER_PARAMS.timing), 'all'),
-  recurring: oneOf(
-    RECURRING_FILTERS,
-    params.get(FILTER_PARAMS.recurring),
-    'all',
-  ),
-  sort: oneOf(TASK_SORTS, params.get(FILTER_PARAMS.sort), 'time'),
-});
+export const filtersFromParams = (params: URLSearchParams): TaskFilters => {
+  const sort = oneOf(TASK_SORTS, params.get(FILTER_PARAMS.sort), 'time');
+  return {
+    query: params.get(FILTER_PARAMS.query) ?? '',
+    statuses: STATUS_FILTERS.filter((status) =>
+      listOf(params.get(FILTER_PARAMS.statuses)).includes(status),
+    ),
+    categoryIds: listOf(params.get(FILTER_PARAMS.categoryIds)) as CategoryId[],
+    priorityIds: listOf(params.get(FILTER_PARAMS.priorityIds)) as PriorityId[],
+    timing: oneOf(TIMING_FILTERS, params.get(FILTER_PARAMS.timing), 'all'),
+    recurring: oneOf(
+      RECURRING_FILTERS,
+      params.get(FILTER_PARAMS.recurring),
+      'all',
+    ),
+    sort,
+    direction: directionOf(
+      params.get(FILTER_PARAMS.direction),
+      TASK_SORT_DIRECTIONS[sort],
+    ),
+  };
+};
 
 /** Param updates for the filters: defaults become `null` (param removed). */
 export const filtersToParams = (
@@ -102,6 +126,10 @@ export const filtersToParams = (
   [FILTER_PARAMS.recurring]:
     filters.recurring === 'all' ? null : filters.recurring,
   [FILTER_PARAMS.sort]: filters.sort === 'time' ? null : filters.sort,
+  [FILTER_PARAMS.direction]:
+    filters.direction === TASK_SORT_DIRECTIONS[filters.sort]
+      ? null
+      : filters.direction,
 });
 
 const normalized = (text: string): string =>
