@@ -10,6 +10,8 @@ import type {
   Status,
   Task,
   TaskId,
+  Template,
+  TemplateId,
   TimeKind,
 } from './models';
 
@@ -35,6 +37,9 @@ export type Event =
   | TriggerEvent<'[TRIGGER]_CREATE_PRIORITY', { priority: Priority }>
   | TriggerEvent<'[TRIGGER]_UPDATE_PRIORITY', { priority: Priority }>
   | TriggerEvent<'[TRIGGER]_DELETE_PRIORITY', { id: PriorityId }>
+  | TriggerEvent<'[TRIGGER]_CREATE_TEMPLATE', { template: Template }>
+  | TriggerEvent<'[TRIGGER]_UPDATE_TEMPLATE', { template: Template }>
+  | TriggerEvent<'[TRIGGER]_DELETE_TEMPLATE', { id: TemplateId }>
   | TriggerEvent<'[TRIGGER]_SAVE_STATUSES', { statuses: Status[] }>
   | TriggerEvent<'[TRIGGER]_REFRESH'>
   | TriggerEvent<'[TRIGGER]_DISMISS_NOTICE'>;

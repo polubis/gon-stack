@@ -14,6 +14,7 @@ import {
   timeRecurring,
   timeStatus,
   timeTask,
+  timeTemplate,
 } from './general';
 
 /** A year view plus slack. */
@@ -51,6 +52,8 @@ export const listTimeSchema = () =>
           tasks: z.array(timeTask()),
           /** Tasks without a day, whatever the range. */
           backlog: z.array(timeBacklogTask()),
+          /** Saved setups for new tasks, oldest first. */
+          templates: z.array(timeTemplate()),
         }),
       }),
       errorOut(),
@@ -428,5 +431,32 @@ export const listTimeMovesSchema = () =>
         }),
       }),
       errorOut(),
+    ]),
+  });
+
+export const createTimeTemplateSchema = () =>
+  z.object({
+    in: timeTemplate(),
+    out: z.union([
+      z.object({ code: z.literal(201), data: timeTemplate() }),
+      errorOut(),
+    ]),
+  });
+
+export const updateTimeTemplateSchema = () =>
+  z.object({
+    in: timeTemplate(),
+    out: z.union([
+      z.object({ code: z.literal(200), data: timeTemplate() }),
+      writeErrors,
+    ]),
+  });
+
+export const deleteTimeTemplateSchema = () =>
+  z.object({
+    in: z.object({ id: z.string().min(1) }),
+    out: z.union([
+      z.object({ code: z.literal(200), ok: z.literal(true) }),
+      writeErrors,
     ]),
   });

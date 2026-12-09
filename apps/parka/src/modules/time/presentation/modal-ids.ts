@@ -1,4 +1,9 @@
-import type { CategoryId, PriorityId, TaskId } from '../domain/models';
+import type {
+  CategoryId,
+  PriorityId,
+  TaskId,
+  TemplateId,
+} from '../domain/models';
 
 /** URL ids of the time modals (see `shared/router/modal-stack`). */
 export const NEW_TASK_MODAL = 'task-new';
@@ -18,9 +23,13 @@ export const NEW_PRIORITY_MODAL = 'priority-new';
 export const CATEGORIES_MODAL = 'categories';
 export const PRIORITIES_MODAL = 'priorities';
 export const STATUSES_MODAL = 'statuses';
+export const TEMPLATES_MODAL = 'templates';
+export const NEW_TEMPLATE_MODAL = 'template-new';
 
 const EDIT_CATEGORY_PREFIX = 'category-edit:';
 const DELETE_CATEGORY_PREFIX = 'category-delete:';
+const EDIT_TEMPLATE_PREFIX = 'template-edit:';
+const DELETE_TEMPLATE_PREFIX = 'template-delete:';
 const EDIT_PRIORITY_PREFIX = 'priority-edit:';
 const DELETE_PRIORITY_PREFIX = 'priority-delete:';
 const NEW_TASK_ON_PREFIX = 'task-new:';
@@ -151,4 +160,20 @@ export const deletePriorityModal = (id: PriorityId): string =>
 export const deletedPriorityIdOf = (modal: string): PriorityId | null =>
   modal.startsWith(DELETE_PRIORITY_PREFIX)
     ? (modal.slice(DELETE_PRIORITY_PREFIX.length) as PriorityId)
+    : null;
+
+export const editTemplateModal = (id: TemplateId): string =>
+  `${EDIT_TEMPLATE_PREFIX}${id}`;
+
+export const editedTemplateIdOf = (modal: string): TemplateId | null =>
+  modal.startsWith(EDIT_TEMPLATE_PREFIX)
+    ? (modal.slice(EDIT_TEMPLATE_PREFIX.length) as TemplateId)
+    : null;
+
+export const deleteTemplateModal = (id: TemplateId): string =>
+  `${DELETE_TEMPLATE_PREFIX}${id}`;
+
+export const deletedTemplateIdOf = (modal: string): TemplateId | null =>
+  modal.startsWith(DELETE_TEMPLATE_PREFIX)
+    ? (modal.slice(DELETE_TEMPLATE_PREFIX.length) as TemplateId)
     : null;

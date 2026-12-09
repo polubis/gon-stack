@@ -1263,6 +1263,55 @@ export type Database = {
           },
         ];
       };
+      time_templates: {
+        Row: {
+          at: string | null;
+          category_id: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          priority_id: string;
+          title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string | null;
+          category_id: string;
+          created_at?: string;
+          description?: string | null;
+          id: string;
+          priority_id: string;
+          title: string;
+          user_id: string;
+        };
+        Update: {
+          at?: string | null;
+          category_id?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          priority_id?: string;
+          title?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'time_templates_category_fk';
+            columns: ['user_id', 'category_id'];
+            isOneToOne: false;
+            referencedRelation: 'time_categories';
+            referencedColumns: ['user_id', 'id'];
+          },
+          {
+            foreignKeyName: 'time_templates_priority_fk';
+            columns: ['user_id', 'priority_id'];
+            isOneToOne: false;
+            referencedRelation: 'time_priorities';
+            referencedColumns: ['user_id', 'id'];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;

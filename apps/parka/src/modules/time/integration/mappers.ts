@@ -16,6 +16,8 @@ import type {
   StatusId,
   Task,
   TaskId,
+  Template,
+  TemplateId,
 } from '../domain/models';
 
 type ListData = InferOut<
@@ -26,6 +28,7 @@ type ListData = InferOut<
 type CategoryDto = ListData['categories'][number];
 type PriorityDto = ListData['priorities'][number];
 type StatusDto = ListData['statuses'][number];
+type TemplateDto = ListData['templates'][number];
 type TaskDto = ListData['tasks'][number];
 type BacklogDto = ListData['backlog'][number];
 
@@ -45,6 +48,15 @@ export const toPriority = (dto: PriorityDto): Priority => ({
   id: dto.id as PriorityId,
   name: dto.name,
   value: dto.value,
+});
+
+export const toTemplate = (dto: TemplateDto): Template => ({
+  id: dto.id as TemplateId,
+  title: dto.title,
+  description: dto.description,
+  categoryId: dto.categoryId as CategoryId,
+  priorityId: dto.priorityId as PriorityId,
+  at: dto.at,
 });
 
 export const toStatus = (dto: StatusDto): Status => ({

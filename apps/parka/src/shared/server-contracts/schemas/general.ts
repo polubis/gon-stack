@@ -97,6 +97,21 @@ export const timeBacklogTask = () =>
     device: device().nullable().default(null),
   });
 
+/** A saved setup that prefills the add-task form: a task without a day or state. */
+export const timeTemplate = () =>
+  z.object({
+    id: z.string().min(1),
+    title: z.string().trim().min(1).max(160),
+    description: z.string().trim().max(5000).nullable().default(null),
+    categoryId: z.string().min(1),
+    priorityId: z.string().min(1),
+    /** `HH:MM`; `null` lasts the whole day. */
+    at: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .nullable(),
+  });
+
 /** A task rule is an instruction: the server makes plain tasks from it. */
 export const timeRecurring = () =>
   z.object({

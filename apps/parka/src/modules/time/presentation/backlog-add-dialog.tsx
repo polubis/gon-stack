@@ -11,12 +11,18 @@ import {
   TASK_TITLE_MAX_LENGTH,
 } from '../configuration/constraints';
 import { newTaskId } from '../domain/ids';
-import type { BacklogTask, CategoryId, PriorityId } from '../domain/models';
+import type {
+  BacklogTask,
+  CategoryId,
+  PriorityId,
+  Template,
+} from '../domain/models';
 import { CategoryPicker } from './category-picker';
 import { useContext } from './context';
 import { DescriptionField } from './description-field';
 import { ModalShell } from './modal-shell';
 import { PriorityPicker } from './priority-picker';
+import { TemplatePicker } from './template-picker';
 import { ModalFooter } from '@/shared/ui/modal-footer';
 
 /** Adds (or edits) a task without a day; saving is optimistic. */
@@ -75,6 +81,13 @@ export const BacklogAddDialog = ({
     void loadDeviceHints();
   }, []);
 
+  const applyTemplate = (template: Template) => {
+    setTitle(template.title);
+    setDescription(template.description ?? '');
+    setCategoryId(template.categoryId);
+    setPriorityId(template.priorityId);
+  };
+
   const titleError = title.trim() === '' ? 'Podaj nazwę zadania.' : null;
   const pickError =
     categoryId === undefined
@@ -114,6 +127,7 @@ export const BacklogAddDialog = ({
       }
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        {!editing ? <TemplatePicker onPick={applyTemplate} /> : null}
         <Field label="Nazwa" required>
           <ClearableInput
             type="text"

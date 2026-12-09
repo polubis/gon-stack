@@ -13,6 +13,8 @@ import type {
   Status,
   Task,
   TaskId,
+  Template,
+  TemplateId,
   TimeKind,
 } from '../domain/models';
 
@@ -51,6 +53,12 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
       trigger('[TRIGGER]_UPDATE_PRIORITY', { priority }),
     deletePriority: (id: PriorityId) =>
       trigger('[TRIGGER]_DELETE_PRIORITY', { id }),
+    createTemplate: (template: Template) =>
+      trigger('[TRIGGER]_CREATE_TEMPLATE', { template }),
+    updateTemplate: (template: Template) =>
+      trigger('[TRIGGER]_UPDATE_TEMPLATE', { template }),
+    deleteTemplate: (id: TemplateId) =>
+      trigger('[TRIGGER]_DELETE_TEMPLATE', { id }),
     saveStatuses: (statuses: Status[]) =>
       trigger('[TRIGGER]_SAVE_STATUSES', { statuses }),
     notify: (notice: NoticeBody) => notify(store, notice),
@@ -59,6 +67,7 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
     useBacklog: () => store.$backlog.use(),
     useCategories: () => store.$categories.use(),
     usePriorities: () => store.$priorities.use(),
+    useTemplates: () => store.$templates.use(),
     useStatuses: () => store.$statuses.use(),
     useLoaded: () => store.$horizon.use() !== null,
     useHorizon: () => store.$horizon.use(),

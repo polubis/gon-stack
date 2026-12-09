@@ -37,11 +37,18 @@ import {
   NEW_RECURRING_TASK_MODAL,
   NEW_TASK_MODAL,
   viewedIdOf,
+  TEMPLATES_MODAL,
+  NEW_TEMPLATE_MODAL,
+  deletedTemplateIdOf,
+  editedTemplateIdOf,
+  editTemplateModal,
 } from './modal-ids';
 import { RecurringScopeDialog } from '@/shared/ui/recurring-scope-dialog';
 import { MoveDialog } from './move-dialog';
 import { PriorityDialog } from './priority-dialog';
 import { PrioritiesDialog } from './priorities-dialog';
+import { TemplateDialog } from './template-dialog';
+import { TemplatesDialog } from './templates-dialog';
 import { StatusesDialog } from './statuses-dialog';
 import { TaskDialog } from './task-dialog';
 import { TaskDetails } from './task-details';
@@ -62,6 +69,8 @@ export const TaskModals = ({
     backlog,
     categories,
     priorities,
+    templates,
+    deleteTemplate,
     deleteTask,
     deleteCategory,
     deletePriority,
@@ -110,6 +119,16 @@ export const TaskModals = ({
     }
   }, [initializing, stack, priorities]);
 
+  // And for a template that is gone.
+  useEffect(() => {
+    if (initializing) return;
+    for (const modal of stack) {
+      const id = editedTemplateIdOf(modal) ?? deletedTemplateIdOf(modal);
+      if (id !== null && !templates.some((template) => template.id === id))
+        closeModal(modal);
+    }
+  }, [initializing, stack, templates]);
+
   const dialog = (modal: string) => {
     if (modal === NEW_TASK_MODAL)
       return <TaskDialog key={modal} modal={modal} defaultDay={defaultDay} />;
@@ -141,10 +160,42 @@ export const TaskModals = ({
       return <PriorityDialog key={modal} modal={modal} />;
     if (modal === STATUSES_MODAL)
       return <StatusesDialog key={modal} modal={modal} />;
+    if (modal === TEMPLATES_MODAL)
+      return <TemplatesDialog key={modal} modal={modal} />;
+    if (modal === NEW_TEMPLATE_MODAL)
+      return <TemplateDialog key={modal} modal={modal} />;
     if (modal === CATEGORIES_MODAL)
       return <CategoriesDialog key={modal} modal={modal} />;
     if (modal === PRIORITIES_MODAL)
       return <PrioritiesDialog key={modal} modal={modal} />;
+
+    const editedTemplate = templates.find(
+      (template) => template.id === editedTemplateIdOf(modal),
+    );
+    if (editedTemplate)
+      return (
+        <TemplateDialog key={modal} modal={modal} template={editedTemplate} />
+      );
+
+    const deletedTemplate = templates.find(
+      (template) => template.id === deletedTemplateIdOf(modal),
+    );
+    if (deletedTemplate)
+      return (
+        <DeleteDialog
+          key={modal}
+          modal={modal}
+          task={{ title: deletedTemplate.title }}
+          title="Usunąć szablon?"
+          description="Zadania utworzone z tego szablonu zostają bez zmian."
+          onConfirm={() => {
+            deleteTemplate(deletedTemplate.id);
+            closeModalThen(modal, () =>
+              closeModal(editTemplateModal(deletedTemplate.id)),
+            );
+          }}
+        />
+      );
 
     const editedPriority = priorities.find(
       (priority) => priority.id === editedPriorityIdOf(modal),
@@ -164,7 +215,7 @@ export const TaskModals = ({
           modal={modal}
           task={{ title: deletedPriority.name }}
           title="Usunąć priorytet?"
-          description={`Priorytetu „${deletedPriority.name}” nie da się usunąć, dopóki używają go zadania lub cykle.`}
+          description={`Priorytetu „${deletedPriority.name}” nie da się usunąć, dopóki używają go zadania, cykle lub szablony.`}
           onConfirm={() => {
             deletePriority(deletedPriority.id);
             closeModalThen(modal, () =>
@@ -192,7 +243,7 @@ export const TaskModals = ({
           modal={modal}
           task={{ title: deletedCategory.name }}
           title="Usunąć kategorię?"
-          description={`Kategorii „${deletedCategory.name}” nie da się usunąć, dopóki używają jej zadania lub cykle.`}
+          description={`Kategorii „${deletedCategory.name}” nie da się usunąć, dopóki używają jej zadania, cykle lub szablony.`}
           onConfirm={() => {
             deleteCategory(deletedCategory.id);
             closeModalThen(modal, () =>

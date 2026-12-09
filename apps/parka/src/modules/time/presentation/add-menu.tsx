@@ -1,6 +1,7 @@
 import { type ComponentProps, type KeyboardEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import {
+  FileText,
   Flag,
   Inbox,
   ListChecks,
@@ -19,6 +20,7 @@ import {
   NEW_RECURRING_TASK_MODAL,
   NEW_TASK_MODAL,
   STATUSES_MODAL,
+  TEMPLATES_MODAL,
 } from './modal-ids';
 
 const OPTIONS: readonly {
@@ -35,6 +37,7 @@ const OPTIONS: readonly {
     shortcut: 'C',
   },
   { label: 'Do backlogu', modal: NEW_BACKLOG_MODAL, icon: Inbox },
+  { label: 'Szablony', modal: TEMPLATES_MODAL, icon: FileText },
   { label: 'Kategorie', modal: CATEGORIES_MODAL, icon: Tag },
   { label: 'Priorytety', modal: PRIORITIES_MODAL, icon: Flag },
   { label: 'Statusy zadań', modal: STATUSES_MODAL, icon: Settings2 },

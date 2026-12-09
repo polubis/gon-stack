@@ -73,7 +73,7 @@ describe('time dialogs focus', () => {
 });
 
 describe('time add menu', () => {
-  it('offers task, recurring task, backlog, categories and priorities', async () => {
+  it('offers task, recurring task, backlog, templates, categories and priorities', async () => {
     const user = userEvent.setup();
     await ready();
 
@@ -84,6 +84,7 @@ describe('time add menu', () => {
       'Zadanie',
       'Zadanie cykliczne',
       'Do backlogu',
+      'Szablony',
       'Kategorie',
       'Priorytety',
       'Statusy zadań',

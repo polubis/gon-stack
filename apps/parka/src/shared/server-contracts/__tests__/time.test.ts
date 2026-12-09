@@ -3,6 +3,7 @@ import {
   createTimeBacklogTaskSchema,
   updateTimeBacklogTaskSchema,
   createTimePrioritySchema,
+  createTimeTemplateSchema,
   deleteTimePrioritySchema,
   updateTimePrioritySchema,
   createTimeRecurringSchema,
@@ -263,6 +264,34 @@ describe('time backlog contract', () => {
         ...BACKLOG_TASK,
         ...patch,
       }).success,
+    ).toBe(false);
+  });
+});
+
+describe('time template contract', () => {
+  const TEMPLATE = {
+    id: 'tpl-1',
+    title: 'Raport',
+    categoryId: 'work',
+    priorityId: 'high',
+    at: null,
+  };
+
+  it('accepts a template without a description', () => {
+    const parsed = createTimeTemplateSchema().shape.in.safeParse(TEMPLATE);
+
+    expect(parsed.success && parsed.data.description).toBeNull();
+  });
+
+  it.each([
+    ['an empty title', { title: ' ' }],
+    ['a too long title', { title: 'x'.repeat(161) }],
+    ['an hour out of range', { at: '24:00' }],
+    ['a time with seconds', { at: '09:00:00' }],
+  ])('rejects a template with %s', (_, patch) => {
+    expect(
+      createTimeTemplateSchema().shape.in.safeParse({ ...TEMPLATE, ...patch })
+        .success,
     ).toBe(false);
   });
 });

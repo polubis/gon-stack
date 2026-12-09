@@ -6,6 +6,7 @@ import type {
   Priority,
   Status,
   Task,
+  Template,
   TimeKind,
 } from '../domain/models';
 
@@ -18,6 +19,7 @@ export const createStore = () => {
   const $backlog = atom<BacklogTask[]>([]);
   const $categories = atom<Category[]>([]);
   const $priorities = atom<Priority[]>([]);
+  const $templates = atom<Template[]>([]);
   const $statuses = atom<Status[]>(DEFAULT_STATUSES);
   const $initializing = atom(true);
   const $isLoading = atom(false);
@@ -46,6 +48,7 @@ export const createStore = () => {
     $backlog,
     $categories,
     $priorities,
+    $templates,
     $statuses,
     $initializing,
     $isLoading,
