@@ -136,6 +136,27 @@ describe('list task history', () => {
     ]);
   });
 
+  it('lists a custom status change instead of failing the whole history', async () => {
+    results['time_tasks.select'] = ok({ id: 't-1' });
+    results['time_task_history.select'] = ok([
+      {
+        ...ROW,
+        field: 'status',
+        old_value: 'W trakcie',
+        new_value: 'Do sprawdzenia',
+      },
+    ]);
+
+    const response = await run(listTaskHistory, { id: 't-1' });
+
+    expect(response).toMatchObject({
+      code: 200,
+      data: {
+        items: [{ field: 'status', from: 'W trakcie', to: 'Do sprawdzenia' }],
+      },
+    });
+  });
+
   it('says not found for a task that is not the owner one', async () => {
     results['time_tasks.select'] = ok(null);
 
