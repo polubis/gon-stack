@@ -14,7 +14,10 @@ import { dayNumber, shareOf, weekdayShort } from '../domain/format';
 import type { TimeSnapshot } from '../domain/models';
 import type { TaskId } from '@/modules/time/domain/models';
 import { useContext } from './context';
-import { viewTaskModal } from '@/modules/time/presentation/modal-ids';
+import {
+  NEW_TASK_MODAL,
+  viewTaskModal,
+} from '@/modules/time/presentation/modal-ids';
 import { Widget } from './widget';
 
 const Pill = ({
@@ -207,7 +210,10 @@ export const TimeWidget = ({ className }: { className?: string }) => {
             title="Brak zadań na najbliższe dni"
             description="Zaplanuj dzień, a tu zobaczysz postęp, zaległości i cały tydzień."
             action={
-              <Button href={APP_ROUTER.time()} className="w-auto px-4 py-2">
+              <Button
+                href={`${APP_ROUTER.time()}?modal=${NEW_TASK_MODAL}`}
+                className="w-auto px-4 py-2"
+              >
                 <CalendarPlus className="size-4" aria-hidden="true" /> Zaplanuj
                 dzień
               </Button>

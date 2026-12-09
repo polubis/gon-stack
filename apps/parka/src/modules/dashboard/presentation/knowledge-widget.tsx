@@ -9,7 +9,10 @@ import { ERROR_CODES, FOCUS_TOPICS } from '../configuration/constraints';
 import { shareOf } from '../domain/format';
 import type { FocusTopic, KnowledgeSnapshot } from '../domain/models';
 import { useContext } from './context';
-import { reelsModal } from '@/modules/knowledge/presentation/modal-ids';
+import {
+  newModal,
+  reelsModal,
+} from '@/modules/knowledge/presentation/modal-ids';
 import type { TopicId } from '@/modules/knowledge/domain/models';
 import { Widget } from './widget';
 
@@ -127,7 +130,7 @@ export const KnowledgeWidget = ({ className }: { className?: string }) => {
             description="Dodaj pierwszy temat, a tu zobaczysz postęp i to, czego uczysz się dalej."
             action={
               <Button
-                href={APP_ROUTER.knowledge()}
+                href={`${APP_ROUTER.knowledge()}?modal=${newModal('topic')}`}
                 className="w-auto px-4 py-2"
               >
                 <Plus className="size-4" aria-hidden="true" /> Dodaj temat

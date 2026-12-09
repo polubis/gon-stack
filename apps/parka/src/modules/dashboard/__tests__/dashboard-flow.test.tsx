@@ -283,6 +283,26 @@ describe('dashboard', () => {
     expect(await screen.findByText('Brak powiadomień')).toBeTruthy();
   });
 
+  it('opens the add form of the module from every empty widget', async () => {
+    stubApi({
+      finance: { data: EMPTY_FINANCE },
+      time: { data: EMPTY_TIME },
+      knowledge: { data: EMPTY_KNOWLEDGE },
+    });
+
+    render(<Main />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Dodaj wydatek' }),
+    ).toHaveAttribute('href', '/app/expenses/new/');
+    expect(
+      await screen.findByRole('link', { name: /Zaplanuj dzień/ }),
+    ).toHaveAttribute('href', '/app/time/?modal=task-new');
+    expect(
+      await screen.findByRole('link', { name: /Dodaj temat/ }),
+    ).toHaveAttribute('href', '/app/knowledge/?modal=topic-new');
+  });
+
   it('keeps other widgets working when one fails, and retries it', async () => {
     stubApi({ time: { failing: true, data: null } });
 
