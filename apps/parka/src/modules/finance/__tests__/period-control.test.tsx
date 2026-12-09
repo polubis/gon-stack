@@ -80,6 +80,28 @@ describe('finance period control', () => {
     vi.useRealTimers();
   });
 
+  it('softly marks the period that holds today', async () => {
+    await open();
+    expect(valueButton()).toHaveAccessibleName(/\(dziś\)$/);
+
+    await userEvent.click(prev());
+
+    expect(valueButton()).not.toHaveAccessibleName(/\(dziś\)$/);
+  });
+
+  it('marks the current month in the month picker', async () => {
+    await open();
+
+    const picker = await openPicker('Wybierz miesiąc');
+
+    expect(
+      within(picker).getByRole('button', { name: /październik 2026/ }),
+    ).toHaveAttribute('aria-current', 'date');
+    expect(
+      within(picker).getByRole('button', { name: /wrzesień 2026/ }),
+    ).not.toHaveAttribute('aria-current');
+  });
+
   it('swipes right to the previous month and left to come back', async () => {
     await open();
     const main = screen.getByRole('main');

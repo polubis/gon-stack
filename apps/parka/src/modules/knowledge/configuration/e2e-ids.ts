@@ -106,6 +106,7 @@ export type KnowledgeDynamicE2eId =
   | `knowledge:topic-reels:${string}`
   | `knowledge:topic-delete:${string}`
   | `knowledge:topic-reset:${string}`
+  | `knowledge:topic-move-today:${string}`
   | `knowledge:topic-more:${string}`
   | `knowledge:structure-open:${string}`
   | `knowledge:list-edit:${string}`

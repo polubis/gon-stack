@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   CalendarDays,
   Ellipsis,
   Film,
@@ -17,6 +18,7 @@ import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { progressLabel, topicFill } from '../domain/learning';
 import type { Topic } from '../domain/models';
 import { ITEM, moveFocus } from './add-menu';
+import { useContext } from './context';
 import {
   deleteModal,
   editModal,
@@ -32,6 +34,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
     setOpen,
     openModal: replaceWith,
   } = usePopoverOpen(`topic-menu:${scope}:${topic.id}`);
+  const { today, updateTopic } = useContext();
   const label = `Więcej: ${topic.title}`;
   const items: {
     label: string;
@@ -107,6 +110,25 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
             onKeyDown={moveFocus}
             className="flex flex-col gap-1"
           >
+            {topic.studyDay === today ? null : (
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Przenieś na dzisiaj temat: ${topic.title}`}
+                data-e2e={`knowledge:topic-move-today:${topic.id}`}
+                onClick={() => {
+                  setOpen(false);
+                  updateTopic({ ...topic, studyDay: today });
+                }}
+                className={ITEM}
+              >
+                <CalendarCheck
+                  className="size-4 text-ink-soft"
+                  aria-hidden="true"
+                />
+                Przenieś na dzisiaj
+              </button>
+            )}
             {items.map(
               ({ label: text, aria, modal, icon: Icon, id, danger }) => (
                 <button

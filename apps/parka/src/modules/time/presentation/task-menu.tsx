@@ -2,6 +2,7 @@ import { useId } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import {
   CalendarArrowUp,
+  CalendarCheck,
   Copy,
   Ellipsis,
   Inbox,
@@ -27,7 +28,7 @@ const ITEM =
 
 /** "More" popover of a task row: edit, duplicate, move, backlog, delete and where the task came from. */
 export const TaskMenu = ({ task }: { task: Task | BacklogTask }) => {
-  const { sendTaskToBacklog } = useContext();
+  const { sendTaskToBacklog, now, updateTask, moveBacklogTask } = useContext();
   // A repeating task shows once per day: each row needs its own popover id.
   const { open, setOpen, openModal } = usePopoverOpen(
     `task-menu:${task.id}:${useId()}`,
@@ -109,6 +110,30 @@ export const TaskMenu = ({ task }: { task: Task | BacklogTask }) => {
               />
               Przenieś
             </button>
+            {board?.day === now.day ? null : (
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Przenieś na dzisiaj: ${task.title}`}
+                data-e2e={`time:task-move-today:${task.id}`}
+                onClick={() => {
+                  setOpen(false);
+                  if (board)
+                    updateTask(
+                      { ...board, day: now.day },
+                      `Przeniesiono „${task.title}” na dzisiaj.`,
+                    );
+                  else moveBacklogTask(task.id, now.day, 'dzisiaj');
+                }}
+                className={ITEM}
+              >
+                <CalendarCheck
+                  className="h-4 w-4 text-ink-soft"
+                  aria-hidden="true"
+                />
+                Przenieś na dzisiaj
+              </button>
+            )}
             {board && board.recurringId === null ? (
               <button
                 type="button"

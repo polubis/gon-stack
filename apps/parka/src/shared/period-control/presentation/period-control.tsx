@@ -7,6 +7,7 @@ import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import {
   canGoNext,
   clampPeriod,
+  containsDay,
   currentPeriod,
   fromInputValue,
   maxInputValue,
@@ -42,6 +43,15 @@ const JUMP_LABEL = {
   year: 'Wybierz rok',
   custom: 'Wybierz przedział',
 } as const;
+
+/** Soft dot marking what holds today; the text for readers sits on the control. */
+const TodayDot = () => (
+  <span
+    aria-hidden="true"
+    data-e2e="period-control:today-mark"
+    className="size-1.5 shrink-0 rounded-full bg-brand"
+  />
+);
 
 /** Arrow, Home and End keys move focus between the options of a list. */
 const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
@@ -96,6 +106,7 @@ const PeriodChoices = ({
   onPick: (period: Period) => void;
 }) => {
   const value = toInputValue(period);
+  const present = toInputValue(currentPeriod(period.kind, today));
   const pick = (raw: string) => {
     const next = fromInputValue(period.kind, raw);
     if (next) onPick(allowFuture ? next : clampPeriod(next, today));
@@ -113,7 +124,11 @@ const PeriodChoices = ({
         value={value}
         max={allowFuture ? undefined : maxInputValue('day', today)}
         onChange={(e) => pick(e.target.value)}
-        className="h-11 w-full rounded-lg border border-line-strong bg-card px-3 text-sm [color-scheme:light_dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className={cn(
+          'h-11 w-full rounded-lg border bg-card px-3 text-sm [color-scheme:light_dark] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+          value === present ? 'border-brand' : 'border-line-strong',
+        )}
+        data-today={value === present}
       />
     );
   }
@@ -133,13 +148,17 @@ const PeriodChoices = ({
               type="button"
               data-e2e={`period-control:option:${option.value}`}
               aria-pressed={selected}
+              aria-current={option.value === present ? 'date' : undefined}
               onClick={() => pick(option.value)}
               className={cn(
                 OPTION,
                 selected && 'bg-brand-soft font-semibold text-brand',
               )}
             >
-              {option.label}
+              <span className="flex items-center gap-2">
+                {option.label}
+                {option.value === present && <TodayDot />}
+              </span>
               {selected && <Check className="h-4 w-4" aria-hidden="true" />}
             </button>
           </li>
@@ -202,6 +221,7 @@ export const PeriodControl = ({
   } = usePopoverOpen('period-control:kind');
   const range = useModal(PERIOD_RANGE_MODAL);
   const own = period.kind === 'custom';
+  const current = containsDay(period, today);
   const next = allowFuture || canGoNext(period, today);
   const kinds = renderRange ? PERIOD_KINDS : KINDS_WITHOUT_RANGE;
   const fit = (value: Period) =>
@@ -238,12 +258,13 @@ export const PeriodControl = ({
           <div className="flex h-11 min-w-0 flex-1 rounded-full border border-line bg-card text-sm font-semibold shadow-card">
             <Popover.Trigger
               data-e2e="period-control:value"
-              aria-label={`${JUMP_LABEL[period.kind]}: ${periodLabel(period)}`}
+              aria-label={`${JUMP_LABEL[period.kind]}: ${periodLabel(period)}${current ? ' (dziś)' : ''}`}
               className={cn(
                 SEGMENT,
-                'min-w-0 basis-3/4 rounded-l-full pl-4 pr-2',
+                'min-w-0 basis-3/4 gap-2 rounded-l-full pl-4 pr-2',
               )}
             >
+              {current && <TodayDot />}
               <span
                 data-e2e="period-control:label"
                 className="line-clamp-2 text-center leading-tight tabular-nums"

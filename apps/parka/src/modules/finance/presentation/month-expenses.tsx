@@ -149,6 +149,7 @@ const ExpenseList = ({
   onSelect,
   scope,
   menuScope,
+  period,
   sums,
   empty,
 }: {
@@ -159,11 +160,14 @@ const ExpenseList = ({
   scope: string;
   /** Row menus of the card list and of the modal list must not share state. */
   menuScope: string;
+  /** Period shown; a moved expense reloads it. */
+  period: Period;
   /** Day totals over the whole filtered list, not just the rows shown. */
   sums: Map<string, number>;
   /** Shown once no row is left, after the last one finished leaving. */
   empty?: ReactNode;
 }) => {
+  const { updateExpense } = useContext();
   const rows = useListChanges(expenses, expenseKey, scope);
   if (rows.length === 0 && empty) return empty;
   return (
@@ -205,7 +209,11 @@ const ExpenseList = ({
                   {spentMoney(e.amount)}
                 </span>
               </Row>
-              <ExpenseMenu expense={e} scope={menuScope} />
+              <ExpenseMenu
+                expense={e}
+                scope={menuScope}
+                onMoveToday={(moved) => updateExpense(moved, period)}
+              />
             </li>
           </Fragment>
         );
@@ -432,6 +440,7 @@ export const MonthExpenses = ({
             onSelect={onSelect}
             scope={scope}
             menuScope="card"
+            period={period}
             sums={sums}
             empty={
               <EmptyState
@@ -510,6 +519,7 @@ export const MonthExpenses = ({
             onSelect={onSelect}
             scope={scope}
             menuScope="all"
+            period={period}
             sums={sums}
           />
         </DetailDialog>

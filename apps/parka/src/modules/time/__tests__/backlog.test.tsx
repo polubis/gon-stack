@@ -465,3 +465,58 @@ describe('backlog deleting', () => {
     ).toBeVisible();
   });
 });
+
+describe('move to today', () => {
+  const openMenu = async (
+    user: ReturnType<typeof userEvent.setup>,
+    title: string,
+  ) => {
+    await user.click(
+      await screen.findByRole('button', { name: `Więcej: ${title}` }),
+    );
+  };
+
+  it('is offered on a task of another day', async () => {
+    const user = userEvent.setup();
+    backend.seed([task({ id: 't-9', title: 'Raport', day: '2026-10-22' })]);
+    renderTime('day', '2026-10-22');
+
+    await openMenu(user, 'Raport');
+
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Przenieś na dzisiaj: Raport',
+      }),
+    ).toBeVisible();
+  });
+
+  it('is hidden on a task of today', async () => {
+    const user = userEvent.setup();
+    backend.seed([task({ id: 't-9', title: 'Raport', day: TODAY })]);
+    renderTime();
+
+    await openMenu(user, 'Raport');
+
+    expect(
+      await screen.findByRole('menuitem', { name: /^Przenieś:/ }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('menuitem', { name: /Przenieś na dzisiaj/ }),
+    ).toBeNull();
+  });
+
+  it('is always offered in the backlog', async () => {
+    const user = userEvent.setup();
+    backend.seedBacklog([backlogTask({ id: 'b-1', title: 'Dentysta' })]);
+    renderTime();
+    await openBacklog(user);
+
+    await openMenu(user, 'Dentysta');
+
+    expect(
+      await screen.findByRole('menuitem', {
+        name: 'Przenieś na dzisiaj: Dentysta',
+      }),
+    ).toBeVisible();
+  });
+});
