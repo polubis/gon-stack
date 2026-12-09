@@ -173,19 +173,19 @@ const stubApi = ({
 const section = (name: string) => screen.getByRole('region', { name });
 
 describe('dashboard', () => {
-  it('greets the user by first name and sums up every module', async () => {
+  it('titles itself a summary and sums up every module', async () => {
     stubApi();
 
     render(<Main />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Pulpit' }),
+      screen.getByRole('heading', { level: 1, name: 'Podsumowanie' }),
     ).toBeTruthy();
     const finance = section('Finanse');
     await waitFor(() =>
       expect(within(finance).getByText(/1250,00/)).toBeTruthy(),
     );
-    expect(screen.getByText(/, Ala$/)).toBeTruthy();
+    expect(screen.queryByText(/Dzień dobry|Dobry wieczór|, Ala/)).toBeNull();
     expect(
       within(finance).getByRole('progressbar', {
         name: /Wykorzystano 63% limitu/,
@@ -219,6 +219,24 @@ describe('dashboard', () => {
       ).toBeTruthy(),
     );
     expect(within(notifications).getByText('Nieprzeczytane: 1')).toBeTruthy();
+  });
+
+  it('opens a listed task and a listed topic straight from the dashboard', async () => {
+    stubApi();
+
+    render(<Main />);
+
+    const task = await within(section('Czas')).findByRole('link', {
+      name: 'Szczegóły zadania: Zadanie b',
+    });
+    expect(task).toHaveAttribute('href', '/app/time/?modal=task-view:b');
+    const topic = await within(section('Wiedza')).findByRole('link', {
+      name: 'Rolki tematu: Temat react',
+    });
+    expect(topic).toHaveAttribute(
+      'href',
+      '/app/knowledge/?modal=topic-reels:react',
+    );
   });
 
   it('links every widget to its module', async () => {

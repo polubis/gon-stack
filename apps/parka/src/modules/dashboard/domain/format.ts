@@ -18,12 +18,6 @@ const plDayNumber = new Intl.DateTimeFormat('pl-PL', {
   timeZone: 'UTC',
 });
 
-const plToday = new Intl.DateTimeFormat('pl-PL', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-});
-
 const plTime = new Intl.DateTimeFormat('pl-PL', {
   hour: '2-digit',
   minute: '2-digit',
@@ -51,13 +45,6 @@ export const whenLabel = (iso: string, today: string): string =>
   localDay(iso) === today
     ? plTime.format(new Date(iso))
     : dayLabel(localDay(iso), 'short', false).replace(/^\S+\s/, '');
-
-/** Now → `wtorek, 8 grudnia`. */
-export const todayLabel = (now: Date): string => plToday.format(now);
-
-/** Hour-aware hello, e.g. `Dobry wieczór` after 18:00. */
-export const greetingAt = (hour: number): string =>
-  hour < 5 || hour >= 18 ? 'Dobry wieczór' : 'Dzień dobry';
 
 export type Tone = 'brand' | 'warn' | 'danger';
 
