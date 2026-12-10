@@ -117,9 +117,9 @@ const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
   };
 
   return (
-    <form onSubmit={check}>
-      <fieldset className="flex flex-col gap-2 rounded-2xl border border-line p-3">
-        <legend className="px-1 font-semibold">
+    <form onSubmit={check} className="min-w-0">
+      <fieldset className="flex min-w-0 flex-col gap-2 rounded-2xl border border-line p-3">
+        <legend className="max-w-full break-words px-1 font-semibold">
           {number}. {item.question}
         </legend>
         {item.type === 'text' ? (
@@ -141,9 +141,9 @@ const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
                 name={`${id}-q`}
                 checked={picked.includes(at)}
                 onChange={() => toggle(at)}
-                className="size-4 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="size-4 shrink-0 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               />
-              <span>{option.text}</span>
+              <span className="min-w-0 break-words">{option.text}</span>
             </label>
           ))
         )}

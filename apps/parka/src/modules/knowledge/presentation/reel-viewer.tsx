@@ -214,7 +214,9 @@ export const ReelViewer = ({
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    // Swipe is a touch/pen gesture; a mouse drag must not turn pages on desktop.
+    if (event.pointerType === 'mouse' || event.button !== 0 || !event.isPrimary)
+      return;
     if (
       event.target instanceof Element &&
       event.target.closest(

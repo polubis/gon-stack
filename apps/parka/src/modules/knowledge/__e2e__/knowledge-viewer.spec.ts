@@ -31,16 +31,32 @@ const PNG = Buffer.from(
   'base64',
 );
 
-/** Real pointer drag from the middle of `box`. */
-const drag = async (page: Page, box: Locator, dx: number, dy: number) => {
-  const rect = (await box.boundingBox())!;
-  const x = rect.x + rect.width / 2;
-  const y = rect.y + rect.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 5 });
-  await page.mouse.move(x + dx, y + dy, { steps: 5 });
-  await page.mouse.up();
+/** Touch-like pointer drag from the middle of `box` (swipe is touch/pen only). */
+const drag = async (_page: Page, box: Locator, dx: number, dy: number) => {
+  await box.evaluate(
+    (el, [mx, my]) => {
+      const rect = el.getBoundingClientRect();
+      const x = rect.x + rect.width / 2;
+      const y = rect.y + rect.height / 2;
+      const fire = (type: string, at: number) =>
+        el.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 7,
+            pointerType: 'touch',
+            isPrimary: true,
+            button: 0,
+            clientX: x + mx! * at,
+            clientY: y + my! * at,
+          }),
+        );
+      fire('pointerdown', 0);
+      fire('pointermove', 0.5);
+      fire('pointermove', 1);
+      fire('pointerup', 1);
+    },
+    [dx, dy],
+  );
 };
 
 const commands = {

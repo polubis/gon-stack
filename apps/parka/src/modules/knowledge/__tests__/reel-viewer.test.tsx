@@ -103,6 +103,7 @@ describe('reel viewer', () => {
         clientX: 200,
         clientY: 100,
         pointerId: 1,
+        pointerType: 'touch',
         isPrimary: true,
         button: 0,
       });
@@ -129,6 +130,28 @@ describe('reel viewer', () => {
     expect(await screen.findByText('Druga')).toBeVisible();
     swipe(120);
     expect(await screen.findByText('Pierwsza')).toBeVisible();
+  });
+
+  it('ignores a mouse drag on desktop', async () => {
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
+    stage.setPointerCapture = vi.fn();
+    stage.hasPointerCapture = () => false;
+    const mouse = { pointerId: 1, pointerType: 'mouse', isPrimary: true };
+
+    fireEvent.pointerDown(stage, {
+      ...mouse,
+      clientX: 200,
+      clientY: 100,
+      button: 0,
+    });
+    fireEvent.pointerMove(stage, { ...mouse, clientX: 80, clientY: 100 });
+    fireEvent.pointerUp(stage, { ...mouse, clientX: 80, clientY: 100 });
+
+    expect(screen.getByText('Pierwsza')).toBeVisible();
+    expect(screen.queryByText('Druga')).not.toBeInTheDocument();
   });
 
   it('marks a reel done once it is on screen', async () => {
