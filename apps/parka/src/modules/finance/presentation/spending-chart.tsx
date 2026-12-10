@@ -1,5 +1,6 @@
 import { ChartColumn } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { openModal } from '@/shared/router/modal-stack';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -12,8 +13,10 @@ import {
   labelledPoints,
   periodTitle,
   pointLabel,
+  pointSpan,
   pointTitle,
 } from '../domain/period';
+import { bucketModal } from './modal-ids';
 import { niceStep } from './selectors';
 
 const percentOf = (value: number, top: number): number => (value / top) * 100;
@@ -52,8 +55,11 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
       <figcaption className="sr-only">
         Wydatki w okresie {periodTitle(period)} na tle poprzedniego okresu
       </figcaption>
-      <div className="flex gap-2" aria-hidden="true">
-        <ul className="flex h-48 w-14 shrink-0 flex-col-reverse justify-between text-right text-xs text-ink-soft md:h-56">
+      <div className="flex gap-2">
+        <ul
+          aria-hidden="true"
+          className="flex h-48 w-14 shrink-0 flex-col-reverse justify-between text-right text-xs text-ink-soft md:h-56"
+        >
           {ticks.map((tick) => (
             <li key={tick} className="-my-1.5 leading-3">
               {tick} zł
@@ -63,14 +69,28 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
 
         <div className="min-w-0 flex-1">
           <div className="relative h-48 md:h-56">
-            <ul className="absolute inset-0 flex flex-col-reverse justify-between">
+            <ul
+              aria-hidden="true"
+              className="absolute inset-0 flex flex-col-reverse justify-between"
+            >
               {ticks.map((tick) => (
                 <li key={tick} className="border-t border-line" />
               ))}
             </ul>
             <div className="absolute inset-0 flex items-end gap-px">
               {series.map((d) => (
-                <div key={d.index} className="group relative h-full flex-1">
+                <button
+                  key={d.index}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`${pointTitle(period, d.index)}: ${money(d.total)}, pokaż wydatki`}
+                  data-e2e={`finance:chart-bucket:${d.index}`}
+                  onClick={() => {
+                    const { from, to } = pointSpan(period, d.index);
+                    openModal(bucketModal(from, to));
+                  }}
+                  className="group relative h-full min-w-0 flex-1 rounded-t-sm hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
                   {(['previous', 'current'] as const).map((kind) => {
                     const total =
                       kind === 'current'
@@ -91,7 +111,18 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
                       />
                     );
                   })}
-                  <span className="pointer-events-none absolute bottom-full left-1/2 z-(--z-tooltip) mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-card px-2 py-1 text-xs shadow-popover group-hover:block">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'pointer-events-none absolute bottom-full z-(--z-tooltip) mb-1 hidden whitespace-nowrap rounded-lg bg-card px-2 py-1 text-left text-xs shadow-popover group-hover:block group-focus-visible:block',
+                      // Edge bars keep the tooltip inside the card.
+                      d.index <= series.length / 4
+                        ? 'left-0'
+                        : d.index > (series.length * 3) / 4
+                          ? 'right-0'
+                          : 'left-1/2 -translate-x-1/2',
+                    )}
+                  >
                     <span className="block text-ink-soft">
                       {pointTitle(period, d.index)}
                     </span>
@@ -101,7 +132,7 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
                       {money(previousSeries[d.index - 1]?.total ?? 0)}
                     </span>
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

@@ -44,6 +44,7 @@ export const DetailDialog = ({
     | 'finance:limits-dialog'
     | 'finance:limit-dialog'
     | 'finance:expenses-dialog'
+    | 'finance:bucket-dialog'
     | 'finance:upcoming-dialog';
 }) => {
   useModalMounted(modal);

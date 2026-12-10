@@ -37,7 +37,13 @@ import { ExpenseDetail } from './expense-detail';
 import { LimitModals } from './limit-modals';
 import { LimitsCard } from './limits-card';
 import { FiltersDrawer } from './filters-drawer';
-import { expenseModal, expenseOfModal, FILTERS_MODAL } from './modal-ids';
+import {
+  bucketOfModal,
+  expenseModal,
+  expenseOfModal,
+  FILTERS_MODAL,
+} from './modal-ids';
+import { BucketDialog } from './bucket-dialog';
 import { MonthExpenses } from './month-expenses';
 import { Header } from './header';
 import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
@@ -209,6 +215,20 @@ const FinanceView = () => {
           />
         ) : null,
       )}
+      {modals.flatMap((modal) => {
+        const span = bucketOfModal(modal);
+        return span
+          ? [
+              <BucketDialog
+                key={modal}
+                modal={modal}
+                from={span.from}
+                to={span.to}
+                period={period}
+              />,
+            ]
+          : [];
+      })}
       <LimitModals />
       {modals.includes(FILTERS_MODAL) ? (
         <FiltersDrawer

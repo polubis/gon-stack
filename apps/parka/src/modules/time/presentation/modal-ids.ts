@@ -9,6 +9,20 @@ import type {
 export const NEW_TASK_MODAL = 'task-new';
 export const NEW_RECURRING_TASK_MODAL = 'task-new-recurring';
 
+const PERIOD_PREFIX = 'period:';
+
+/** List of the tasks of a day, a month, any span (`from`, `to` inclusive). */
+export const periodModal = (from: string, to: string): string =>
+  `${PERIOD_PREFIX}${from}_${to}`;
+
+export const periodOfModal = (
+  modal: string,
+): { from: string; to: string } | null => {
+  if (!modal.startsWith(PERIOD_PREFIX)) return null;
+  const [from, to] = modal.slice(PERIOD_PREFIX.length).split('_');
+  return from && to ? { from, to } : null;
+};
+
 export const BACKLOG_MODAL = 'backlog';
 export const NEW_BACKLOG_MODAL = 'backlog-new';
 
