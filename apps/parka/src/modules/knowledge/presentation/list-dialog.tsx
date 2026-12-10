@@ -12,6 +12,7 @@ import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import {
   changeProps,
+  revealChange,
   useEntrance,
   useListChanges,
   type ChangePhase,
@@ -73,6 +74,7 @@ const ListRow = ({
   const entrance = useEntrance(phase);
   return (
     <li
+      ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
       onAnimationEnd={entrance.onAnimationEnd}

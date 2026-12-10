@@ -12,7 +12,7 @@ import { cn } from '@repo/react-kit/cn';
 import { openModal } from '@/shared/router/modal-stack';
 import {
   changeProps,
-  scrollToChanged,
+  revealChange,
   useEntrance,
   type ChangePhase,
 } from '@/shared/ui/list-changes';
@@ -113,11 +113,11 @@ export const TaskRow = ({
   const shimmer = useShimmer(started);
   return (
     <li
-      ref={(el) => scrollToChanged(el, phase)}
       aria-current={now ? 'time' : undefined}
       data-started={started ? '' : undefined}
       data-shimmering={shimmer.shimmering ? '' : undefined}
       data-e2e={`time:task:${task.id}`}
+      ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
       onAnimationEnd={entrance.onAnimationEnd}

@@ -1,3 +1,9 @@
+import { cn } from '@repo/react-kit/cn';
+import {
+  changeProps,
+  revealChange,
+  useListChanges,
+} from '@/shared/ui/list-changes';
 import { categoryLabel } from '@/shared/i18n/category-label';
 import { Layers, Plus } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/empty-state';
@@ -19,8 +25,14 @@ export const CategoryLimits = ({
   period: Period;
   categories: Category[];
   onAdd: () => void;
-}) =>
-  progress.length === 0 ? (
+}) => {
+  const rows = useListChanges(
+    progress,
+    (c) => c.id,
+    '',
+    (c) => `${c.categoryId}:${c.amount}:${c.alertAt}`,
+  );
+  return progress.length === 0 ? (
     <EmptyState
       variant="card"
       className="h-full min-h-32"
@@ -43,12 +55,19 @@ export const CategoryLimits = ({
       className="grid gap-3 md:grid-cols-2 xl:grid-cols-1"
       data-e2e="finance:limit-list"
     >
-      {progress.map((c) => {
+      {rows.map(({ key, item: c, phase }) => {
         const category = categoryOf(categories, c.categoryId);
+        const change = changeProps(phase);
         return (
           <li
-            key={c.id}
-            className="space-y-2 rounded-xl border border-line p-3"
+            key={key}
+            ref={revealChange(phase)}
+            aria-hidden={change['aria-hidden']}
+            inert={change.inert}
+            className={cn(
+              'space-y-2 rounded-xl border border-line p-3',
+              change.className,
+            )}
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <CategoryAvatar category={category} />
@@ -73,3 +92,4 @@ export const CategoryLimits = ({
       })}
     </ul>
   );
+};

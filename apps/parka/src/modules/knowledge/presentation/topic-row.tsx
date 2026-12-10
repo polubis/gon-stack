@@ -14,7 +14,11 @@ import { dayLabel } from '@/shared/date/date';
 import { openModal } from '@/shared/router/modal-stack';
 import { ProgressBar } from '@/shared/ui/controls';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
-import { changeProps, type ChangePhase } from '@/shared/ui/list-changes';
+import {
+  changeProps,
+  revealChange,
+  type ChangePhase,
+} from '@/shared/ui/list-changes';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { progressLabel, topicFill } from '../domain/learning';
 import type { Topic } from '../domain/models';
@@ -176,6 +180,7 @@ export const TopicRow = ({
   return (
     <li
       data-e2e={`knowledge:topic:${topic.id}`}
+      ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
       className={cn(

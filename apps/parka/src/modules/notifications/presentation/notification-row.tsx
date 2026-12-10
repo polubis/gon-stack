@@ -11,7 +11,11 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
-import { changeProps, type ChangePhase } from '@/shared/ui/list-changes';
+import {
+  changeProps,
+  revealChange,
+  type ChangePhase,
+} from '@/shared/ui/list-changes';
 import { Card } from '@/shared/ui/layout';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { ageLabel, unfinishedSummary } from '../domain/format';
@@ -51,6 +55,7 @@ export const NotificationRow = ({
     <Card
       as="li"
       data-e2e={`notifications:row:${notification.id}`}
+      ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
       className={cn(

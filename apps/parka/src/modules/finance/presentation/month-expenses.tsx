@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import {
   changeProps,
-  scrollToChanged,
+  revealChange,
   useListChanges,
 } from '@/shared/ui/list-changes';
 import { Card } from '@/shared/ui/layout';
@@ -207,7 +207,7 @@ const ExpenseList = ({
               <DayHeading day={day} sum={sums.get(day)} bleed={bleed} />
             ) : null}
             <li
-              ref={(el) => scrollToChanged(el, phase)}
+              ref={revealChange(phase)}
               aria-hidden={change['aria-hidden']}
               inert={change.inert}
               className={cn(
