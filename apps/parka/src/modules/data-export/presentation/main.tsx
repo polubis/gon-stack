@@ -9,7 +9,11 @@ import { Card, ScreenHeader } from '@/shared/ui/layout';
 import { ErrorState } from '@/shared/ui/error-state';
 import { Toast, type ToastNotice } from '@/shared/ui/toast';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
-import { ERROR_CODES, FORMATS } from '../configuration/constraints';
+import {
+  ERROR_CODES,
+  FORMATS,
+  FORMAT_HINTS,
+} from '../configuration/constraints';
 import { toFile, toRows } from './selectors';
 import type { Format } from '../domain/models';
 import { Provider, useContext } from './context';
@@ -97,7 +101,10 @@ const DataExportView = () => {
         {ready ? (
           <>
             <fieldset className="grid gap-2 md:max-w-2xl md:grid-cols-2 md:gap-4">
-              <legend className="mb-2 text-sm font-semibold">Format</legend>
+              <legend className="mb-2 text-sm font-semibold">
+                Format ({expenses.length}{' '}
+                {expenses.length === 1 ? 'wydatek' : 'wydatków'})
+              </legend>
               {FORMATS.map((f) => (
                 <Card
                   as="label"
@@ -129,7 +136,12 @@ const DataExportView = () => {
                       aria-hidden="true"
                     />
                   )}
-                  <span className="text-sm font-medium uppercase">{f}</span>
+                  <span className="flex flex-col">
+                    <span className="text-sm font-medium uppercase">{f}</span>
+                    <span className="text-xs text-ink-soft">
+                      {FORMAT_HINTS[f]}
+                    </span>
+                  </span>
                 </Card>
               ))}
             </fieldset>

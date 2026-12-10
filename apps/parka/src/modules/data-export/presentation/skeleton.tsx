@@ -16,7 +16,10 @@ export const ExportSkeleton = () => (
         <Card key={f} className="flex items-center gap-3">
           <Skeleton className="h-4 w-4 rounded-full" />
           <Skeleton className="h-5 w-5" />
-          <Skeleton className="h-4 w-10" />
+          <div className="flex flex-col gap-1">
+            <Skeleton className="h-4 w-10" />
+            <Skeleton className="h-3 w-28" />
+          </div>
         </Card>
       ))}
     </div>
