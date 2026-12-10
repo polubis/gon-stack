@@ -28,5 +28,9 @@ declare namespace App {
 
 declare module 'cloudflare:workers' {
   /** Bindings declared in `wrangler.jsonc`. */
-  export const env: { IMAGES: unknown };
+  export const env: {
+    IMAGES: unknown;
+    /** Static files of `dist`; serves the shell of `/share/<slug>/`. */
+    ASSETS?: { fetch: (input: URL | string) => Promise<Response> };
+  };
 }

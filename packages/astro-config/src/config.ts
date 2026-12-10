@@ -7,9 +7,14 @@ import { defineConfig } from 'astro/config';
 export type CreateAstroConfigOptions = {
   /** Canonical site URL used by sitemap and absolute URL generation. */
   site: string;
+  /** Options of the sitemap integration, e.g. a `filter` that leaves pages out. */
+  sitemap?: Parameters<typeof sitemap>[0];
 };
 
-export const createAstroConfig = ({ site }: CreateAstroConfigOptions) =>
+export const createAstroConfig = ({
+  site,
+  sitemap: sitemapOptions,
+}: CreateAstroConfigOptions) =>
   defineConfig({
     site,
     trailingSlash: 'always',
@@ -52,7 +57,7 @@ export const createAstroConfig = ({ site }: CreateAstroConfigOptions) =>
       prerenderEnvironment: 'node',
     } as NonNullable<Parameters<typeof cloudflare>[0]>),
 
-    integrations: [react(), sitemap()],
+    integrations: [react(), sitemap(sitemapOptions)],
 
     vite: {
       plugins: [tailwindcss()],

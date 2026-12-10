@@ -27,6 +27,7 @@ import { useSwipeDeck } from '@/shared/swipe-deck/presentation/use-swipe-deck';
 import type { CatalogId } from '../domain/models';
 import { newModal } from './modal-ids';
 import { Modals } from './modals';
+import { SharesProvider } from './shares-context';
 import { InsightsSkeleton, ScreenSkeleton } from './skeleton';
 import { TopicList } from './topic-list';
 
@@ -242,7 +243,9 @@ export const Main = () => (
     )}
   >
     <Provider>
-      <Screen />
+      <SharesProvider>
+        <Screen />
+      </SharesProvider>
     </Provider>
   </ErrorBoundary>
 );

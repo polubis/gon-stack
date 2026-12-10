@@ -16,17 +16,25 @@ import {
   FILTERS_MODAL,
   LIST_MODAL,
   NEW_BACKLOG_TOPIC_MODAL,
+  NEW_SHARE_MODAL,
+  SHARES_MODAL,
   TOPICS_MODAL,
   editModal,
+  editShareModal,
   newModal,
   newTopicCatalogOf,
   parseEntityModal,
   reelMediaOf,
   reelsTopicOf,
   resetProgressTopicOf,
+  shareDeleteOf,
+  shareEditOf,
   viewedTopicOf,
 } from './modal-ids';
 import { ReelViewer } from './reel-viewer';
+import { ShareDialog } from './share-dialog';
+import { SharesDialog } from './shares-dialog';
+import { useShares } from './shares-context';
 import { ReelsDialog } from './reels-dialog';
 import { TagDialog } from './tag-dialog';
 import { TopicDialog } from './topic-dialog';
@@ -50,6 +58,14 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
     resetTopicProgress,
   } = useContext();
   const stack = useModalStack();
+  const shareLinks = useShares();
+  const needsShares = stack.some(
+    (modal) => shareEditOf(modal) || shareDeleteOf(modal),
+  );
+  const { ensure: ensureShares } = shareLinks;
+  useEffect(() => {
+    if (needsShares) ensureShares();
+  }, [needsShares, ensureShares]);
 
   const known = (entity: string, id: string): boolean =>
     entity === 'category'
@@ -78,9 +94,26 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
         (topicId && !allTopics.some((t) => t.id === topicId))
       )
         closeModal(modal);
+      const shareId = shareEditOf(modal) ?? shareDeleteOf(modal);
+      if (
+        shareId &&
+        shareLinks.status === 'ready' &&
+        !shareLinks.shares.some((s) => s.id === shareId)
+      )
+        closeModal(modal);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initializing, stack, categories, catalogs, tags, allTopics, reels]);
+  }, [
+    initializing,
+    stack,
+    categories,
+    catalogs,
+    tags,
+    allTopics,
+    reels,
+    shareLinks.shares,
+    shareLinks.status,
+  ]);
 
   // Nothing to edit before the data is here.
   if (initializing) return null;
@@ -92,6 +125,33 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       return <BacklogDialog key={modal} modal={modal} />;
     if (modal === TOPICS_MODAL)
       return <TopicsDialog key={modal} modal={modal} />;
+    if (modal === SHARES_MODAL)
+      return <SharesDialog key={modal} modal={modal} />;
+    if (modal === NEW_SHARE_MODAL)
+      return <ShareDialog key={modal} modal={modal} />;
+    const editShareId = shareEditOf(modal);
+    if (editShareId) {
+      const share = shareLinks.shares.find((s) => s.id === editShareId);
+      return share ? (
+        <ShareDialog key={modal} modal={modal} share={share} />
+      ) : null;
+    }
+    const deleteShareId = shareDeleteOf(modal);
+    if (deleteShareId) {
+      const share = shareLinks.shares.find((s) => s.id === deleteShareId);
+      return share ? (
+        <DeleteDialog
+          key={modal}
+          modal={modal}
+          title="Usunąć link?"
+          description={`Link „${share.name}” przestanie działać od razu. Udostępnione treści zostają w Twojej wiedzy.`}
+          onConfirm={() => {
+            shareLinks.remove(share.id);
+            closeModalThen(modal, () => closeModal(editShareModal(share.id)));
+          }}
+        />
+      ) : null;
+    }
     if (modal === NEW_BACKLOG_TOPIC_MODAL)
       return <TopicDialog key={modal} modal={modal} defaultDay={null} />;
     for (const entity of ['category', 'catalog', 'tag'] as const)

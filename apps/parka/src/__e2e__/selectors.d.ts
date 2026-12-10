@@ -11,6 +11,7 @@ import type { ExpensesManagementE2eId } from '@/modules/expenses-management/conf
 import type { ReportsE2eId } from '@/modules/reports/configuration/e2e-ids';
 import type { DashboardE2eId } from '@/modules/dashboard/configuration/e2e-ids';
 import type { KnowledgeE2eId } from '@/modules/knowledge/configuration/e2e-ids';
+import type { SharePreviewE2eId } from '@/modules/share-preview/configuration/e2e-ids';
 import type { TimeE2eId } from '@/modules/time/configuration/e2e-ids';
 import type { AuthE2eId } from '@/shared/auth/configuration/e2e-ids';
 import type { SettingsE2eId } from '@/modules/settings/configuration/e2e-ids';
@@ -49,6 +50,7 @@ export type E2eId =
   | DashboardE2eId
   | TimeE2eId
   | KnowledgeE2eId
+  | SharePreviewE2eId
   | PeriodControlE2eId
   | NotificationsE2eId
   | SettingsE2eId

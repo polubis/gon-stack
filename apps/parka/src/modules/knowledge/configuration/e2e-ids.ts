@@ -99,6 +99,29 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:viewer-next',
   'knowledge:viewer-prev-lesson-cta',
   'knowledge:viewer-next-lesson-cta',
+  'knowledge:shares-dialog',
+  'knowledge:shares-add',
+  'knowledge:shares-empty',
+  'knowledge:shares-skeleton',
+  'knowledge:shares-error',
+  'knowledge:shares-retry',
+  'knowledge:shares-list',
+  'knowledge:share-dialog',
+  'knowledge:share-name',
+  'knowledge:share-slug',
+  'knowledge:share-password',
+  'knowledge:share-password-change',
+  'knowledge:share-password-remove',
+  'knowledge:share-password-keep',
+  'knowledge:share-limit-time',
+  'knowledge:share-expires',
+  'knowledge:share-limit-views',
+  'knowledge:share-max-views',
+  'knowledge:share-reset-views',
+  'knowledge:share-tree',
+  'knowledge:share-save',
+  'knowledge:share-cancel',
+  'knowledge:share-delete',
 ] as const;
 
 export type KnowledgeDynamicE2eId =
@@ -126,6 +149,12 @@ export type KnowledgeDynamicE2eId =
   | `knowledge:reel-down:${string}`
   | `knowledge:reel-delete:${string}`
   | `knowledge:reel-body:${string}`
+  | `knowledge:share:${string}`
+  | `knowledge:share-edit:${string}`
+  | `knowledge:share-copy:${string}`
+  | `knowledge:share-open:${string}`
+  | `knowledge:share-pick:${string}`
+  | `knowledge:share-expand:${string}`
   | `knowledge:add-option:${string}`
   | `knowledge:form-color-option:${string}`
   | `knowledge:tag-chip:${string}`

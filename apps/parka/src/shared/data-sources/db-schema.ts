@@ -327,6 +327,109 @@ export type Database = {
           },
         ];
       };
+      knowledge_share_items: {
+        Row: {
+          catalog_id: string | null;
+          reel_id: string | null;
+          share_id: string;
+          topic_id: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          catalog_id?: string | null;
+          reel_id?: string | null;
+          share_id: string;
+          topic_id?: string | null;
+          user_id: string;
+        };
+        Update: {
+          catalog_id?: string | null;
+          reel_id?: string | null;
+          share_id?: string;
+          topic_id?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'knowledge_share_items_user_id_catalog_id_fkey';
+            columns: ['user_id', 'catalog_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_catalogs';
+            referencedColumns: ['user_id', 'id'];
+          },
+          {
+            foreignKeyName: 'knowledge_share_items_user_id_reel_id_fkey';
+            columns: ['user_id', 'reel_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_reels';
+            referencedColumns: ['user_id', 'id'];
+          },
+          {
+            foreignKeyName: 'knowledge_share_items_user_id_share_id_fkey';
+            columns: ['user_id', 'share_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_shares';
+            referencedColumns: ['user_id', 'id'];
+          },
+          {
+            foreignKeyName: 'knowledge_share_items_user_id_topic_id_fkey';
+            columns: ['user_id', 'topic_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_topics';
+            referencedColumns: ['user_id', 'id'];
+          },
+        ];
+      };
+      knowledge_shares: {
+        Row: {
+          created_at: string;
+          expires_at: string | null;
+          failed_attempts: number;
+          has_password: boolean | null;
+          id: string;
+          locked_until: string | null;
+          max_views: number | null;
+          name: string;
+          password_hash: string | null;
+          slug: string;
+          updated_at: string;
+          user_id: string;
+          view_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at?: string | null;
+          failed_attempts?: number;
+          has_password?: never;
+          id?: string;
+          locked_until?: string | null;
+          max_views?: number | null;
+          name: string;
+          password_hash?: string | null;
+          slug: string;
+          updated_at?: string;
+          user_id: string;
+          view_count?: number;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string | null;
+          failed_attempts?: number;
+          has_password?: never;
+          id?: string;
+          locked_until?: string | null;
+          max_views?: number | null;
+          name?: string;
+          password_hash?: string | null;
+          slug?: string;
+          updated_at?: string;
+          user_id?: string;
+          view_count?: number;
+        };
+        Relationships: [];
+      };
       knowledge_tags: {
         Row: {
           created_at: string;
@@ -1320,6 +1423,26 @@ export type Database = {
       claim_receipt_scan: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      knowledge_share_open: {
+        Args: { p_password?: string; p_slug: string };
+        Returns: Json;
+      };
+      knowledge_share_save: {
+        Args: {
+          p_catalogs: string[];
+          p_expires_at: string;
+          p_id: string;
+          p_max_views: number;
+          p_name: string;
+          p_password: string;
+          p_password_mode: string;
+          p_reels: string[];
+          p_reset_views: boolean;
+          p_slug: string;
+          p_topics: string[];
+        };
+        Returns: string;
       };
       mcp_add_task_comment: {
         Args: { p_body: string; p_task_id: string; p_token: string };
