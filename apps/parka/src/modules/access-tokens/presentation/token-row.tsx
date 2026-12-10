@@ -12,7 +12,11 @@ import {
 import { cn } from '@repo/react-kit/cn';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
-import { changeProps, type ChangePhase } from '@/shared/ui/list-changes';
+import {
+  changeProps,
+  revealChange,
+  type ChangePhase,
+} from '@/shared/ui/list-changes';
 import { Card } from '@/shared/ui/layout';
 import { MODAL } from '../configuration/constraints';
 import { formatWhen, maskToken } from '../domain/format';
@@ -86,6 +90,7 @@ export const TokenRow = ({
     <Card
       as="li"
       data-e2e={`access-tokens:row:${token.id}`}
+      ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
       style={{ '--row-max': '24rem' }}

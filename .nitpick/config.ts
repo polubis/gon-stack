@@ -614,6 +614,9 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
       'ux-change-transitions': {
         doc: 'Every create/update/delete shows a transition on the changed item: create fades + slides in, update flashes a brief highlight, delete fades + slides out and neighbours glide into the gap. All disabled with `motion-reduce`, no jumping UI',
       },
+      'ux-change-reveal': {
+        doc: 'After create/edit of a list item the user is scrolled to it first; only once scrolling settled, flash animation and effect sound start together. One shared mechanism (`list-changes` row `ref` + sound cue), every editable listing uses it, no per-module scroll/flash/sound code. Disabled with `motion-reduce`',
+      },
     },
   },
 });

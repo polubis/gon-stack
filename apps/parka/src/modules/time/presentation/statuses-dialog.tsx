@@ -11,7 +11,11 @@ import { DONE_NAME, IN_PROGRESS, OPEN_NAME } from '../domain/status';
 import { useContext } from './context';
 import { ModalShell } from './modal-shell';
 import { ModalFooter } from '@/shared/ui/modal-footer';
-import { changeProps, useListChanges } from '@/shared/ui/list-changes';
+import {
+  changeProps,
+  revealChange,
+  useListChanges,
+} from '@/shared/ui/list-changes';
 
 const MAX_STATUSES = 10;
 
@@ -77,6 +81,7 @@ export const StatusesDialog = ({ modal }: { modal: string }) => {
             return (
               <li
                 key={key}
+                ref={revealChange(phase)}
                 aria-hidden={change['aria-hidden']}
                 inert={change.inert}
                 className={cn('flex flex-col gap-1', change.className)}

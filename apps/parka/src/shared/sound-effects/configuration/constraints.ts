@@ -42,3 +42,15 @@ export const DICTATION_MODAL_PREFIX = 'dictation:';
 
 /** An effect starting within this window of the previous one is skipped, never layered. */
 export const OVERLAP_WINDOW_MS = 1000;
+
+/** How long a row that settled in view waits for the write sound to be ready. */
+export const CUE_GRACE_MS = 1500;
+
+/** How long a create/edit sound waits for a list row to flash before playing alone. */
+export const CUE_FALLBACK_MS = 1500;
+
+/** How long after a write a list mounting later still reveals the written row. */
+export const WRITTEN_TTL_MS = 4000;
+
+/** Writes this close together are one batch: all their rows are revealed. */
+export const WRITTEN_BATCH_MS = 1500;

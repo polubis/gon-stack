@@ -1,3 +1,4 @@
+import { cn } from '@repo/react-kit/cn';
 import { ChevronRight, Plus, Tags } from 'lucide-react';
 import { categoryLabel } from '@/shared/i18n/category-label';
 import { APP_ROUTER } from '@/shared/router/routes';
@@ -6,6 +7,11 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { CategoryAvatar } from '@/shared/ui/category-chip';
 import { CategoryIcon } from '@/shared/ui/icon';
 import { ScreenHeader } from '@/shared/ui/layout';
+import {
+  changeProps,
+  revealChange,
+  useListChanges,
+} from '@/shared/ui/list-changes';
 import { DEFAULT_CATEGORIES } from '../configuration/constraints';
 import type { Category, CategoryId } from '../domain/models';
 import { useContext } from './context';
@@ -26,6 +32,7 @@ export const Main = () => {
   const ctx = useContext();
   const categories = ctx.useCategories();
   const initializing = ctx.useInitializing();
+  const rows = useListChanges(categories, (c) => c.id, String(initializing));
 
   const missingDefaults = DEFAULT_CATEGORIES.filter(
     (d) => !categories.some((c) => c.id === d.slug),
@@ -71,25 +78,37 @@ export const Main = () => {
             className="overflow-hidden rounded-2xl border border-line bg-card"
             data-e2e="categories:list"
           >
-            {categories.map((c) => (
-              <li key={c.id} className="border-b border-line last:border-0">
-                <a
-                  href={APP_ROUTER.categoryEdit({ id: c.id })}
-                  data-e2e={`categories:row:${c.id}`}
-                  aria-label={`Edytuj kategorię ${categoryLabel(c.name)}`}
-                  className="flex w-full items-center gap-3 px-3 py-3 hover:bg-hover-soft"
+            {rows.map(({ key, item: c, phase }) => {
+              const change = changeProps(phase);
+              return (
+                <li
+                  key={key}
+                  ref={revealChange(phase)}
+                  aria-hidden={change['aria-hidden']}
+                  inert={change.inert}
+                  className={cn(
+                    'border-b border-line last:border-0',
+                    change.className,
+                  )}
                 >
-                  <CategoryAvatar category={c} />
-                  <span className="flex-1 text-sm font-medium">
-                    {categoryLabel(c.name)}
-                  </span>
-                  <ChevronRight
-                    className="h-5 w-5 text-ink-soft"
-                    aria-hidden="true"
-                  />
-                </a>
-              </li>
-            ))}
+                  <a
+                    href={APP_ROUTER.categoryEdit({ id: c.id })}
+                    data-e2e={`categories:row:${c.id}`}
+                    aria-label={`Edytuj kategorię ${categoryLabel(c.name)}`}
+                    className="flex w-full items-center gap-3 px-3 py-3 hover:bg-hover-soft"
+                  >
+                    <CategoryAvatar category={c} />
+                    <span className="flex-1 text-sm font-medium">
+                      {categoryLabel(c.name)}
+                    </span>
+                    <ChevronRight
+                      className="h-5 w-5 text-ink-soft"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         )}
 

@@ -6,11 +6,13 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
   vi,
 } from 'vitest';
+import { awaitEffect, queueEffect } from '../integration/cue';
 import { SoundCard } from '../presentation/sound-card';
 import { SoundEffects } from '../presentation/sound-effects';
 import { useSoundPrefs } from '../presentation/use-sound-prefs';
@@ -207,5 +209,49 @@ describe('sound effects', () => {
       'Dźwięki podczas dyktowania głosowego',
     ])
       expect(screen.getByRole('switch', { name })).toBeChecked();
+  });
+
+  describe('synced with list flash', () => {
+    beforeEach(() => {
+      clock += 5000;
+      vi.spyOn(Date, 'now').mockReturnValue(clock);
+    });
+    it('holds a create sound until a settled row asks for it', async () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      queueEffect('create');
+      expect(started).toHaveLength(0);
+
+      await awaitEffect();
+
+      expect(started.length).toBeGreaterThan(0);
+      vi.unstubAllGlobals();
+      vi.stubGlobal('AudioContext', FakeAudio);
+    });
+
+    it('plays alone when no row flashes', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      queueEffect('edit');
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(started.length).toBeGreaterThan(0);
+      vi.unstubAllGlobals();
+      vi.stubGlobal('AudioContext', FakeAudio);
+    });
+
+    it('lets a row flash without sound when no write is behind it', async () => {
+      vi.useFakeTimers();
+      vi.stubGlobal('matchMedia', () => ({ matches: false }));
+      const done = vi.fn();
+
+      void awaitEffect().then(done);
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(done).toHaveBeenCalled();
+      expect(started).toHaveLength(0);
+      vi.unstubAllGlobals();
+      vi.stubGlobal('AudioContext', FakeAudio);
+    });
   });
 });

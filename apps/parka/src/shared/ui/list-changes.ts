@@ -1,4 +1,14 @@
-import { useEffect, useState, type AnimationEvent } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  type AnimationEvent,
+} from 'react';
+import { awaitEffect } from '@/shared/sound-effects/integration/cue';
+import {
+  onWritten,
+  wasJustWritten,
+} from '@/shared/sound-effects/integration/written';
 
 export type ChangePhase = 'idle' | 'in' | 'flash' | 'out';
 
@@ -29,6 +39,17 @@ const reduced = () =>
   typeof window.matchMedia !== 'function' ||
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Rows written moments ago flash even when the list mounts after the write. */
+const justWritten = <T>(items: T[], getKey: (item: T) => string) =>
+  reduced()
+    ? {}
+    : Object.fromEntries(
+        items
+          .map(getKey)
+          .filter(wasJustWritten)
+          .map((key) => [key, 'flash' as const]),
+      );
+
 const index = <T>(
   items: T[],
   getKey: (item: T) => string,
@@ -57,7 +78,7 @@ export const useListChanges = <T>(
   const [state, setState] = useState<State<T>>(() => ({
     scope,
     known: index(items, getKey, getSig),
-    phases: {},
+    phases: justWritten(items, getKey),
     ghosts: [],
   }));
   const [seen, setSeen] = useState(signature + scope);
@@ -66,7 +87,12 @@ export const useListChanges = <T>(
     setSeen(signature + scope);
     const known = index(items, getKey, getSig);
     if (scope !== state.scope || reduced()) {
-      setState({ scope, known, phases: {}, ghosts: [] });
+      setState({
+        scope,
+        known,
+        phases: justWritten(items, getKey),
+        ghosts: [],
+      });
     } else {
       const phases = { ...state.phases };
       for (const [key, now] of known) {
@@ -84,6 +110,15 @@ export const useListChanges = <T>(
       setState({ scope, known, phases, ghosts });
     }
   }
+
+  // The write finished after the list already showed the row (navigation first, response later).
+  const flashWritten = useEffectEvent((id: string) => {
+    if (reduced() || !items.some((item) => getKey(item) === id)) return;
+    setState((s) =>
+      s.phases[id] ? s : { ...s, phases: { ...s.phases, [id]: 'flash' } },
+    );
+  });
+  useEffect(() => onWritten(flashWritten), []);
 
   const { phases, ghosts } = state;
   const hasPhases = Object.keys(phases).length > 0;
@@ -138,11 +173,14 @@ export const useListChanges = <T>(
   return live;
 };
 
+/** Flash is driven by `data-flash` (set after the row settled), never by the phase. */
+const FLASH = 'data-flash:animate-row-flash motion-reduce:animate-none';
+
 const CLASSES: Record<ChangePhase, string> = {
-  idle: '',
-  in: 'animate-row-in overflow-hidden motion-reduce:animate-none',
-  flash: 'animate-row-flash motion-reduce:animate-none',
-  out: 'pointer-events-none animate-row-out overflow-hidden motion-reduce:animate-none',
+  idle: FLASH,
+  in: `${FLASH} animate-row-in overflow-hidden`,
+  flash: FLASH,
+  out: `${FLASH} pointer-events-none animate-row-out overflow-hidden`,
 };
 
 /**
@@ -164,19 +202,72 @@ export const useEntrance = (phase: ChangePhase, enabled = true) => {
   };
 };
 
-const scrolled = new WeakMap<Element, ChangePhase>();
+const handled = new WeakMap<Element, ChangePhase>();
 
-/** Ref callback: brings a created or updated row into view once per phase. */
-export const scrollToChanged = (el: HTMLElement | null, phase: ChangePhase) => {
+const SETTLE_MS = 200;
+const SETTLE_MAX_MS = 2000;
+
+/** Resolves once the element stopped moving on screen (smooth scroll ended). */
+const settled = (el: HTMLElement) =>
+  new Promise<void>((resolve) => {
+    let top = Number.NaN;
+    let since = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      if (!start) start = since = now;
+      const next = el.getBoundingClientRect().top;
+      if (next !== top) {
+        top = next;
+        since = now;
+      }
+      if (
+        !el.isConnected ||
+        now - since >= SETTLE_MS ||
+        now - start >= SETTLE_MAX_MS
+      )
+        return resolve();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+const flash = (el: HTMLElement) => {
+  el.removeAttribute('data-flash');
+  void el.offsetWidth;
+  el.setAttribute('data-flash', '');
+  const stop = (event: Event) => {
+    if ((event as globalThis.AnimationEvent).animationName !== 'row-flash')
+      return;
+    el.removeAttribute('data-flash');
+    el.removeEventListener('animationend', stop);
+  };
+  el.addEventListener('animationend', stop);
+};
+
+/**
+ * Ref callback shared by every changed row: brings a created or updated row
+ * into view, waits for the scroll to calm down, then flashes it together
+ * with the effect sound. Runs once per phase.
+ */
+const reveal = (el: HTMLElement | null, phase: ChangePhase) => {
   if (!el) return;
   if (phase !== 'in' && phase !== 'flash') {
-    scrolled.delete(el);
+    handled.delete(el);
     return;
   }
-  if (scrolled.get(el) === phase) return;
-  scrolled.set(el, phase);
+  if (handled.get(el) === phase) return;
+  handled.set(el, phase);
   el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  void settled(el)
+    .then(() => awaitEffect(() => el.isConnected))
+    .then(() => {
+      if (el.isConnected) flash(el);
+    });
 };
+
+/** `ref` for a row in the given phase: scroll, settle, then flash with the sound. */
+export const revealChange = (phase: ChangePhase) => (el: HTMLElement | null) =>
+  reveal(el, phase);
 
 /** Classes and a11y props for a row in the given phase; leaving rows are inert. */
 export const changeProps = (phase: ChangePhase) => ({
