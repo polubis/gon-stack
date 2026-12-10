@@ -60,12 +60,82 @@ const fadeOf = (page: Page): Promise<string> =>
       ).maskImage,
   );
 
+const NO_FROST = {
+  backgroundColor: 'rgba(0, 0, 0, 0)',
+  backdropFilter: 'none',
+  boxShadow: 'none',
+};
+
+/** Frosted look of the bottom nav: fill, blur and shadow. */
+const frostOf = (page: Page) =>
+  page.evaluate(() => {
+    const nav = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[aria-label="Nawigacja główna"]',
+      ),
+    ].find((n) => n.closest('[data-overlay-hidden]'))!;
+    const { backgroundColor, backdropFilter, boxShadow } =
+      getComputedStyle(nav);
+    return { backgroundColor, backdropFilter, boxShadow };
+  });
+
+/**
+ * While the menu is open the scroll column grows over the empty nav space and
+ * pads its content by the same amount, so what stays put is the overflow
+ * (scrollable distance), the scroll position and the nav slot.
+ */
 const layoutOf = ({
   columnHeight,
   scrollHeight,
   scrollTop,
   navHeight,
-}: Geometry) => ({ columnHeight, scrollHeight, scrollTop, navHeight });
+}: Geometry) => ({
+  overflow: scrollHeight - columnHeight,
+  scrollTop,
+  navHeight,
+});
+
+/**
+ * Gradients painted inside the bottom nav slot, on elements or on their
+ * `::before`/`::after`, that a user can see (not hidden, not transparent).
+ */
+const navGradients = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const slot = [...document.querySelectorAll('[data-overlay-hidden]')].find(
+      (n) => n.querySelector('[aria-label="Nawigacja główna"]'),
+    )!;
+    const seen = (el: Element) => {
+      for (
+        let n: Element | null = el;
+        n && n !== slot.parentElement;
+        n = n.parentElement
+      ) {
+        const { opacity, visibility } = getComputedStyle(n);
+        if (opacity === '0' || visibility === 'hidden') return false;
+      }
+      return true;
+    };
+    const found: string[] = [];
+    for (const el of [slot, ...slot.querySelectorAll('*')])
+      for (const pseudo of [null, '::before', '::after'] as const) {
+        const { backgroundImage, maskImage } = getComputedStyle(el, pseudo);
+        const image = [backgroundImage, maskImage].find(
+          (i) => i && i !== 'none',
+        );
+        if (image && seen(el))
+          found.push(`${el.tagName}${pseudo ?? ''}: ${image}`);
+      }
+    return found;
+  });
+
+/** The page column reaches the bottom of the screen. */
+const columnBottom = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const fabLayer = document.getElementById('fab-layer')!;
+    return Math.round(
+      fabLayer.previousElementSibling!.getBoundingClientRect().bottom,
+    );
+  });
 
 const commands = {
   'i open the finance': async ({ page, getByE2e }) => {
@@ -99,6 +169,33 @@ const commands = {
     await expect(
       page.getByRole('navigation', { name: 'Nawigacja główna' }),
     ).toBeVisible();
+  },
+  'the nav has no background, blur or shadow': async ({ page }) => {
+    await expect.poll(() => frostOf(page)).toEqual(NO_FROST);
+  },
+  'the nav has its frosted background': async ({ page }) => {
+    await expect
+      .poll(async () => (await frostOf(page)).backdropFilter)
+      .not.toBe('none');
+    await expect
+      .poll(async () => (await frostOf(page)).backgroundColor)
+      .not.toBe(NO_FROST.backgroundColor);
+  },
+  'no gradient is painted by the nav': async ({ page }) => {
+    await expect.poll(() => navGradients(page)).toEqual([]);
+  },
+  'the nav paints its gradient': async ({ page }) => {
+    await expect
+      .poll(async () => (await navGradients(page)).length)
+      .toBeGreaterThan(0);
+  },
+  'the page runs to the screen bottom': async ({ page }) => {
+    await expect.poll(() => columnBottom(page)).toBe(VIEWPORT.height);
+  },
+  'the page ends above the nav': async ({ page }) => {
+    await expect
+      .poll(() => columnBottom(page))
+      .toBeLessThan(VIEWPORT.height - 40);
   },
   'no fade is left over the page bottom': async ({ page }) => {
     await expect.poll(() => fadeOf(page)).toBe('none');
@@ -186,6 +283,35 @@ test.describe('on a narrow screen', () => {
       ['no fade is left over the page bottom'],
       ['i close the add menu'],
       ['the page bottom fades into the nav'],
+    );
+  });
+
+  test('the nav background is gone while the add menu is open and back after', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i open the finance'],
+      ['the nav has its frosted background'],
+      ['i open the add menu'],
+      ['the nav has no background, blur or shadow'],
+      ['i close the add menu'],
+      ['the nav has its frosted background'],
+    );
+  });
+
+  test('no gradient is left behind the add button while the menu is open', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i open the finance'],
+      ['the nav paints its gradient'],
+      ['the page ends above the nav'],
+      ['i open the add menu'],
+      ['no gradient is painted by the nav'],
+      ['the page runs to the screen bottom'],
+      ['i close the add menu'],
+      ['the nav paints its gradient'],
+      ['the page ends above the nav'],
     );
   });
 });

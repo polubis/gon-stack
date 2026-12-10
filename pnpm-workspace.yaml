@@ -68,6 +68,7 @@ overrides:
   minimatch@>=10.0.0 <11.0.10: 11.0.10
   ws@>=8.0.0 <8.23.0: 8.23.0
   cross-spawn@<7.1.0: 7.1.2
+  css-what@<8.1.0: 8.1.0
 
 # Security exception (VYB-945): picomatch ReDoS GHSA-fc5q-39xc-vjpf has no patched
 # release (<=4.0.7 is latest). Dev-tooling only (lint-staged, astro). Recheck by 2026-12-17,

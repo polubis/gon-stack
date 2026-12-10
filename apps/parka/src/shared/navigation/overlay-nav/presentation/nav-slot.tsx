@@ -13,7 +13,8 @@ type Props = {
  * nav-sequence); hidden it is inert (no focus, no reading). Only opacity and
  * translate animate (compositor), on the frosted `nav` itself so its blur
  * fades and slides with it (an opacity on an ancestor would cut the blur at
- * once). The wrapper only flips `visibility` after the slide, which drops the
+ * once). While hidden the nav also drops its frosted background, blur and
+ * shadow, so only the add button is left. The wrapper only flips `visibility` after the slide, which drops the
  * blur layer for good; its space stays. Its height is published as
  * `--bottom-nav-h` for the add button.
  * Motion is off under `motion-reduce`. The side nav (desktop) is never touched.
@@ -52,9 +53,9 @@ export const NavSlot = ({ placement, children }: Props) => {
       aria-hidden={hidden || undefined}
       data-overlay-hidden={hidden}
       className={cn(
-        'z-(--z-raised) flow-root shrink-0 ease-out [transition-duration:120ms] [transition-property:visibility] motion-reduce:transition-none lg:hidden [&_nav]:ease-out [&_nav]:[transition-duration:120ms] [&_nav]:[transition-property:opacity,translate] motion-reduce:[&_nav]:transition-none',
+        'z-(--z-raised) flow-root shrink-0 ease-out [transition-duration:120ms] [transition-property:visibility] motion-reduce:transition-none lg:hidden [&_nav]:ease-out [&_nav]:[transition-duration:120ms] [&_nav]:[transition-property:opacity,translate,background-color,backdrop-filter,box-shadow] motion-reduce:[&_nav]:transition-none',
         hidden &&
-          'invisible [&_nav]:translate-y-full [&_nav]:opacity-0 [&_nav]:will-change-[translate,opacity]',
+          'invisible [&_nav]:translate-y-full [&_nav]:bg-transparent [&_nav]:opacity-0 [&_nav]:will-change-[translate,opacity] [&_nav]:[-webkit-backdrop-filter:none] [&_nav]:[backdrop-filter:none] [&_nav]:[box-shadow:none]',
       )}
     >
       {children}
@@ -64,16 +65,21 @@ export const NavSlot = ({ placement, children }: Props) => {
 
 /**
  * Scroll area above the bottom nav (mobile). Its bottom edge fades into the
- * nav; while the nav is away the fade is off, so no blurry band is left
- * behind the open menu.
+ * nav; while the nav is away the fade is off and the area grows over the empty
+ * nav space (negative margin, equal padding: content does not move), so the
+ * page runs to the screen bottom instead of ending in a hard edge over the
+ * bare ambient gradient. Both settle with the nav slide, none under
+ * `motion-reduce`.
  */
 export const NavScroll = ({ children }: { children: ReactNode }) => {
   const rest = useStage() === 'rest';
   return (
     <div
       className={cn(
-        'flex min-h-0 w-full flex-1 flex-col overflow-y-auto',
-        rest && 'max-lg:mask-b-from-[calc(100%-1.25rem)]',
+        'flex min-h-0 w-full flex-1 flex-col overflow-y-auto ease-out max-lg:[transition-duration:120ms] max-lg:[transition-property:margin,padding] motion-reduce:transition-none',
+        rest
+          ? 'max-lg:mask-b-from-[calc(100%-1.25rem)]'
+          : 'max-lg:mb-[calc(-1*var(--bottom-nav-h,0px))] max-lg:pb-(--bottom-nav-h)',
       )}
     >
       {children}
