@@ -28,6 +28,7 @@ export type SettingsE2eDynamicId =
   | `settings:device-photo-change:${string}`
   | `settings:device-bubble:${string}`
   | `settings:sound:${string}`
+  | `settings:sound-play:${string}`
   | `settings:theme:${string}`
   | `settings:theme-icon:${string}`;
 

@@ -94,6 +94,19 @@ describe('data changes', () => {
     expect(time).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a catch-up reload apart from a live change', () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    const time = vi.fn();
+    watch('time', time);
+    const stream = FakeEventSource.all[0]!;
+
+    stream.onopen?.();
+    stream.onopen?.();
+    stream.emit({ domain: 'time' });
+
+    expect(time.mock.calls).toEqual([['reload'], ['notice']]);
+  });
+
   it('reopens a stream the browser closed', () => {
     vi.useFakeTimers();
     vi.stubGlobal('EventSource', FakeEventSource);

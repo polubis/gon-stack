@@ -9,13 +9,13 @@ export const DEFAULT_PREFS: SoundPrefs = {
 };
 
 export const SOUND_KINDS: { kind: SoundKind; label: string; hint: string }[] = [
-  { kind: 'create', label: 'Dodawanie', hint: 'Wznosząca się dwutonowa nuta' },
-  { kind: 'edit', label: 'Edycja', hint: 'Krótkie podwójne kliknięcie' },
-  { kind: 'delete', label: 'Usuwanie', hint: 'Opadający niski ton' },
+  { kind: 'create', label: 'Dodawanie', hint: 'Miękka, wznosząca się nuta' },
+  { kind: 'edit', label: 'Edycja', hint: 'Krótki, delikatny dźwięk' },
+  { kind: 'delete', label: 'Usuwanie', hint: 'Miękki, opadający ton' },
   {
     kind: 'external',
     label: 'Zmiany z zewnątrz (asystent)',
-    hint: 'Trzy delikatne dzwonki',
+    hint: 'Trzy spokojne dzwonki',
   },
 ];
 
@@ -39,3 +39,6 @@ export const SILENT_API_PATHS = [
 
 /** Modal ids (URL `modal` param) that mean a voice dictation is open. */
 export const DICTATION_MODAL_PREFIX = 'dictation:';
+
+/** An effect starting within this window of the previous one is skipped, never layered. */
+export const OVERLAP_WINDOW_MS = 1000;

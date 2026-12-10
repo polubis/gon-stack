@@ -41,7 +41,10 @@ export const observeExternal = (
   onKind: (kind: SoundKind) => void,
 ): (() => void) => {
   const stops = DATA_DOMAINS.map((domain) =>
-    watchDataChanges(domain, () => onKind('external')),
+    watchDataChanges(domain, (origin) => {
+      // Catch-up reloads (app reopened, tab resumed) are not new changes.
+      if (origin === 'notice') onKind('external');
+    }),
   );
   return () => stops.forEach((stop) => stop());
 };

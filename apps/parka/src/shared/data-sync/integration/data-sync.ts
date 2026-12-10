@@ -3,13 +3,17 @@ import { API_ROUTER } from '@/shared/router/routes';
 
 const RETRY_MS = 3000;
 
-const listeners = new Map<DataDomain, Set<() => void>>();
+/** `notice`: a live change just happened. `reload`: catch-up after reconnect/resume, nothing new happened. */
+export type ChangeOrigin = 'notice' | 'reload';
+
+const listeners = new Map<DataDomain, Set<(origin: ChangeOrigin) => void>>();
 let leave: (() => void) | undefined;
 
-const dispatch = (domain: DataDomain) =>
-  listeners.get(domain)?.forEach((listener) => listener());
+const dispatch = (domain: DataDomain, origin: ChangeOrigin) =>
+  listeners.get(domain)?.forEach((listener) => listener(origin));
 
-const reloadAll = () => listeners.forEach((_, domain) => dispatch(domain));
+const reloadAll = () =>
+  listeners.forEach((_, domain) => dispatch(domain, 'reload'));
 
 /** Opens this tab's own stream; returns the function closing it. */
 const connect = (): (() => void) => {
@@ -29,7 +33,7 @@ const connect = (): (() => void) => {
     };
     next.onmessage = ({ data }) => {
       const notice = dataChangeSchema.safeParse(JSON.parse(data));
-      if (notice.success) dispatch(notice.data.domain);
+      if (notice.success) dispatch(notice.data.domain, 'notice');
     };
     next.onerror = () => {
       // Browser gives up (CLOSED) on some failures: reopen ourselves.
@@ -70,7 +74,7 @@ const connect = (): (() => void) => {
  */
 export const watchDataChanges = (
   domain: DataDomain,
-  listener: () => void,
+  listener: (origin: ChangeOrigin) => void,
 ): (() => void) => {
   const set = listeners.get(domain) ?? new Set();
   listeners.set(domain, set.add(listener));
