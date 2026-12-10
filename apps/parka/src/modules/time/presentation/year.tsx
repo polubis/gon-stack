@@ -1,11 +1,24 @@
 import { cn } from '@repo/react-kit/cn';
+import { addDays } from '@/shared/period/period';
+import { openModal } from '@/shared/router/modal-stack';
 import { Card } from '@/shared/ui/layout';
 import { pluralTasks } from '../domain/plural';
 import { monthName } from '../domain/period-title';
 import { countsByMonth } from '../domain/schedule';
 import { useContext } from './context';
 import { EmptyPeriod } from './empty-period';
+import { periodModal } from './modal-ids';
 import { stagger } from './stagger';
+
+/** First and last day of a month of the year of `anchor` (`index` from 0). */
+const spanOf = (anchor: string, index: number) => {
+  const from = `${anchor.slice(0, 4)}-${String(index + 1).padStart(2, '0')}-01`;
+  const next =
+    index === 11
+      ? `${Number(anchor.slice(0, 4)) + 1}-01-01`
+      : `${anchor.slice(0, 4)}-${String(index + 2).padStart(2, '0')}-01`;
+  return { from, to: addDays(next, -1) };
+};
 
 /** Year view: twelve months, task count and density each. */
 export const Main = () => {
@@ -35,28 +48,40 @@ export const Main = () => {
               current && 'border-brand bg-brand-softer',
             )}
           >
-            <div className="flex items-baseline justify-between gap-2">
-              <h2
-                className={cn(
-                  'text-base font-semibold',
-                  current && 'text-brand',
-                )}
-              >
-                {monthName(index)}
-              </h2>
-              <p className="text-xs tabular-nums text-ink-soft">
-                {pluralTasks(count)}
-              </p>
-            </div>
-            <div
-              aria-hidden="true"
-              className="h-2 w-full overflow-hidden rounded-full bg-track"
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`${monthName(index)}: pokaż ${pluralTasks(count)}`}
+              data-e2e={`time:year-open:${index}`}
+              onClick={() => {
+                const { from, to } = spanOf(anchor, index);
+                openModal(periodModal(from, to));
+              }}
+              className="flex w-full flex-col gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
+              <div className="flex items-baseline justify-between gap-2">
+                <h2
+                  className={cn(
+                    'text-base font-semibold',
+                    current && 'text-brand',
+                  )}
+                >
+                  {monthName(index)}
+                </h2>
+                <p className="text-xs tabular-nums text-ink-soft">
+                  {pluralTasks(count)}
+                </p>
+              </div>
               <div
-                className="h-full rounded-full bg-brand"
-                style={{ width: `${(count / peak) * 100}%` }}
-              />
-            </div>
+                aria-hidden="true"
+                className="h-2 w-full overflow-hidden rounded-full bg-track"
+              >
+                <div
+                  className="h-full rounded-full bg-brand"
+                  style={{ width: `${(count / peak) * 100}%` }}
+                />
+              </div>
+            </button>
           </Card>
         );
       })}

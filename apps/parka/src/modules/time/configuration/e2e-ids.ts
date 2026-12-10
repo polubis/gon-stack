@@ -63,6 +63,11 @@ export const TIME_E2E_IDS = [
   'time:backlog-empty',
   'time:backlog-no-results',
   'time:backlog-filters-note',
+  'time:period-dialog',
+  'time:period-filters-note',
+  'time:period-empty',
+  'time:period-no-results',
+  'time:period-add',
   'time:backlog-skeleton',
   'time:backlog-form',
   'time:backlog-save',
@@ -165,6 +170,9 @@ export type TimeDynamicE2eId =
   | `time:modal-close:${string}`
   | `time:month-day:${string}`
   | `time:year-month:${number}`
+  | `time:month-open:${string}`
+  | `time:year-open:${number}`
+  | `time:period-day:${string}`
   | `time:attachment-link:${string}`;
 
 export type TimeE2eId = (typeof TIME_E2E_IDS)[number] | TimeDynamicE2eId;

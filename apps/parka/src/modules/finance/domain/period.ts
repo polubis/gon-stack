@@ -52,6 +52,28 @@ const pointDay = (period: Period, index: number): string => {
   return date.toISOString().slice(0, 10);
 };
 
+/**
+ * Days a chart bucket covers, cut to the period: one day, or the calendar
+ * month of a monthly bucket.
+ */
+export const pointSpan = (
+  period: Period,
+  index: number,
+): { from: string; to: string } => {
+  const day = pointDay(period, index);
+  if (bucketOf(period) === 'day') return { from: day, to: day };
+  const first = `${day.slice(0, 7)}-01`;
+  const last = new Date(
+    Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0),
+  )
+    .toISOString()
+    .slice(0, 10);
+  return {
+    from: first < period.from ? period.from : first,
+    to: last > period.to ? period.to : last,
+  };
+};
+
 /** Full label of a bucket: `pon. 14 paź 2026` for a day, `Paź 2026` for a month. */
 export const pointTitle = (period: Period, index: number): string => {
   const day = pointDay(period, index);

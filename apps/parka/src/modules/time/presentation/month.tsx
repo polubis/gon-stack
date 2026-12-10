@@ -1,4 +1,5 @@
 import { cn } from '@repo/react-kit/cn';
+import { openModal } from '@/shared/router/modal-stack';
 import { Card } from '@/shared/ui/layout';
 import { WEEKDAY_SHORT } from '../configuration/constraints';
 import { pluralTasks } from '../domain/plural';
@@ -7,9 +8,12 @@ import { monthGrid, tasksOn } from '../domain/schedule';
 import { AddDayButton } from './add-day-button';
 import { useContext } from './context';
 import { EmptyPeriod } from './empty-period';
+import { periodModal } from './modal-ids';
 import { stagger } from './stagger';
 
 const MAX_DOTS = 4;
+/** Titles a desktop cell shows before `+N więcej`; the rest sits in the day list. */
+const MAX_TITLES = 3;
 
 /** Month view: calendar grid, a dot in the category colour per task. */
 export const Main = () => {
@@ -51,7 +55,7 @@ export const Main = () => {
               data-e2e={`time:month-day:${day}`}
               aria-label={`${fullDate(day)}, ${marks.length ? pluralTasks(marks.length) : 'brak zadań'}`}
               className={cn(
-                'flex min-h-14 min-w-0 animate-item-in flex-col items-center gap-1 rounded-lg border p-1 md:min-h-24 md:items-start md:p-2 motion-reduce:animate-none',
+                'flex min-h-14 min-w-0 animate-item-in flex-col items-center gap-1 rounded-lg border p-1 md:min-h-32 md:items-start md:p-2 motion-reduce:animate-none',
                 today
                   ? 'border-brand bg-brand-softer font-semibold text-brand'
                   : 'border-transparent bg-hover-soft',
@@ -65,23 +69,57 @@ export const Main = () => {
                   <AddDayButton day={day} />
                 </span>
               </span>
-              <span
-                className="flex flex-wrap items-center justify-center gap-1"
-                aria-hidden="true"
-              >
-                {marks.slice(0, MAX_DOTS).map((task) => (
+              {marks.length > 0 ? (
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-label={`${fullDate(day)}: pokaż ${pluralTasks(marks.length)}`}
+                  data-e2e={`time:month-open:${day}`}
+                  onClick={() => openModal(periodModal(day, day))}
+                  className="flex w-full min-w-0 flex-1 flex-col items-center gap-1 rounded-md text-left font-normal text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:items-stretch"
+                >
                   <span
-                    key={task.id}
-                    className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: colorOf(task.categoryId) }}
-                  />
-                ))}
-                {marks.length > MAX_DOTS ? (
-                  <span className="text-xs font-normal tabular-nums text-ink-soft">
-                    +{marks.length - MAX_DOTS}
+                    className="flex flex-wrap items-center justify-center gap-1 md:hidden"
+                    aria-hidden="true"
+                  >
+                    {marks.slice(0, MAX_DOTS).map((task) => (
+                      <span
+                        key={task.id}
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: colorOf(task.categoryId) }}
+                      />
+                    ))}
+                    {marks.length > MAX_DOTS ? (
+                      <span className="text-xs tabular-nums text-ink-soft">
+                        +{marks.length - MAX_DOTS}
+                      </span>
+                    ) : null}
                   </span>
-                ) : null}
-              </span>
+                  <span
+                    className="hidden min-w-0 flex-col gap-0.5 md:flex"
+                    aria-hidden="true"
+                  >
+                    {marks.slice(0, MAX_TITLES).map((task) => (
+                      <span
+                        key={task.id}
+                        title={task.title}
+                        className="flex min-w-0 items-center gap-1 text-xs"
+                      >
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: colorOf(task.categoryId) }}
+                        />
+                        <span className="truncate">{task.title}</span>
+                      </span>
+                    ))}
+                    {marks.length > MAX_TITLES ? (
+                      <span className="text-xs tabular-nums text-ink-soft">
+                        +{marks.length - MAX_TITLES} więcej
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+              ) : null}
             </li>
           );
         })}

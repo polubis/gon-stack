@@ -6,6 +6,20 @@ export const EXPENSES_MODAL = 'expenses';
 export const UPCOMING_MODAL = 'upcoming';
 export const FILTERS_MODAL = 'filters';
 
+const BUCKET_PREFIX = 'bucket:';
+
+/** Expenses of a chart bucket: a day or a month of the period. */
+export const bucketModal = (from: string, to: string): string =>
+  `${BUCKET_PREFIX}${from}_${to}`;
+
+export const bucketOfModal = (
+  modal: string,
+): { from: string; to: string } | null => {
+  if (!modal.startsWith(BUCKET_PREFIX)) return null;
+  const [from, to] = modal.slice(BUCKET_PREFIX.length).split('_');
+  return from && to ? { from, to } : null;
+};
+
 const EXPENSE_PREFIX = 'expense:';
 
 export const expenseModal = (id: ExpenseId): string => `${EXPENSE_PREFIX}${id}`;

@@ -122,7 +122,7 @@ const Row = ({
 const expenseKey = (e: Expense) => e.id;
 
 /** Spent per local day, over every expense: a truncated list still shows true sums. */
-const daySums = (expenses: Expense[]): Map<string, number> => {
+export const daySums = (expenses: Expense[]): Map<string, number> => {
   const sums = new Map<string, number>();
   for (const e of expenses) {
     const day = dayOf(e.date);
@@ -156,7 +156,7 @@ const DayHeading = ({
 );
 
 /** Rows of the expenses list grouped by day; every row opens its edit popup. */
-const ExpenseList = ({
+export const ExpenseList = ({
   expenses,
   categories,
   onSelect,

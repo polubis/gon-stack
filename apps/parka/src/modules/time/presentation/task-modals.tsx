@@ -12,6 +12,7 @@ import type { Period } from '@/shared/period/period';
 import { FiltersDrawer } from './filters-drawer';
 import { BacklogAddDialog } from './backlog-add-dialog';
 import { BacklogDialog } from './backlog-dialog';
+import { PeriodDialog } from './period-dialog';
 import {
   BACKLOG_MODAL,
   NEW_BACKLOG_MODAL,
@@ -39,6 +40,7 @@ import {
   viewedIdOf,
   TEMPLATES_MODAL,
   NEW_TEMPLATE_MODAL,
+  periodOfModal,
   deletedTemplateIdOf,
   editedTemplateIdOf,
   editTemplateModal,
@@ -251,6 +253,12 @@ export const TaskModals = ({
             );
           }}
         />
+      );
+
+    const span = periodOfModal(modal);
+    if (span)
+      return (
+        <PeriodDialog key={modal} modal={modal} from={span.from} to={span.to} />
       );
 
     const newDay = newTaskDayOf(modal);

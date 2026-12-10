@@ -25,6 +25,11 @@ export const FINANCE_E2E_IDS = [
   'finance:categories-dialog',
   'finance:expenses-toggle',
   'finance:expenses-dialog',
+  'finance:bucket-dialog',
+  'finance:bucket-filters-note',
+  'finance:bucket-empty',
+  'finance:bucket-no-results',
+  'finance:bucket-close',
   'finance:limit-form',
   'finance:limit-form-category',
   'finance:limit-form-amount',
@@ -82,6 +87,7 @@ export const FINANCE_E2E_IDS = [
 export type FinanceDynamicE2eId =
   | `finance:expense:${string | number}`
   | `finance:expense-day:${string}`
+  | `finance:chart-bucket:${number}`
   | `finance:expense-more:${string | number}`
   | `finance:expense-duplicate:${string | number}`
   | `finance:expense-move-today:${string | number}`

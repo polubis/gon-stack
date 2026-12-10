@@ -5,12 +5,15 @@ import { cn } from '@repo/react-kit/cn';
 type Props = Omit<ComponentProps<'div'>, 'children'> & {
   /** Active filters in words, e.g. `Praca, Niezrobione`. */
   description: string;
+  /** What the filters narrow, up to the colon; a backlog by default. */
+  lead?: string;
   onReset: () => void;
 };
 
 /** Top of a backlog list: says the module filters narrow it too, with a reset. */
 export const BacklogFiltersNote = ({
   description,
+  lead = 'Backlog zawężają filtry',
   onReset,
   className,
   ...props
@@ -28,7 +31,7 @@ export const BacklogFiltersNote = ({
       aria-hidden="true"
     />
     <span className="min-w-0 flex-1">
-      Backlog zawężają filtry: {description}
+      {lead}: {description}
     </span>
     <button
       type="button"
