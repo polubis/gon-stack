@@ -46,6 +46,19 @@ const stubApi = (ok: boolean, expenses: unknown[] = [EXPENSE]) =>
   );
 
 describe('data export page', () => {
+  it('describes each format and counts the expenses to export', async () => {
+    stubApi(true);
+    render(<Main />);
+
+    expect(await screen.findByText(/Format \(1 wydatek\)/)).toBeTruthy();
+    expect(
+      screen.getByRole('radio', { name: /csv.*arkusza kalkulacyjnego/i }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('radio', { name: /pdf.*druku i archiwum/i }),
+    ).toBeTruthy();
+  });
+
   it('enables export once data loaded and confirms the download', async () => {
     stubApi(true);
     URL.createObjectURL = vi.fn(() => 'blob:x');

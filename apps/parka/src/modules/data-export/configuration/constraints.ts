@@ -9,3 +9,8 @@ export const ERROR_CODES = {
 } as const;
 
 export const FORMATS: readonly Format[] = ['csv', 'pdf'];
+
+export const FORMAT_HINTS: Record<Format, string> = {
+  csv: 'Do arkusza kalkulacyjnego',
+  pdf: 'Do druku i archiwum',
+};
