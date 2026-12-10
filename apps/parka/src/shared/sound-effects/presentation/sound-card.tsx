@@ -1,3 +1,4 @@
+import { Volume2 } from 'lucide-react';
 import { Toggle } from '@/shared/ui/controls';
 import { Card } from '@/shared/ui/layout';
 import { SOUND_KINDS } from '../configuration/constraints';
@@ -29,27 +30,48 @@ export const SoundCard = () => {
               <span>{label}</span>
               <span className="text-xs text-ink-soft">{hint}</span>
             </span>
-            <Toggle
-              checked={prefs.kinds[kind]}
-              disabled={!prefs.enabled}
-              onChange={(on) => {
-                setKind(kind, on);
-                if (on) previewEffect(kind);
-              }}
-              label={label}
-              data-e2e={`settings:sound:${kind}`}
-            />
+            <span className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => previewEffect(kind)}
+                aria-label={`Odtwórz dźwięk: ${label}`}
+                title="Odtwórz dźwięk"
+                className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                data-e2e={`settings:sound-play:${kind}`}
+              >
+                <Volume2 aria-hidden className="size-4" />
+              </button>
+              <Toggle
+                checked={prefs.kinds[kind]}
+                disabled={!prefs.enabled}
+                onChange={(on) => setKind(kind, on)}
+                label={label}
+                data-e2e={`settings:sound:${kind}`}
+              />
+            </span>
           </li>
         ))}
-        <li className="flex items-center justify-between py-2 text-sm">
+        <li className="flex items-center justify-between gap-3 py-2 text-sm">
           <span>Dźwięki podczas dyktowania głosowego</span>
-          <Toggle
-            checked={prefs.duringDictation}
-            disabled={!prefs.enabled}
-            onChange={setDuringDictation}
-            label="Dźwięki podczas dyktowania głosowego"
-            data-e2e="settings:sound:dictation"
-          />
+          <span className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => previewEffect('create')}
+              aria-label="Odtwórz dźwięk: Dźwięki podczas dyktowania głosowego"
+              title="Odtwórz dźwięk"
+              className="grid size-9 place-items-center rounded-full text-ink-soft hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              data-e2e="settings:sound-play:dictation"
+            >
+              <Volume2 aria-hidden className="size-4" />
+            </button>
+            <Toggle
+              checked={prefs.duringDictation}
+              disabled={!prefs.enabled}
+              onChange={setDuringDictation}
+              label="Dźwięki podczas dyktowania głosowego"
+              data-e2e="settings:sound:dictation"
+            />
+          </span>
         </li>
       </ul>
     </Card>

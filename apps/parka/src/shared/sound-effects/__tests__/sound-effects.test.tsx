@@ -23,6 +23,12 @@ class FakeAudio {
   currentTime = 0;
   destination = {};
   resume = () => Promise.resolve();
+  createBiquadFilter = () => ({
+    type: '',
+    frequency: { value: 0 },
+    connect: (n: unknown) => n,
+  });
+  createDynamicsCompressor = () => ({ connect: (n: unknown) => n });
   createGain = () => ({
     gain: {
       setValueAtTime: () => {},
@@ -59,6 +65,7 @@ beforeAll(() => {
   server.listen({ onUnhandledRequest: 'error' });
 });
 afterEach(() => {
+  vi.useRealTimers();
   server.resetHandlers();
   window.localStorage.clear();
   started.length = 0;
@@ -66,7 +73,11 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+let clock = Date.parse('2026-01-01T00:00:00Z');
+
 const send = async (method: string, url: string) => {
+  clock += 5000;
+  vi.spyOn(Date, 'now').mockReturnValue(clock);
   await act(async () => {
     await fetch(url, { method });
     await Promise.resolve();
@@ -140,6 +151,48 @@ describe('sound effects', () => {
     expect(started).toHaveLength(0);
     window.history.replaceState(null, '', '/');
     await send('POST', '/api/time/tasks/');
+    expect(started.length).toBeGreaterThan(0);
+  });
+
+  it('skips an effect that starts within a second of another', async () => {
+    render(<SoundEffects />);
+    await send('POST', '/api/time/tasks/');
+    const first = started.length;
+    vi.spyOn(Date, 'now').mockReturnValue(clock + 500);
+    await act(async () => {
+      await fetch('/api/time/tasks/t-1/', { method: 'DELETE' });
+    });
+    expect(started).toHaveLength(first);
+    vi.spyOn(Date, 'now').mockReturnValue(clock + 1500);
+    await act(async () => {
+      await fetch('/api/time/tasks/t-1/', { method: 'DELETE' });
+    });
+    expect(started.length).toBeGreaterThan(first);
+  });
+
+  it('plays a sound from the speaker button even when the kind is off', async () => {
+    render(<SoundCard />);
+    await userEvent.click(screen.getByRole('switch', { name: 'Edycja' }));
+    started.length = 0;
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Odtwórz dźwięk: Edycja' }),
+    );
+    expect(started.length).toBeGreaterThan(0);
+  });
+
+  it('plays a sample sound from the dictation row even when switched off', async () => {
+    render(<SoundCard />);
+    await userEvent.click(
+      screen.getByRole('switch', {
+        name: 'Dźwięki podczas dyktowania głosowego',
+      }),
+    );
+    started.length = 0;
+    await userEvent.click(
+      screen.getByRole('button', {
+        name: 'Odtwórz dźwięk: Dźwięki podczas dyktowania głosowego',
+      }),
+    );
     expect(started.length).toBeGreaterThan(0);
   });
 
