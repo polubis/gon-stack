@@ -17,6 +17,7 @@ const REAL_BACKEND_SPECS = [
   '**/__e2e__/accounts.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-viewer.spec.ts',
   '**/modules/knowledge/__e2e__/mcp-live-refresh.spec.ts',
+  '**/modules/knowledge/__e2e__/knowledge-share.spec.ts',
   '**/modules/time/__e2e__/time.spec.ts',
   '**/modules/time/__e2e__/shortcuts.spec.ts',
   '**/modules/time/__e2e__/mcp-live-refresh.spec.ts',

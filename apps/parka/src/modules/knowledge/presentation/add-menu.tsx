@@ -5,12 +5,18 @@ import {
   Inbox,
   Layers,
   ListChecks,
+  Share2,
   Tag,
   type LucideIcon,
 } from 'lucide-react';
 import { useSequencedOpen } from '@/shared/navigation/overlay-nav/presentation/use-sequenced-open';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
-import { LIST_MODAL, NEW_BACKLOG_TOPIC_MODAL, newModal } from './modal-ids';
+import {
+  LIST_MODAL,
+  NEW_BACKLOG_TOPIC_MODAL,
+  SHARES_MODAL,
+  newModal,
+} from './modal-ids';
 
 const OPTIONS: readonly {
   label: string;
@@ -23,6 +29,7 @@ const OPTIONS: readonly {
   { label: 'Katalogi', modal: LIST_MODAL.catalog, icon: FolderTree },
   { label: 'Kategorie', modal: LIST_MODAL.category, icon: Layers },
   { label: 'Tagi', modal: LIST_MODAL.tag, icon: Tag },
+  { label: 'Udostępnione', modal: SHARES_MODAL, icon: Share2 },
 ];
 
 /** Menu item look, shared with the topic row menu. */

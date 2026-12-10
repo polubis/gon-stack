@@ -1,0 +1,29 @@
+---
+export const prerender = true;
+
+import Seo from '@/core/layouts/seo.astro';
+import { Main } from '@/modules/share-preview/presentation/main';
+import { APP_ROUTER } from '@/shared/router/routes';
+
+const domain = Astro.locals.siteDomain;
+---
+
+<!--
+  Public preview of a shared knowledge tree. Static shell only: the shared
+  data is fetched in the browser from /api/share/open/, never rendered here.
+  The middleware serves this same page for every /share/<slug>/ address.
+-->
+<Seo
+  siteName="Parka"
+  url={APP_ROUTER.share()}
+  imageAlt="Parka"
+  domain={domain}
+  imageUrl={`${domain}/og.svg`}
+  keywords="parka"
+  title="Udostępnione materiały | Parka"
+  description="Materiały udostępnione przez właściciela linku."
+  noindex
+>
+  <meta slot="head-extra" name="referrer" content="no-referrer" />
+  <Main client:only="react" />
+</Seo>

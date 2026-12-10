@@ -19,6 +19,8 @@ type Props = {
   keywords: string;
   imageUrl: string;
   imageAlt: string;
+  /** Keeps the page out of search results (private pages). */
+  noindex?: boolean;
 };
 
 const {
@@ -30,6 +32,7 @@ const {
   domain,
   imageUrl,
   imageAlt,
+  noindex = false,
 }: Props = Astro.props;
 
 const siteUrl = `${domain}${url}`;
@@ -73,8 +76,12 @@ const showCookieConsent = COOKIE_CONSENT_PAGES.includes(url);
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
 
-    <meta name="robots" content="index, follow" />
-    <meta name="googlebot" content="index, follow" />
+    {noindex
+      ? <meta name="robots" content="noindex, nofollow, noarchive" />
+      : <meta name="robots" content="index, follow" />}
+    {noindex
+      ? <meta name="googlebot" content="noindex, nofollow, noarchive" />
+      : <meta name="googlebot" content="index, follow" />}
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />

@@ -28,6 +28,18 @@ export const LIST_MODAL: Record<ListEntity, string> = {
   tag: 'tags',
 };
 
+/** Links that share a tree of catalogs, lessons and reels (list, form, confirmation). */
+export const SHARES_MODAL = 'shares';
+export const NEW_SHARE_MODAL = 'share-new';
+export const editShareModal = (id: string): string => `share-edit:${id}`;
+export const shareEditOf = (modal: string): string | null =>
+  modal.startsWith('share-edit:') ? modal.slice('share-edit:'.length) : null;
+export const deleteShareModal = (id: string): string => `share-delete:${id}`;
+export const shareDeleteOf = (modal: string): string | null =>
+  modal.startsWith('share-delete:')
+    ? modal.slice('share-delete:'.length)
+    : null;
+
 export const newModal = (entity: Entity): string => `${entity}-new`;
 export const editModal = (entity: Entity, id: string): string =>
   `${entity}-edit:${id}`;

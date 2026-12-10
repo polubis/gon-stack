@@ -1,0 +1,20 @@
+export const SHARE_PREVIEW_E2E_IDS = [
+  'share-preview:main',
+  'share-preview:skeleton',
+  'share-preview:error',
+  'share-preview:password-form',
+  'share-preview:password',
+  'share-preview:password-submit',
+  'share-preview:password-error',
+  'share-preview:locked',
+  'share-preview:title',
+  'share-preview:views-left',
+  'share-preview:expires',
+  'share-preview:empty',
+] as const;
+
+export type SharePreviewE2eId =
+  | (typeof SHARE_PREVIEW_E2E_IDS)[number]
+  | `share-preview:catalog:${string}`
+  | `share-preview:topic:${string}`
+  | `share-preview:reel:${string}`;

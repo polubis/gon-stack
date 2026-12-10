@@ -122,6 +122,8 @@ export const APP_ROUTER = {
   expenseEdit: routeWithQuery<'/app/expenses/edit/', ExpenseEditQuery>(
     '/app/expenses/edit/',
   ),
+  /** Public preview of a shared knowledge tree; the address is `/share/<slug>/`. */
+  share: route('/share/'),
   signIn: route('/sign-in/'),
   signUp: route('/sign-up/'),
 };
@@ -206,6 +208,10 @@ export const API_ROUTER = {
     `/api/knowledge/topics/${id}/progress/` as const,
   knowledgeProgress: route('/api/knowledge/progress/'),
   knowledgeDemo: route('/api/knowledge/demo/'),
+  knowledgeShares: route('/api/knowledge/shares/'),
+  knowledgeShareById: routeById('/api/knowledge/shares/'),
+  /** Anonymous read of a shared tree (no session). */
+  shareOpen: route('/api/share/open/'),
   settings: route('/api/settings/'),
   mcpTokens: route('/api/mcp-tokens/'),
   mcpTokenById: routeById('/api/mcp-tokens/'),

@@ -365,6 +365,8 @@ export const setupKnowledgeBackend = () => {
   return {
     state,
     calls,
+    /** For tests that add their own routes (`server.use`) on top. */
+    server,
     /** Writes only, in order. */
     writes: () => calls.filter((c) => c.method !== 'GET'),
     /** List reads (`GET /api/knowledge/`). */

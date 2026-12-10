@@ -8,6 +8,8 @@ const APP_VERSION = `${pkg.version}+${process.env.GITHUB_SHA?.slice(0, 7) ?? 'de
 
 const config = createAstroConfig({
   site: 'https://parka.com',
+  // Shared links are private: never listed.
+  sitemap: { filter: (page) => !new URL(page).pathname.startsWith('/share/') },
 });
 
 export default {
