@@ -444,4 +444,43 @@ describe('reel viewer', () => {
     expect(await screen.findByText('Pierwsza')).toBeVisible();
     expect(await status()).toHaveTextContent('Rolka 1 z 3');
   });
+
+  it('copies the reel text and briefly shows a check mark', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+
+    await user.click(screen.getByRole('button', { name: 'Kopiuj rolkę' }));
+
+    expect(writeText).toHaveBeenCalledWith('Pierwsza');
+    expect(
+      screen.getByRole('button', { name: 'Kopiuj rolkę' }).querySelector('svg'),
+    ).toHaveClass('animate-copy-pop');
+    await waitFor(
+      () =>
+        expect(
+          screen
+            .getByRole('button', { name: 'Kopiuj rolkę' })
+            .querySelector('svg'),
+        ).not.toHaveClass('animate-copy-pop'),
+      { timeout: 3000 },
+    );
+  });
+
+  it('disables copying on the lesson end screen', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    await screen.findByRole('heading', { name: 'Lekcja ukończona' });
+
+    expect(screen.getByRole('button', { name: 'Kopiuj rolkę' })).toBeDisabled();
+  });
 });
