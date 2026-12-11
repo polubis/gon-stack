@@ -40,4 +40,17 @@ describe('ModalFooter', () => {
       'modal-bleed-5',
     );
   });
+
+  it('hides rows scrolling under it with a solid background and a corner radius a scrolling frame can drop', () => {
+    render(
+      <ModalFooter role="group" aria-label="Akcje">
+        <button type="button">Gotowe</button>
+      </ModalFooter>,
+    );
+
+    const footer = screen.getByRole('group', { name: 'Akcje' });
+    expect(footer).toHaveClass('bg-card');
+    expect(footer.className).not.toMatch(/bg-card\/|bg-transparent/);
+    expect(footer.className).toContain('rounded-b-(--footer-radius,');
+  });
 });

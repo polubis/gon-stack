@@ -37,6 +37,8 @@
  */
 @utility scroll-in-radius {
   --scroll-gutter: 0rem;
+  /* The frame clips a sticky `ModalFooter` to its own corners: a rounded footer would uncover the rows scrolling under it. */
+  --footer-radius: 0rem;
   @media (hover: hover) and (pointer: fine) {
     --scroll-gutter: 0.75rem;
     scrollbar-gutter: stable both-edges;
