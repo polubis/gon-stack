@@ -255,6 +255,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      knowledge_exam_results: {
+        Row: {
+          attempt: number;
+          created_at: string;
+          duration_ms: number;
+          exam_index: number;
+          id: string;
+          reel_id: string;
+          reel_owner: string;
+          score: number;
+          session_id: string;
+          timed_out: boolean;
+          total: number;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempt: number;
+          created_at?: string;
+          duration_ms: number;
+          exam_index: number;
+          id?: string;
+          reel_id: string;
+          reel_owner: string;
+          score: number;
+          session_id: string;
+          timed_out?: boolean;
+          total: number;
+          user_id?: string | null;
+        };
+        Update: {
+          attempt?: number;
+          created_at?: string;
+          duration_ms?: number;
+          exam_index?: number;
+          id?: string;
+          reel_id?: string;
+          reel_owner?: string;
+          score?: number;
+          session_id?: string;
+          timed_out?: boolean;
+          total?: number;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'knowledge_exam_results_reel_owner_reel_id_fkey';
+            columns: ['reel_owner', 'reel_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_reels';
+            referencedColumns: ['user_id', 'id'];
+          },
+        ];
+      };
       knowledge_reel_progress: {
         Row: {
           completed_at: string;
@@ -1423,6 +1477,38 @@ export type Database = {
       claim_receipt_scan: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      knowledge_exam_access: {
+        Args: { p_password: string; p_reel: string; p_slug: string };
+        Returns: Json;
+      };
+      knowledge_exam_attempts: {
+        Args: {
+          p_exam: number;
+          p_password?: string;
+          p_reel: string;
+          p_session: string;
+          p_slug?: string;
+        };
+        Returns: Json;
+      };
+      knowledge_exam_limit: {
+        Args: { p_body: string; p_exam: number };
+        Returns: number;
+      };
+      knowledge_exam_submit: {
+        Args: {
+          p_duration_ms: number;
+          p_exam: number;
+          p_password: string;
+          p_reel: string;
+          p_score: number;
+          p_session: string;
+          p_slug: string;
+          p_timed_out: boolean;
+          p_total: number;
+        };
+        Returns: Json;
       };
       knowledge_share_open: {
         Args: { p_password?: string; p_slug: string };

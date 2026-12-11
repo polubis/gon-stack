@@ -28,6 +28,8 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { REEL_MAX_LENGTH } from '../configuration/constraints';
 import type { Reel, Topic } from '../domain/models';
 import { useContext } from './context';
+import { examProblem } from './exam-errors';
+import { FieldError } from './field-error';
 import { Markdown } from './markdown';
 import { deleteModal, reelMediaDeleteModal } from './modal-ids';
 import { ReelMediaView } from './reel-media';
@@ -183,6 +185,10 @@ const ReelEditor = ({
           />
         )}
       </Field>
+      <FieldError
+        id={`reel-${reel.id}-exam-error`}
+        message={examProblem(body)}
+      />
       <div className="flex items-center gap-1">
         <button
           type="button"
@@ -253,7 +259,10 @@ export const ReelsDialog = ({
     const text = edits[reel.id]?.trim();
     return text !== undefined && text !== '' && text !== reel.body;
   });
-  const canSave = changed.length > 0 || draft.trim() !== '';
+  const invalid = [...changed.map((reel) => edits[reel.id]!), draft].some(
+    (text) => examProblem(text) !== null,
+  );
+  const canSave = (changed.length > 0 || draft.trim() !== '') && !invalid;
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -309,6 +318,7 @@ export const ReelsDialog = ({
             onChange={(e) => setDraft(e.target.value)}
           />
         </Field>
+        <FieldError id="reel-new-exam-error" message={examProblem(draft)} />
         <ModalFooter className="flex justify-end">
           <Button
             type="submit"

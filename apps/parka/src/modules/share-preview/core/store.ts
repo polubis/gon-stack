@@ -9,7 +9,10 @@ export const createStore = (slug: string | null) => {
   /** The first read of the visit ran: every successful read counts as a view, so a re-render must not repeat it. */
   const $opened = atom(false);
 
-  return { slug, $view, $opened };
+  /** Password of the link, kept in memory only: exam results are saved through it. */
+  const $password = atom<string | null>(null);
+
+  return { slug, $view, $opened, $password };
 };
 
 export type Store = ReturnType<typeof createStore>;

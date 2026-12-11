@@ -1583,6 +1583,95 @@ describe('mcp knowledge', () => {
     expect(calls).toEqual([]);
   });
 
+  it('teaches the exam block with its three required lines', async () => {
+    const { rpc } = setup();
+
+    const { json } = await call(rpc, 'get_course_authoring_guide', {
+      language: 'en',
+    });
+
+    const { markdown } = json.result.structuredContent as unknown as {
+      markdown: string;
+    };
+    expect(markdown).toContain('## Exam block');
+    expect(markdown).toContain('`attempts:`');
+    expect(markdown).toContain('`duration:`');
+    expect(markdown).toContain('`question-time:`');
+    expect(markdown).toContain('REQUIRED');
+  });
+
+  it('teaches the exam block in the lesson-from-source guide', async () => {
+    const { rpc } = setup();
+
+    const { json } = await call(rpc, 'get_lesson_from_source_guide', {});
+
+    const { markdown } = json.result.structuredContent as unknown as {
+      markdown: string;
+    };
+    expect(markdown).toContain('`exam`');
+    expect(markdown).toContain('`question-time:`');
+  });
+
+  it('names the exam block in the descriptions of the reel tools', async () => {
+    const { rpc } = setup();
+
+    const { json } = await rpc('tools/list', {});
+
+    const tools = (
+      json.result as unknown as {
+        tools: { name: string; description: string }[];
+      }
+    ).tools;
+    for (const name of [
+      'create_knowledge_lesson',
+      'create_knowledge_reel',
+      'update_knowledge_reel',
+    ]) {
+      const text = tools.find((t) => t.name === name)?.description ?? '';
+      expect(text).toContain('exam');
+    }
+  });
+
+  it('refuses an exam without its limits and says which line is missing', async () => {
+    const { rpc, calls } = setup();
+    const body =
+      '```exam\nattempts: 2\nduration: 10\n---\ntype: text\nquestion: a?\nanswer: b\n```';
+
+    const reel = await call(rpc, 'create_knowledge_reel', {
+      topicId: K.topic,
+      body,
+    });
+    const update = await call(rpc, 'update_knowledge_reel', {
+      id: K.reel,
+      body,
+    });
+    const lesson = await call(rpc, 'create_knowledge_lesson', {
+      catalogId: K.catalog,
+      title: 'Lesson',
+      reels: [body],
+    });
+
+    for (const { json } of [reel, update, lesson]) {
+      expect(json.result.isError).toBe(true);
+      expect(JSON.stringify(json.result)).toContain('question-time:');
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('accepts a valid exam in a lesson', async () => {
+    const { rpc } = setup();
+    const exam =
+      '```exam\nattempts: 2\nduration: 10\nquestion-time: 30\n---\ntype: text\nquestion: a?\nanswer: b\n```';
+
+    const { json } = await call(rpc, 'create_knowledge_lesson', {
+      catalogId: K.catalog,
+      title: 'Lesson',
+      reels: [exam],
+    });
+
+    expect(json.result.isError).not.toBe(true);
+  });
+
   it('deletes a knowledge item only when confirmed', async () => {
     const { rpc, calls } = setup();
 

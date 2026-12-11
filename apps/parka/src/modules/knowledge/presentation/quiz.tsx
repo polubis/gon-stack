@@ -1,84 +1,20 @@
 import { CircleCheck, CircleX } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { ClearableInput } from '@/shared/ui/clearable';
+import {
+  normalizeAnswer,
+  type QuizItem,
+} from '@/shared/knowledge-blocks/quiz-parse';
 
-type Option = { text: string; correct: boolean };
-
-export type QuizItem =
-  | { type: 'text'; question: string; answers: string[] }
-  | { type: 'single' | 'multiple'; question: string; options: Option[] };
-
-const OPTION = /^\s*[-*+]\s+\[([ xX])\]\s+(.+)$/;
-const FIELD = /^\s*(type|question|answer)\s*:\s*(.*)$/i;
-
-const normalize = (value: string): string =>
-  value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
-
-const parseItem = (lines: string[]): QuizItem | null => {
-  let type = '';
-  let question = '';
-  let answer = '';
-  const options: Option[] = [];
-  for (const line of lines) {
-    const option = OPTION.exec(line);
-    if (option) {
-      options.push({
-        text: option[2]!.trim(),
-        correct: option[1]!.toLowerCase() === 'x',
-      });
-      continue;
-    }
-    const field = FIELD.exec(line);
-    if (!field) continue;
-    const value = field[2]!.trim();
-    const name = field[1]!.toLowerCase();
-    if (name === 'type') type = value.toLowerCase();
-    else if (name === 'question') question = value;
-    else answer = value;
-  }
-  if (!question) return null;
-  if (type === 'text') {
-    const answers = answer
-      .split('|')
-      .map(normalize)
-      .filter((a) => a !== '');
-    return answers.length > 0 ? { type, question, answers } : null;
-  }
-  if (type !== 'single' && type !== 'multiple') return null;
-  const correct = options.filter((o) => o.correct).length;
-  if (options.length < 2 || correct === 0) return null;
-  if (type === 'single' && correct !== 1) return null;
-  return { type, question, options };
-};
-
-/**
- * Quiz source: items separated by a `---` line. Each item has `type:`
- * (`text` | `single` | `multiple`) and `question:`. `text` adds `answer:`
- * (alternatives split by `|`), the others list `- [x] ok` / `- [ ] no`.
- * Returns `null` when any item is invalid.
- */
-export const parseQuiz = (source: string): QuizItem[] | null => {
-  const items: QuizItem[] = [];
-  let current: string[] = [];
-  const flush = (): boolean => {
-    const item = parseItem(current);
-    current = [];
-    if (!item) return false;
-    items.push(item);
-    return true;
-  };
-  for (const line of source.replace(/\r\n?/g, '\n').split('\n')) {
-    if (/^\s*-{3,}\s*$/.test(line)) {
-      if (!flush()) return null;
-    } else current.push(line);
-  }
-  return flush() ? items : null;
-};
-
-const isCorrect = (item: QuizItem, answer: string | number[]): boolean => {
+/** Whether an answer (text, or picked option indexes) solves the item. */
+export const isCorrect = (
+  item: QuizItem,
+  answer: string | number[],
+): boolean => {
   if (item.type === 'text')
     return (
-      typeof answer === 'string' && item.answers.includes(normalize(answer))
+      typeof answer === 'string' &&
+      item.answers.includes(normalizeAnswer(answer))
     );
   if (typeof answer === 'string') return false;
   const expected = item.options.flatMap((o, at) => (o.correct ? [at] : []));
@@ -88,8 +24,59 @@ const isCorrect = (item: QuizItem, answer: string | number[]): boolean => {
   );
 };
 
-const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
+/** Input of one question: a text field, radios or checkboxes. */
+export const AnswerFields = ({
+  item,
+  number,
+  text,
+  picked,
+  onText,
+  onToggle,
+  disabled,
+}: {
+  item: QuizItem;
+  number: number;
+  text: string;
+  picked: number[];
+  onText: (value: string) => void;
+  onToggle: (at: number) => void;
+  disabled?: boolean;
+}) => {
   const id = useId();
+  return (
+    <>
+      {item.type === 'text' ? (
+        <ClearableInput
+          type="text"
+          value={text}
+          disabled={disabled}
+          aria-label={`Odpowiedź ${number}`}
+          autoComplete="off"
+          onChange={(e) => onText(e.target.value)}
+        />
+      ) : (
+        item.options.map((option, at) => (
+          <label
+            key={at}
+            className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
+          >
+            <input
+              type={item.type === 'single' ? 'radio' : 'checkbox'}
+              name={`${id}-q`}
+              checked={picked.includes(at)}
+              disabled={disabled}
+              onChange={() => onToggle(at)}
+              className="size-4 shrink-0 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+            <span className="min-w-0 break-words">{option.text}</span>
+          </label>
+        ))
+      )}
+    </>
+  );
+};
+
+const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<number[]>([]);
   const [result, setResult] = useState<boolean | null>(null);
@@ -122,31 +109,14 @@ const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {
         <legend className="max-w-full break-words px-1 font-semibold">
           {number}. {item.question}
         </legend>
-        {item.type === 'text' ? (
-          <ClearableInput
-            type="text"
-            value={text}
-            aria-label={`Odpowiedź ${number}`}
-            autoComplete="off"
-            onChange={(e) => change(() => setText(e.target.value))}
-          />
-        ) : (
-          item.options.map((option, at) => (
-            <label
-              key={at}
-              className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
-            >
-              <input
-                type={item.type === 'single' ? 'radio' : 'checkbox'}
-                name={`${id}-q`}
-                checked={picked.includes(at)}
-                onChange={() => toggle(at)}
-                className="size-4 shrink-0 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              />
-              <span className="min-w-0 break-words">{option.text}</span>
-            </label>
-          ))
-        )}
+        <AnswerFields
+          item={item}
+          number={number}
+          text={text}
+          picked={picked}
+          onText={(value) => change(() => setText(value))}
+          onToggle={toggle}
+        />
         <div className="flex items-center gap-3">
           <button
             type="submit"

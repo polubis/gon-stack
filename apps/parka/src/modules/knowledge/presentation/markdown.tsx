@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
 import { CodeBlock } from './code-block';
 import { MermaidBlock } from './mermaid-block';
-import { parseQuiz, Quiz } from './quiz';
+import { parseQuiz } from '@/shared/knowledge-blocks/quiz-parse';
+import type { ExamHost } from '../integration/exams';
+import { Exam } from './exam';
+import { Quiz } from './quiz';
 import { Slideshow } from './slideshow';
 import { Timeline } from './timeline';
 
@@ -191,7 +194,11 @@ const lineBreaks = (text: string, key: string): ReactNode[] =>
       ...inline(line, `${key}l${at}`),
     ]);
 
-const render = (block: Block, key: number): ReactNode => {
+const render = (
+  block: Block,
+  key: number,
+  exam: { host?: ExamHost; index: number },
+): ReactNode => {
   switch (block.type) {
     case 'heading': {
       const Tag = `h${block.level + 1}` as 'h2' | 'h3' | 'h4';
@@ -206,6 +213,15 @@ const render = (block: Block, key: number): ReactNode => {
         return <Slideshow key={key} source={block.text} />;
       if (block.lang === 'timeline')
         return <Timeline key={key} source={block.text} />;
+      if (block.lang === 'exam')
+        return (
+          <Exam
+            key={key}
+            source={block.text}
+            index={exam.index}
+            host={exam.host}
+          />
+        );
       const quiz = block.lang === 'quiz' ? parseQuiz(block.text) : null;
       if (quiz) return <Quiz key={key} items={quiz} />;
       if (block.lang === 'mermaid')
@@ -277,10 +293,27 @@ const render = (block: Block, key: number): ReactNode => {
  * text, only `http(s)` and `mailto` links are kept (opened with `noopener`).
  * Supports headings, lists, bold/italic, inline code, fenced code,
  * blockquotes, tables, rules and links. Fences tagged `slideshow` and
- * `timeline` render as a slide carousel and a staged timeline.
+ * `timeline` render as a slide carousel and a staged timeline; `exam` is a
+ * quiz with attempts and time limits, saved through `exam`.
  */
-export const Markdown = ({ source }: { source: string }) => (
-  <div className="flex flex-col gap-3 break-words text-base leading-relaxed text-ink">
-    {parse(source).map(render)}
-  </div>
-);
+export const Markdown = ({
+  source,
+  exam,
+}: {
+  source: string;
+  /** Where the reel lives, so an `exam` block can save its results; none = preview. */
+  exam?: ExamHost;
+}) => {
+  let examIndex = 0;
+  return (
+    <div className="flex flex-col gap-3 break-words text-base leading-relaxed text-ink">
+      {parse(source).map((block, key) =>
+        render(block, key, {
+          host: exam,
+          index:
+            block.type === 'code' && block.lang === 'exam' ? examIndex++ : 0,
+        }),
+      )}
+    </div>
+  );
+};

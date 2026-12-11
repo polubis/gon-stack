@@ -8,6 +8,7 @@ import {
 import { useModalStack } from '@/shared/router/modal-stack';
 import { lessonsOf, reelsOf } from '../domain/lessons';
 import type { SharedTree } from '../domain/models';
+import { useContext } from './context';
 
 /** Everything is already in the tree: nothing to load. */
 const loaded = () => undefined;
@@ -19,6 +20,7 @@ const loaded = () => undefined;
  */
 export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
   const stack = useModalStack();
+  const { slug, password } = useContext();
   const lessons = useMemo(() => lessonsOf(tree), [tree]);
   const source: ReelSource = useMemo(() => {
     const reels = reelsOf(tree);
@@ -28,8 +30,9 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
         lessons.filter((lesson) => lesson.reelCount > 0 || lesson.id === keep),
       load: loaded,
       error: null,
+      share: { slug: slug ?? undefined, password: password ?? undefined },
     };
-  }, [tree, lessons]);
+  }, [tree, lessons, slug, password]);
 
   const modal = stack.find((id) => {
     const topic = viewedTopicOf(id);

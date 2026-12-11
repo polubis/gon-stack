@@ -4,12 +4,12 @@ Read this before you create any course. Then build lessons with `create_knowledg
 
 ## Mapping
 
-| Parka | Course meaning |
-| --- | --- |
-| category | a course |
-| catalog | a course or a module of it |
-| topic | a lesson |
-| reel | a step of a lesson (Markdown, 1 to 8000 characters) |
+| Parka    | Course meaning                                      |
+| -------- | --------------------------------------------------- |
+| category | a course                                            |
+| catalog  | a course or a module of it                          |
+| topic    | a lesson                                            |
+| reel     | a step of a lesson (Markdown, 1 to 8000 characters) |
 
 A topic without `studyDay` lands in the backlog. Set a study day, or leave it empty on purpose and say so to the user.
 
@@ -22,7 +22,8 @@ A topic without `studyDay` lands in the backlog. Set a study day, or leave it em
 5. Diagram: a `mermaid` block (see Mermaid block), or ASCII about 50 characters wide at most inside a code block.
 6. Exam traps, each as: situation / why / what you do.
 7. Quiz: few questions in one reel as a `quiz` block (see Quiz block). Answers are marked in the block, no separate answers reel.
-8. Summary.
+8. Exam (only when the user asks for a graded test): one reel with an `exam` block (see Exam block). Not a replacement for the quiz.
+9. Summary.
 
 ## Quiz block
 
@@ -50,6 +51,35 @@ question: Which are Postgres roles used by Supabase?
 - [x] anon
 - [x] authenticated
 - [ ] guest
+```
+
+## Exam block
+
+A fenced block with the language `exam` is a graded quiz. The questions are written exactly like a quiz (same `type:`, `question:`, `answer:`, options, `---` between questions). The difference is a header of three REQUIRED lines before the first question:
+
+- `attempts:` how many times the reader may take the exam, a whole number 1 to 10.
+- `duration:` minutes for the whole exam, a whole number 1 to 240.
+- `question-time:` seconds for one question, a whole number 5 to 600, never longer than the whole exam.
+
+A missing or out of range line is an error: `create_knowledge_lesson`, `create_knowledge_reel` and `update_knowledge_reel` refuse the body and say which line is wrong, so fix it and call again. Do not guess the values: ask the user when the source does not give them.
+
+What the reader gets: on the first interaction a notice (this is an exam, N attempts, total time, time per question, the result is saved), then one question at a time with a countdown. A question left unanswered when its time ends counts as wrong. When the total time ends, the rest counts as wrong. The result is saved to the reader's account when signed in; for an anonymous visitor of a shared link it is saved under a random id of the device, so it can be tied to that device. The answers are never stored.
+
+Rules: use an exam rarely, at the end of a lesson or a course, never as a replacement for the practice quiz. Plain text only inside the block. Several exams in one reel are allowed but keep one.
+
+```exam
+attempts: 2
+duration: 10
+question-time: 60
+---
+type: single
+question: Which clause filters rows in a policy?
+- [x] using
+- [ ] returning
+---
+type: text
+question: What does RLS stand for?
+answer: Row Level Security
 ```
 
 ## Mermaid block
@@ -113,7 +143,7 @@ Explain every term at its first use, in one plain sentence. Never assume prior k
 - Tags: call `list_knowledge_tags` first and reuse names. No duplicates (case is ignored). Missing tags are created by `create_knowledge_lesson`.
 - Delete nothing without an explicit request. Deleting a catalog deletes all its content.
 - Mark facts you did not verify, in the text (for example "unverified").
-- One reel stays under 8000 characters, blocks included (quiz, mermaid, slideshow, timeline). A lesson has at most 30 reels per call: split longer lessons.
+- One reel stays under 8000 characters, blocks included (quiz, exam, mermaid, slideshow, timeline). A lesson has at most 30 reels per call: split longer lessons.
 
 ## Style
 
@@ -133,7 +163,7 @@ Write in the voice of the reference below. Take the voice, not the structure: th
 
 > # Od chaosu do dominacji w sieci
 >
-> Przyjrzyjmy się językowi JavaScript. Często słyszy się, że jest *chaotyczny*, *nieprzewidywalny* i pełen dziwactw. Z drugiej strony, jest dosłownie wszędzie i napędza niemal całą interaktywną sieć. Jak to możliwe, że technologia z taką reputacją osiągnęła taką dominację? Czy to tylko kwestia bycia "w dobrym miejscu o dobrym czasie"?
+> Przyjrzyjmy się językowi JavaScript. Często słyszy się, że jest _chaotyczny_, _nieprzewidywalny_ i pełen dziwactw. Z drugiej strony, jest dosłownie wszędzie i napędza niemal całą interaktywną sieć. Jak to możliwe, że technologia z taką reputacją osiągnęła taką dominację? Czy to tylko kwestia bycia "w dobrym miejscu o dobrym czasie"?
 >
 > Rzeczywistość, jak zwykle, jest **znacznie bardziej skomplikowana**... (¬_¬ )
 >
@@ -153,11 +183,11 @@ Write in the voice of the reference below. Take the voice, not the structure: th
 >
 > Często mówi się, że JavaScript jest językiem **wieloparadygmatowym**. To mądre słowo oznacza po prostu, że nie zmusza Cię do jednego, sztywnego stylu kodowania. To jak posiadanie szwajcarskiego scyzoryka zamiast jednego noża.
 >
-> *Ehh, tak, wiem, że React to biblioteka, a nie framework... ale wiecie, o co chodzi ;)*
+> _Ehh, tak, wiem, że React to biblioteka, a nie framework... ale wiecie, o co chodzi ;)_
 >
 > ## Podsumowując – Kontekst Jest Kluczem
 >
-> Często popełnianym błędem przy nauce programowania jest skakanie prosto w składnię i technikalia języka, z pominięciem jego *duszy*. Kiedy rozumiemy, że język powstał w 10 dni, jego dziwactwa przestają być tylko irytującymi błędami, a stają się historyczną ciekawostką, z którą nauczyliśmy się żyć.
+> Często popełnianym błędem przy nauce programowania jest skakanie prosto w składnię i technikalia języka, z pominięciem jego _duszy_. Kiedy rozumiemy, że język powstał w 10 dni, jego dziwactwa przestają być tylko irytującymi błędami, a stają się historyczną ciekawostką, z którą nauczyliśmy się żyć.
 >
 > A teraz pytanie do Ciebie: która z "dziwnych" części JavaScriptu najbardziej Cię kiedyś zaskoczyła? Daj znać w komentarzach! (⌐■_■)
 
@@ -166,7 +196,7 @@ Write in the voice of the reference below. Take the voice, not the structure: th
 ```markdown
 ## Why does `[] == ![]` say true? (¬_¬ )
 
-Looks like a bug. It is not. JavaScript tried to be *helpful*.
+Looks like a bug. It is not. JavaScript tried to be _helpful_.
 
 **Here is the key point:** `==` converts types before it compares.
 Think of a waiter who "fixes" your order before the kitchen sees it.
