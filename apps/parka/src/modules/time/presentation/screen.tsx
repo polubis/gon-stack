@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { AddEditIcon } from '@/shared/ui/add-edit-icon';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { cn } from '@repo/react-kit/cn';
 import { ErrorState } from '@/shared/ui/error-state';
@@ -164,7 +164,7 @@ const Screen = ({ kind, children }: Props) => {
                 data-e2e="time:add-trigger"
                 className={cn(ADD_BUTTON, 'h-11 shrink-0 px-4 max-md:hidden')}
               >
-                <Plus className="h-4 w-4" aria-hidden="true" />
+                <AddEditIcon className="h-4 w-4" />
                 Dodaj
               </AddMenu>
             </>
@@ -221,7 +221,7 @@ const Screen = ({ kind, children }: Props) => {
             'pointer-events-auto absolute bottom-0 right-4 h-14 w-14 animate-pop-in rounded-full motion-reduce:animate-none',
           )}
         >
-          <Plus className="h-6 w-6" aria-hidden="true" />
+          <AddEditIcon className="h-6 w-6" />
         </AddMenu>
       </FabRail>
       <TaskModals defaultDay={defaultDay} period={period} onPeriodChange={go} />

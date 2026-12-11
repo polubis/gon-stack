@@ -1,4 +1,5 @@
-import { Plus, User } from 'lucide-react';
+import { User } from 'lucide-react';
+import { AddEditIcon } from '@/shared/ui/add-edit-icon';
 import type { Avatar } from '@/shared/avatar/domain/models';
 import { ACCOUNT_MODAL } from '@/shared/auth/configuration/constraints';
 import { openModal } from '@/shared/router/modal-stack';
@@ -61,7 +62,7 @@ export const Header = ({ avatar }: { avatar: Avatar | null }) => {
               title="Dodaj (N wydatek, C cykliczny)"
               className={cn(ADD_BUTTON, 'h-11 shrink-0 px-4 max-md:hidden')}
             >
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <AddEditIcon className="h-4 w-4" />
               Dodaj
             </AddMenu>
           </>

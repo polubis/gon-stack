@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { AddEditIcon } from '@/shared/ui/add-edit-icon';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
 import { ErrorState } from '@/shared/ui/error-state';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
@@ -297,7 +297,7 @@ const FinanceView = () => {
             'pointer-events-auto absolute bottom-0 right-4 h-14 w-14 animate-pop-in rounded-full motion-reduce:animate-none',
           )}
         >
-          <Plus className="h-6 w-6" aria-hidden="true" />
+          <AddEditIcon className="h-6 w-6" />
         </AddMenu>
       </FabRail>
     </div>
