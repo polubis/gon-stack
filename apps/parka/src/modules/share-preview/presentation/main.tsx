@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Clock, Eye, KeyRound, Lock } from 'lucide-react';
 import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button, Field } from '@/shared/ui/controls';
@@ -6,10 +6,10 @@ import { ErrorState } from '@/shared/ui/error-state';
 import { PasswordInput } from '@/shared/ui/password-input';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { ERROR_CODES } from '../configuration/constraints';
-import { slugFromLocation } from '../domain/slug';
 import type { SharedTree as Tree } from '../domain/models';
+import type { View } from '../domain/view';
+import { Provider, useContext } from './context';
 import { SharedTree } from './shared-tree';
-import { useOpenShare, type View } from './use-open-share';
 
 const HOME = '/';
 
@@ -205,13 +205,8 @@ const failure = (view: View) => {
   }
 };
 
-/** Public preview of a shared tree; no app shell, no session, data read in the browser. */
-export const Main = () => {
-  const slug = useMemo(
-    () => slugFromLocation(window.location.pathname, window.location.search),
-    [],
-  );
-  const { view, open } = useOpenShare(slug);
+const Screen = () => {
+  const { view, retry, submitPassword } = useContext();
 
   return (
     <Frame>
@@ -220,11 +215,11 @@ export const Main = () => {
         <PasswordForm
           wrong={view.wrong}
           busy={view.busy}
-          onSubmit={(password) => void open(password)}
+          onSubmit={submitPassword}
         />
       ) : null}
       {view.status === 'locked' ? (
-        <Locked until={view.until} onElapsed={() => void open()} />
+        <Locked until={view.until} onElapsed={retry} />
       ) : null}
       {view.status === 'ready' ? <Ready tree={view.tree} /> : null}
       {view.status === 'missing' ||
@@ -233,7 +228,7 @@ export const Main = () => {
         <ErrorState
           data-e2e="share-preview:error"
           {...failure(view)}
-          onRetry={() => void open()}
+          onRetry={retry}
           backHref={HOME}
           backLabel="Strona główna"
         />
@@ -241,3 +236,10 @@ export const Main = () => {
     </Frame>
   );
 };
+
+/** Public preview of a shared tree; no app shell, no session, data read in the browser. */
+export const Main = () => (
+  <Provider>
+    <Screen />
+  </Provider>
+);

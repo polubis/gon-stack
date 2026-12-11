@@ -1,11 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Trash2 } from 'lucide-react';
-import {
-  SHARE_MAX_VIEWS,
-  SHARE_PASSWORD_MAX_BYTES,
-  SHARE_PASSWORD_MIN,
-  SHARE_SLUG_PATTERN,
-} from '@schemas/knowledge-shares';
+import { SHARE_PASSWORD_MIN } from '@schemas/knowledge-shares';
 import { closeModal, openModal } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button, Field, Input, Toggle } from '@/shared/ui/controls';
@@ -13,6 +8,13 @@ import { ModalFooter } from '@/shared/ui/modal-footer';
 import { NumberInput } from '@/shared/ui/number-input';
 import { PasswordInput } from '@/shared/ui/password-input';
 import { CATALOG_NAME_MAX_LENGTH } from '../configuration/constraints';
+import {
+  hasErrors,
+  toLocalInput,
+  tomorrowNoon,
+  validateShare,
+  type ShareForm,
+} from '../domain/share-form';
 import { countSelected, type Selection } from '../domain/share-selection';
 import type { CatalogId, ReelId, TopicId } from '../domain/models';
 import {
@@ -21,31 +23,14 @@ import {
   type ShareInput,
   type ShareSecret,
 } from '../domain/shares';
+import { useContext } from './context';
 import { FieldError } from './field-error';
 import { deleteShareModal } from './modal-ids';
 import { ModalShell } from './modal-shell';
 import { ShareTreePicker } from './share-tree-picker';
-import { useShares } from './shares-context';
-
-/** `datetime-local` value (`YYYY-MM-DDTHH:mm`, local time) of an ISO time. */
-const toLocalInput = (iso: string): string => {
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-const tomorrowNoon = (): string => {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  date.setHours(12, 0, 0, 0);
-  return toLocalInput(date.toISOString());
-};
 
 /** Read in handlers, so a time limit is judged when the form is saved. */
 const clock = (): number => Date.now();
-
-const byteLength = (value: string): number =>
-  new TextEncoder().encode(value).length;
 
 const selectionOf = (source?: {
   catalogIds: string[];
@@ -74,13 +59,17 @@ export const ShareDialog = ({
   modal: string;
   share?: Share;
 }) => {
-  const { create, update, draft, clearDraft } = useShares();
+  const { createShare, updateShare, shareDraft, clearShareDraft } =
+    useContext();
   // A rejected save (address taken) comes back with what was typed.
-  const [restored] = useState(() => {
-    const saved = draft?.modal === modal ? draft.input : undefined;
-    if (saved) clearDraft();
-    return saved;
-  });
+  const [restored] = useState(() =>
+    shareDraft && shareDraft.shareId === (share?.id ?? null)
+      ? shareDraft.input
+      : undefined,
+  );
+  useEffect(() => {
+    if (restored) clearShareDraft();
+  }, [restored, clearShareDraft]);
 
   const [name, setName] = useState(restored?.name ?? share?.name ?? '');
   const [slug, setSlug] = useState(restored?.slug ?? share?.slug ?? '');
@@ -96,7 +85,7 @@ export const ShareDialog = ({
     : (share?.expiresAt ?? null);
   const [limitTime, setLimitTime] = useState(initialExpiry !== null);
   const [expires, setExpires] = useState(
-    initialExpiry ? toLocalInput(initialExpiry) : tomorrowNoon(),
+    initialExpiry ? toLocalInput(initialExpiry) : tomorrowNoon(clock()),
   );
   const initialViews = restored ? restored.maxViews : (share?.maxViews ?? null);
   const [limitViews, setLimitViews] = useState(initialViews !== null);
@@ -113,35 +102,22 @@ export const ShareDialog = ({
   const trimmedSlug = slug.trim().toLowerCase();
   const settingPassword =
     mode === 'set' || (mode === 'clear' && password !== '');
-  const validate = (now: number) => ({
-    name: trimmedName ? null : 'Podaj nazwę linku.',
-    slug:
-      trimmedSlug && !SHARE_SLUG_PATTERN.test(trimmedSlug)
-        ? 'Adres: 3-60 znaków, małe litery, cyfry i myślniki (nie na brzegach).'
-        : null,
-    password: settingPassword
-      ? password.length < SHARE_PASSWORD_MIN
-        ? `Hasło ma mieć co najmniej ${SHARE_PASSWORD_MIN} znaków.`
-        : byteLength(password) > SHARE_PASSWORD_MAX_BYTES
-          ? `Hasło jest za długie (najwyżej ${SHARE_PASSWORD_MAX_BYTES} bajtów).`
-          : null
-      : null,
-    expires:
-      limitTime &&
-      (!expires ||
-        (new Date(expires).getTime() <= now &&
-          !(share?.expiresAt && toLocalInput(share.expiresAt) === expires)))
-        ? 'Wybierz moment w przyszłości.'
-        : null,
-    views:
-      limitViews && (maxViews < 1 || maxViews > SHARE_MAX_VIEWS)
-        ? `Limit wejść: od 1 do ${SHARE_MAX_VIEWS}.`
-        : null,
-    tree:
-      countSelected(selection) === 0
-        ? 'Zaznacz co najmniej jeden katalog, lekcję lub rolkę.'
-        : null,
-  });
+  const validate = (now: number) =>
+    validateShare(
+      {
+        name: trimmedName,
+        slug: trimmedSlug,
+        settingPassword,
+        password,
+        limitTime,
+        expires,
+        savedExpires: share?.expiresAt ? toLocalInput(share.expiresAt) : null,
+        limitViews,
+        maxViews,
+        picked: countSelected(selection),
+      } satisfies ShareForm,
+      now,
+    );
   const errors = validate(opened);
   const shown = (key: keyof typeof errors) => (showErrors ? errors[key] : null);
 
@@ -154,8 +130,7 @@ export const ShareDialog = ({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (Object.values(validate(clock())).some(Boolean))
-      return setShowErrors(true);
+    if (hasErrors(validate(clock()))) return setShowErrors(true);
     const input: ShareInput = {
       name: trimmedName,
       slug: trimmedSlug,
@@ -167,8 +142,8 @@ export const ShareDialog = ({
       topicIds: [...selection.topics] as TopicId[],
       reelIds: [...selection.reels] as ReelId[],
     };
-    if (share) update(share.id, input);
-    else create(input);
+    if (share) updateShare(share.id, input);
+    else createShare(input);
     closeModal(modal);
   };
 

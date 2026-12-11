@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import {
   closeModal,
   closeModalThen,
+  openModal,
   useModalStack,
 } from '@/shared/router/modal-stack';
 import { BacklogDialog } from './backlog-dialog';
@@ -34,11 +35,18 @@ import {
 import { ReelViewer } from './reel-viewer';
 import { ShareDialog } from './share-dialog';
 import { SharesDialog } from './shares-dialog';
-import { useShares } from './shares-context';
 import { ReelsDialog } from './reels-dialog';
 import { TagDialog } from './tag-dialog';
 import { TopicDialog } from './topic-dialog';
 import { TopicsDialog } from './topics-dialog';
+
+/** Opens the form again once the one just closed has left the URL (stepping Back is async). */
+const reopen = (modal: string): void => {
+  const open = () =>
+    new URLSearchParams(window.location.search).getAll('modal').includes(modal);
+  if (!open()) return openModal(modal);
+  window.addEventListener('popstate', () => openModal(modal), { once: true });
+};
 
 /** Renders the popups that are open in the URL stack, in their order. */
 export const Modals = ({ defaultDay }: { defaultDay: string }) => {
@@ -56,16 +64,29 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
     deleteReel,
     removeReelMedia,
     resetTopicProgress,
+    shares,
+    sharesStatus,
+    shareDraft,
+    loadShares,
+    deleteShare,
   } = useContext();
   const stack = useModalStack();
-  const shareLinks = useShares();
   const needsShares = stack.some(
     (modal) => shareEditOf(modal) || shareDeleteOf(modal),
   );
-  const { ensure: ensureShares } = shareLinks;
   useEffect(() => {
-    if (needsShares) ensureShares();
-  }, [needsShares, ensureShares]);
+    if (needsShares) loadShares();
+  }, [needsShares, loadShares]);
+
+  // A save the server refused (address taken) brings its form back.
+  useEffect(() => {
+    if (shareDraft)
+      reopen(
+        shareDraft.shareId
+          ? editShareModal(shareDraft.shareId)
+          : NEW_SHARE_MODAL,
+      );
+  }, [shareDraft]);
 
   const known = (entity: string, id: string): boolean =>
     entity === 'category'
@@ -97,8 +118,8 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       const shareId = shareEditOf(modal) ?? shareDeleteOf(modal);
       if (
         shareId &&
-        shareLinks.status === 'ready' &&
-        !shareLinks.shares.some((s) => s.id === shareId)
+        sharesStatus === 'ready' &&
+        !shares.some((s) => s.id === shareId)
       )
         closeModal(modal);
     }
@@ -111,8 +132,8 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
     tags,
     allTopics,
     reels,
-    shareLinks.shares,
-    shareLinks.status,
+    shares,
+    sharesStatus,
   ]);
 
   // Nothing to edit before the data is here.
@@ -131,14 +152,14 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       return <ShareDialog key={modal} modal={modal} />;
     const editShareId = shareEditOf(modal);
     if (editShareId) {
-      const share = shareLinks.shares.find((s) => s.id === editShareId);
+      const share = shares.find((s) => s.id === editShareId);
       return share ? (
         <ShareDialog key={modal} modal={modal} share={share} />
       ) : null;
     }
     const deleteShareId = shareDeleteOf(modal);
     if (deleteShareId) {
-      const share = shareLinks.shares.find((s) => s.id === deleteShareId);
+      const share = shares.find((s) => s.id === deleteShareId);
       return share ? (
         <DeleteDialog
           key={modal}
@@ -146,7 +167,7 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
           title="Usunąć link?"
           description={`Link „${share.name}” przestanie działać od razu. Udostępnione treści zostają w Twojej wiedzy.`}
           onConfirm={() => {
-            shareLinks.remove(share.id);
+            deleteShare(share.id);
             closeModalThen(modal, () => closeModal(editShareModal(share.id)));
           }}
         />

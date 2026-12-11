@@ -1,5 +1,6 @@
 import type { TriggerEvent } from '@/libs/eda';
 import type { KnowledgeFilters } from './filters';
+import type { ShareInput } from './shares';
 import type {
   Catalog,
   CatalogId,
@@ -40,4 +41,9 @@ export type Event =
   | TriggerEvent<'[TRIGGER]_SET_PROGRESS', { reelId: ReelId; done: boolean }>
   | TriggerEvent<'[TRIGGER]_RESET_TOPIC_PROGRESS', { topicId: TopicId }>
   | TriggerEvent<'[TRIGGER]_LOAD_DEMO'>
-  | TriggerEvent<'[TRIGGER]_DISMISS_NOTICE'>;
+  | TriggerEvent<'[TRIGGER]_DISMISS_NOTICE'>
+  | TriggerEvent<'[TRIGGER]_LOAD_SHARES', { force: boolean }>
+  | TriggerEvent<'[TRIGGER]_CREATE_SHARE', { id: string; input: ShareInput }>
+  | TriggerEvent<'[TRIGGER]_UPDATE_SHARE', { id: string; input: ShareInput }>
+  | TriggerEvent<'[TRIGGER]_DELETE_SHARE', { id: string }>
+  | TriggerEvent<'[TRIGGER]_CLEAR_SHARE_DRAFT'>;

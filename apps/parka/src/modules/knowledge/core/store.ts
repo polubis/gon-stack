@@ -10,6 +10,7 @@ import type {
   Topic,
   TopicId,
 } from '../domain/models';
+import type { Share, ShareDraft, SharesStatus } from '../domain/shares';
 
 export const createStore = () => {
   const $categories = atom<Category[]>([]);
@@ -32,6 +33,11 @@ export const createStore = () => {
   const $notice = atom<Notice | null>(null);
   /** The demo course is being created. */
   const $demoBusy = atom(false);
+  /** Share links of the owner; read when first asked for. */
+  const $shares = atom<Share[]>([]);
+  const $sharesStatus = atom<SharesStatus>('idle');
+  /** The form of a save the server refused (address taken), to come back filled. */
+  const $shareDraft = atom<ShareDraft | null>(null);
   /** View asked for last. */
   const $view = atom<View | null>(null);
   /** Writes in flight; a load answered meanwhile is dropped and repeated. */
@@ -65,6 +71,9 @@ export const createStore = () => {
     $error,
     $notice,
     $demoBusy,
+    $shares,
+    $sharesStatus,
+    $shareDraft,
     $view,
     $pending,
     $stale,

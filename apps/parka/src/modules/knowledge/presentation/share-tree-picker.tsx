@@ -12,14 +12,8 @@ import {
   type Selection,
   type Tree,
 } from '../domain/share-selection';
-import type { Reel, TopicId } from '../domain/models';
-import { fetchTopic } from '../integration/repository';
+import type { TopicId } from '../domain/models';
 import { useContext } from './context';
-
-type Loaded = Record<
-  string,
-  { status: 'loading' | 'error' } | { status: 'ready'; reels: Reel[] }
->;
 
 const snippet = (body: string): string =>
   body
@@ -92,7 +86,8 @@ const Expander = ({
 
 /**
  * Nested access tree: catalogs, their lessons, their reels. Nothing is picked
- * by default. A pick covers what is under it; reels load when a lesson opens.
+ * by default. A pick covers what is under it; reels load (through the module
+ * store) when a lesson opens.
  */
 export const ShareTreePicker = ({
   selection,
@@ -104,29 +99,22 @@ export const ShareTreePicker = ({
   knownReelTopics: Readonly<Record<string, string>>;
   onChange: (selection: Selection) => void;
 }) => {
-  const { catalogs, allTopics } = useContext();
+  const { catalogs, allTopics, reels, loadReels } = useContext();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const [loaded, setLoaded] = useState<Loaded>({});
 
   const tree: Tree = useMemo(() => {
-    const reelsOf = (topicId: string): string[] => {
-      const entry = loaded[topicId];
-      return entry?.status === 'ready' ? entry.reels.map((r) => r.id) : [];
-    };
     return {
       topicsOf: (catalogId) =>
         allTopics.filter((t) => t.catalogId === catalogId).map((t) => t.id),
       catalogOf: (topicId) =>
         allTopics.find((t) => t.id === topicId)?.catalogId ?? '',
-      reelsOf,
+      reelsOf: (topicId) => (reels[topicId] ?? []).map((r) => r.id),
       topicOf: (reelId) =>
-        Object.entries(loaded).find(
-          ([, entry]) =>
-            entry.status === 'ready' &&
-            entry.reels.some((r) => r.id === reelId),
+        Object.entries(reels).find(([, list]) =>
+          list.some((r) => r.id === reelId),
         )?.[0] ?? knownReelTopics[reelId],
     };
-  }, [allTopics, loaded, knownReelTopics]);
+  }, [allTopics, reels, knownReelTopics]);
 
   const toggleOpen = (key: string) =>
     setOpen((current) => {
@@ -135,26 +123,9 @@ export const ShareTreePicker = ({
       return next;
     });
 
-  const loadReels = (topicId: TopicId) => {
-    setLoaded((current) => ({ ...current, [topicId]: { status: 'loading' } }));
-    fetchTopic(topicId).then(
-      ({ reels }) =>
-        setLoaded((current) => ({
-          ...current,
-          [topicId]: { status: 'ready', reels },
-        })),
-      () =>
-        setLoaded((current) => ({
-          ...current,
-          [topicId]: { status: 'error' },
-        })),
-    );
-  };
-
   const openTopic = (topicId: TopicId) => {
     toggleOpen(topicId);
-    if (!loaded[topicId] || loaded[topicId].status === 'error')
-      loadReels(topicId);
+    if (!reels[topicId]) loadReels(topicId);
   };
 
   if (catalogs.length === 0)
@@ -205,7 +176,7 @@ export const ShareTreePicker = ({
                 ) : null}
                 {topics.map((topic) => {
                   const topicOpen = open.has(topic.id);
-                  const entry = loaded[topic.id];
+                  const topicReels = reels[topic.id];
                   return (
                     <li key={topic.id} className="flex flex-col">
                       <div className="flex items-center gap-1">
@@ -231,7 +202,7 @@ export const ShareTreePicker = ({
                       </div>
                       {topicOpen ? (
                         <ul className="ml-4 flex flex-col border-l border-line pl-2">
-                          {entry?.status === 'loading' || !entry ? (
+                          {!topicReels ? (
                             <li
                               role="status"
                               className="flex items-center gap-2 py-1.5 pl-2 text-xs text-ink-soft"
@@ -243,29 +214,13 @@ export const ShareTreePicker = ({
                               Ładowanie rolek…
                             </li>
                           ) : null}
-                          {entry?.status === 'error' ? (
-                            <li
-                              role="alert"
-                              className="flex items-center gap-2 py-1.5 pl-2 text-xs text-danger"
-                            >
-                              Nie udało się wczytać rolek.
-                              <button
-                                type="button"
-                                onClick={() => loadReels(topic.id)}
-                                className="underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                              >
-                                Spróbuj ponownie
-                              </button>
-                            </li>
-                          ) : null}
-                          {entry?.status === 'ready' &&
-                          entry.reels.length === 0 ? (
+                          {topicReels?.length === 0 ? (
                             <li className="py-1.5 pl-2 text-xs text-ink-soft">
                               Ta lekcja nie ma jeszcze rolek.
                             </li>
                           ) : null}
-                          {entry?.status === 'ready'
-                            ? entry.reels.map((reel, at) => (
+                          {topicReels
+                            ? topicReels.map((reel, at) => (
                                 <li
                                   key={reel.id}
                                   className="flex items-center pl-8"

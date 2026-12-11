@@ -1,0 +1,26 @@
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { context } from '@repo/react-kit/context';
+import { FEATURE_NAME } from '../configuration/constraints';
+import { createMediator } from '../core/mediator';
+import { slugFromLocation } from '../domain/slug';
+
+/** The visit: opens the link once and exposes what the visitor sees. */
+export const [Provider, useContext] = context(FEATURE_NAME, () => {
+  const [{ facade, register }] = useState(() =>
+    createMediator(
+      slugFromLocation(window.location.pathname, window.location.search),
+    ),
+  );
+
+  useLayoutEffect(() => register(), [register]);
+
+  useEffect(() => {
+    facade.open();
+  }, [facade]);
+
+  return {
+    view: facade.useView(),
+    retry: facade.retry,
+    submitPassword: facade.submitPassword,
+  };
+});
