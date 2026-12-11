@@ -11,7 +11,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Check,
   CircleCheck,
+  Copy,
   Film,
   RotateCcw,
   TriangleAlert,
@@ -29,6 +31,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { neighbourLessons, resumeIndex } from '../domain/lessons';
 import type { Reel, ReelId, TopicId } from '../domain/models';
+import type { useContext } from './context';
 import { Markdown } from './markdown';
 import { reelPickerModal } from './modal-ids';
 import { ReelMediaView } from './reel-media';
@@ -115,6 +118,8 @@ export type ReelSource = {
   setProgress?: (id: ReelId, done: boolean) => void;
   /** Asks to reset the progress of a lesson. Missing = no reset button. */
   resetLesson?: (id: TopicId) => void;
+  /** Shows a toast. Missing = no copy button. */
+  notify?: ReturnType<typeof useContext>['notify'];
 };
 
 /**
@@ -126,7 +131,7 @@ export type ReelSource = {
 export const ReelPlayer = ({
   modal,
   lesson,
-  source: { reels, order, load, error, setProgress, resetLesson },
+  source: { reels, order, load, error, setProgress, resetLesson, notify },
 }: {
   modal: string;
   lesson: PlayerLesson;
@@ -134,6 +139,7 @@ export const ReelPlayer = ({
 }) => {
   useModalMounted(modal);
   const stack = useModalStack();
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [viewedId, setViewedId] = useState<TopicId>(lesson.id);
   const picker = reelPickerModal(viewedId);
   const pickerOpen = stack.includes(picker);
@@ -289,6 +295,31 @@ export const ReelPlayer = ({
         ? 'Brak rolek'
         : '';
 
+  const copyReel = async () => {
+    if (!reel || !notify) return;
+    try {
+      await navigator.clipboard.writeText(reel.body);
+      setCopiedId(reel.id);
+      notify({ tone: 'success', message: 'Skopiowano rolkę.' });
+    } catch (error) {
+      notify({
+        tone: 'error',
+        title: 'Nie udało się skopiować rolki',
+        code: 'KNOWLEDGE_REEL_COPY_FAILED',
+        description:
+          error instanceof Error ? error.message : 'Schowek jest niedostępny.',
+        retry: () => void copyReel(),
+      });
+    }
+  };
+  // The check mark lingers briefly (on that reel only), then the copy icon is back.
+  useEffect(() => {
+    if (!copiedId) return;
+    const timer = setTimeout(() => setCopiedId(null), 1500);
+    return () => clearTimeout(timer);
+  }, [copiedId]);
+  const copied = reel !== undefined && copiedId === reel.id;
+
   const resetLabel = complete
     ? 'Resetuj postęp lekcji'
     : 'Resetuj postęp rolki';
@@ -330,6 +361,27 @@ export const ReelPlayer = ({
                   <span data-e2e="knowledge:viewer-status">{status}</span>
                 </Dialog.Description>
               </div>
+              {notify ? (
+                <button
+                  type="button"
+                  aria-label="Kopiuj rolkę"
+                  title="Kopiuj rolkę"
+                  data-e2e="knowledge:viewer-copy"
+                  disabled={complete || !reel}
+                  onClick={copyReel}
+                  className={cn(NAV_BUTTON, 'text-ink-soft')}
+                >
+                  {copied ? (
+                    <Check
+                      key="copied"
+                      className="size-5 animate-copy-pop text-brand motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy className="size-5" aria-hidden="true" />
+                  )}
+                </button>
+              ) : null}
               {setProgress && resetLesson ? (
                 <button
                   type="button"

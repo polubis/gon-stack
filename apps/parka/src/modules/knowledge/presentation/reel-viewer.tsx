@@ -21,6 +21,7 @@ export const ReelViewer = ({
     notice,
     loadReels,
     setProgress,
+    notify,
   } = useContext();
 
   return (
@@ -37,6 +38,7 @@ export const ReelViewer = ({
             ? notice.description
             : null,
         setProgress,
+        notify,
         resetLesson: (id) => openModal(resetProgressModal(id)),
       }}
     />
