@@ -5,6 +5,7 @@ import {
   attachmentRejection,
 } from '@/shared/attachments/rules';
 import { API_ROUTER } from '@/shared/router/routes';
+import { refineExamBlocks } from '@/shared/knowledge-blocks/exam-parse';
 import { isDay } from '@/shared/period/period';
 import { CATEGORY_ICON_IDS } from '@/shared/ui/category-icon-ids';
 import { buildCourseGuide } from './course-guide';
@@ -815,7 +816,7 @@ const knowledgeReel = () =>
     body: z
       .string()
       .describe(
-        'Markdown, with ```quiz, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
+        'Markdown, with ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
       ),
     position: z.number().int(),
     mediaKind: z
@@ -1152,7 +1153,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
@@ -1166,8 +1167,9 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
             .trim()
             .min(1)
             .max(MAX_REEL_LENGTH)
+            .superRefine(refineExamBlocks)
             .describe(
-              'Markdown of one reel, may hold ```quiz, ```mermaid, ```slideshow, ```timeline blocks',
+              'Markdown of one reel, may hold ```quiz, ```exam, ```mermaid, ```slideshow, ```timeline blocks',
             ),
         )
         .min(1)
@@ -1225,7 +1227,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'create_knowledge_reel',
     title: 'Create a knowledge reel',
     description:
-      'Adds a reel (one short portion of Markdown, 1 to 8000 characters) at the end of a topic. Besides Markdown it renders ```quiz, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide.',
+      'Adds a reel (one short portion of Markdown, 1 to 8000 characters) at the end of a topic. Besides Markdown it renders ```quiz, ```exam (graded quiz with required `attempts:`, `duration:`, `question-time:`), ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.',
     input: z.strictObject({
       topicId: kId('Topic'),
       body: z
@@ -1233,8 +1235,9 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         .trim()
         .min(1)
         .max(8000)
+        .superRefine(refineExamBlocks)
         .describe(
-          'Markdown, with ```quiz, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
+          'Markdown, with ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
         ),
     }),
     output: knowledgeReel(),
@@ -1253,11 +1256,17 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'update_knowledge_reel',
     title: 'Update a knowledge reel',
     description:
-      'Changes the Markdown body or the position of a reel. The body may hold ```quiz, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide.',
+      'Changes the Markdown body or the position of a reel. The body may hold ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.',
     input: z
       .strictObject({
         id: kId('Reel'),
-        body: z.string().trim().min(1).max(8000).optional(),
+        body: z
+          .string()
+          .trim()
+          .min(1)
+          .max(8000)
+          .superRefine(refineExamBlocks)
+          .optional(),
         position: kPosition().optional(),
       })
       .refine(changedFields, AT_LEAST_ONE),

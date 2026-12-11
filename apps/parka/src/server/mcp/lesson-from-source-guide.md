@@ -44,14 +44,15 @@ Teach universal concepts, not one app, product, project.
 
 Use only where it helps; plain markdown otherwise.
 
-| Block | Use for |
-| --- | --- |
-| `quiz` | checking understanding. Plain text inside, exactly one `[x]` in `single`, `---` between questions |
-| `timeline` | steps in time, flow, history. No images |
-| `mermaid` | interactions, flows, relations. Plain labels, no HTML/links, ASCII-safe |
-| `slideshow` | numbers, comparisons, step carousel. `---` splits slides |
-| snippet (code fence) | JSON/code that shows shape. Short |
-| markdown table | compare small sets |
+| Block                | Use for                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quiz`               | checking understanding. Plain text inside, exactly one `[x]` in `single`, `---` between questions                                                                                     |
+| `exam`               | graded test, ONLY when the dev asks for one. Quiz syntax plus required header `attempts:`, `duration:` (minutes), `question-time:` (seconds). Values not in source → ask, never guess |
+| `timeline`           | steps in time, flow, history. No images                                                                                                                                               |
+| `mermaid`            | interactions, flows, relations. Plain labels, no HTML/links, ASCII-safe                                                                                                               |
+| `slideshow`          | numbers, comparisons, step carousel. `---` splits slides                                                                                                                              |
+| snippet (code fence) | JSON/code that shows shape. Short                                                                                                                                                     |
+| markdown table       | compare small sets                                                                                                                                                                    |
 
 ## CHECK (before save)
 
@@ -59,6 +60,7 @@ Use only where it helps; plain markdown otherwise.
 - [ ] Specific names only as illustration. No internal ticket ids, no private data.
 - [ ] All source sections covered. Nothing invented; extras marked unverified.
 - [ ] Quiz blocks valid, answers correct vs source.
+- [ ] Exam blocks (only if asked): all three header lines present and in range, questions valid, values from the dev or source.
 - [ ] Mermaid/slideshow/timeline syntax valid, no `---` inside block code.
 - [ ] Reels <= 8000 chars, <= 30. Order simple → complex. Goal first, summary last.
 - [ ] Tags reused, no duplicates. No duplicate catalog/lesson.

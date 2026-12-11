@@ -8,6 +8,8 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => ({
   submitPassword: (password: string) =>
     trigger('[TRIGGER]_SUBMIT_PASSWORD', { password }),
   useView: () => store.$view.use(),
+  slug: store.slug,
+  usePassword: () => store.$password.use(),
 });
 
 export type Facade = ReturnType<typeof createFacade>;

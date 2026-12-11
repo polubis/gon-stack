@@ -120,6 +120,8 @@ export type ReelSource = {
   resetLesson?: (id: TopicId) => void;
   /** Shows a toast. Missing = no copy button. */
   notify?: ReturnType<typeof useContext>['notify'];
+  /** Share link the reels are read through, so an exam saves for its visitor. Missing = own reels. */
+  share?: { slug?: string; password?: string };
 };
 
 /**
@@ -131,7 +133,16 @@ export type ReelSource = {
 export const ReelPlayer = ({
   modal,
   lesson,
-  source: { reels, order, load, error, setProgress, resetLesson, notify },
+  source: {
+    reels,
+    order,
+    load,
+    error,
+    setProgress,
+    resetLesson,
+    notify,
+    share,
+  },
 }: {
   modal: string;
   lesson: PlayerLesson;
@@ -529,7 +540,10 @@ export const ReelPlayer = ({
                         label={`Ilustracja do rolki ${index + 1}`}
                       />
                     ) : null}
-                    <Markdown source={reel.body} />
+                    <Markdown
+                      source={reel.body}
+                      exam={{ reelId: reel.id, ...share }}
+                    />
                   </>
                 ) : (
                   <EmptyState

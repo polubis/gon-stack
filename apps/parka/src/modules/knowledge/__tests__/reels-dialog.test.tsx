@@ -38,6 +38,41 @@ describe('reels editor', () => {
     await waitFor(() => expect(backend.state.reels).toHaveLength(3));
   });
 
+  it('refuses a new exam without its limits and says what is missing', async () => {
+    const user = userEvent.setup();
+    open();
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
+    );
+    const save = await dialog.findByRole('button', { name: 'Zapisz' });
+
+    await user.click(dialog.getByLabelText('Nowa rolka'));
+    await user.paste(
+      '```exam\nattempts: 2\nduration: 10\n---\ntype: text\nquestion: a?\nanswer: b\n```',
+    );
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent(
+      'Egzamin 1: Brakuje linii `question-time:`',
+    );
+    expect(save).toBeDisabled();
+  });
+
+  it('saves a new exam that has all its limits', async () => {
+    const user = userEvent.setup();
+    open();
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Rolki: Phrasal verbs' }),
+    );
+
+    await user.click(await dialog.findByLabelText('Nowa rolka'));
+    await user.paste(
+      '```exam\nattempts: 2\nduration: 10\nquestion-time: 30\n---\ntype: text\nquestion: a?\nanswer: b\n```',
+    );
+
+    expect(dialog.queryByRole('alert')).toBeNull();
+    expect(dialog.getByRole('button', { name: 'Zapisz' })).toBeEnabled();
+  });
+
   it('closes the editor at once on save, before the server answers', async () => {
     const user = userEvent.setup();
     open();

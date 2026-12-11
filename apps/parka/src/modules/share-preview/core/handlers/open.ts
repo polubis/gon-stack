@@ -30,8 +30,9 @@ export const retry = (store: Store, { ofType }: Bus) =>
 
 export const submitPassword = (store: Store, { ofType }: Bus) =>
   ofType('[TRIGGER]_SUBMIT_PASSWORD').pipe(
-    tap(() =>
-      store.$view.set({ status: 'password', wrong: false, busy: true }),
-    ),
+    tap(({ password }) => {
+      store.$password.set(password);
+      store.$view.set({ status: 'password', wrong: false, busy: true });
+    }),
     switchMap(({ password }) => read(store, password)),
   );

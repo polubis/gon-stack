@@ -20,6 +20,8 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
 
   return {
     view: facade.useView(),
+    slug: facade.slug,
+    password: facade.usePassword(),
     retry: facade.retry,
     submitPassword: facade.submitPassword,
   };

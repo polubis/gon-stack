@@ -208,6 +208,10 @@ export const API_ROUTER = {
     `/api/knowledge/topics/${id}/progress/` as const,
   knowledgeProgress: route('/api/knowledge/progress/'),
   knowledgeDemo: route('/api/knowledge/demo/'),
+  /** Exam attempts and best result (account when signed in, else device session). */
+  knowledgeExamAttempts: route('/api/knowledge/exams/attempts/'),
+  /** Saves a finished exam attempt. */
+  knowledgeExamResults: route('/api/knowledge/exams/results/'),
   knowledgeShares: route('/api/knowledge/shares/'),
   knowledgeShareById: routeById('/api/knowledge/shares/'),
   /** Anonymous read of a shared tree (no session). */
