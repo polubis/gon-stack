@@ -3,6 +3,7 @@ import { cn } from '@repo/react-kit/cn';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { FoldedBox } from '@/shared/ui/folded-box';
 import { Ring } from '@/shared/ui/ring';
 import { Skeleton } from '@/shared/ui/skeleton';
 import {
@@ -152,7 +153,14 @@ const Ready = ({ data }: { data: TimeSnapshot }) => {
           </ul>
         </div>
       </div>
-      <TodayList data={data} />
+      <FoldedBox
+        modal="dashboard-today"
+        title="Zadania na dziś"
+        overflowing={data.todayOpen.length > TODAY_TASKS}
+        className="h-43"
+      >
+        <TodayList data={data} />
+      </FoldedBox>
       <WeekStrip data={data} />
     </>
   );
@@ -167,7 +175,7 @@ const TimeSkeleton = () => (
         <Skeleton className="h-6 w-44 rounded-full" />
       </div>
     </div>
-    <div className="flex flex-col gap-1">
+    <div className="flex h-43 flex-col gap-1">
       {Array.from({ length: TODAY_TASKS }, (_, i) => (
         <Skeleton key={i} className="h-10 w-full rounded-2xl" />
       ))}

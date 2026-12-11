@@ -5,6 +5,7 @@ export const TIME_E2E_IDS = [
   'time:year',
   'time:custom',
   'time:main',
+  'time:day-toggle',
   'time:toast',
   'time:load-error',
   'time:empty',

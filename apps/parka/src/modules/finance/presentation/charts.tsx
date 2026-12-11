@@ -1,6 +1,6 @@
 import { cn } from '@repo/react-kit/cn';
 import { money } from '../domain/format';
-import { ShowAllFade } from './show-all-fade';
+import { ShowAllFade } from '@/shared/ui/show-all-fade';
 
 type Slice = { label: string; value: number; color: string };
 

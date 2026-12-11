@@ -9,7 +9,6 @@ import type { InferOut } from '@/shared/server-contracts/extraction';
 import {
   FOCUS_TOPICS,
   RECENT_NOTIFICATIONS,
-  TODAY_TASKS,
   TOP_CATEGORIES,
   WEEK_DAYS,
 } from '../configuration/constraints';
@@ -81,7 +80,6 @@ export const toTime = (dto: TimeDto, today: Day): TimeSnapshot => {
     todayOpen: todays
       .filter((t) => !t.done)
       .sort((a, b) => byHour(a.at, b.at))
-      .slice(0, TODAY_TASKS)
       .map((t) => ({
         id: t.id,
         title: t.title,

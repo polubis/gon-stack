@@ -469,13 +469,15 @@ describe('long topic list', () => {
 
     expect(await screen.findByText('Temat 6')).toBeVisible();
     expect(screen.queryByText('Temat 7')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Pokaż więcej (2)' }));
+    await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
 
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Tematy' }),
     );
     expect(dialog.getByText('Temat 8')).toBeVisible();
-    expect(dialog.queryByRole('button', { name: /Pokaż więcej/ })).toBeNull();
+    expect(
+      dialog.queryByRole('button', { name: /Pokaż wszystkie/ }),
+    ).toBeNull();
   });
 });
 

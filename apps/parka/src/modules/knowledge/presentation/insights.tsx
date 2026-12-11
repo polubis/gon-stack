@@ -3,6 +3,7 @@ import { Tags } from 'lucide-react';
 import { Donut } from '@/shared/ui/charts';
 import { ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { FoldedBox } from '@/shared/ui/folded-box';
 import { Card } from '@/shared/ui/layout';
 import {
   BucketChart,
@@ -15,6 +16,9 @@ import { useContext } from './context';
 
 /** Tags the card lists: the most used ones. */
 const TOP_TAGS = 5;
+
+/** Legend/list rows that surely overflow the folded box. */
+const FOLD_ROWS = 6;
 
 const decimal = (value: number): string =>
   value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
@@ -47,39 +51,54 @@ const CategoriesCard = ({ stats }: { stats: KnowledgeStats }) => (
     className="space-y-4 xl:col-span-6"
   >
     <CardTitle>Kategorie</CardTitle>
-    <Donut
-      caption="Podział tematów wg kategorii"
-      format={(value) => String(value)}
-      slices={stats.byCategory.map((c) => ({
-        label: c.name,
-        value: c.count,
-        color: c.color ?? 'var(--track-strong)',
-      }))}
-    />
+    <FoldedBox
+      modal="stats-categories"
+      title="Kategorie"
+      overflowing={stats.byCategory.length > FOLD_ROWS}
+    >
+      <Donut
+        caption="Podział tematów wg kategorii"
+        format={(value) => String(value)}
+        slices={stats.byCategory.map((c) => ({
+          label: c.name,
+          value: c.count,
+          color: c.color ?? 'var(--track-strong)',
+        }))}
+      />
+    </FoldedBox>
   </Card>
 );
 
 const CatalogsCard = ({ stats }: { stats: KnowledgeStats }) => (
   <Card data-e2e="knowledge:stats-catalogs" className="space-y-4 xl:col-span-6">
     <CardTitle>Katalogi</CardTitle>
-    <ul className="space-y-4">
-      {stats.byCatalog.map((entry) => (
-        <li key={entry.id} className="space-y-1.5">
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate text-ink-soft" title={entry.name}>
-              {entry.name}
-            </span>
-            <span className="shrink-0 font-medium tabular-nums">
-              {entry.doneReels} z {entry.reels}
-            </span>
-          </div>
-          <ProgressBar
-            pct={percentOf(entry.doneReels, entry.reels)}
-            label={`Katalog ${entry.name}: ukończone rolki ${entry.doneReels} z ${entry.reels}`}
-          />
-        </li>
-      ))}
-    </ul>
+    <FoldedBox
+      modal="stats-catalogs"
+      title="Katalogi"
+      overflowing={stats.byCatalog.length > FOLD_ROWS}
+    >
+      <ul className="space-y-4">
+        {stats.byCatalog.map((entry) => (
+          <li key={entry.id} className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span
+                className="min-w-0 truncate text-ink-soft"
+                title={entry.name}
+              >
+                {entry.name}
+              </span>
+              <span className="shrink-0 font-medium tabular-nums">
+                {entry.doneReels} z {entry.reels}
+              </span>
+            </div>
+            <ProgressBar
+              pct={percentOf(entry.doneReels, entry.reels)}
+              label={`Katalog ${entry.name}: ukończone rolki ${entry.doneReels} z ${entry.reels}`}
+            />
+          </li>
+        ))}
+      </ul>
+    </FoldedBox>
   </Card>
 );
 
@@ -111,30 +130,35 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
       <EmptyState
         variant="card"
         data-e2e="knowledge:stats-tags-empty"
-        className="min-h-40"
+        className="h-(--fold-h)"
         icon={Tags}
         title="Brak tagów"
         description="Otaguj temat, a pojawi się tutaj."
       />
     ) : (
-      <ul data-e2e="knowledge:stats-tags" className="space-y-4">
-        {stats.byTag.slice(0, TOP_TAGS).map((tag) => (
-          <li key={tag.id} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0 truncate text-ink-soft" title={tag.name}>
-                {tag.name}
-              </span>
-              <span className="shrink-0 font-medium tabular-nums">
-                {tag.count}
-              </span>
-            </div>
-            <ProgressBar
-              pct={percentOf(tag.count, stats.byTag[0].count)}
-              label={`Tag ${tag.name}: tematy ${tag.count}`}
-            />
-          </li>
-        ))}
-      </ul>
+      <FoldedBox modal="stats-tags" title="Tagi">
+        <ul data-e2e="knowledge:stats-tags" className="space-y-4">
+          {stats.byTag.slice(0, TOP_TAGS).map((tag) => (
+            <li key={tag.id} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span
+                  className="min-w-0 truncate text-ink-soft"
+                  title={tag.name}
+                >
+                  {tag.name}
+                </span>
+                <span className="shrink-0 font-medium tabular-nums">
+                  {tag.count}
+                </span>
+              </div>
+              <ProgressBar
+                pct={percentOf(tag.count, stats.byTag[0].count)}
+                label={`Tag ${tag.name}: tematy ${tag.count}`}
+              />
+            </li>
+          ))}
+        </ul>
+      </FoldedBox>
     )}
   </Card>
 );

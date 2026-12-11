@@ -16,7 +16,7 @@ const ENTITIES: readonly Entity[] = [
 
 export const BACKLOG_MODAL = 'backlog';
 export const FILTERS_MODAL = 'filters';
-/** Every topic of the picked catalog, behind "Pokaż więcej". */
+/** Every topic of the picked catalog, behind "Pokaż wszystkie". */
 export const TOPICS_MODAL = 'topics';
 /** Add-topic form that starts without a study day. */
 export const NEW_BACKLOG_TOPIC_MODAL = 'topic-new-backlog';
