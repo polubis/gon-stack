@@ -1,6 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { Skeleton } from '@/shared/ui/skeleton';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import type { Catalog, CatalogId } from '../domain/models';
 
@@ -32,6 +33,7 @@ export const CatalogPicker = ({
   onStep,
   onPick,
   inFilters = false,
+  loading = false,
 }: {
   catalogs: readonly Catalog[];
   catalog: Catalog | null;
@@ -39,6 +41,8 @@ export const CatalogPicker = ({
   onPick: (id: CatalogId) => void;
   /** Same picker as a field of the filters panel: own popover and e2e id, so both never clash. */
   inFilters?: boolean;
+  /** Catalogs not read yet: a placeholder stands in for the name, never "no catalogs". */
+  loading?: boolean;
 }) => {
   const { open, setOpen } = usePopoverOpen(
     inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
@@ -66,15 +70,20 @@ export const CatalogPicker = ({
               : 'knowledge:catalog-picker'
           }
           aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}`}
+          aria-busy={loading}
           className="pressable flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold shadow-card hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          <span
-            data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
-            aria-hidden="true"
-            className="truncate"
-          >
-            {catalog?.name ?? 'Brak katalogów'}
-          </span>
+          {loading ? (
+            <Skeleton className="h-4 w-32" />
+          ) : (
+            <span
+              data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
+              aria-hidden="true"
+              className="truncate"
+            >
+              {catalog?.name ?? 'Brak katalogów'}
+            </span>
+          )}
           <ChevronDown
             className="h-4 w-4 shrink-0 text-ink-soft"
             aria-hidden="true"

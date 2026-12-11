@@ -709,3 +709,18 @@ describe('topic moved to today', () => {
     ).toBeNull();
   });
 });
+
+describe('knowledge screen while opening', () => {
+  it('shows a placeholder instead of "no catalogs" until catalogs load', async () => {
+    seed();
+    renderKnowledge();
+
+    const picker = screen.getByRole('button', { name: /Wybierz katalog/ });
+    expect(picker).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByText('Brak katalogów')).toBeNull();
+    expect(screen.queryByText('Brak tematów w tym katalogu')).toBeNull();
+
+    await waitFor(() => expect(picker).toHaveAttribute('aria-busy', 'false'));
+    expect(picker).toHaveTextContent('Angielski');
+  });
+});

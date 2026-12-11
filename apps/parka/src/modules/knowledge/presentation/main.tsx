@@ -144,6 +144,7 @@ const Screen = () => {
         <CatalogPicker
           catalogs={catalogs}
           catalog={catalog}
+          loading={initializing}
           onStep={(by) => {
             slide(by === 1);
             step(by);
@@ -161,18 +162,22 @@ const Screen = () => {
           trackRef={deck.trackRef}
           className="flex flex-col gap-3 md:gap-4"
           previous={
-            <CatalogView
-              id={cycleCatalog(catalogs, catalog?.id ?? null, -1)}
-              empty={<EmptyCatalog />}
-              scope={`${cycleCatalog(catalogs, catalog?.id ?? null, -1)}:${filtersKey}`}
-            />
+            initializing ? null : (
+              <CatalogView
+                id={cycleCatalog(catalogs, catalog?.id ?? null, -1)}
+                empty={<EmptyCatalog />}
+                scope={`${cycleCatalog(catalogs, catalog?.id ?? null, -1)}:${filtersKey}`}
+              />
+            )
           }
           next={
-            <CatalogView
-              id={cycleCatalog(catalogs, catalog?.id ?? null, 1)}
-              empty={<EmptyCatalog />}
-              scope={`${cycleCatalog(catalogs, catalog?.id ?? null, 1)}:${filtersKey}`}
-            />
+            initializing ? null : (
+              <CatalogView
+                id={cycleCatalog(catalogs, catalog?.id ?? null, 1)}
+                empty={<EmptyCatalog />}
+                scope={`${cycleCatalog(catalogs, catalog?.id ?? null, 1)}:${filtersKey}`}
+              />
+            )
           }
         >
           {error ? (
