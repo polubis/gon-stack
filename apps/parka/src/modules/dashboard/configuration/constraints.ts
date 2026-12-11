@@ -14,6 +14,7 @@ export const WARN_PCT = 80;
 
 export const TOP_CATEGORIES = 3;
 
+/** Open tasks of today the tile shows before the fade; the rest opens in a popup. */
 export const TODAY_TASKS = 4;
 
 /** Days ahead the week strip shows, today included. */

@@ -4,12 +4,12 @@ import { useContext } from './context';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { cn } from '@repo/react-kit/cn';
-import { Button } from '@/shared/ui/controls';
+import { FoldedList } from '@/shared/ui/show-all-fade';
 import { TOPICS_MODAL } from './modal-ids';
 import { TopicRow } from './topic-row';
 import { openModal } from '@/shared/router/modal-stack';
 
-/** Flat rows; a long list folds behind a centered "Pokaż więcej" that opens all in a modal. */
+/** Flat rows; the folded card is a fixed-height box, a long list fades out behind "Pokaż wszystkie" that opens all in a modal. */
 const Rows = ({
   topics,
   scope,
@@ -25,37 +25,35 @@ const Rows = ({
   const live = rows.filter((row) => row.phase !== 'out');
   const shown = folded ? live.slice(0, TOPICS_PREVIEW).map((r) => r.key) : null;
   const hidden = shown ? live.length - shown.length : 0;
-  return (
-    <>
-      <ul>
-        {rows
-          .filter(
-            (row) =>
-              shown === null || row.phase === 'out' || shown.includes(row.key),
-          )
-          .map((row) => (
-            <TopicRow
-              key={row.key}
-              topic={row.item}
-              scope={`${folded ? 'card' : 'all'}:${scope}`}
-              phase={row.phase}
-              bleed={bleed}
-            />
-          ))}
-      </ul>
-      {hidden > 0 ? (
-        <div className="flex justify-center pt-1">
-          <Button
-            variant="ghost"
-            className="w-auto px-3 py-1.5"
-            data-e2e="knowledge:topics-toggle"
-            onClick={() => openModal(TOPICS_MODAL)}
-          >
-            Pokaż więcej ({hidden})
-          </Button>
-        </div>
-      ) : null}
-    </>
+  const list = (
+    <ul>
+      {rows
+        .filter(
+          (row) =>
+            shown === null || row.phase === 'out' || shown.includes(row.key),
+        )
+        .map((row) => (
+          <TopicRow
+            key={row.key}
+            topic={row.item}
+            scope={`${folded ? 'card' : 'all'}:${scope}`}
+            phase={row.phase}
+            bleed={bleed}
+          />
+        ))}
+    </ul>
+  );
+  return folded ? (
+    <FoldedList
+      size="list"
+      overflowing={hidden > 0}
+      onShowAll={() => openModal(TOPICS_MODAL)}
+      data-e2e="knowledge:topics-toggle"
+    >
+      {list}
+    </FoldedList>
+  ) : (
+    list
   );
 };
 

@@ -173,6 +173,31 @@ const stubApi = ({
 const section = (name: string) => screen.getByRole('region', { name });
 
 describe('dashboard', () => {
+  it('folds a long list of today tasks behind a button that opens them all', async () => {
+    const user = userEvent.setup();
+    stubApi({
+      time: {
+        data: {
+          ...TIME,
+          tasks: Array.from({ length: 7 }, (_, i) =>
+            task(`long-${i}`, TODAY, false, null),
+          ),
+        },
+      },
+    });
+
+    render(<Main />);
+
+    await user.click(
+      await within(section('Czas')).findByRole('button', {
+        name: 'Pokaż wszystkie',
+      }),
+    );
+
+    const popup = within(await screen.findByRole('dialog'));
+    expect(popup.getAllByText(/^Zadanie long-\d$/)).toHaveLength(7);
+  });
+
   it('titles itself a summary and sums up every module', async () => {
     stubApi();
 

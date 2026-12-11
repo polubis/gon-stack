@@ -109,19 +109,35 @@ export const Widget = <T,>({
           <ArrowUpRight className="size-4" aria-hidden="true" />
         </a>
       </header>
-      {resource.status === 'loading' ? (
-        skeleton
-      ) : resource.status === 'error' ? (
-        <ErrorState
-          title={errorTitle}
-          code={code}
-          description={resource.message}
-          onRetry={onRetry}
-          backHref={href}
-        />
-      ) : (
-        (emptyView ?? children(resource.data))
-      )}
+      {/* One grid cell holds the skeleton and the real state on top of each other:
+          the tile keeps the height of the skeleton (the ready look), so data,
+          an error or an empty state arriving never moves the tiles below. */}
+      <div className="grid min-w-0 flex-1 *:col-start-1 *:row-start-1">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'flex min-w-0 flex-col',
+            resource.status !== 'loading' && 'invisible',
+          )}
+        >
+          {skeleton}
+        </div>
+        {resource.status === 'loading' ? null : (
+          <div className="flex min-w-0 flex-col gap-4">
+            {resource.status === 'error' ? (
+              <ErrorState
+                title={errorTitle}
+                code={code}
+                description={resource.message}
+                onRetry={onRetry}
+                backHref={href}
+              />
+            ) : (
+              (emptyView ?? children(resource.data))
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 };

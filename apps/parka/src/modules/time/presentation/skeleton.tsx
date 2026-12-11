@@ -1,16 +1,17 @@
 import { cn } from '@repo/react-kit/cn';
 import { Card } from '@/shared/ui/layout';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { FOLD_BOX, LIST_BOX } from '@/shared/ui/show-all-fade';
+import { DonutSkeleton, Skeleton } from '@/shared/ui/skeleton';
 import type { TimeKind } from '../domain/models';
 import { monthGrid } from '../domain/schedule';
 
-/** Rows of the task list placeholder: a typical busy day. */
+/** Rows of a task list placeholder, clipped by the same fixed-height box as the loaded list. */
 const TASK_ROWS = 8;
 
 const range = (length: number) => Array.from({ length }, (_, i) => i);
 
-const TaskRows = () => (
-  <ul className="flex flex-col">
+const TaskRows = ({ box }: { box: string }) => (
+  <ul className={cn('flex flex-col overflow-hidden', box)}>
     {range(TASK_ROWS).map((i) => (
       <li key={i} className="flex h-14.5 items-center gap-3 p-2">
         <Skeleton className="h-5 w-5 shrink-0 rounded-full" />
@@ -22,6 +23,23 @@ const TaskRows = () => (
       </li>
     ))}
   </ul>
+);
+
+/** Week: one card per day, in the grid of the loaded cards; extra wide screens get the hour grid box. */
+const Week = () => (
+  <>
+    <Skeleton className={cn('hidden rounded-2xl 2xl:block', LIST_BOX)} />
+    <ol className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:hidden">
+      {range(7).map((i) => (
+        <Card as="li" key={i} className="flex flex-col gap-1">
+          <span className="flex h-9 items-center">
+            <Skeleton className="h-5 w-28" />
+          </span>
+          <TaskRows box={FOLD_BOX} />
+        </Card>
+      ))}
+    </ol>
+  </>
 );
 
 /** Same rows as the loaded calendar: weekday heads, then the cells of the month. */
@@ -68,18 +86,6 @@ const Heading = ({ width }: { width: string }) => (
   </span>
 );
 
-/** Donut beside its legend, as in the loaded charts. */
-const DonutRows = () => (
-  <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-5">
-    <Skeleton className="size-36 shrink-0 rounded-full" />
-    <div className="w-full min-w-0 space-y-1.5 sm:flex-1">
-      {range(3).map((i) => (
-        <Skeleton key={i} className="h-5 w-full" />
-      ))}
-    </div>
-  </div>
-);
-
 /** Grid span of the tasks: a day list sits beside the stats, wide views take the row. */
 export const tasksSpan = (kind: TimeKind, total: number): string =>
   kind === 'day' && total > 0 ? 'xl:col-span-6' : 'xl:col-span-12';
@@ -95,10 +101,14 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
       <Month anchor={anchor} />
     ) : kind === 'year' ? (
       <Year />
+    ) : kind === 'week' ? (
+      <Week />
     ) : (
       <Card>
-        <Skeleton className="mb-3 h-5 w-32" />
-        <TaskRows />
+        <span className="flex h-6 items-center">
+          <Skeleton className="h-5 w-32" />
+        </span>
+        <TaskRows box={LIST_BOX} />
       </Card>
     )}
   </div>
@@ -134,11 +144,11 @@ const InsightsSkeleton = () => (
   <>
     <Card aria-hidden="true" className="space-y-4 xl:-order-1 xl:col-span-6">
       <Heading width="w-20" />
-      <DonutRows />
+      <DonutSkeleton />
     </Card>
     <Card aria-hidden="true" className="space-y-4 xl:col-span-6">
       <Heading width="w-24" />
-      <DonutRows />
+      <Skeleton className={cn('w-full', FOLD_BOX)} />
     </Card>
     <Card aria-hidden="true" className="space-y-4 xl:col-span-6">
       <Heading width="w-24" />
@@ -166,7 +176,7 @@ const InsightsSkeleton = () => (
     </Card>
     <Card aria-hidden="true" className="space-y-4 xl:col-span-6">
       <Heading width="w-24" />
-      <Skeleton className="h-40 w-full" />
+      <Skeleton className={cn('w-full', FOLD_BOX)} />
     </Card>
     <Card aria-hidden="true" className="space-y-2 xl:col-span-6">
       <Heading width="w-24" />
@@ -177,6 +187,10 @@ const InsightsSkeleton = () => (
           </span>
         ))}
       </div>
+    </Card>
+    <Card aria-hidden="true" className="space-y-2 xl:col-span-6">
+      <Heading width="w-28" />
+      <Skeleton className="h-18.5 w-full" />
     </Card>
   </>
 );

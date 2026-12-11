@@ -1,5 +1,7 @@
 import { cn } from '@repo/react-kit/cn';
+import { openModal } from '@/shared/router/modal-stack';
 import { Card } from '@/shared/ui/layout';
+import { FoldedList } from '@/shared/ui/show-all-fade';
 import { LIST_BLEED } from '@/shared/ui/list-bleed';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { addDays, daysBetween } from '@/shared/period/period';
@@ -7,6 +9,7 @@ import { fullDate } from '../domain/period-title';
 import { rangeOf, tasksOn } from '../domain/schedule';
 import { useContext } from './context';
 import { EmptyPeriod } from './empty-period';
+import { periodModal } from './modal-ids';
 import { TaskRow } from './task-row';
 
 const taskKey = (task: { id: string }) => task.id;
@@ -60,11 +63,19 @@ export const Main = () => {
   if (days.length === 0) return <EmptyPeriod kind="custom" />;
   return (
     <Card as="section" aria-label="Zadania zakresu">
-      <ol className="flex flex-col gap-4">
-        {days.map((day) => (
-          <DaySection key={day} day={day} />
-        ))}
-      </ol>
+      <FoldedList
+        bleed
+        size="list"
+        overflowing={days.length > 2}
+        onShowAll={() => openModal(periodModal(from, to))}
+        data-e2e="time:day-toggle"
+      >
+        <ol className="flex flex-col gap-4">
+          {days.map((day) => (
+            <DaySection key={day} day={day} />
+          ))}
+        </ol>
+      </FoldedList>
     </Card>
   );
 };

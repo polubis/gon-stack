@@ -148,7 +148,7 @@ const FinanceSkeleton = () => (
         <Skeleton className="h-5 w-full bg-hero-track" />
       </div>
     </div>
-    <Skeleton className="h-16 w-full bg-hero-track" />
+    <Skeleton className="h-39 w-full bg-hero-track" />
   </div>
 );
 

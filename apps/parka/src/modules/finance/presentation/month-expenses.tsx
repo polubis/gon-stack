@@ -46,7 +46,7 @@ import { useContext } from './context';
 import { ExpenseMenu } from './expense-menu';
 import { EXPENSES_MODAL, UPCOMING_MODAL } from './modal-ids';
 import { RecurringMark, UpcomingBadge } from './recurring-badge';
-import { ShowAllFade } from './show-all-fade';
+import { ShowAllFade } from '@/shared/ui/show-all-fade';
 import {
   categoryOf,
   categoryTabs,

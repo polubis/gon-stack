@@ -93,6 +93,11 @@
   /* Side padding of every screen. Use only via `px-gutter` / `px-gutter-inset`. */
   --gutter-x: 1rem;
 
+  /* Height of a folded list box (`FoldedList`), stepped per supported breakpoint below. */
+  --fold-h: 16rem;
+  /* Height of a primary folded list (tasks of a day, topics), like the finance expenses list. */
+  --list-h: 26rem;
+
   color-scheme: light;
 
   --surface: #f4f2f7;
@@ -621,6 +626,50 @@
       opacity: 1;
       transform: none;
     }
+  }
+}
+
+/* Folded list box height at 320, 480, 640, 768, 1024, 1280, 1440, 1920 (rem). */
+@media (min-width: 30rem) {
+  :root {
+    --fold-h: 16.5rem;
+    --list-h: 27rem;
+  }
+}
+@media (min-width: 40rem) {
+  :root {
+    --fold-h: 17rem;
+    --list-h: 28rem;
+  }
+}
+@media (min-width: 48rem) {
+  :root {
+    --fold-h: 18rem;
+    --list-h: 29rem;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --fold-h: 19rem;
+    --list-h: 30rem;
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --fold-h: 20rem;
+    --list-h: 30rem;
+  }
+}
+@media (min-width: 90rem) {
+  :root {
+    --fold-h: 20rem;
+    --list-h: 31rem;
+  }
+}
+@media (min-width: 120rem) {
+  :root {
+    --fold-h: 20rem;
+    --list-h: 32rem;
   }
 }
 

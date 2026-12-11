@@ -4,7 +4,11 @@ import { cn } from '@repo/react-kit/cn';
 import { Donut } from '@/shared/ui/charts';
 import { ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { FoldedBox } from '@/shared/ui/folded-box';
 import { Card } from '@/shared/ui/layout';
+
+/** Legend/list rows that surely overflow the folded box. */
+const FOLD_ROWS = 7;
 import { Ring } from '@/shared/ui/ring';
 import {
   BucketChart,
@@ -108,15 +112,21 @@ const StatusCard = ({ stats }: { stats: TaskStats }) => (
 const CategoriesCard = ({ stats }: { stats: TaskStats }) => (
   <Card data-e2e="time:stats" className="space-y-4 xl:col-span-6">
     <CardTitle>Kategorie</CardTitle>
-    <Donut
-      caption="Podział zadań wg kategorii"
-      format={(value) => String(value)}
-      slices={stats.byCategory.map((c) => ({
-        label: c.name,
-        value: c.count,
-        color: c.color,
-      }))}
-    />
+    <FoldedBox
+      modal="stats-categories"
+      title="Kategorie"
+      overflowing={stats.byCategory.length > FOLD_ROWS}
+    >
+      <Donut
+        caption="Podział zadań wg kategorii"
+        format={(value) => String(value)}
+        slices={stats.byCategory.map((c) => ({
+          label: c.name,
+          value: c.count,
+          color: c.color,
+        }))}
+      />
+    </FoldedBox>
   </Card>
 );
 
@@ -173,26 +183,32 @@ const ActiveCard = ({ stats }: { stats: TaskStats }) => (
       <EmptyState
         variant="card"
         data-e2e="time:stats-active-empty"
-        className="min-h-40"
+        className="h-(--fold-h)"
         icon={ListChecks}
         title="Nic nie jest w toku"
         description="Oznacz zadanie jako w trakcie, a pojawi się tutaj."
       />
     ) : (
-      <ul data-e2e="time:stats-active" className="flex flex-col gap-2">
-        {stats.active.map((task) => (
-          <li key={task.id} className="flex items-baseline gap-2 text-sm">
-            <TaskKey taskKey={task.key} />
-            <span className="min-w-0 flex-1 truncate font-medium">
-              {task.title}
-            </span>
-            <span className="shrink-0 text-xs text-ink-soft tabular-nums">
-              {dayLabel(task.day, 'short', false)}
-              {task.at ? `, ${task.at}` : ''}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <FoldedBox
+        modal="stats-active"
+        title="W trakcie"
+        overflowing={stats.active.length > FOLD_ROWS}
+      >
+        <ul data-e2e="time:stats-active" className="flex flex-col gap-2">
+          {stats.active.map((task) => (
+            <li key={task.id} className="flex items-baseline gap-2 text-sm">
+              <TaskKey taskKey={task.key} />
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {task.title}
+              </span>
+              <span className="shrink-0 text-xs text-ink-soft tabular-nums">
+                {dayLabel(task.day, 'short', false)}
+                {task.at ? `, ${task.at}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </FoldedBox>
     )}
   </Card>
 );
