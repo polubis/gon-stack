@@ -34,6 +34,28 @@ export const periodLabel = (period: Period): string => {
   }
 };
 
+const two = (n: string) => n.padStart(2, '0');
+
+/**
+ * Shortest numeric form of an own range, never repeating what is shared:
+ * `03–25.10.26`, `03.10–25.12.26`, `03.10.25–25.12.26`.
+ */
+export const compactRange = (from: string, to: string): string => {
+  const [fy = '', fm = '', fd = ''] = from.split('-');
+  const [ty = '', tm = '', td = ''] = to.split('-');
+  const end = `${two(td)}.${two(tm)}.${ty.slice(2)}`;
+  if (from === to) return end;
+  if (fy !== ty) return `${two(fd)}.${two(fm)}.${fy.slice(2)}–${end}`;
+  if (fm !== tm) return `${two(fd)}.${two(fm)}–${end}`;
+  return `${two(fd)}–${end}`;
+};
+
+/** What the control shows on one line: own ranges numeric and short, the rest as `periodLabel`. */
+export const periodShortLabel = (period: Period): string =>
+  period.kind === 'custom'
+    ? compactRange(period.from, period.to)
+    : periodLabel(period);
+
 /** How far back / ahead the pickers reach, per kind chosen from a list. */
 const BACK = { week: 53, month: 60, year: 10 } as const;
 const AHEAD = { week: 26, month: 24, year: 5 } as const;

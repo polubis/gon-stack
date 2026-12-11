@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
+import { useTypedText } from '@/shared/ui/use-typed-text';
 import type { Catalog, CatalogId } from '../domain/models';
 
 const STEP_BUTTON =
@@ -44,6 +45,7 @@ export const CatalogPicker = ({
   /** Catalogs not read yet: a placeholder stands in for the name, never "no catalogs". */
   loading?: boolean;
 }) => {
+  const typedName = useTypedText(catalog?.name ?? 'Brak katalogów');
   const { open, setOpen } = usePopoverOpen(
     inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
   );
@@ -79,9 +81,9 @@ export const CatalogPicker = ({
             <span
               data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
               aria-hidden="true"
-              className="truncate"
+              className="truncate whitespace-nowrap"
             >
-              {catalog?.name ?? 'Brak katalogów'}
+              {typedName}
             </span>
           )}
           <ChevronDown

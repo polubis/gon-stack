@@ -2,7 +2,8 @@ import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
-import { monthLabel, rangeLabel } from '@/shared/date/date';
+import { monthLabel } from '@/shared/date/date';
+import { compactRange } from '@/shared/period-control/domain/format';
 import { APP_ROUTER } from '@/shared/router/routes';
 import {
   currentPeriod,
@@ -165,7 +166,7 @@ const commands = {
   },
   'the label shows the June range': async ({ getByE2e }) => {
     await expect(getByE2e('period-control:label')).toContainText(
-      rangeLabel(`${lastYear}-06-01`, `${lastYear}-06-30`),
+      compactRange(`${lastYear}-06-01`, `${lastYear}-06-30`),
     );
   },
   'i go back one period': ({ getByE2e }) =>

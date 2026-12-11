@@ -4,6 +4,7 @@ import { CalendarRange, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { useModal } from '@/shared/router/modal-stack';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
+import { useTypedText } from '@/shared/ui/use-typed-text';
 import {
   canGoNext,
   clampPeriod,
@@ -21,6 +22,7 @@ import { PERIOD_RANGE_MODAL } from '../configuration/constraints';
 import {
   PERIOD_KIND_LABELS,
   periodLabel,
+  periodShortLabel,
   pickerOptions,
 } from '../domain/format';
 
@@ -224,6 +226,7 @@ export const PeriodControl = ({
   const current = containsDay(period, today);
   const next = allowFuture || canGoNext(period, today);
   const kinds = renderRange ? PERIOD_KINDS : KINDS_WITHOUT_RANGE;
+  const typedLabel = useTypedText(periodShortLabel(period));
   const fit = (value: Period) =>
     allowFuture ? value : clampPeriod(value, today);
 
@@ -267,10 +270,10 @@ export const PeriodControl = ({
               {current && <TodayDot />}
               <span
                 data-e2e="period-control:label"
-                className="line-clamp-2 text-center leading-tight tabular-nums"
+                className="truncate text-center tabular-nums"
                 aria-hidden="true"
               >
-                {periodLabel(period)}
+                {typedLabel}
               </span>
             </Popover.Trigger>
 
