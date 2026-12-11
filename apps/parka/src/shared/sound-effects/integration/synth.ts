@@ -1,4 +1,6 @@
 import type { SoundKind } from '../domain/models';
+import { audioContext } from './audio';
+import { customBuffer } from './custom-sounds';
 
 type Note = { freq: number; at: number; len: number; type: OscillatorType };
 
@@ -24,14 +26,9 @@ const VOLUME = 0.07;
 const ATTACK = 0.03;
 const CUTOFF_HZ = 2200;
 
-let ctx: AudioContext | null = null;
 let master: AudioNode | null = null;
 
-const context = (): AudioContext | null => {
-  if (typeof AudioContext === 'undefined') return null;
-  ctx ??= new AudioContext();
-  return ctx;
-};
+const context = audioContext;
 
 /** Shared output: low-pass takes the edge off, compressor evens the level. */
 const output = (audio: AudioContext): AudioNode => {
@@ -54,11 +51,19 @@ export const unlockOnGesture = (): (() => void) => {
   return () => events.forEach((e) => window.removeEventListener(e, unlock));
 };
 
-/** Plays the effect; silently does nothing while the browser still blocks audio. */
+/** Plays the user's own sound for `kind`, else the built-in effect; silently does nothing while the browser still blocks audio. */
 export const synthesize = (kind: SoundKind): void => {
   const audio = context();
   if (!audio || audio.state !== 'running') return;
   const out = output(audio);
+  const custom = customBuffer(kind);
+  if (custom) {
+    const source = audio.createBufferSource();
+    source.buffer = custom;
+    source.connect(out);
+    source.start();
+    return;
+  }
   const start = audio.currentTime;
   NOTES[kind].forEach(({ freq, at, len, type }) => {
     const osc = audio.createOscillator();

@@ -8,3 +8,8 @@ export type SoundPrefs = {
   /** Whether effects may play while a voice dictation is open. */
   duringDictation: boolean;
 };
+
+/** A user-uploaded sound that replaces the built-in one for a kind. */
+export type CustomSound = { name: string; size: number };
+
+export type CustomSoundError = 'type' | 'size' | 'empty' | 'decode' | 'storage';

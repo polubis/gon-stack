@@ -8,6 +8,27 @@ export const DEFAULT_PREFS: SoundPrefs = {
   duringDictation: true,
 };
 
+/** A custom sound stays small: it plays often and lives in the browser. */
+export const MAX_CUSTOM_SOUND_BYTES = 256 * 1024;
+
+export const CUSTOM_SOUND_EXTENSIONS = ['mp3', 'mp4', 'm4a'];
+
+export const CUSTOM_SOUND_MIME_TYPES = [
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/mp4',
+  'audio/x-m4a',
+  'video/mp4',
+];
+
+/** `accept` value of the file picker. */
+export const CUSTOM_SOUND_ACCEPT = [
+  ...CUSTOM_SOUND_EXTENSIONS.map((e) => `.${e}`),
+  ...CUSTOM_SOUND_MIME_TYPES,
+].join(',');
+
+export const CUSTOM_DB_NAME = 'parka-sounds';
+
 export const SOUND_KINDS: { kind: SoundKind; label: string; hint: string }[] = [
   { kind: 'create', label: 'Dodawanie', hint: 'Miękka, wznosząca się nuta' },
   { kind: 'edit', label: 'Edycja', hint: 'Krótki, delikatny dźwięk' },

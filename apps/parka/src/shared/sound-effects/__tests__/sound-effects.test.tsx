@@ -1,4 +1,10 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -12,6 +18,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { clearCustomSound } from '../integration/custom-sounds';
 import { awaitEffect, queueEffect } from '../integration/cue';
 import { SoundCard } from '../presentation/sound-card';
 import { SoundEffects } from '../presentation/sound-effects';
@@ -19,6 +26,7 @@ import { useSoundPrefs } from '../presentation/use-sound-prefs';
 
 const started: number[] = [];
 const freqs: number[] = [];
+const buffersPlayed: unknown[] = [];
 
 class FakeAudio {
   state = 'running';
@@ -37,6 +45,18 @@ class FakeAudio {
       exponentialRampToValueAtTime: () => {},
     },
     connect: (n: unknown) => n,
+  });
+  decodeAudioData = (data: ArrayBuffer) =>
+    new Uint8Array(data)[0] === 0
+      ? Promise.reject(new Error('bad data'))
+      : Promise.resolve({ id: data.byteLength });
+  createBufferSource = () => ({
+    buffer: undefined as unknown,
+    connect: (n: unknown) => n,
+    start() {
+      started.push(1);
+      buffersPlayed.push(this.buffer);
+    },
   });
   createOscillator = () => ({
     type: '',
@@ -71,6 +91,7 @@ afterEach(() => {
   server.resetHandlers();
   window.localStorage.clear();
   started.length = 0;
+  buffersPlayed.length = 0;
   window.history.replaceState(null, '', '/');
 });
 afterAll(() => server.close());
@@ -252,6 +273,135 @@ describe('sound effects', () => {
       expect(started).toHaveLength(0);
       vi.unstubAllGlobals();
       vi.stubGlobal('AudioContext', FakeAudio);
+    });
+  });
+
+  describe('custom sounds', () => {
+    const file = (name: string, bytes: number, first = 1) => {
+      const data = new Uint8Array(bytes).fill(first);
+      return new File([data], name, { type: 'audio/mpeg' });
+    };
+    const toast = () => screen.queryByRole('alert');
+
+    afterEach(async () => {
+      for (const kind of ['create', 'edit', 'delete', 'external'] as const)
+        await clearCustomSound(kind);
+    });
+
+    it('plays an uploaded file at once instead of the default sound', async () => {
+      render(
+        <>
+          <SoundEffects />
+          <SoundCard />
+        </>,
+      );
+
+      await userEvent.upload(
+        screen.getByLabelText('Plik dźwięku: Dodawanie'),
+        file('ding.mp3', 2048),
+      );
+
+      expect(
+        await screen.findByText(/Własny dźwięk: ding\.mp3/),
+      ).toBeInTheDocument();
+      expect(buffersPlayed).toHaveLength(1);
+      freqs.length = 0;
+      await send('POST', '/api/time/tasks/');
+      expect(buffersPlayed).toHaveLength(2);
+      expect(freqs).toHaveLength(0);
+    });
+
+    it('keeps the default sound for kinds without an upload', async () => {
+      render(
+        <>
+          <SoundEffects />
+          <SoundCard />
+        </>,
+      );
+      await userEvent.upload(
+        screen.getByLabelText('Plik dźwięku: Dodawanie'),
+        file('ding.mp3', 2048),
+      );
+      await screen.findByText(/ding\.mp3/);
+      buffersPlayed.length = 0;
+
+      await send('DELETE', '/api/time/tasks/t-1/');
+
+      expect(buffersPlayed).toHaveLength(0);
+      expect(freqs.length).toBeGreaterThan(0);
+    });
+
+    it.each([
+      ['a wrong format', file('voice.wav', 100), 'Nieobsługiwany plik'],
+      ['too big a file', file('big.mp3', 300 * 1024), 'Plik jest za duży'],
+      ['an empty file', file('none.mp3', 0), 'Plik jest pusty'],
+      [
+        'a broken file',
+        file('broken.mp3', 100, 0),
+        'Nie można odczytać dźwięku',
+      ],
+    ])('rejects %s with a toast', async (_, upload, title) => {
+      render(<SoundCard />);
+
+      await userEvent.upload(
+        screen.getByLabelText('Plik dźwięku: Edycja'),
+        upload,
+        { applyAccept: false },
+      );
+
+      expect(await screen.findByText(title)).toBeInTheDocument();
+      expect(toast()).toBeInTheDocument();
+      expect(screen.queryByText(/Własny dźwięk:/)).not.toBeInTheDocument();
+    });
+
+    it('asks before removing and then falls back to the default sound', async () => {
+      render(
+        <>
+          <SoundEffects />
+          <SoundCard />
+        </>,
+      );
+      await userEvent.upload(
+        screen.getByLabelText('Plik dźwięku: Usuwanie'),
+        file('bye.mp3', 1024),
+      );
+      await screen.findByText(/bye\.mp3/);
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Usuń własny dźwięk: Usuwanie' }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('domyślny dźwięk');
+      expect(screen.getByText(/bye\.mp3/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+
+      await waitFor(() =>
+        expect(screen.queryByText(/bye\.mp3/)).not.toBeInTheDocument(),
+      );
+      buffersPlayed.length = 0;
+      freqs.length = 0;
+      await send('DELETE', '/api/time/tasks/t-1/');
+      expect(buffersPlayed).toHaveLength(0);
+      expect(freqs.length).toBeGreaterThan(0);
+    });
+
+    it('keeps the file when the removal is cancelled', async () => {
+      render(<SoundCard />);
+      await userEvent.upload(
+        screen.getByLabelText('Plik dźwięku: Usuwanie'),
+        file('stay.mp3', 1024),
+      );
+      await screen.findByText(/stay\.mp3/);
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Usuń własny dźwięk: Usuwanie' }),
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Anuluj' }),
+      );
+
+      expect(screen.getByText(/stay\.mp3/)).toBeInTheDocument();
     });
   });
 });

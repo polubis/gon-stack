@@ -6,6 +6,9 @@ export const SETTINGS_E2E_IDS = [
   'settings:appearance',
   'settings:notifications',
   'settings:sounds',
+  'settings:sound-confirm-dialog',
+  'settings:sound-confirm',
+  'settings:sound-toast',
   'settings:push-hint',
   'settings:devices',
   'settings:identify-device',
@@ -29,6 +32,10 @@ export type SettingsE2eDynamicId =
   | `settings:device-bubble:${string}`
   | `settings:sound:${string}`
   | `settings:sound-play:${string}`
+  | `settings:sound-file:${string}`
+  | `settings:sound-upload:${string}`
+  | `settings:sound-remove:${string}`
+  | `settings:sound-name:${string}`
   | `settings:theme:${string}`
   | `settings:theme-icon:${string}`;
 
