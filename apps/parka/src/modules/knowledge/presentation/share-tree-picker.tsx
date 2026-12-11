@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, LoaderCircle } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import {
@@ -100,8 +100,6 @@ export const ShareTreePicker = ({
   onChange: (selection: Selection) => void;
 }) => {
   const { catalogs, allTopics, reels, loadReels } = useContext();
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-
   const tree: Tree = useMemo(() => {
     return {
       topicsOf: (catalogId) =>
@@ -115,6 +113,24 @@ export const ShareTreePicker = ({
         )?.[0] ?? knownReelTopics[reelId],
     };
   }, [allTopics, reels, knownReelTopics]);
+
+  // Editing shows what is already shared: catalogs holding a part and lessons holding single reels start open.
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => {
+    const opened = new Set<string>();
+    for (const catalog of catalogs)
+      if (catalogCheck(selection, tree, catalog.id) === 'some')
+        opened.add(catalog.id);
+    for (const topic of allTopics)
+      if (topicCheck(selection, tree, topic.id) === 'some')
+        opened.add(topic.id);
+    return opened;
+  });
+  useEffect(() => {
+    for (const topic of allTopics)
+      if (open.has(topic.id) && !reels[topic.id]) loadReels(topic.id);
+    // Only the lessons open at the start; later ones load when opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleOpen = (key: string) =>
     setOpen((current) => {

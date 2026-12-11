@@ -1,16 +1,27 @@
-import { ChevronDown, FolderTree, Inbox } from 'lucide-react';
+import { ChevronRight, FolderTree, Inbox, Play } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { reelViewerModal } from '@/modules/knowledge/presentation/modal-ids';
+import { openModal } from '@/shared/router/modal-stack';
+import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { Markdown } from '@/modules/knowledge/presentation/markdown';
-import type { SharedCatalog, SharedTopic } from '../domain/models';
+import { lessonsOf } from '../domain/lessons';
+import type {
+  SharedCatalog,
+  SharedTopic,
+  SharedTree as Tree,
+} from '../domain/models';
+import type { TopicId } from '@/modules/knowledge/domain/models';
 
-const Topic = ({ topic, open }: { topic: SharedTopic; open: boolean }) => (
-  <details
-    open={open}
-    data-e2e={`share-preview:topic:${topic.id}`}
-    className="group rounded-2xl border border-line bg-card"
-  >
-    <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand [&::-webkit-details-marker]:hidden">
+const Topic = ({ topic }: { topic: SharedTopic }) => (
+  <li data-e2e={`share-preview:topic:${topic.id}`}>
+    <button
+      type="button"
+      data-e2e={`share-preview:open:${topic.id}`}
+      aria-label={`Otwórz lekcję: ${topic.title}`}
+      disabled={topic.reels.length === 0}
+      onClick={() => openModal(reelViewerModal(topic.id as TopicId))}
+      className="flex w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-left transition-colors hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-60"
+    >
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">
           {topic.title}
@@ -24,35 +35,15 @@ const Topic = ({ topic, open }: { topic: SharedTopic; open: boolean }) => (
       <span className="shrink-0 text-xs text-ink-soft">
         {topic.reels.length} rolek
       </span>
-      <ChevronDown
-        className="size-4 shrink-0 text-ink-soft transition-transform group-open:rotate-180 motion-reduce:transition-none"
+      <ChevronRight
+        className="size-4 shrink-0 text-ink-soft"
         aria-hidden="true"
       />
-    </summary>
-    <ol className="flex flex-col gap-3 px-4 pb-4">
-      {topic.reels.map((reel) => (
-        <li
-          key={reel.id}
-          data-e2e={`share-preview:reel:${reel.id}`}
-          className="rounded-xl border border-line bg-surface p-4"
-        >
-          <Markdown source={reel.body} />
-        </li>
-      ))}
-      {topic.reels.length === 0 ? (
-        <li className="text-sm text-ink-soft">Ta lekcja nie ma rolek.</li>
-      ) : null}
-    </ol>
-  </details>
+    </button>
+  </li>
 );
 
-const Catalog = ({
-  catalog,
-  openFirst,
-}: {
-  catalog: SharedCatalog;
-  openFirst: boolean;
-}) => (
+const Catalog = ({ catalog }: { catalog: SharedCatalog }) => (
   <section
     data-e2e={`share-preview:catalog:${catalog.id}`}
     aria-labelledby={`catalog-${catalog.id}`}
@@ -67,27 +58,24 @@ const Catalog = ({
     {catalog.description ? (
       <p className="text-sm text-ink-soft">{catalog.description}</p>
     ) : null}
-    <div className="flex flex-col gap-2">
-      {catalog.topics.map((topic, at) => (
-        <Topic
-          key={topic.id}
-          topic={topic}
-          open={openFirst && at === 0 && catalog.topics.length === 1}
-        />
+    <ul className="flex flex-col gap-2">
+      {catalog.topics.map((topic) => (
+        <Topic key={topic.id} topic={topic} />
       ))}
-    </div>
+    </ul>
   </section>
 );
 
-/** Catalogs, lessons and reels exactly as the owner shared them; read only. */
+/** Catalogs and lessons exactly as the owner shared them; a lesson opens in the reel player. Read only. */
 export const SharedTree = ({
-  catalogs,
+  tree,
   className,
 }: {
-  catalogs: SharedCatalog[];
+  tree: Tree;
   className?: string;
-}) =>
-  catalogs.length === 0 ? (
+}) => {
+  const first = lessonsOf(tree).find((lesson) => lesson.reelCount > 0);
+  return tree.catalogs.length === 0 ? (
     <EmptyState
       data-e2e="share-preview:empty"
       icon={Inbox}
@@ -96,8 +84,19 @@ export const SharedTree = ({
     />
   ) : (
     <div className={cn('flex flex-col gap-8', className)}>
-      {catalogs.map((catalog, at) => (
-        <Catalog key={catalog.id} catalog={catalog} openFirst={at === 0} />
+      {first ? (
+        <Button
+          data-e2e="share-preview:start"
+          className="w-auto self-start px-5 py-2.5"
+          onClick={() => openModal(reelViewerModal(first.id))}
+        >
+          <Play className="size-4" aria-hidden="true" />
+          Zacznij od pierwszej lekcji
+        </Button>
+      ) : null}
+      {tree.catalogs.map((catalog) => (
+        <Catalog key={catalog.id} catalog={catalog} />
       ))}
     </div>
   );
+};

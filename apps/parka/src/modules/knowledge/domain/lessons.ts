@@ -28,10 +28,10 @@ export const lessonOrder = (
 };
 
 /** Lessons right before and after `id` in `order`. */
-export const neighbourLessons = (
-  order: readonly Topic[],
+export const neighbourLessons = <T extends { id: TopicId }>(
+  order: readonly T[],
   id: TopicId,
-): { prev: Topic | null; next: Topic | null } => {
+): { prev: T | null; next: T | null } => {
   const at = order.findIndex((t) => t.id === id);
   return {
     prev: at > 0 ? order[at - 1]! : null,

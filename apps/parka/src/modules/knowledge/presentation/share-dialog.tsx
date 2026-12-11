@@ -172,7 +172,7 @@ export const ShareDialog = ({
 
         <Field
           label="Adres"
-          hint={`${shareUrl(typeof window === 'undefined' ? '' : window.location.origin, trimmedSlug || '…')} · puste = losowy adres`}
+          hint={`${shareUrl(typeof window === 'undefined' ? '' : window.location.origin, trimmedSlug || share?.slug || '…')} · puste = ${share ? 'bez zmiany' : 'losowy adres'}`}
         >
           <ClearableInput
             type="text"
