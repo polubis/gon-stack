@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Check, Mic, Square } from 'lucide-react';
 import { currentDevice } from '@/shared/device/integration/current-device';
+import { OverlayDialog } from '@/shared/ui/overlay-dialog';
 import { useWakeLock } from './use-wake-lock';
 
 const BARS = [0.55, 0.8, 1, 0.8, 0.55];
@@ -111,102 +111,82 @@ export const VoiceOverlay = ({
     toggle.current?.focus();
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopImmediatePropagation();
-        onCancel();
-      }
-    };
-    // window capture runs before any document-level handler (e.g. a Radix dialog's Escape).
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onCancel]);
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Dyktowanie: ${label}`}
-      className="pointer-events-auto fixed inset-0 z-(--z-modal) grid place-items-center bg-ink/40 p-4 backdrop-blur-sm animate-overlay-in motion-reduce:animate-none"
-    >
-      <div className="flex w-full max-w-xs flex-col items-center gap-4 rounded-3xl bg-card p-6 shadow-popover animate-voice-card-in motion-reduce:animate-none">
-        <span className="grid h-14 w-14 place-items-center rounded-full bg-danger-soft text-danger">
-          <Mic className="h-6 w-6" aria-hidden="true" />
-        </span>
-        <div
-          ref={bars}
-          aria-hidden="true"
-          data-live={live}
-          data-active={listening}
-          className="flex h-10 items-center gap-1.5 data-[active=false]:opacity-30"
-        >
-          {BARS.map((k, i) => (
-            <span
-              key={i}
-              style={{
-                animationDelay: `${i * 0.12}s`,
-                transform: live
-                  ? `scaleY(calc(0.15 + var(--voice-level, 0) * ${k}))`
-                  : undefined,
-              }}
-              className="h-full w-1.5 origin-center rounded-full bg-danger transition-transform duration-75 motion-reduce:transition-none data-[live=false]:animate-voice-bar"
-              data-live={live}
-            />
-          ))}
-        </div>
-        <p role="status" className="text-sm font-medium text-ink">
-          {listening ? 'Słucham…' : 'Dyktowanie zatrzymane'}
-        </p>
-        <textarea
-          ref={preview}
-          aria-label="Podgląd dyktowania"
-          data-e2e="dictation:preview"
-          placeholder="Zacznij mówić…"
-          value={transcript}
-          onChange={(e) => {
-            edited.current = true;
-            onEdit(e.target.value);
-          }}
-          rows={6}
-          className="max-h-80 min-h-32 w-full resize-none overflow-y-auto rounded-2xl bg-hover p-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        />
-        <button
-          ref={toggle}
-          type="button"
-          data-e2e="dictation:toggle"
-          onClick={onToggle}
-          className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          {listening ? (
-            <Square className="h-3.5 w-3.5" aria-hidden="true" />
-          ) : (
-            <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
-          {listening ? 'Zakończ dyktowanie' : 'Dyktuj dalej'}
-        </button>
-        <div className="flex w-full gap-2">
-          <button
-            type="button"
-            data-e2e="dictation:cancel"
-            onClick={onCancel}
-            className="flex-1 rounded-full bg-hover px-5 py-2 text-sm font-medium text-ink hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            Anuluj
-          </button>
-          <button
-            type="button"
-            data-e2e="dictation:insert"
-            disabled={transcript === ''}
-            onClick={onAccept}
-            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-medium text-card hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
-          >
-            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-            Wstaw
-          </button>
-        </div>
+  return (
+    <OverlayDialog label={`Dyktowanie: ${label}`} onCancel={onCancel}>
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-danger-soft text-danger">
+        <Mic className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <div
+        ref={bars}
+        aria-hidden="true"
+        data-live={live}
+        data-active={listening}
+        className="flex h-10 items-center gap-1.5 data-[active=false]:opacity-30"
+      >
+        {BARS.map((k, i) => (
+          <span
+            key={i}
+            style={{
+              animationDelay: `${i * 0.12}s`,
+              transform: live
+                ? `scaleY(calc(0.15 + var(--voice-level, 0) * ${k}))`
+                : undefined,
+            }}
+            className="h-full w-1.5 origin-center rounded-full bg-danger transition-transform duration-75 motion-reduce:transition-none data-[live=false]:animate-voice-bar"
+            data-live={live}
+          />
+        ))}
       </div>
-    </div>,
-    document.body,
+      <p role="status" className="text-sm font-medium text-ink">
+        {listening ? 'Słucham…' : 'Dyktowanie zatrzymane'}
+      </p>
+      <textarea
+        ref={preview}
+        aria-label="Podgląd dyktowania"
+        data-e2e="dictation:preview"
+        placeholder="Zacznij mówić…"
+        value={transcript}
+        onChange={(e) => {
+          edited.current = true;
+          onEdit(e.target.value);
+        }}
+        rows={6}
+        className="max-h-80 min-h-32 w-full resize-none overflow-y-auto rounded-2xl bg-hover p-3 text-sm text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      />
+      <button
+        ref={toggle}
+        type="button"
+        data-e2e="dictation:toggle"
+        onClick={onToggle}
+        className="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        {listening ? (
+          <Square className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+        {listening ? 'Zakończ dyktowanie' : 'Dyktuj dalej'}
+      </button>
+      <div className="flex w-full gap-2">
+        <button
+          type="button"
+          data-e2e="dictation:cancel"
+          onClick={onCancel}
+          className="flex-1 rounded-full bg-hover px-5 py-2 text-sm font-medium text-ink hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Anuluj
+        </button>
+        <button
+          type="button"
+          data-e2e="dictation:insert"
+          disabled={transcript === ''}
+          onClick={onAccept}
+          className="flex flex-1 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 text-sm font-medium text-card hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-40"
+        >
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          Wstaw
+        </button>
+      </div>
+    </OverlayDialog>
   );
 };

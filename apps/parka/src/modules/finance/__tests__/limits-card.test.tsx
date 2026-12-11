@@ -182,7 +182,7 @@ describe('limits managed in a modal', () => {
       expect(within(dialog).getByLabelText('Limit miesięczny')).toHaveValue(
         '300',
       );
-      expect(within(dialog).getByLabelText(/Powiadom od/)).toHaveValue('80');
+      expect(within(dialog).getByLabelText(/^Powiadom od/)).toHaveValue('80');
     });
 
     it('edits the amount and the threshold of a category limit', async () => {
@@ -190,7 +190,7 @@ describe('limits managed in a modal', () => {
       const user = await renderCard();
       const dialog = await openEditor(user);
       const amount = within(dialog).getByLabelText('Limit miesięczny');
-      const threshold = within(dialog).getByLabelText(/Powiadom od/);
+      const threshold = within(dialog).getByLabelText(/^Powiadom od/);
 
       await user.clear(amount);
       await user.type(amount, '450');
@@ -220,7 +220,7 @@ describe('limits managed in a modal', () => {
       mockBackend([TOTAL_LIMIT, FOOD_LIMIT]);
       const user = await renderCard();
       const dialog = await openEditor(user);
-      const threshold = within(dialog).getByLabelText(/Powiadom od/);
+      const threshold = within(dialog).getByLabelText(/^Powiadom od/);
 
       await user.clear(threshold);
       await user.type(threshold, '150');
@@ -302,7 +302,7 @@ describe('limits managed in a modal', () => {
       const manager = await openManager(user);
       await user.click(within(manager).getByRole('button', { name: /Dodaj/ }));
       const dialog = await screen.findByRole('dialog', { name: 'Nowy limit' });
-      const threshold = within(dialog).getByLabelText(/Powiadom od/);
+      const threshold = within(dialog).getByLabelText(/^Powiadom od/);
 
       await user.clear(threshold);
       await user.type(threshold, '50');

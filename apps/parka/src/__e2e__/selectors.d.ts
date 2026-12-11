@@ -26,6 +26,7 @@ import type { PeriodControlE2eId } from '@/shared/period-control/configuration/e
 import type { AccessTokensE2eId } from '@/modules/access-tokens/configuration/e2e-ids';
 import type { AppUpdateE2eId } from '@/shared/app-update/configuration/e2e-ids';
 import type { DictationE2eId } from '@/shared/dictation/configuration/e2e-ids';
+import type { CalculatorE2eId } from '@/shared/calculator/configuration/e2e-ids';
 import type { DeviceE2eId } from '@/shared/device/configuration/e2e-ids';
 import type { ThemeE2eId } from '@/shared/theme/configuration/e2e-ids';
 import type { UiE2eId } from '@/shared/ui/configuration/e2e-ids';
@@ -56,6 +57,7 @@ export type E2eId =
   | SettingsE2eId
   | CategoriesE2eId
   | AccessTokensE2eId
+  | CalculatorE2eId
   | PrivacyE2eId
   | AiInfoE2eId
   | DataExportE2eId
