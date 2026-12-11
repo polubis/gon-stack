@@ -17,7 +17,7 @@ export const updateKnowledgeShare = privateProcedure({
   handler: async (input, { db, user }) => {
     const { data: stored, error: storedError } = await db
       .from('knowledge_shares')
-      .select('expires_at')
+      .select('expires_at, slug')
       .eq('user_id', user.id)
       .eq('id', input.id)
       .maybeSingle();
@@ -29,7 +29,8 @@ export const updateKnowledgeShare = privateProcedure({
 
     const { error } = await db.rpc('knowledge_share_save', {
       p_id: input.id,
-      p_slug: input.slug ?? '',
+      // An empty address keeps the current one: the link already handed out must not change by accident.
+      p_slug: input.slug || stored.slug,
       p_name: input.name,
       p_password:
         input.password.action === 'set'

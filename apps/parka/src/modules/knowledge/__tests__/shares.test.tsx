@@ -632,6 +632,58 @@ describe('sharing: editing and deleting a link', () => {
     });
   });
 
+  it('keeps the address when it is cleared and says so', async () => {
+    const user = userEvent.setup();
+    sharesApi.rows = [share()];
+    const list = await openShares(user);
+    await user.click(
+      await list.findByRole('button', {
+        name: 'Edytuj link: Kurs dla zespołu',
+      }),
+    );
+    const form = within(
+      await screen.findByRole('dialog', { name: 'Edytuj link' }),
+    );
+
+    await user.clear(form.getByLabelText('Adres'));
+    expect(form.getByText(/puste = bez zmiany/)).toBeVisible();
+    expect(form.getByText(/\/share\/kurs-angielskiego\//)).toBeVisible();
+    await user.click(form.getByRole('button', { name: 'Zapisz' }));
+
+    await waitFor(() => expect(sharesApi.writes).toHaveLength(1));
+    expect(await list.findByText('/share/kurs-angielskiego/')).toBeVisible();
+  });
+
+  it('shows what is already shared inside a catalog, with the single reels opened', async () => {
+    const user = userEvent.setup();
+    sharesApi.rows = [
+      share({
+        catalogIds: [],
+        reelIds: ['r-2'],
+        reelTopics: { 'r-2': 't-1' },
+      }),
+    ];
+    const list = await openShares(user);
+    await user.click(
+      await list.findByRole('button', {
+        name: 'Edytuj link: Kurs dla zespołu',
+      }),
+    );
+    const form = within(
+      await screen.findByRole('dialog', { name: 'Edytuj link' }),
+    );
+
+    expect(
+      await form.findByRole('checkbox', { name: /^Rolka 2: Give up/ }),
+    ).toBeChecked();
+    expect(
+      form.getByRole('checkbox', { name: /^Rolka 1: Run out of/ }),
+    ).not.toBeChecked();
+    expect(
+      form.getByRole('checkbox', { name: 'Lekcja: Phrasal verbs' }),
+    ).toBePartiallyChecked();
+  });
+
   it('removes the password on request and can reset the view counter', async () => {
     const user = userEvent.setup();
     sharesApi.rows = [share({ hasPassword: true, maxViews: 5, viewCount: 4 })];

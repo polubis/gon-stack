@@ -10,6 +10,7 @@ import type { SharedTree as Tree } from '../domain/models';
 import type { View } from '../domain/view';
 import { Provider, useContext } from './context';
 import { SharedTree } from './shared-tree';
+import { SharedViewer } from './viewer';
 
 const HOME = '/';
 
@@ -172,7 +173,8 @@ const Ready = ({ tree }: { tree: Tree }) => (
         ) : null}
       </div>
     </header>
-    <SharedTree catalogs={tree.catalogs} />
+    <SharedTree tree={tree} />
+    <SharedViewer tree={tree} />
   </>
 );
 

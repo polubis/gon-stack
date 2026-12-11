@@ -101,17 +101,148 @@ describe('public preview of a shared link', () => {
     expect(calls[0]?.body).not.toHaveProperty('password');
   });
 
-  it('renders reels as safe Markdown inside their lesson', async () => {
+  it('opens a lesson in the same reel player as the app', async () => {
+    const user = userEvent.setup();
     render(<Main />);
-    const lesson = (await screen.findByText('Joiny')).closest('details')!;
+    await user.click(
+      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    );
+
+    const player = await screen.findByRole('dialog', { name: 'Joiny' });
+    expect(
+      within(player).getByRole('region', { name: 'Rolki: Joiny' }),
+    ).toBeVisible();
+    expect(
+      within(player).getByRole('heading', { name: 'Inner join' }),
+    ).toBeVisible();
+    expect(within(player).getAllByText('Rolka 1 z 2')[0]).toBeVisible();
+  });
+
+  it('moves through the reels by buttons and arrow keys, then ends the lesson', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    );
+    const player = await screen.findByRole('dialog', { name: 'Joiny' });
+
+    await user.click(
+      within(player).getByRole('button', { name: 'Następna rolka' }),
+    );
+    expect(
+      within(player).getByText('Left join zachowuje lewą stronę.'),
+    ).toBeVisible();
+    expect(within(player).getAllByText('Rolka 2 z 2')[0]).toBeVisible();
+
+    await user.click(
+      within(player).getByRole('button', { name: 'Poprzednia rolka' }),
+    );
+    expect(
+      within(player).getByRole('heading', { name: 'Inner join' }),
+    ).toBeVisible();
+
+    player.focus();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(
+      within(player).getByRole('heading', { name: 'Lekcja ukończona' }),
+    ).toBeVisible();
+    // The only lesson with reels: nothing follows it.
+    expect(within(player).getByText('To była ostatnia lekcja.')).toBeVisible();
+  });
+
+  it('is read only: no progress to reset and nothing sent while reading', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    );
+    const player = await screen.findByRole('dialog', { name: 'Joiny' });
+    await user.click(
+      within(player).getByRole('button', { name: 'Następna rolka' }),
+    );
 
     expect(
-      within(lesson).getByRole('heading', { name: 'Inner join' }),
-    ).toBeInTheDocument();
+      within(player).queryByRole('button', { name: /Resetuj postęp/ }),
+    ).toBeNull();
+    // Reading the reels sent no further request (msw fails on unhandled ones).
+    expect(calls).toHaveLength(1);
+  });
+
+  it('starts from the first lesson that has reels', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Zacznij od pierwszej lekcji',
+      }),
+    );
+
+    expect(await screen.findByRole('dialog', { name: 'Joiny' })).toBeVisible();
+  });
+
+  it('keeps a lesson without reels from opening', async () => {
+    render(<Main />);
+
     expect(
-      within(lesson).getByText('Left join zachowuje lewą stronę.'),
-    ).toBeInTheDocument();
-    expect(within(lesson).getByText('2 rolek')).toBeVisible();
+      await screen.findByRole('button', { name: 'Otwórz lekcję: Indeksy' }),
+    ).toBeDisabled();
+  });
+
+  it('brings the player back when the address holds it, and ignores lessons not in the link', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/share/kurs-sql/?modal=knowledge%3Areel-viewer%3Ftopic%3Dt-1',
+    );
+    const first = render(<Main />);
+    expect(await screen.findByRole('dialog', { name: 'Joiny' })).toBeVisible();
+    first.unmount();
+
+    window.history.replaceState(
+      null,
+      '',
+      '/share/kurs-sql/?modal=knowledge%3Areel-viewer%3Ftopic%3Dforeign',
+    );
+    render(<Main />);
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('renders reels as safe Markdown', async () => {
+    answer = () => ({
+      code: 200,
+      data: {
+        ...tree,
+        catalogs: [
+          {
+            ...tree.catalogs[0],
+            topics: [
+              {
+                id: 't-1',
+                title: 'Joiny',
+                description: '',
+                reels: [
+                  {
+                    id: 'r-1',
+                    body: 'Tekst <script>window.__pwned = 1</script> <img src=x onerror="window.__pwned = 1">',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    render(<Main />);
+    await user.click(
+      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    );
+    const player = await screen.findByRole('dialog', { name: 'Joiny' });
+
+    expect(player.querySelector('script')).toBeNull();
+    expect(player.querySelector('img[onerror]')).toBeNull();
+    expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
   });
 
   it('shows a skeleton while it loads', async () => {

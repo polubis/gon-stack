@@ -42,7 +42,10 @@ const table = (name: string) => {
     order: () => chain,
     single: async () => ({ data: shareRow, error: null }),
     maybeSingle: async () => ({
-      data: storedExpiry === 'missing' ? null : { expires_at: storedExpiry },
+      data:
+        storedExpiry === 'missing'
+          ? null
+          : { expires_at: storedExpiry, slug: 'kurs-stary' },
       error: null,
     }),
     then: (resolve: (value: unknown) => unknown) => {
@@ -262,6 +265,14 @@ describe('update a share link', () => {
     expect(
       await update(valid({ expiresAt: '2021-01-01T00:00:00.000Z' })),
     ).toMatchObject({ code: 400 });
+  });
+
+  it('keeps the address the link already has when none is sent, but takes a new one when sent', async () => {
+    await update(valid());
+    await update(valid({ slug: 'kurs-nowy' }));
+
+    expect(rpcCalls[0]).toMatchObject({ p_slug: 'kurs-stary' });
+    expect(rpcCalls[1]).toMatchObject({ p_slug: 'kurs-nowy' });
   });
 
   it('can ask for the view counter to start over', async () => {

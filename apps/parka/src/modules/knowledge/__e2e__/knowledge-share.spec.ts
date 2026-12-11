@@ -227,6 +227,104 @@ test.describe('knowledge sharing: the journey', () => {
   });
 });
 
+test.describe('knowledge sharing: editing a link and reading it as reels', () => {
+  test.setTimeout(150_000);
+
+  test('an edit keeps the address, the visitor reads the shared lessons in the reel player and cannot reach others', async ({
+    page,
+    browser,
+    getByE2e,
+    getByE2ePrefix,
+  }, info) => {
+    const baseURL = info.project.use.baseURL!;
+    const slug = `e2e-edit-${STAMP}`;
+    await registerAndConfirm(
+      { page, getByE2e } as Ctx,
+      ownerEmail.replace('owner', 'edit'),
+      PASSWORD,
+    );
+    const course = await demoCourse(page);
+    const [first, second, third] = course.topics;
+    const created = await send(
+      page.request,
+      'POST',
+      API_ROUTER.knowledgeShares(),
+      share({
+        name: 'Do edycji',
+        slug,
+        topicIds: [first!.id],
+        reelIds: [second!.reels[1]],
+      }),
+    );
+    expect(created.status).toBe(201);
+
+    // The owner edits: a new name, the address left empty.
+    await page.goto(APP_ROUTER.knowledge());
+    await getByE2e('knowledge:add-trigger').click();
+    await page.getByRole('menuitem', { name: 'Udostępnione' }).click();
+    await getByE2ePrefix('knowledge:share-edit:').first().click();
+    await expect(getByE2e('knowledge:share-dialog')).toBeVisible();
+    // What is shared is visible at once: the catalog and the lesson with the single reel are open.
+    await expect(
+      getByE2e(`knowledge:share-pick:${second!.reels[1]}`),
+    ).toBeChecked();
+    await expect(
+      getByE2e(`knowledge:share-pick:${second!.reels[0]}`),
+    ).not.toBeChecked();
+    await getByE2e('knowledge:share-name').fill('Po edycji');
+    await getByE2e('knowledge:share-slug').fill('');
+    await getByE2e('knowledge:share-save').click();
+    await expect(getByE2e('knowledge:share-dialog')).toBeHidden();
+    await expect(getByE2ePrefix('knowledge:share:').first()).toContainText(
+      'Po edycji',
+    );
+    await page.reload();
+    await expect(getByE2ePrefix('knowledge:share:').first()).toContainText(
+      `/share/${slug}/`,
+    );
+
+    // The visitor reads it as reels, read only.
+    const visitor = await stranger(browser, baseURL);
+    const view = visitor.page;
+    const apiCalls: string[] = [];
+    view.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith('/api/')) apiCalls.push(pathname);
+    });
+    await view.goto(`/share/${slug}/`);
+    await expect(
+      view.getByRole('heading', { level: 1, name: 'Po edycji' }),
+    ).toBeVisible();
+    await getByE2e(`share-preview:open:${first!.id}`, view).click();
+    const player = getByE2e('knowledge:reel-viewer', view);
+    await expect(player).toBeVisible();
+    await expect(getByE2e('knowledge:viewer-status', view)).toHaveText(
+      `Rolka 1 z ${first!.reels.length}`,
+    );
+    await expect(getByE2e('knowledge:viewer-reset', view)).toHaveCount(0);
+    await view.keyboard.press('ArrowRight');
+    await expect(getByE2e('knowledge:viewer-status', view)).toHaveText(
+      `Rolka 2 z ${first!.reels.length}`,
+    );
+    // Back closes the player, a reload brings it back.
+    await view.reload();
+    await expect(player).toBeVisible();
+    await view.goBack();
+    await expect(player).toBeHidden();
+
+    // A lesson that is not in the link opens nothing, even when the address asks for it.
+    await view.goto(
+      `/share/${slug}/?modal=${encodeURIComponent('knowledge:reel-viewer?topic=' + third!.id)}`,
+    );
+    await expect(
+      view.getByRole('heading', { level: 1, name: 'Po edycji' }),
+    ).toBeVisible();
+    await expect(getByE2e('knowledge:reel-viewer', view)).toHaveCount(0);
+    expect(new Set(apiCalls)).toEqual(new Set([API_ROUTER.shareOpen()]));
+    await visitor.context.close();
+  });
+});
+
 test.describe('knowledge sharing: the API against a stranger', () => {
   test.setTimeout(150_000);
 
