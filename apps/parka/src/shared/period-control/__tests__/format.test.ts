@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { periodContaining } from '@/shared/period/period';
-import { periodLabel, pickerOptions } from '../domain/format';
+import { compactRange, periodLabel, pickerOptions } from '../domain/format';
 
 const TODAY = '2026-10-20';
 
@@ -34,5 +34,16 @@ describe('picker options', () => {
     );
 
     expect(first?.label).toBe('październik 2028');
+  });
+});
+
+describe('compact own range', () => {
+  it.each([
+    ['2026-10-03', '2026-10-25', '03–25.10.26'],
+    ['2026-10-03', '2026-12-25', '03.10–25.12.26'],
+    ['2025-10-03', '2026-12-25', '03.10.25–25.12.26'],
+    ['2026-10-03', '2026-10-03', '03.10.26'],
+  ])('writes %s to %s as %s', (from, to, expected) => {
+    expect(compactRange(from, to)).toBe(expected);
   });
 });

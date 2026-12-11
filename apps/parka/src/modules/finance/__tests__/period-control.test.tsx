@@ -632,7 +632,7 @@ describe('finance period control', () => {
       await apply(1, 'wtorek, 1 września 2026', 'środa, 30 września 2026');
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      expect(valueButton()).toHaveTextContent('wt. 1 – śr. 30 wrz 2026');
+      expect(valueButton()).toHaveTextContent('01–30.09.26');
       expect(asked(calls)).toHaveLength(before);
       expect(window.location.search).toContain(
         'range=custom&from=2026-09-01&to=2026-09-30',
@@ -661,7 +661,7 @@ describe('finance period control', () => {
 
       await userEvent.click(prev());
 
-      expect(valueButton()).toHaveTextContent('niedz. 2 – pon. 31 sie 2026');
+      expect(valueButton()).toHaveTextContent('02–31.08.26');
     });
 
     it('steps forward by its own length', async () => {
@@ -673,7 +673,7 @@ describe('finance period control', () => {
 
       await userEvent.click(next());
 
-      expect(valueButton()).toHaveTextContent('wt. 1 – śr. 30 wrz 2026');
+      expect(valueButton()).toHaveTextContent('01–30.09.26');
     });
 
     it('cannot be applied with only the first day', async () => {
@@ -772,7 +772,7 @@ describe('finance period control', () => {
       await userEvent.click(applyButton());
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      expect(valueButton()).toHaveTextContent('wt. 3 – pon. 9 cze 2025');
+      expect(valueButton()).toHaveTextContent('03–09.06.25');
     });
 
     it('does not step the year past the present', async () => {
@@ -871,19 +871,19 @@ describe('finance period control', () => {
       );
 
       await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-      expect(valueButton()).toHaveTextContent('niedz. 4 – sob. 10 paź 2026');
+      expect(valueButton()).toHaveTextContent('04–10.10.26');
     });
 
     it('restores the range from the address', async () => {
       await open('?range=custom&from=2026-08-10&to=2026-08-20');
 
-      expect(valueButton()).toHaveTextContent('pon. 10 – czw. 20 sie 2026');
+      expect(valueButton()).toHaveTextContent('10–20.08.26');
     });
 
     it('cuts the end of a range at the present', async () => {
       await open('?range=custom&from=2026-10-01&to=2027-01-01');
 
-      expect(valueButton()).toHaveTextContent('czw. 1 – sob. 10 paź 2026');
+      expect(valueButton()).toHaveTextContent('01–10.10.26');
     });
   });
 
