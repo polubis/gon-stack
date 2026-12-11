@@ -1,22 +1,12 @@
-import {
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
+import { useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Mic } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { VoiceOverlay } from './voice-overlay';
 import { Toast } from '@/shared/ui/toast';
 import { setNativeValue } from '@/shared/ui/native-value';
-import {
-  closeModal,
-  openModal,
-  useModal,
-  useModalMounted,
-} from '@/shared/router/modal-stack';
+import { closeModal, openModal } from '@/shared/router/modal-stack';
+import { useOverlayModal } from '@/shared/ui/overlay-dialog';
 import { useDictation, type DictationError } from './use-dictation';
 
 const DICTATION_LANG = 'pl-PL';
@@ -42,7 +32,6 @@ const joinText = (base: string, text: string) =>
  */
 export const DictationButton = ({ target, label, className }: Props) => {
   const modal = `dictation:${label}`;
-  const { isOpen: open } = useModal(modal);
   const [error, setError] = useState<DictationError | null>(null);
   const [attempt, setAttempt] = useState(0);
   const dictation = useDictation({
@@ -53,26 +42,18 @@ export const DictationButton = ({ target, label, className }: Props) => {
     },
   });
 
-  useModalMounted(modal, open);
-
-  const wasOpen = useRef(false);
   // Back, Esc, a reload or a deep link close the overlay without `close`:
   // stop listening and give the field its focus back. A reloaded URL has no
   // live session, so a modal found open on mount is dropped.
-  const settle = useEffectEvent((isOpen: boolean, mounting: boolean) => {
-    if (isOpen && mounting) return closeModal(modal);
-    if (isOpen) return void (wasOpen.current = true);
-    if (!wasOpen.current) return;
-    wasOpen.current = false;
-    dictation.stop();
-    dictation.reset();
-    target.current?.focus();
-  });
-  const mounted = useRef(false);
-  useEffect(() => {
-    settle(open, !mounted.current);
-    mounted.current = true;
-  }, [open]);
+  const open = useOverlayModal(
+    modal,
+    () => closeModal(modal),
+    () => {
+      dictation.stop();
+      dictation.reset();
+      target.current?.focus();
+    },
+  );
 
   if (!dictation.supported) return null;
 

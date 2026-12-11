@@ -496,7 +496,7 @@ describe('sharing: creating a link', () => {
     fireEvent.change(form.getByLabelText(/Wygasa/), {
       target: { value: '2031-03-04T12:30' },
     });
-    const views = form.getByLabelText(/Maksymalnie wejść/);
+    const views = form.getByLabelText(/^Maksymalnie wejść/);
     await user.clear(views);
     await user.type(views, '3');
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
@@ -616,7 +616,7 @@ describe('sharing: editing and deleting a link', () => {
     expect(
       form.getByRole('switch', { name: 'Ogranicz czasowo' }),
     ).toBeChecked();
-    expect(form.getByLabelText(/Maksymalnie wejść/)).toHaveValue('5');
+    expect(form.getByLabelText(/^Maksymalnie wejść/)).toHaveValue('5');
 
     await user.clear(form.getByLabelText('Nazwa'));
     await user.type(form.getByLabelText('Nazwa'), 'Nowa nazwa');
