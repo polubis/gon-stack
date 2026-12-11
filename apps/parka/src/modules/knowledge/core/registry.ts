@@ -23,6 +23,13 @@ import {
   updateReel,
   uploadReelMedia,
 } from './handlers/reels';
+import {
+  clearShareDraft,
+  createShare,
+  deleteShare,
+  loadShares,
+  updateShare,
+} from './handlers/shares';
 import { createTag, deleteTag, updateTag } from './handlers/tags';
 import { createTopic, deleteTopic, updateTopic } from './handlers/topics';
 import type { Store } from './store';
@@ -55,6 +62,11 @@ export const createRegistry = (store: Store) => {
     resetTopicProgress(store, bus),
     loadDemo(store, bus),
     dismissNotice(store, bus),
+    loadShares(store, bus),
+    createShare(store, bus),
+    updateShare(store, bus),
+    deleteShare(store, bus),
+    clearShareDraft(store, bus),
   );
 
   return { trigger: bus.trigger, register };

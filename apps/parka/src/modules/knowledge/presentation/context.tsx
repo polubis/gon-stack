@@ -28,6 +28,7 @@ import type {
   Topic,
   TopicId,
 } from '../domain/models';
+import type { ShareInput } from '../domain/shares';
 import { resetKnowledgeReads } from '../integration/repository';
 import { useToday } from './clock';
 
@@ -135,7 +136,16 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     demoBusy: facade.useDemoBusy(),
     error: facade.useError(),
     notice: facade.useNotice(),
+    shares: facade.useShares(),
+    sharesStatus: facade.useSharesStatus(),
+    shareDraft: facade.useShareDraft(),
     load: facade.load,
+    loadShares: facade.loadShares,
+    updateShare: facade.updateShare,
+    deleteShare: facade.deleteShare,
+    clearShareDraft: facade.clearShareDraft,
+    createShare: (input: ShareInput) =>
+      facade.createShare(newTempId<string>(), input),
     loadReels: facade.loadReels,
     setProgress: facade.setProgress,
     resetTopicProgress: facade.resetTopicProgress,

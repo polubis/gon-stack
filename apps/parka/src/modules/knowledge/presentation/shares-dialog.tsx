@@ -23,11 +23,11 @@ import {
   type ChangePhase,
 } from '@/shared/ui/list-changes';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { isTempId } from '../domain/ids';
 import { shareStatus, shareUrl, type Share } from '../domain/shares';
 import { useContext } from './context';
 import { editShareModal, NEW_SHARE_MODAL } from './modal-ids';
 import { ModalShell } from './modal-shell';
-import { useShares } from './shares-context';
 import { stagger } from './stagger';
 
 const STATUS_COPY = {
@@ -76,11 +76,10 @@ const Row = ({
   at: number;
 }) => {
   const { notify } = useContext();
-  const { isPending } = useShares();
   const change = changeProps(phase);
   const entrance = useEntrance(phase);
   const [copied, setCopied] = useState(false);
-  const pending = isPending(share.id);
+  const pending = isTempId(share.id);
   const [now] = useState(Date.now);
   const status = shareStatus(share, now);
   const url = shareUrl(window.location.origin, share.slug);
@@ -189,8 +188,10 @@ const Row = ({
 
 /** All links of the owner: open one to edit, copy its address or preview it. */
 export const SharesDialog = ({ modal }: { modal: string }) => {
-  const { shares, status, ensure, reload } = useShares();
-  useEffect(ensure, [ensure]);
+  const { shares, sharesStatus: status, loadShares } = useContext();
+  useEffect(() => {
+    loadShares();
+  }, [loadShares]);
   const changes = useListChanges(shares, (s) => s.id, 'shares');
 
   const add = (
@@ -238,7 +239,7 @@ export const SharesDialog = ({ modal }: { modal: string }) => {
           <div className="flex gap-2">
             <Button
               data-e2e="knowledge:shares-retry"
-              onClick={() => void reload()}
+              onClick={() => loadShares(true)}
               className="w-auto"
             >
               <RefreshCw className="size-4" aria-hidden="true" />

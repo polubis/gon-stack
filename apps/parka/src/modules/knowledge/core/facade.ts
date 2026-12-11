@@ -1,6 +1,7 @@
 import type { TopicId, ReelId } from '../domain/models';
 import type { NoticeBody } from '../domain/models';
 import type { View } from '../domain/events';
+import type { ShareInput } from '../domain/shares';
 import { notify } from './actions/notify';
 import type { Registry } from './registry';
 import type { Store } from './store';
@@ -49,6 +50,14 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => ({
   resetTopicProgress: (topicId: TopicId) =>
     trigger('[TRIGGER]_RESET_TOPIC_PROGRESS', { topicId }),
   loadDemo: () => trigger('[TRIGGER]_LOAD_DEMO'),
+  /** Reads the share links the first time; `force` reads them again (retry). */
+  loadShares: (force = false) => trigger('[TRIGGER]_LOAD_SHARES', { force }),
+  createShare: (id: string, input: ShareInput) =>
+    trigger('[TRIGGER]_CREATE_SHARE', { id, input }),
+  updateShare: (id: string, input: ShareInput) =>
+    trigger('[TRIGGER]_UPDATE_SHARE', { id, input }),
+  deleteShare: (id: string) => trigger('[TRIGGER]_DELETE_SHARE', { id }),
+  clearShareDraft: () => trigger('[TRIGGER]_CLEAR_SHARE_DRAFT'),
   notify: (notice: NoticeBody) => notify(store, notice),
   dismissNotice: () => trigger('[TRIGGER]_DISMISS_NOTICE'),
   useCategories: () => store.$categories.use(),
@@ -65,6 +74,9 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => ({
   useDemoBusy: () => store.$demoBusy.use(),
   useError: () => store.$error.use(),
   useNotice: () => store.$notice.use(),
+  useShares: () => store.$shares.use(),
+  useSharesStatus: () => store.$sharesStatus.use(),
+  useShareDraft: () => store.$shareDraft.use(),
 });
 
 export type Facade = ReturnType<typeof createFacade>;
