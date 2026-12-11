@@ -13,6 +13,7 @@ import { ErrorState } from '@/shared/ui/error-state';
 import { Card, ScreenHeader } from '@/shared/ui/layout';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { LoadingBanner } from '@/shared/ui/loading-banner';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Toast } from '@/shared/ui/toast';
 import {
   CAPABILITIES,
@@ -22,7 +23,6 @@ import {
   NOT_ALLOWED,
 } from '../configuration/constraints';
 import type { AccessToken, TokenId } from '../domain/models';
-import { ConfirmDialog } from './confirm-dialog';
 import { Provider, useContext } from './context';
 import { CreateDialog } from './create-dialog';
 import { ExtendDialog } from './extend-dialog';
@@ -81,6 +81,8 @@ const Modals = ({ tokens }: { tokens: AccessToken[] }) => {
             title={confirm.title(token)}
             description={confirm.description}
             confirmLabel={confirm.confirmLabel}
+            dialogE2e="access-tokens:confirm-dialog"
+            confirmE2e="access-tokens:confirm"
             onClose={() => closeModal(entry)}
             onConfirm={() => {
               closeModal(entry);
