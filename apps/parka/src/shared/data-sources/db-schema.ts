@@ -1357,7 +1357,7 @@ export type Database = {
           done?: boolean;
           id: string;
           in_progress?: boolean;
-          key?: string;
+          key: string;
           occurrence_date?: string | null;
           priority_id: string;
           recurring_id?: string | null;

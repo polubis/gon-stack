@@ -15,6 +15,13 @@ type RuleRow = Database['public']['Tables']['time_recurring']['Row'];
 const toHourMinute = (value: string | null): string | null =>
   value === null ? null : value.slice(0, 5);
 
+/**
+ * `time_tasks.key` is NOT NULL, so inserts must carry one. The insert trigger
+ * `assign_task_key` always overwrites it with the account's next key, and the
+ * update trigger keeps it: the value here never reaches the table.
+ */
+export const TASK_KEY_PLACEHOLDER = '';
+
 type Interval = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export const toInterval = (value: string): Interval =>
@@ -132,6 +139,7 @@ export const materializeTimeRecurring = async (
           done: false,
           recurring_id: row.id,
           occurrence_date: day,
+          key: TASK_KEY_PLACEHOLDER,
         })),
         {
           onConflict: 'user_id,recurring_id,occurrence_date',
