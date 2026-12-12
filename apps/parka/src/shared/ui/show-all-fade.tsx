@@ -24,6 +24,14 @@ export const ShowAllFade = ({
   </div>
 );
 
+/**
+ * A bleeding box sits one card padding (`1rem`) above the card's bottom edge and
+ * reaches its sides, so its square corners would poke out of the card's round
+ * ones. The corner radius that stays tangent inside the card frame is the card
+ * radius minus its 1px border minus that padding.
+ */
+const CARD_BOTTOM_CORNER = 'rounded-b-[calc(var(--radius-3xl)-1px-1rem)]';
+
 /** Height of the box is a token: the same for skeleton, empty state and list. */
 export const FOLD_BOX = 'h-(--fold-h)';
 
@@ -73,7 +81,7 @@ export const FoldedList = ({
       className={cn(
         'relative overflow-hidden',
         size === 'list' ? LIST_BOX : FOLD_BOX,
-        bleed && LIST_BLEED.card.list,
+        bleed && [LIST_BLEED.card.list, CARD_BOTTOM_CORNER],
         className,
       )}
     >
