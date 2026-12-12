@@ -2,7 +2,13 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createMediator } from '../core/mediator';
 import { NO_FILTERS } from '../domain/filters';
-import type { CatalogId, CategoryId, ReelId, TopicId } from '../domain/models';
+import type {
+  CatalogId,
+  CategoryId,
+  ReelId,
+  TagId,
+  TopicId,
+} from '../domain/models';
 import { reel, setupKnowledgeBackend, topic } from './knowledge-backend';
 
 const backend = setupKnowledgeBackend();
@@ -17,6 +23,7 @@ const open = async () => {
     listed: facade.useListed(),
     backlog: facade.useBacklog(),
     catalogs: facade.useCatalogs(),
+    tags: facade.useTags(),
     categories: facade.useCategories(),
     reels: facade.useReels(),
     notice: facade.useNotice(),
@@ -174,5 +181,77 @@ describe('knowledge store', () => {
     await waitFor(() => expect(hook.result.current.notice?.tone).toBe('error'));
     expect(hook.result.current.all).toHaveLength(1);
     expect(hook.result.current.catalogs).toHaveLength(1);
+  });
+
+  it('takes a deleted tag off the topics that carried it', async () => {
+    backend.state.tags = [{ id: 'g-sql', name: 'sql', position: 0 }];
+    backend.state.topics = [topic({ tagIds: ['g-sql'] })];
+    const { facade, hook } = await open();
+
+    act(() => facade.deleteTag('g-sql' as TagId));
+
+    expect(hook.result.current.tags).toEqual([]);
+    expect(hook.result.current.all[0]?.tagIds).toEqual([]);
+  });
+
+  it('gives a tag back to its topics when the delete fails', async () => {
+    backend.state.tags = [{ id: 'g-sql', name: 'sql', position: 0 }];
+    backend.state.topics = [topic({ tagIds: ['g-sql'] })];
+    const { facade, hook } = await open();
+    backend.state.failWrites = true;
+
+    act(() => facade.deleteTag('g-sql' as TagId));
+    await waitFor(() => expect(hook.result.current.notice?.tone).toBe('error'));
+
+    expect(hook.result.current.tags).toHaveLength(1);
+    expect(hook.result.current.all[0]?.tagIds).toEqual(['g-sql']);
+  });
+
+  it('renames a tag at once and undoes it when the server refuses', async () => {
+    backend.state.tags = [{ id: 'g-sql', name: 'sql', position: 0 }];
+    backend.state.topics = [topic()];
+    const { facade, hook } = await open();
+    backend.state.failWrites = true;
+
+    act(() => facade.updateTag({ id: 'g-sql' as TagId, name: 'pg' } as never));
+    expect(hook.result.current.tags[0]?.name).toBe('pg');
+
+    await waitFor(() => expect(hook.result.current.notice?.tone).toBe('error'));
+    expect(hook.result.current.tags[0]?.name).toBe('sql');
+  });
+
+  it('keeps a topic on the server id of a tag created a moment before', async () => {
+    backend.state.topics = [topic()];
+    const { facade, hook } = await open();
+
+    act(() =>
+      facade.createTag({ id: 'tmp-g' as TagId, name: 'rust' } as never),
+    );
+    expect(hook.result.current.tags[0]?.id).toBe('tmp-g');
+
+    await waitFor(() => expect(hook.result.current.tags[0]?.id).toBe('srv-1'));
+  });
+
+  it('puts a category back under its catalogs when its delete fails', async () => {
+    backend.state.topics = [topic()];
+    const { facade, hook } = await open();
+    backend.state.failWrites = true;
+
+    act(() => facade.deleteCategory('c-lang' as CategoryId));
+    await waitFor(() => expect(hook.result.current.notice?.tone).toBe('error'));
+
+    expect(hook.result.current.categories).toHaveLength(1);
+  });
+
+  it('dismisses the notice on demand', async () => {
+    backend.state.topics = [topic()];
+    const { facade, hook } = await open();
+    backend.state.failWrites = true;
+    act(() => facade.deleteTag('g-x' as TagId));
+    await waitFor(() => expect(hook.result.current.notice).not.toBeNull());
+
+    act(() => facade.dismissNotice());
+
+    expect(hook.result.current.notice).toBeNull();
   });
 });

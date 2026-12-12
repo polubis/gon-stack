@@ -70,4 +70,52 @@ describe('knowledge live refresh', () => {
 
     expect(backend.lists()).toHaveLength(reads);
   });
+
+  it('drops a topic deleted over MCP without a reload', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    backend.state.topics = [
+      topic({ id: 't-1', title: 'Phrasal verbs' }),
+      topic({ id: 't-2', title: 'Usunięty przez MCP', position: 1 }),
+    ];
+    renderKnowledge();
+    await screen.findByText('Usunięty przez MCP');
+
+    backend.state.topics = [topic({ id: 't-1', title: 'Phrasal verbs' })];
+    changeFromOutside('knowledge');
+
+    await vi.waitFor(() =>
+      expect(screen.queryByText('Usunięty przez MCP')).toBeNull(),
+    );
+    expect(screen.getByText('Phrasal verbs')).toBeVisible();
+  });
+
+  it('shows a catalog renamed over MCP', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    backend.state.topics = [topic({ id: 't-1', title: 'Phrasal verbs' })];
+    renderKnowledge();
+    await screen.findByText('Phrasal verbs');
+
+    backend.state.catalogs = [
+      { ...backend.state.catalogs[0]!, name: 'Niemiecki' },
+    ];
+    changeFromOutside('knowledge');
+
+    expect((await screen.findAllByText('Niemiecki'))[0]).toBeVisible();
+  });
+
+  it('reads again after every announced change, not only the first', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource);
+    backend.state.topics = [topic({ id: 't-1', title: 'Phrasal verbs' })];
+    renderKnowledge();
+    await screen.findByText('Phrasal verbs');
+    changeFromOutside('knowledge');
+    await vi.waitFor(() => expect(backend.lists().length).toBeGreaterThan(1));
+    const reads = backend.lists().length;
+
+    changeFromOutside('knowledge');
+
+    await vi.waitFor(() =>
+      expect(backend.lists().length).toBeGreaterThan(reads),
+    );
+  });
 });

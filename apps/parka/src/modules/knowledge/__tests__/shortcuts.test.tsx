@@ -36,4 +36,43 @@ describe('knowledge keyboard shortcuts', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     field.remove();
   });
+
+  it('ignores a modified N so browser shortcuts keep working', async () => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [catalog()];
+    renderKnowledge();
+    await screen.findAllByRole('button', { name: /^Dodaj$/ });
+
+    await user.keyboard('{Control>}n{/Control}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('does not open a second form while one is already open', async () => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [catalog()];
+    renderKnowledge();
+    await screen.findAllByRole('button', { name: /^Dodaj$/ });
+    await user.keyboard('n');
+    await screen.findByRole('dialog', { name: 'Nowy temat' });
+
+    await user.keyboard('n');
+
+    expect(screen.getAllByRole('dialog', { name: 'Nowy temat' })).toHaveLength(
+      1,
+    );
+  });
+
+  it('works with a capital N as well', async () => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [catalog()];
+    renderKnowledge();
+    await screen.findAllByRole('button', { name: /^Dodaj$/ });
+
+    await user.keyboard('N');
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+    ).toBeVisible();
+  });
 });
