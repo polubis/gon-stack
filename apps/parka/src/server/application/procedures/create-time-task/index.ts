@@ -4,7 +4,7 @@ import { fromSupabaseError } from '../../adapter/supabase';
 import { withZodSchema } from '../../adapter/zod';
 import { privateProcedure } from '../../core/procedure';
 import { deviceColumns, loadProfiles } from '../../shared/device';
-import { toTimeTask } from '../../shared/time';
+import { TASK_KEY_PLACEHOLDER, toTimeTask } from '../../shared/time';
 
 export const createTimeTask = privateProcedure({
   schema: withZodSchema({ schema: createTimeTaskSchema }),
@@ -21,6 +21,7 @@ export const createTimeTask = privateProcedure({
         {
           user_id: user.id,
           id: input.id,
+          key: TASK_KEY_PLACEHOLDER,
           title: input.title,
           description: input.description || null,
           category_id: input.categoryId,
