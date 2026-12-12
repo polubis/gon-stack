@@ -29,10 +29,11 @@ const seed = () => {
   ];
 };
 
-const status = () =>
-  screen.findByText(/^Rolka \d z \d$|^Lekcja ukończona$/, {
-    selector: '[data-e2e="knowledge:viewer-status"]',
-  });
+/** Where the viewer stands, as read out for the lesson dialog. */
+const expectStatus = async (text: string) => {
+  const dialog = await screen.findByRole('dialog', { name: 'Phrasal verbs' });
+  await waitFor(() => expect(dialog).toHaveAccessibleDescription(text));
+};
 
 describe('reel viewer', () => {
   it('shows a skeleton and then the first reel', async () => {
@@ -42,7 +43,7 @@ describe('reel viewer', () => {
 
     await screen.findByRole('dialog', { name: 'Phrasal verbs' });
     expect(await screen.findByText('Pierwsza')).toBeVisible();
-    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    await expectStatus('Rolka 1 z 3');
   });
 
   it('moves between reels with the arrow keys and the buttons', async () => {
@@ -82,7 +83,7 @@ describe('reel viewer', () => {
     await user.click(within(picker).getByRole('button', { name: /Trzecia/ }));
 
     expect(await screen.findByText('Trzecia')).toBeVisible();
-    expect(await status()).toHaveTextContent('Rolka 3 z 3');
+    await expectStatus('Rolka 3 z 3');
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Przejdź do rolki' }),
@@ -181,7 +182,7 @@ describe('reel viewer', () => {
     renderKnowledge(VIEWER);
 
     expect(await screen.findByText('Druga')).toBeVisible();
-    expect(await status()).toHaveTextContent('Rolka 2 z 3');
+    await expectStatus('Rolka 2 z 3');
   });
 
   it('ends with a completed lesson and goes down to the next lesson', async () => {
@@ -276,7 +277,7 @@ describe('reel viewer', () => {
     fireEvent.pointerUp(stage, { ...touch, clientX: 150, clientY: 120 });
 
     expect(capture).not.toHaveBeenCalled();
-    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    await expectStatus('Rolka 1 z 3');
     expect(screen.getByText('Pierwsza')).toBeVisible();
   });
 
@@ -310,7 +311,7 @@ describe('reel viewer', () => {
       clientY: 100,
     });
 
-    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    await expectStatus('Rolka 1 z 3');
     expect(code).toHaveClass('overscroll-x-contain');
   });
 
@@ -442,7 +443,7 @@ describe('reel viewer', () => {
     await user.click(confirm.getByRole('button', { name: 'Resetuj' }));
 
     expect(await screen.findByText('Pierwsza')).toBeVisible();
-    expect(await status()).toHaveTextContent('Rolka 1 z 3');
+    await expectStatus('Rolka 1 z 3');
   });
 
   it('copies the reel text and briefly shows a check mark', async () => {
