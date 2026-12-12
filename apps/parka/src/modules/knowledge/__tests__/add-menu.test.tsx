@@ -1,0 +1,112 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { renderKnowledge } from './render-knowledge';
+import { catalog, setupKnowledgeBackend } from './knowledge-backend';
+
+const backend = setupKnowledgeBackend();
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.style.pointerEvents = '';
+});
+
+const OPTIONS = [
+  'Temat',
+  'Temat do backlogu',
+  'Katalogi',
+  'Kategorie',
+  'Tagi',
+  'Udostępnione',
+];
+
+const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(
+    (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
+  );
+  return within(await screen.findByRole('menu', { name: 'Dodaj' }));
+};
+
+describe('add menu', () => {
+  it('offers topics first and the structure lists after them', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+
+    const menu = await openMenu(user);
+
+    expect(
+      menu.getAllByRole('menuitem').map((i) => i.getAttribute('aria-label')),
+    ).toEqual(OPTIONS);
+  });
+
+  it('focuses the first option and announces the N shortcut of a topic', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+
+    const menu = await openMenu(user);
+
+    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'N',
+    );
+  });
+
+  it('moves focus with the arrows and wraps round at both ends', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+    const menu = await openMenu(user);
+
+    await user.keyboard('{ArrowUp}');
+    expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
+  });
+
+  it('jumps to the last and the first option with End and Home', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+    const menu = await openMenu(user);
+
+    await user.keyboard('{End}');
+    expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
+    await user.keyboard('{Home}');
+
+    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
+  });
+
+  it('opens the topic form from the keyboard', async () => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [catalog()];
+    renderKnowledge();
+    await openMenu(user);
+
+    await user.keyboard('{Enter}');
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+    ).toBeVisible();
+  });
+
+  it('opens a list, not a form, for the structure options', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+    const menu = await openMenu(user);
+
+    await user.click(menu.getByRole('menuitem', { name: 'Tagi' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Tagi' })).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Nowy tag' })).toBeNull();
+  });
+
+  it('closes on Escape without opening anything', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+    await openMenu(user);
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('menu', { name: 'Dodaj' })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

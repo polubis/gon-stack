@@ -43,7 +43,30 @@ describe('knowledge learning', () => {
     });
   });
 
+  it('summarises an empty account as zeros', () => {
+    expect(summaryOf([])).toEqual({
+      topics: 0,
+      startedTopics: 0,
+      doneTopics: 0,
+      reels: 0,
+      doneReels: 0,
+    });
+  });
+
+  it('does not count a topic without reels as done', () => {
+    expect(summaryOf([topic('a', 'k', 0, 0)]).doneTopics).toBe(0);
+  });
+
+  it('fills a finished topic completely', () => {
+    expect(topicFill({ doneCount: 4, reelCount: 4 })).toBe(1);
+  });
+
   it('labels progress as done/total', () => {
     expect(progressLabel({ doneCount: 2, reelCount: 5 })).toBe('2/5');
+  });
+
+  it('labels an untouched and an empty topic', () => {
+    expect(progressLabel({ doneCount: 0, reelCount: 3 })).toBe('0/3');
+    expect(progressLabel({ doneCount: 0, reelCount: 0 })).toBe('0/0');
   });
 });

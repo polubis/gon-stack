@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import type { CategoryId, ReelId, TopicId } from '../domain/models';
+import type {
+  CatalogId,
+  CategoryId,
+  ReelId,
+  TagId,
+  TopicId,
+} from '../domain/models';
 import {
   fetchKnowledge,
   fetchTopic,
+  postCatalog,
   postCategory,
   postDemo,
+  postReel,
+  postTag,
+  putCatalog,
   putProgress,
+  putReel,
+  putTag,
   putTopic,
+  removeCatalog,
   removeCategory,
+  removeReel,
+  removeReelMedia,
+  removeTag,
+  removeTopicProgress,
   resetKnowledgeReads,
   uploadReelMedia,
 } from '../integration/repository';
-import {
-  category,
-  catalog,
-  reel,
-  setupKnowledgeBackend,
-  topic,
-} from './knowledge-backend';
+import { reel, setupKnowledgeBackend, topic } from './knowledge-backend';
 
 const backend = setupKnowledgeBackend();
 
@@ -128,7 +139,102 @@ describe('knowledge repository', () => {
     await postDemo();
 
     expect(backend.writes()[0]?.body).toHaveProperty('tz');
-    expect(catalog()).toBeDefined();
-    expect(category()).toBeDefined();
+  });
+
+  it('creates, renames and removes a tag', async () => {
+    const saved = await postTag({ name: 'sql' });
+    await putTag({ ...saved, name: 'postgres' });
+    await removeTag(saved.id);
+
+    expect(saved).toMatchObject({ id: 'srv-1', name: 'sql' });
+    expect(backend.writes().map((w) => w.method)).toEqual([
+      'POST',
+      'PUT',
+      'DELETE',
+    ]);
+    expect(backend.writes()[1]?.body).toMatchObject({ name: 'postgres' });
+  });
+
+  it('creates a catalog without a category and moves it into one', async () => {
+    const saved = await postCatalog({
+      name: 'SQL',
+      description: '',
+      categoryId: null,
+    });
+    await putCatalog({ ...saved, categoryId: 'c-lang' as CategoryId });
+
+    expect(saved.categoryId).toBeNull();
+    expect(backend.writes()[1]?.body).toMatchObject({
+      id: saved.id,
+      categoryId: 'c-lang',
+    });
+  });
+
+  it('removes a catalog by its id', async () => {
+    await removeCatalog('k-en' as CatalogId);
+
+    expect(new URL(backend.writes()[0]!.url).pathname).toBe(
+      '/api/knowledge/catalogs/k-en/',
+    );
+    expect(backend.writes()[0]?.method).toBe('DELETE');
+  });
+
+  it('adds a reel to a topic and edits its body and position', async () => {
+    backend.state.topics = [topic()];
+    const saved = await postReel({ topicId: 't-1' as TopicId, body: '# Nowa' });
+    await putReel({ ...saved, body: '# Zmieniona', position: 3 });
+
+    expect(saved).toMatchObject({ topicId: 't-1', body: '# Nowa' });
+    expect(backend.writes()[1]?.body).toMatchObject({
+      body: '# Zmieniona',
+      position: 3,
+    });
+  });
+
+  it('removes a reel and its media', async () => {
+    backend.state.reels = [
+      reel({ media: { kind: 'image', url: 'https://cdn.test/a.png' } }),
+    ];
+
+    const cleared = await removeReelMedia('r-1' as ReelId);
+    await removeReel('r-1' as ReelId);
+
+    expect(cleared.media).toBeNull();
+    expect(backend.writes().map((w) => w.method)).toEqual(['DELETE', 'DELETE']);
+  });
+
+  it('clears the progress of a whole topic', async () => {
+    backend.state.topics = [topic({ doneCount: 2 })];
+    backend.state.reels = [reel({ done: true })];
+
+    await removeTopicProgress('t-1' as TopicId);
+
+    expect(new URL(backend.writes()[0]!.url).pathname).toBe(
+      '/api/knowledge/topics/t-1/progress/',
+    );
+    expect(backend.state.reels[0]?.done).toBe(false);
+  });
+
+  it('fails an upload with the server message', async () => {
+    backend.state.reels = [reel()];
+    backend.state.failWrites = true;
+
+    await expect(
+      uploadReelMedia(
+        'r-1' as ReelId,
+        new File(['x'], 'a.png', { type: 'image/png' }),
+      ),
+    ).rejects.toThrow('Database unavailable');
+  });
+
+  it.each([
+    ['tag', () => putTag({ id: 'g-1' as TagId, name: 'x' } as never)],
+    ['reel', () => removeReel('r-1' as ReelId)],
+    ['topic progress', () => removeTopicProgress('t-1' as TopicId)],
+    ['progress', () => putProgress('r-1' as ReelId, true)],
+  ])('throws the server message when a %s write fails', async (_, write) => {
+    backend.state.failWrites = true;
+
+    await expect(write()).rejects.toThrow('Database unavailable');
   });
 });
