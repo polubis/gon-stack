@@ -1,14 +1,17 @@
 import { Fragment } from 'react';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, FilterX } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { openModal } from '@/shared/router/modal-stack';
+import { Button } from '@/shared/ui/controls';
 import { LIST_BLEED } from '@/shared/ui/list-bleed';
 import { FoldedList } from '@/shared/ui/show-all-fade';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { ALL_DAY_LABEL } from '../configuration/constraints';
 import { monthNameLabel, weekdayLabel } from '@/shared/date/date';
+import { clearedFilters, describeFilters } from '../domain/filters';
 import { fullDate } from '../domain/period-title';
+import { pluralTasks } from '../domain/plural';
 import {
   gridHours,
   isTimed,
@@ -17,6 +20,7 @@ import {
   weekDays,
 } from '../domain/schedule';
 import { AddDayButton } from './add-day-button';
+import type { TimeE2eId } from '../configuration/e2e-ids';
 import { useContext } from './context';
 import { EmptyPeriod } from './empty-period';
 import { periodModal } from './modal-ids';
@@ -39,6 +43,95 @@ const DayName = ({ day }: { day: string }) => (
 );
 
 const taskKey = (task: { id: string }) => task.id;
+
+/**
+ * A day with no rows may still hold tasks the filters hide: then it is not
+ * free, so name the filters, count what they hide and offer to clear them.
+ */
+const useHiddenDay = (day: string) => {
+  const { tasks, filters, setFilters, categories, priorities, statuses } =
+    useContext();
+  const count = tasks.filter((task) => task.day === day).length;
+  return {
+    count,
+    title: `Brak wyników: ${describeFilters(filters, categories, priorities, statuses)}`,
+    description: `Filtry ukrywają: ${pluralTasks(count)}.`,
+    clear: () => setFilters(clearedFilters(filters)),
+  };
+};
+
+const ClearButton = ({
+  onClick,
+  'data-e2e': dataE2e,
+}: {
+  onClick: () => void;
+  'data-e2e': TimeE2eId;
+}) => (
+  <Button
+    variant="ghost"
+    className="w-auto px-3 py-1.5"
+    onClick={onClick}
+    data-e2e={dataE2e}
+  >
+    Wyczyść filtry
+  </Button>
+);
+
+/** Empty day card: free, or emptied by the filters. */
+const EmptyDay = ({ day }: { day: string }) => {
+  const hidden = useHiddenDay(day);
+  if (hidden.count === 0)
+    return (
+      <EmptyState
+        variant="card"
+        icon={CalendarPlus}
+        className="h-full"
+        data-e2e={`time:day-empty:${day}`}
+        title="Wolny dzień"
+        description="Nic nie zaplanowano. Dodaj zadanie plusem."
+      />
+    );
+  return (
+    <EmptyState
+      variant="card"
+      icon={FilterX}
+      // A long search phrase must not push the button out of the fixed box.
+      className="h-full [&_h3]:line-clamp-3 [&_h3]:wrap-anywhere"
+      data-e2e={`time:day-filtered:${day}`}
+      title={hidden.title}
+      description={hidden.description}
+      action={
+        <ClearButton
+          data-e2e={`time:day-clear-filters:${day}`}
+          onClick={hidden.clear}
+        />
+      }
+    />
+  );
+};
+
+/** Same message in the hour grid, sized for its narrow all-day cell. */
+const HiddenDayNote = ({ day }: { day: string }) => {
+  const hidden = useHiddenDay(day);
+  if (hidden.count === 0) return null;
+  return (
+    <div
+      role="status"
+      data-e2e={`time:grid-filtered:${day}`}
+      className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-line-strong p-2 text-center text-xs text-ink-soft"
+    >
+      <FilterX className="h-4 w-4 text-brand" aria-hidden="true" />
+      <p className="line-clamp-3 font-semibold wrap-anywhere text-ink">
+        {hidden.title}
+      </p>
+      <p>{hidden.description}</p>
+      <ClearButton
+        data-e2e={`time:grid-clear-filters:${day}`}
+        onClick={hidden.clear}
+      />
+    </div>
+  );
+};
 
 /** Task rows that surely overflow a day card's folded box. */
 const FOLD_ROWS = 4;
@@ -114,14 +207,7 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
             ))}
           </ul>
         ) : (
-          <EmptyState
-            variant="card"
-            icon={CalendarPlus}
-            className="h-full"
-            data-e2e={`time:day-empty:${day}`}
-            title="Wolny dzień"
-            description="Nic nie zaplanowano. Dodaj zadanie plusem."
-          />
+          <EmptyDay day={day} />
         )}
       </FoldedList>
     </li>
@@ -207,24 +293,28 @@ const HourGrid = ({ days }: { days: string[] }) => {
               >
                 {ALL_DAY_LABEL}
               </th>
-              {days.map((day) => (
-                <td key={day} className="p-1 align-top">
-                  <ul className="flex min-h-9 flex-col gap-2">
-                    {tasksOn(
-                      tasks,
-                      day,
-                      priorities,
-                      filters.sort,
-                      statuses,
-                      filters.direction,
-                    )
-                      .filter((task) => task.at === null)
-                      .map((task) => (
+              {days.map((day) => {
+                const allDay = tasksOn(
+                  tasks,
+                  day,
+                  priorities,
+                  filters.sort,
+                  statuses,
+                  filters.direction,
+                ).filter((task) => task.at === null);
+                return (
+                  <td key={day} className="p-1 align-top">
+                    <ul className="flex min-h-9 flex-col gap-2">
+                      {allDay.map((task) => (
                         <TaskRow key={task.id} task={task} />
                       ))}
-                  </ul>
-                </td>
-              ))}
+                    </ul>
+                    {tasks.some((task) => task.day === day) ? null : (
+                      <HiddenDayNote day={day} />
+                    )}
+                  </td>
+                );
+              })}
             </tr>
             {gridHours(tasks.filter((task) => days.includes(task.day))).map(
               (hour) => (

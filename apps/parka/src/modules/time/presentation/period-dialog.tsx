@@ -11,8 +11,8 @@ import { cn } from '@repo/react-kit/cn';
 import { pluralTasks } from '../domain/plural';
 import {
   activeFilterCount,
+  clearedFilters,
   describeFilters,
-  NO_FILTERS,
 } from '../domain/filters';
 import { fullDate } from '../domain/period-title';
 import { tasksOn } from '../domain/schedule';
@@ -87,13 +87,7 @@ export const PeriodDialog = ({
             data-e2e="time:period-filters-note"
             lead="Listę zawężają filtry"
             description={description}
-            onReset={() =>
-              setFilters({
-                ...NO_FILTERS,
-                sort: filters.sort,
-                direction: filters.direction,
-              })
-            }
+            onReset={() => setFilters(clearedFilters(filters))}
           />
         ) : null}
         {days.length === 0 ? (
