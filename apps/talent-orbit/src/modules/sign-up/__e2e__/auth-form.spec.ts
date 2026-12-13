@@ -1,25 +1,9 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { waitForPasswordToggle } from '@/__e2e__/password-toggle';
 import { test, type Ctx } from '@/__e2e__/test';
 
 const { describe } = test;
-
-// client:load islands render before React attaches handlers — retry until click works.
-const waitForPasswordToggle = async ({
-  toggle,
-  password,
-}: {
-  toggle: Locator;
-  password: Locator;
-}) => {
-  await expect(async () => {
-    await toggle.click();
-    await expect(password).toHaveAttribute('type', 'text');
-  }).toPass();
-
-  await toggle.click();
-  await expect(password).toHaveAttribute('type', 'password');
-};
 
 const commands = {
   'im on the sign up page': async ({ page, getByE2e }) => {
@@ -45,7 +29,9 @@ const commands = {
   'i submit the sign up form': ({ getByE2e }) =>
     getByE2e('sign-up:submit').click(),
   'a password mismatch error should appear': ({ getByE2e }) =>
-    expect(getByE2e('sign-up:form-error')).toBeVisible(),
+    expect(getByE2e('sign-up:form-error')).toHaveText(
+      'Passwords do not match.',
+    ),
   'i fill in matching passwords without agreeing to terms': async ({
     getByE2e,
   }) => {
@@ -55,7 +41,11 @@ const commands = {
     await getByE2e('sign-up:agree-to-terms').uncheck();
   },
   'a terms required error should appear': ({ getByE2e }) =>
-    expect(getByE2e('sign-up:form-error')).toBeVisible(),
+    expect(getByE2e('sign-up:form-error')).toHaveText(
+      'You must agree to the Terms and Privacy Policy.',
+    ),
+  'i should stay on the sign up page': ({ page }) =>
+    expect(page).toHaveURL(/\/sign-up\/$/),
   'the sso button should submit google provider': async ({ getByE2e }) => {
     const ssoForm = getByE2e('sign-up:sso').locator('xpath=ancestor::form');
     await expect(ssoForm).toHaveAttribute('action', '/api/auth/login');
@@ -83,6 +73,7 @@ describe('sign up form', () => {
       ['i fill in mismatched passwords'],
       ['i submit the sign up form'],
       ['a password mismatch error should appear'],
+      ['i should stay on the sign up page'],
     );
   });
 
@@ -95,6 +86,7 @@ describe('sign up form', () => {
       ['i fill in matching passwords without agreeing to terms'],
       ['i submit the sign up form'],
       ['a terms required error should appear'],
+      ['i should stay on the sign up page'],
     );
   });
 
