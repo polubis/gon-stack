@@ -11,8 +11,6 @@ import {
   activeFilterCount,
   NO_FILTERS,
   RECURRING_FILTERS,
-  STATUS_FILTERS,
-  STATUS_LABELS,
   TASK_SORT_DIRECTIONS,
   TASK_SORTS,
   TIMING_FILTERS,
@@ -26,6 +24,7 @@ import { PeriodFilter } from '@/shared/period-control/presentation/period-filter
 import { RangeControl } from './range-control';
 import { PRIORITY_TONE, PriorityMeter } from './priority-badge';
 import { priorityLevel } from '../domain/priority';
+import { stepName, workflow } from '../domain/status';
 
 import { SortDirectionRadios } from '@/shared/ui/sort-direction';
 
@@ -175,8 +174,14 @@ export const FiltersDrawer = ({
   period: Period;
   onPeriodChange: (period: Period) => void;
 }) => {
-  const { filters, setFilters, categories, priorities, visibleTasks } =
-    useContext();
+  const {
+    filters,
+    setFilters,
+    categories,
+    priorities,
+    statuses,
+    visibleTasks,
+  } = useContext();
   useModalMounted(modal);
   const active = activeFilterCount(filters);
   const shown = visibleTasks.filter((task) =>
@@ -238,20 +243,18 @@ export const FiltersDrawer = ({
               }
             />
             <Group label="Status">
-              {STATUS_FILTERS.map((status) => (
+              {workflow(statuses).map((step) => (
                 <Chip
-                  key={status}
-                  pressed={filters.statuses.includes(status)}
+                  key={step}
+                  pressed={filters.statuses.includes(step)}
                   onClick={() =>
                     setFilters({
                       ...filters,
-                      statuses: STATUS_FILTERS.filter((item) =>
-                        toggled(filters.statuses, status).includes(item),
-                      ),
+                      statuses: toggled(filters.statuses, step),
                     })
                   }
                 >
-                  {STATUS_LABELS[status]}
+                  {stepName(step, statuses)}
                 </Chip>
               ))}
             </Group>

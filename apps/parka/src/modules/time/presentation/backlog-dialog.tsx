@@ -22,8 +22,15 @@ const rows = Array.from({ length: SKELETON_ROWS }, (_, i) => i);
 
 /** Tasks without a day; the row menu puts a task on a day. */
 export const BacklogDialog = ({ modal }: { modal: string }) => {
-  const { backlog, priorities, categories, filters, setFilters, initializing } =
-    useContext();
+  const {
+    backlog,
+    priorities,
+    categories,
+    statuses,
+    filters,
+    setFilters,
+    initializing,
+  } = useContext();
   const visible = applyFilters(backlog, filters);
   const rowsOf = useListChanges(
     sortByPriority(visible, priorities),
@@ -76,7 +83,12 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
             {activeFilterCount(filters) > 0 ? (
               <BacklogFiltersNote
                 data-e2e="time:backlog-filters-note"
-                description={describeFilters(filters, categories, priorities)}
+                description={describeFilters(
+                  filters,
+                  categories,
+                  priorities,
+                  statuses,
+                )}
                 onReset={() =>
                   setFilters({
                     ...NO_FILTERS,
@@ -90,7 +102,7 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
               <EmptyState
                 data-e2e="time:backlog-no-results"
                 icon={Inbox}
-                title={`Brak wyników: ${describeFilters(filters, categories, priorities)}`}
+                title={`Brak wyników: ${describeFilters(filters, categories, priorities, statuses)}`}
                 description="Żadne zadanie z backlogu nie pasuje do aktywnych filtrów."
               />
             ) : null}

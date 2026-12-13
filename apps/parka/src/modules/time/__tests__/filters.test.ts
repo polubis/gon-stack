@@ -5,8 +5,10 @@ import {
   filtersFromParams,
   filtersToParams,
   NO_FILTERS,
+  withKnownStatuses,
 } from '../domain/filters';
 import type { CategoryId, PriorityId, Task, TaskId } from '../domain/models';
+import { DEFAULT_STATUSES, type Step } from '../domain/status';
 
 const make = (overrides: Partial<Task>): Task => ({
   id: 't' as TaskId,
@@ -87,26 +89,23 @@ describe('task filters', () => {
     const filters = {
       ...NO_FILTERS,
       query: 'raport',
-      statuses: ['open', 'done'] as const,
+      statuses: ['open', 'done'] satisfies Step[],
       categoryIds: ['work' as CategoryId],
       timing: 'timed' as const,
       sort: 'priority' as const,
     };
     const params = new URLSearchParams();
-    for (const [name, value] of Object.entries(
-      filtersToParams({ ...filters, statuses: [...filters.statuses] }),
-    ))
+    for (const [name, value] of Object.entries(filtersToParams(filters)))
       if (value !== null) params.set(name, value);
 
-    expect(filtersFromParams(params)).toEqual({
-      ...filters,
-      statuses: ['open', 'done'],
-    });
+    expect(filtersFromParams(params)).toEqual(filters);
   });
 
   it('falls back to defaults for unknown params', () => {
     const params = new URLSearchParams('status=zzz&timing=zzz&sort=zzz');
 
-    expect(filtersFromParams(params)).toEqual(NO_FILTERS);
+    expect(
+      withKnownStatuses(filtersFromParams(params), DEFAULT_STATUSES),
+    ).toEqual(NO_FILTERS);
   });
 });

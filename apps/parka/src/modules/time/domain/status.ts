@@ -13,7 +13,9 @@ export const DONE_NAME = 'Zrobione';
 /** Where a task stands: `open`, `done` or the id of a step (`in_progress` for the built-in one). */
 export type Step = 'open' | 'done' | StatusId;
 
-export const stepOf = (task: Task): Step =>
+export const stepOf = (
+  task: Partial<Pick<Task, 'done' | 'inProgress' | 'statusId'>>,
+): Step =>
   task.done
     ? 'done'
     : task.inProgress

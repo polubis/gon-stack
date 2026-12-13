@@ -65,7 +65,12 @@ export const PeriodDialog = ({
   const total = tasks.filter((t) => t.day >= from && t.day <= to).length;
   const shown = visibleTasks.filter((t) => t.day >= from && t.day <= to).length;
   const narrowed = activeFilterCount(filters) > 0;
-  const description = describeFilters(filters, categories, priorities);
+  const description = describeFilters(
+    filters,
+    categories,
+    priorities,
+    statuses,
+  );
 
   return (
     <ModalShell
