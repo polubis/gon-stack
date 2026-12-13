@@ -46,13 +46,13 @@ describe('task filters', () => {
     expect(params().getAll('modal')).toEqual(['filters']);
   });
 
-  it('hides done tasks once the status "Niezrobione" is picked', async () => {
+  it('hides done tasks once the status "Do zrobienia" is picked', async () => {
     const user = userEvent.setup();
     seedTasks();
     renderTime();
     const panel = await openPanel(user);
 
-    await user.click(panel.getByRole('button', { name: 'Niezrobione' }));
+    await user.click(panel.getByRole('button', { name: 'Do zrobienia' }));
 
     expect(
       screen.queryByRole('button', detailsOf('Zrobione')),
@@ -195,6 +195,74 @@ describe('task filters', () => {
     ]);
   });
 
+  it('offers every status, the user steps included, and narrows by one', async () => {
+    const user = userEvent.setup();
+    backend.statuses([
+      { id: 'in_progress', name: 'W trakcie' },
+      { id: 'tstatus-review', name: 'Review' },
+    ]);
+    backend.seed([
+      task({ id: 't-1', title: 'Pisane', inProgress: true }),
+      task({
+        id: 't-2',
+        title: 'Oceniane',
+        inProgress: true,
+        statusId: 'tstatus-review',
+      }),
+    ]);
+    renderTime();
+    await screen.findByRole('button', detailsOf('Pisane'));
+    const panel = await openPanel(user);
+    const chips = within(panel.getByRole('group', { name: 'Status' }));
+    expect(
+      chips.getAllByRole('button').map((chip) => chip.textContent),
+    ).toEqual(['Do zrobienia', 'W trakcie', 'Review', 'Zrobione']);
+
+    await user.click(chips.getByRole('button', { name: 'Review' }));
+
+    expect(screen.getByRole('button', detailsOf('Oceniane'))).toBeVisible();
+    expect(
+      screen.queryByRole('button', detailsOf('Pisane')),
+    ).not.toBeInTheDocument();
+    expect(params().get('status')).toBe('tstatus-review');
+  });
+
+  it('keeps every step for a link saved as "started"', async () => {
+    backend.statuses([
+      { id: 'in_progress', name: 'W trakcie' },
+      { id: 'tstatus-review', name: 'Review' },
+    ]);
+    backend.seed([
+      task({ id: 't-1', title: 'Nowe' }),
+      task({ id: 't-2', title: 'Pisane', inProgress: true }),
+      task({
+        id: 't-3',
+        title: 'Oceniane',
+        inProgress: true,
+        statusId: 'tstatus-review',
+      }),
+    ]);
+    renderTime('day', '2026-10-20', '&status=started');
+
+    expect(
+      await screen.findByRole('button', detailsOf('Oceniane')),
+    ).toBeVisible();
+    expect(screen.getByRole('button', detailsOf('Pisane'))).toBeVisible();
+    expect(
+      screen.queryByRole('button', detailsOf('Nowe')),
+    ).not.toBeInTheDocument();
+  });
+
+  it('ignores a status that no longer exists', async () => {
+    seedTasks();
+    renderTime('day', '2026-10-20', '&status=tstatus-removed');
+
+    expect(
+      await screen.findByRole('button', detailsOf('Otwarte')),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Filtry' })).toBeVisible();
+  });
+
   it('restores filters from the link', async () => {
     seedTasks();
     renderTime('day', '2026-10-20', '&status=done');
@@ -293,7 +361,7 @@ describe('task order in the day view', () => {
     seedTasks();
     const first = renderTime();
     const panel = await openPanel(user);
-    await user.click(panel.getByRole('button', { name: 'Niezrobione' }));
+    await user.click(panel.getByRole('button', { name: 'Do zrobienia' }));
     first.unmount();
 
     // Back on the view with a clean URL: the choice is still there.

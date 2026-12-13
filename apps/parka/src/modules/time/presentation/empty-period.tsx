@@ -14,8 +14,15 @@ import { NEW_TASK_MODAL } from './modal-ids';
 
 /** No tasks in the viewed period: names the period (and the filters) and offers a way on. */
 export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
-  const { anchor, isLoading, filters, setFilters, categories, priorities } =
-    useContext();
+  const {
+    anchor,
+    isLoading,
+    filters,
+    setFilters,
+    categories,
+    priorities,
+    statuses,
+  } = useContext();
   // A reload may still bring tasks: claim emptiness only once it ends.
   if (isLoading) return null;
   const addButton = (
@@ -32,7 +39,7 @@ export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
       <EmptyState
         data-e2e="time:empty-filters"
         icon={FilterX}
-        title={`Brak wyników: ${describeFilters(filters, categories, priorities)}`}
+        title={`Brak wyników: ${describeFilters(filters, categories, priorities, statuses)}`}
         description={`Nic nie pasuje do filtrów: ${periodTitle(kind, anchor)}. Zmniejsz filtry albo dodaj zadanie.`}
         action={
           <div className="flex flex-wrap justify-center gap-2">

@@ -1342,7 +1342,7 @@ const commands = {
       await expect(taskInfo(getByE2ePrefix, 'Zrobione E2E')).toBeVisible();
       await getByE2e('time:filters-open').click();
       const drawer = getByE2e('time:filters-drawer');
-      await drawer.getByRole('button', { name: 'Niezrobione' }).click();
+      await drawer.getByRole('button', { name: 'Do zrobienia' }).click();
       await getByE2e('time:filters-apply').click();
       await expect(drawer).toHaveCount(0);
       await expect(taskInfo(getByE2ePrefix, 'Zrobione E2E')).toHaveCount(0);

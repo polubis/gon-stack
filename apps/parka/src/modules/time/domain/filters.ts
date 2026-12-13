@@ -8,11 +8,13 @@ import type {
   CategoryId,
   Priority,
   PriorityId,
+  Status,
   Task,
 } from './models';
+import { stepName, stepOf, workflow, type Step } from './status';
 
-export const STATUS_FILTERS = ['open', 'started', 'done'] as const;
-export type StatusFilter = (typeof STATUS_FILTERS)[number];
+/** Saved by earlier links and devices: any step between open and done. */
+const ANY_STARTED = 'started' as Step;
 
 export const TIMING_FILTERS = ['all', 'timed', 'whole-day'] as const;
 export type TimingFilter = (typeof TIMING_FILTERS)[number];
@@ -38,17 +40,11 @@ export const TASK_SORT_DIRECTIONS: Record<TaskSort, SortDirection> = {
   status: 'asc',
 };
 
-export const STATUS_LABELS: Record<StatusFilter, string> = {
-  open: 'Niezrobione',
-  started: 'W trakcie',
-  done: 'Zrobione',
-};
-
 /** What narrows the task lists and how they are ordered; lives in the URL. */
 export type TaskFilters = {
   query: string;
   /** Empty means any status. */
-  statuses: StatusFilter[];
+  statuses: Step[];
   /** Empty means any category. */
   categoryIds: CategoryId[];
   /** Empty means any priority. */
@@ -95,9 +91,7 @@ export const filtersFromParams = (params: URLSearchParams): TaskFilters => {
   const sort = oneOf(TASK_SORTS, params.get(FILTER_PARAMS.sort), 'time');
   return {
     query: params.get(FILTER_PARAMS.query) ?? '',
-    statuses: STATUS_FILTERS.filter((status) =>
-      listOf(params.get(FILTER_PARAMS.statuses)).includes(status),
-    ),
+    statuses: listOf(params.get(FILTER_PARAMS.statuses)) as Step[],
     categoryIds: listOf(params.get(FILTER_PARAMS.categoryIds)) as CategoryId[],
     priorityIds: listOf(params.get(FILTER_PARAMS.priorityIds)) as PriorityId[],
     timing: oneOf(TIMING_FILTERS, params.get(FILTER_PARAMS.timing), 'all'),
@@ -113,6 +107,21 @@ export const filtersFromParams = (params: URLSearchParams): TaskFilters => {
     ),
   };
 };
+
+/** Picked statuses that exist in the workflow, in its order; a removed step is dropped. */
+export const withKnownStatuses = (
+  filters: TaskFilters,
+  statuses: Status[],
+): TaskFilters => ({
+  ...filters,
+  statuses: workflow(statuses).filter(
+    (step) =>
+      filters.statuses.includes(step) ||
+      (step !== 'open' &&
+        step !== 'done' &&
+        filters.statuses.includes(ANY_STARTED)),
+  ),
+});
 
 /** Param updates for the filters: defaults become `null` (param removed). */
 export const filtersToParams = (
@@ -151,10 +160,9 @@ type Filterable = Pick<
   Task,
   'title' | 'description' | 'categoryId' | 'priorityId'
 > &
-  Partial<Pick<Task, 'done' | 'inProgress' | 'at' | 'recurringId'>>;
-
-const statusOf = (task: Filterable): StatusFilter =>
-  task.done ? 'done' : task.inProgress ? 'started' : 'open';
+  Partial<
+    Pick<Task, 'done' | 'inProgress' | 'statusId' | 'at' | 'recurringId'>
+  >;
 
 export const applyFilters = <T extends Filterable>(
   tasks: readonly T[],
@@ -167,7 +175,7 @@ export const applyFilters = <T extends Filterable>(
         normalized(task.title).includes(query) ||
         normalized(task.description ?? '').includes(query)) &&
       (filters.statuses.length === 0 ||
-        filters.statuses.includes(statusOf(task))) &&
+        filters.statuses.includes(stepOf(task))) &&
       (filters.categoryIds.length === 0 ||
         filters.categoryIds.includes(task.categoryId)) &&
       (filters.priorityIds.length === 0 ||
@@ -179,11 +187,12 @@ export const applyFilters = <T extends Filterable>(
   );
 };
 
-/** Names the narrowing in words, e.g. `„raport”, Niezrobione, Praca`. */
+/** Names the narrowing in words, e.g. `„raport”, Do zrobienia, Praca`. */
 export const describeFilters = (
   filters: TaskFilters,
   categories: readonly Category[],
   priorities: readonly Priority[],
+  statuses: Status[],
 ): string => {
   const names = <T extends { id: string; name: string }>(
     ids: readonly string[],
@@ -192,7 +201,7 @@ export const describeFilters = (
   const query = filters.query.trim();
   return [
     query ? `„${query}”` : null,
-    ...filters.statuses.map((status) => STATUS_LABELS[status]),
+    ...filters.statuses.map((step) => stepName(step, statuses)),
     ...names(filters.categoryIds, categories),
     ...names(filters.priorityIds, priorities),
     filters.timing === 'timed' ? 'z godziną' : null,

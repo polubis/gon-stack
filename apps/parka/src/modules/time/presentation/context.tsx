@@ -14,6 +14,7 @@ import {
   FILTER_PARAMS,
   filtersFromParams,
   filtersToParams,
+  withKnownStatuses,
   type TaskFilters,
 } from '../domain/filters';
 import { sortByUsage } from '../domain/category-usage';
@@ -58,7 +59,7 @@ export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
   const [{ facade, register }] = useState(createMediator);
   const [view, setView] = useState(viewFromUrl);
   const { anchor, to: rangeTo } = view;
-  const [filters, setFiltersState] = useState(filtersFromUrl);
+  const [pickedFilters, setFiltersState] = useState(filtersFromUrl);
   const [newCategory, setNewCategory] = useState<Category>();
   const [newPriority, setNewPriority] = useState<Priority>();
   const now = useClock();
@@ -67,6 +68,11 @@ export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
   const tasks = facade.useTasks();
   const backlog = facade.useBacklog();
   const categories = facade.useCategories();
+  const statuses = facade.useStatuses();
+  // Before the first read the user's steps are unknown: keep what was picked.
+  const filters = loaded
+    ? withKnownStatuses(pickedFilters, statuses)
+    : pickedFilters;
 
   useLayoutEffect(() => {
     const unsub = register();
@@ -128,7 +134,7 @@ export const [Provider, useContext, Context] = context(FEATURE_NAME, () => {
     createTemplate: facade.createTemplate,
     updateTemplate: facade.updateTemplate,
     deleteTemplate: facade.deleteTemplate,
-    statuses: facade.useStatuses(),
+    statuses,
     initializing: facade.useInitializing(),
     loaded,
     /** Last day tasks are read for (recurring rules included); null before the first read. */

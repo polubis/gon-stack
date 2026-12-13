@@ -37,7 +37,7 @@ const sharesApi = {
   fail: false,
   failRead: false,
   takenSlug: null as string | null,
-  writeDelay: 0,
+  writeHold: null as Promise<void> | null,
 };
 
 const FAILURE = {
@@ -52,7 +52,7 @@ beforeEach(() => {
   sharesApi.fail = false;
   sharesApi.failRead = false;
   sharesApi.takenSlug = null;
-  sharesApi.writeDelay = 0;
+  sharesApi.writeHold = null;
   backend.state.topics = [
     topic({ id: 't-1', title: 'Phrasal verbs', reelCount: 2 }),
     topic({ id: 't-2', title: 'Idiomy', position: 1, reelCount: 0 }),
@@ -76,7 +76,7 @@ beforeEach(() => {
     http.post('/api/knowledge/shares/', async ({ request }) => {
       const body = (await request.json()) as Json;
       sharesApi.writes.push({ method: 'POST', url: request.url, body });
-      if (sharesApi.writeDelay) await delay(sharesApi.writeDelay);
+      await sharesApi.writeHold;
       if (sharesApi.fail) return HttpResponse.json(FAILURE);
       if (body.slug && body.slug === sharesApi.takenSlug)
         return HttpResponse.json({
@@ -534,7 +534,10 @@ describe('sharing: creating a link', () => {
   it('rolls the link back and offers a retry when the server fails', async () => {
     const user = userEvent.setup();
     sharesApi.fail = true;
-    sharesApi.writeDelay = 50;
+    let answer = (): void => {};
+    sharesApi.writeHold = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
     const list = await openShares(user);
     const form = await openForm(user, list);
     await user.type(form.getByLabelText('Nazwa'), 'Nie przejdzie');
@@ -546,6 +549,7 @@ describe('sharing: creating a link', () => {
     expect(
       await screen.findByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
     ).toBeVisible();
+    answer();
     expect(await screen.findByText('Nie udało się dodać linku')).toBeVisible();
     expect(screen.getByText('KNOWLEDGE_SHARE_CREATE_FAILED')).toBeVisible();
     expect(screen.getByText('Database unavailable')).toBeVisible();
@@ -557,9 +561,12 @@ describe('sharing: creating a link', () => {
 
     sharesApi.fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
-    expect(
-      await screen.findByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
-    ).toBeVisible();
+    // Re-query: the saved row replaces the optimistic one.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
+      ).toBeVisible(),
+    );
   });
 
   it('brings the form back with its input when the address is taken', async () => {
