@@ -65,6 +65,17 @@ export const expenseCategoryId = (
 export const defaultCategoryId = (categories: Category[]): CategoryId =>
   categories[0]?.id ?? NO_CATEGORY;
 
+/** Gives products without a category the default one. */
+export const adoptCategory = (
+  products: Product[],
+  categories: Category[],
+): Product[] =>
+  products.map((p) =>
+    p.categoryId === NO_CATEGORY
+      ? { ...p, categoryId: defaultCategoryId(categories) }
+      : p,
+  );
+
 /** Matching category, else the first one, else a placeholder. */
 export const resolveCategory = (
   categories: Category[],

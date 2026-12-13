@@ -539,11 +539,63 @@ describe('adding an expense on its own page', () => {
       await open();
 
       expect(
-        screen.getByRole('link', { name: 'Dodaj kategorię' }),
+        screen.getByRole('button', { name: 'Dodaj kategorię' }),
       ).toBeVisible();
+      expect(
+        screen.queryByRole('button', { name: 'Zarządzaj kategoriami' }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /Dodaj wydatek/ }),
       ).toBeDisabled();
+    });
+
+    it('keeps the typed expense while the first category is added', async () => {
+      const categories: object[] = [];
+      const written = mockBackend(categories);
+      server.use(
+        http.post('/api/categories/', async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          categories.push(body);
+          return HttpResponse.json({ code: 201, data: body });
+        }),
+      );
+      const user = await open();
+      await user.type(screen.getByLabelText('Sklep'), 'Piekarnia');
+      await user.click(screen.getByRole('button', { name: /Dodaj produkt/ }));
+      await user.type(screen.getByLabelText('Nazwa produktu'), 'Chleb');
+      await closeProduct(user);
+
+      await user.click(screen.getByRole('button', { name: 'Dodaj kategorię' }));
+      const list = await screen.findByRole('dialog', { name: 'Kategorie' });
+      await user.click(within(list).getByRole('button', { name: /Dodaj$/ }));
+      await user.type(
+        await screen.findByRole('textbox', { name: 'Nazwa' }),
+        'Kultura',
+      );
+      await user.click(
+        within(
+          screen.getByRole('dialog', { name: 'Nowa kategoria' }),
+        ).getByRole('button', { name: 'Dodaj kategorię' }),
+      );
+      await user.click(
+        within(
+          await screen.findByRole('dialog', { name: 'Kategorie' }),
+        ).getByRole('button', { name: 'Zamknij' }),
+      );
+
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('button', { name: 'Dodaj kategorię' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByLabelText('Sklep')).toHaveValue('Piekarnia');
+      await user.click(screen.getByRole('button', { name: /Dodaj wydatek/ }));
+      await waitFor(() => expect(written).toHaveLength(1));
+      const { id } = categories[0] as { id: string };
+      expect(written[0]!.body).toMatchObject({
+        categoryId: id,
+        items: [{ name: 'Chleb', categoryId: id }],
+      });
     });
   });
 
@@ -571,6 +623,24 @@ describe('adding an expense on its own page', () => {
         'aria-selected',
         'true',
       );
+    });
+
+    it('opens the categories list over the rule form', async () => {
+      mockBackend();
+      const user = await open();
+      await user.click(screen.getByRole('tab', { name: 'Cykliczny' }));
+      await user.type(screen.getByLabelText('Nazwa'), 'Netflix');
+
+      await user.click(
+        screen.getByRole('button', { name: 'Zarządzaj kategoriami' }),
+      );
+      const list = await screen.findByRole('dialog', { name: 'Kategorie' });
+      await user.click(within(list).getByRole('button', { name: 'Zamknij' }));
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Kategorie' })).toBeNull(),
+      );
+      expect(screen.getByLabelText('Nazwa')).toHaveValue('Netflix');
     });
 
     it('saves the rule and opens the finance', async () => {

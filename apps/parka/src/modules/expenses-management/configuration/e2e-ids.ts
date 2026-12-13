@@ -18,6 +18,8 @@ export const EXPENSES_MANAGEMENT_E2E_IDS = [
   'expenses-management:recurring-end',
   'expenses-management:scope-note',
   'expenses-management:recurring-category',
+  'expenses-management:recurring-category-manage',
+  'expenses-management:no-categories',
   'expenses-management:recurring-method',
   'expenses-management:recurring-save',
   'expenses-management:toast',

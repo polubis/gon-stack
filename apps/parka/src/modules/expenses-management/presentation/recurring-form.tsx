@@ -2,9 +2,10 @@ import { ClearableInput } from '@/shared/ui/clearable';
 import { useState, type FormEvent } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
 import { categoryLabel } from '@/shared/i18n/category-label';
-import { APP_ROUTER } from '@/shared/router/routes';
 import { Button, Field, Input, Select, inputClass } from '@/shared/ui/controls';
 import { Card } from '@/shared/ui/layout';
+import { ManageLink } from '@/shared/ui/manage-link';
+import { NoCategories } from '@/shared/expense-form/presentation/no-categories';
 import { NumberInput } from '@/shared/ui/number-input';
 import { ProductsSection } from '@/shared/expense-form/presentation/products-section';
 import { useProducts } from '@/shared/expense-form/presentation/use-products';
@@ -26,6 +27,7 @@ const INTERVALS: { value: RecurringInterval; label: string }[] = [
   { value: 'yearly', label: 'Co rok' },
 ];
 import { useContext } from './context';
+import { manageCategories } from './manage-categories';
 import { ModalFooter } from '@/shared/ui/modal-footer';
 
 /**
@@ -88,17 +90,10 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
     >
       <div className="flex flex-1 flex-col gap-4">
         {categories.length === 0 ? (
-          <Card data-e2e="expenses-management:no-categories" role="status">
-            <p className="text-sm text-ink-soft">
-              Aby zapisać wydatek, dodaj najpierw kategorię (np. sugerowane).
-            </p>
-            <a
-              href={APP_ROUTER.categories()}
-              className="text-sm font-medium underline"
-            >
-              Dodaj kategorię
-            </a>
-          </Card>
+          <NoCategories
+            data-e2e="expenses-management:no-categories"
+            onManage={manageCategories}
+          />
         ) : null}
 
         <Card className="max-w-xl space-y-3">
@@ -166,6 +161,15 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
           <Field
             required={!hasProducts}
             label="Kategoria"
+            action={
+              categories.length > 0 && !hasProducts ? (
+                <ManageLink
+                  aria-label="Zarządzaj kategoriami"
+                  data-e2e="expenses-management:recurring-category-manage"
+                  onClick={manageCategories}
+                />
+              ) : undefined
+            }
             hint={hasProducts ? 'Wynika z kategorii produktów.' : undefined}
           >
             {hasProducts ? (

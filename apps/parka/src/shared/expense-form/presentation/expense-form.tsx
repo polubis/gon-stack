@@ -1,7 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
 import { categoryLabel } from '@/shared/i18n/category-label';
-import { APP_ROUTER } from '@/shared/router/routes';
 import { Button, Field, Input, Select, inputClass } from '@/shared/ui/controls';
 import { ManageLink } from '@/shared/ui/manage-link';
 import { useRememberedField } from '@/shared/form-memory/presentation/use-remembered-field';
@@ -18,6 +17,7 @@ import { money, toTimestamp } from '../domain/format';
 import { nowDateTimeInput, toDateTimeInput } from '@/shared/date/date';
 import { defaultCategoryId } from '../domain/products';
 import type { Category, CategoryId, ExpenseFormValues } from '../domain/models';
+import { NoCategories } from './no-categories';
 import { ProductsSection } from './products-section';
 import { useProducts } from './use-products';
 import { ModalFooter } from '@/shared/ui/modal-footer';
@@ -32,8 +32,8 @@ type Props = {
   prefill?: boolean;
   /** Extra footer buttons (cancel, delete) shown next to the submit. */
   actions?: ReactNode;
-  /** Opens the management of the categories; the link shows next to the category select. */
-  onManageCategories?: () => void;
+  /** Opens the management of the categories over the form. */
+  onManageCategories: () => void;
   onSubmit: (values: ExpenseFormValues) => void;
 };
 
@@ -124,17 +124,10 @@ export const ExpenseForm = ({
       >
         <div className="flex flex-1 flex-col gap-4">
           {categories.length === 0 ? (
-            <Card data-e2e="expense-form:no-categories" role="status">
-              <p className="text-sm text-ink-soft">
-                Aby zapisać wydatek, dodaj najpierw kategorię (np. sugerowane).
-              </p>
-              <a
-                href={APP_ROUTER.categories()}
-                className="text-sm font-medium underline"
-              >
-                Dodaj kategorię
-              </a>
-            </Card>
+            <NoCategories
+              data-e2e="expense-form:no-categories"
+              onManage={onManageCategories}
+            />
           ) : null}
 
           <Card className="space-y-3">
@@ -176,7 +169,7 @@ export const ExpenseForm = ({
               required={!hasProducts}
               label="Kategoria"
               action={
-                onManageCategories && !hasProducts ? (
+                categories.length > 0 && !hasProducts ? (
                   <ManageLink
                     aria-label="Zarządzaj kategoriami"
                     data-e2e="expense-form:category-manage"
