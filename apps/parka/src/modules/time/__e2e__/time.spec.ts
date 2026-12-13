@@ -1225,6 +1225,31 @@ const commands = {
     await expect(getByE2e(`time:day-empty:2026-10-21`)).toBeVisible();
   },
 
+  'a day whose task the filters hide says so and clears at once': async ({
+    page,
+    getByE2e,
+  }) => {
+    await getByE2e('time:add-day:2026-10-22').first().click();
+    await getByE2e('time:task-name').fill('Ukryte E2E');
+    await Promise.all([
+      synced(page, 'POST', 201),
+      getByE2e('time:task-save').click(),
+    ]);
+    await open(page, `${APP_ROUTER.timeWeek({ date: DAY })}&q=Struktura`);
+    const hidden = getByE2e('time:day-filtered:2026-10-22');
+    await expect(hidden).toContainText('Brak wyników: „Struktura”');
+    await expect(hidden).toContainText('Filtry ukrywają: 1 zadanie.');
+
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await expect(getByE2e('time:grid-filtered:2026-10-22')).toBeVisible();
+    await page.setViewportSize(size);
+
+    await getByE2e('time:day-clear-filters:2026-10-22').click();
+    await expect(hidden).toBeHidden();
+    await expect(page).not.toHaveURL(/q=Struktura/);
+  },
+
   'the summary comes first, the tasks next and the statistics last': async ({
     getByE2e,
     getByE2ePrefix,
@@ -1394,6 +1419,7 @@ test('the time screen stacks summary, tasks and statistics on the real backend',
     ['i register an account for the screen structure'],
     ['i add one task to the week'],
     ['the free days of the week show an empty state'],
+    ['a day whose task the filters hide says so and clears at once'],
     ['the summary comes first, the tasks next and the statistics last'],
     ['on a phone every statistics card comes after the tasks'],
     ['there is no separate statistics tab'],

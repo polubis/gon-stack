@@ -155,6 +155,12 @@ export const activeFilterCount = (filters: TaskFilters): number =>
     filters.recurring !== 'all',
   ].filter(Boolean).length;
 
+/** Every narrowing dropped; the chosen order stays. */
+export const clearedFilters = ({
+  sort,
+  direction,
+}: TaskFilters): TaskFilters => ({ ...NO_FILTERS, sort, direction });
+
 /** What the filters read; a backlog task has no status, time or series. */
 type Filterable = Pick<
   Task,

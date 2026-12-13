@@ -4,8 +4,8 @@ import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import {
   activeFilterCount,
+  clearedFilters,
   describeFilters,
-  NO_FILTERS,
 } from '../domain/filters';
 import type { TimeKind } from '../domain/models';
 import { periodTitle } from '../domain/period-title';
@@ -46,13 +46,7 @@ export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
             <Button
               variant="ghost"
               data-e2e="time:empty-clear-filters"
-              onClick={() =>
-                setFilters({
-                  ...NO_FILTERS,
-                  sort: filters.sort,
-                  direction: filters.direction,
-                })
-              }
+              onClick={() => setFilters(clearedFilters(filters))}
               className="w-auto px-3 py-2"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />{' '}

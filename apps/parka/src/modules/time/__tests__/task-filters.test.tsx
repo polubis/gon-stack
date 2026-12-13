@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderTime } from './render-time';
+import { renderTime, TODAY } from './render-time';
 import { setupTimeBackend, task } from './time-backend';
 
 const backend = setupTimeBackend();
@@ -401,5 +401,51 @@ describe('task order in the day view', () => {
     expect(
       await panel.findByRole('button', { name: 'Pokaż zadania: 1' }),
     ).toBeVisible();
+  });
+});
+
+describe('week days emptied by filters', () => {
+  const seedWeek = () =>
+    backend.seed([
+      task({ id: 't-1', title: 'Raport', day: '2026-10-20' }),
+      task({
+        id: 't-2',
+        title: 'Zakupy',
+        day: '2026-10-21',
+        categoryId: 'home',
+      }),
+    ]);
+
+  it('names the filters and counts the hidden tasks instead of a free day', async () => {
+    seedWeek();
+    renderTime('week', TODAY, '&cat=work');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Brak wyników: Praca' }),
+    ).toBeVisible();
+    expect(
+      screen.getAllByText('Filtry ukrywają: 1 zadanie.').length,
+    ).toBeGreaterThan(0);
+    // Days with nothing planned at all stay free: five of the seven.
+    expect(
+      screen.getAllByRole('heading', { name: 'Wolny dzień' }),
+    ).toHaveLength(5);
+  });
+
+  it('brings the hidden tasks back once the filters are cleared', async () => {
+    const user = userEvent.setup();
+    seedWeek();
+    renderTime('week', TODAY, '&cat=work&sort=title');
+
+    const [clear] = await screen.findAllByRole('button', {
+      name: 'Wyczyść filtry',
+    });
+    await user.click(clear!);
+
+    expect(
+      (await screen.findAllByRole('button', detailsOf('Zakupy'))).length,
+    ).toBeGreaterThan(0);
+    expect(params().get('cat')).toBeNull();
+    expect(params().get('sort')).toBe('title');
   });
 });
