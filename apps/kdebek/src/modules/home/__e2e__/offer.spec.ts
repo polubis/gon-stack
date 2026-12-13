@@ -1,0 +1,138 @@
+import { expect } from '@playwright/test';
+import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
+import { test, type Ctx } from '@/__e2e__/test';
+
+const { describe } = test;
+
+type Tab = 'private' | 'company';
+
+const commands = {
+  'i have already declined optional cookies': ({ page }) =>
+    seedDeclinedConsent(page),
+  'im on the home page': ({ page }) => page.goto('/'),
+
+  'i choose the offer tab': ({ getByE2e }, tab: Tab) =>
+    getByE2e(`home:offer-tab:${tab}`).click(),
+  'i press enter on the offer tab': ({ getByE2e }, tab: Tab) =>
+    getByE2e(`home:offer-tab:${tab}`).press('Enter'),
+  'i expand the service': ({ page }, title: string) =>
+    page.getByRole('button', { name: `Rozwiń ${title}` }).click(),
+  'i collapse the service': ({ page }, title: string) =>
+    page.getByRole('button', { name: `Zwiń ${title}` }).click(),
+
+  'the offer tab should be selected': ({ getByE2e }, tab: Tab) =>
+    expect(getByE2e(`home:offer-tab:${tab}`)).toHaveAttribute(
+      'aria-selected',
+      'true',
+    ),
+  'the service should be expanded': ({ page }, title: string) =>
+    expect(page.getByRole('button', { name: `Zwiń ${title}` })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    ),
+  'the service should be collapsed': ({ page }, title: string) =>
+    expect(
+      page.getByRole('button', { name: `Rozwiń ${title}` }),
+    ).toHaveAttribute('aria-expanded', 'false'),
+  'the service should not be offered': ({ page }, title: string) =>
+    expect(
+      page.getByRole('button', { name: new RegExp(`(Zwiń|Rozwiń) ${title}`) }),
+    ).toHaveCount(0),
+  'the price of the option should be shown': async (
+    { page },
+    option: string,
+    price: string,
+  ) => {
+    const row = page.getByRole('listitem').filter({ hasText: option });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(price);
+  },
+  'the option should be hidden': ({ page }, option: string) =>
+    expect(page.getByText(option)).toBeHidden(),
+  'the service should lead to online booking': ({ getByE2e }, id: string) =>
+    expect(
+      getByE2e(`home:offer-service:${id}`).getByRole('link', {
+        name: 'Umów wizytę',
+      }),
+    ).toHaveAttribute('href', /^https:\/\/booksy\.com\//),
+  'the opening hours should cover the whole week': async ({ getByE2e }) => {
+    const days = getByE2e('home:opening-hours').getByRole('listitem');
+    await expect(days).toHaveCount(7);
+    await expect(days.nth(3)).toContainText('Czwartek');
+    await expect(days.nth(3)).toContainText('17:30 - 18:30');
+    await expect(days.nth(4)).toContainText('Zamknięte');
+  },
+} satisfies CommandRegistry<Ctx>;
+
+describe('home offer', () => {
+  test('opens on private massages with the first one explained', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['the offer tab should be selected', 'private'],
+      ['the service should be expanded', 'Masaż leczniczy'],
+      ['the service should be collapsed', 'Masaż klasyczny'],
+      [
+        'the price of the option should be shown',
+        'Masaż leczniczy pierwsza wizyta',
+        '150,00 zł',
+      ],
+      ['the service should lead to online booking', 'therapeutic-massage'],
+    );
+  });
+
+  test('visitor compares services side by side', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i expand the service', 'Masaż klasyczny'],
+      ['the service should be expanded', 'Masaż klasyczny'],
+      ['the service should be expanded', 'Masaż leczniczy'],
+      [
+        'the price of the option should be shown',
+        'Masaż klasyczny całego ciała',
+        '150,00 zł',
+      ],
+      ['i collapse the service', 'Masaż klasyczny'],
+      ['the service should be collapsed', 'Masaż klasyczny'],
+      ['the option should be hidden', 'Masaż klasyczny całego ciała'],
+    );
+  });
+
+  test('switching tabs swaps the offer and starts it fresh', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i collapse the service', 'Masaż leczniczy'],
+      ['i choose the offer tab', 'company'],
+      ['the offer tab should be selected', 'company'],
+      ['the service should be expanded', 'Masaż biurowy'],
+      ['the service should not be offered', 'Masaż leczniczy'],
+      ['i choose the offer tab', 'private'],
+      ['the service should be expanded', 'Masaż leczniczy'],
+      ['the service should not be offered', 'Masaż biurowy'],
+    );
+  });
+
+  test('tabs work with the keyboard', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i press enter on the offer tab', 'company'],
+      ['the offer tab should be selected', 'company'],
+    );
+  });
+
+  test('shows opening hours for the whole week', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['the opening hours should cover the whole week'],
+    );
+  });
+});

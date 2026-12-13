@@ -1,8 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Content } from '../presentation/content';
-import { copy } from '../presentation/copy';
 
 describe('Privacy policy', () => {
   it('names controller with NIP and e-mail', () => {
@@ -31,46 +30,47 @@ describe('Privacy policy', () => {
     ).toBeInTheDocument();
   });
 
-  it('gives every section its own heading', () => {
+  it('names the processors and how long data is kept', () => {
     render(<Content />);
 
-    const headings = screen.getAllByRole('heading', { level: 2 });
-
-    expect(headings.map((heading) => heading.textContent)).toEqual(
-      copy.sections.map((section) => section.title),
-    );
-  });
-
-  it('lets other pages link to each section by anchor', () => {
-    const { container } = render(<Content />);
-
-    const anchors = copy.sections.map((section) => section.id);
-
-    expect(new Set(anchors).size).toBe(anchors.length);
     expect(
-      anchors.every((id) => container.ownerDocument.getElementById(id)),
-    ).toBe(true);
+      screen.getByText(/Dostawcą hostingu i sieci CDN jest Cloudflare/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Logi serwera przechowywane są przez 7 dni/),
+    ).toBeInTheDocument();
   });
 
-  it('opens external references in a new tab safely', () => {
+  it('walks through numbered sections in order', () => {
     render(<Content />);
 
-    const external = screen
-      .queryAllByRole('link')
-      .filter((link) => link.getAttribute('target') === '_blank');
+    const numbers = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => Number.parseInt(heading.textContent ?? '', 10));
 
-    expect(
-      external.every((link) => link.getAttribute('rel')?.includes('noopener')),
-    ).toBe(true);
+    expect(numbers).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 
-  it('keeps each section readable as paragraphs', () => {
-    render(<Content />);
-    const [first] = copy.sections;
-    const heading = screen.getByRole('heading', { name: first!.title });
+  it.each(['cookies', 'rezerwacja-wizyt', 'twoje-prawa', 'kontakt'])(
+    'can be linked straight to the %s section',
+    (anchor) => {
+      render(<Content />);
 
-    expect(
-      within(heading.parentElement!).getAllByText(/.+/).length,
-    ).toBeGreaterThan(1);
+      expect(document.getElementById(anchor)).toContainElement(
+        document.querySelector(`#${anchor} h2`),
+      );
+    },
+  );
+
+  it('links to the Google privacy policy in a new tab safely', () => {
+    render(<Content />);
+
+    const link = screen.getByRole('link', {
+      name: 'policies.google.com/privacy',
+    });
+
+    expect(link).toHaveAttribute('href', 'https://policies.google.com/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
   });
 });

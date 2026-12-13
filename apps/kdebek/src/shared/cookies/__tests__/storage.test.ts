@@ -65,6 +65,25 @@ describe('Stored cookie consent', () => {
     expect(readConsent()).toBeNull();
   });
 
+  it('asks again when the stored date is unreadable', () => {
+    store({
+      version: CONSENT_VERSION,
+      preferences: { necessary: true, performance: true },
+      updatedAt: 'yesterday-ish',
+    });
+
+    expect(readConsent()).toBeNull();
+  });
+
+  it('asks again when storage cannot be read', () => {
+    writeConsent({ necessary: true, performance: true });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+    expect(readConsent()).toBeNull();
+  });
+
   it('does not break the page when storage is blocked', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError');

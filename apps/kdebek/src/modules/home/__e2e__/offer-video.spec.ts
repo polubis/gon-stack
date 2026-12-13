@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 
@@ -69,22 +69,16 @@ const createCommands = () => {
       ),
     'the placeholder should be gone': ({ getByE2e }) =>
       expect(getByE2e('home:offer-video-placeholder')).toHaveCount(0),
-    'it should have no wcag violations': async ({ page }) => {
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-
-      expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
-    },
+    'it should have no wcag violations': ({ page }) =>
+      expectNoA11yViolations(page),
   } satisfies CommandRegistry<Ctx>;
 };
 
 describe('home offer video consent', () => {
   test('loads nothing from youtube until the visitor clicks', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(createCommands(), { page, getByE2e })(
+    await interpreter(createCommands(), e2e)(
       ['i have already accepted cookies'],
       ['i track requests to youtube'],
       ['im on the home page'],
@@ -98,8 +92,8 @@ describe('home offer video consent', () => {
     );
   });
 
-  test('placeholder has no wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(createCommands(), { page, getByE2e })(
+  test('placeholder has no wcag violations', async ({ e2e }) => {
+    await interpreter(createCommands(), e2e)(
       ['i have already accepted cookies'],
       ['im on the home page'],
       ['i open the company offer'],
@@ -108,11 +102,8 @@ describe('home offer video consent', () => {
     );
   });
 
-  test('placeholder has no wcag violations in dark mode', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(createCommands(), { page, getByE2e })(
+  test('placeholder has no wcag violations in dark mode', async ({ e2e }) => {
+    await interpreter(createCommands(), e2e)(
       ['i prefer the dark color scheme'],
       ['i have already accepted cookies'],
       ['im on the home page'],
@@ -126,8 +117,8 @@ describe('home offer video consent', () => {
     describe(`at ${width}px`, () => {
       use({ viewport: { width, height: 900 } });
 
-      test('placeholder is fully visible', async ({ page, getByE2e }) => {
-        await interpreter(createCommands(), { page, getByE2e })(
+      test('placeholder is fully visible', async ({ e2e }) => {
+        await interpreter(createCommands(), e2e)(
           ['i have already accepted cookies'],
           ['im on the home page'],
           ['i open the company offer'],

@@ -1,39 +1,35 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
-import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
+import { expectNoA11yViolations } from '@/__e2e__/axe';
+import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
+import { test, type Ctx } from '@/__e2e__/test';
 
 const commands = {
-  'i have already accepted cookies': (page) => seedAcceptedConsent(page),
-  'i prefer the dark color scheme': (page) =>
+  'i have already declined optional cookies': ({ page }) =>
+    seedDeclinedConsent(page),
+  'i prefer the dark color scheme': ({ page }) =>
     page.emulateMedia({ colorScheme: 'dark' }),
-  'im on the privacy policy page': (page) =>
+  'im on the privacy policy page': ({ page }) =>
     page.goto('/polityka-prywatnosci/'),
-  'it should have no wcag violations': async (page) => {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-
-    expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
-  },
-} satisfies CommandRegistry<Page>;
+  'it should have no wcag violations': ({ page }) =>
+    expectNoA11yViolations(page),
+} satisfies CommandRegistry<Ctx>;
 
 test('privacy policy page has no automatic wcag violations', async ({
-  page,
+  e2e,
 }) => {
-  await interpreter(commands, page)(
-    ['i have already accepted cookies'],
+  await interpreter(commands, e2e)(
+    ['i have already declined optional cookies'],
     ['im on the privacy policy page'],
     ['it should have no wcag violations'],
   );
 });
 
 test('privacy policy page has no automatic wcag violations in dark mode', async ({
-  page,
+  e2e,
 }) => {
-  await interpreter(commands, page)(
+  await interpreter(commands, e2e)(
     ['i prefer the dark color scheme'],
-    ['i have already accepted cookies'],
+    ['i have already declined optional cookies'],
     ['im on the privacy policy page'],
     ['it should have no wcag violations'],
   );
