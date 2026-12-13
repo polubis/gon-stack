@@ -27,6 +27,12 @@ export const seedAcceptedConsent = (page: Page) =>
     performance: true,
   });
 
+export const seedDeclinedConsent = (page: Page) =>
+  seedConsent(page, {
+    necessary: true,
+    performance: false,
+  });
+
 // A consent record older than the 12-month validity window, with optional
 // categories granted: it must be ignored and the banner must ask again.
 export const seedExpiredConsent = (page: Page) =>

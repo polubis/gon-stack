@@ -1,39 +1,22 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Footer } from '../presentation/footer';
-import {
-  BOOKING_URL,
-  FACEBOOK_URL,
-  INSTAGRAM_URL,
-  LINKEDIN_URL,
-  MAILTO_URL,
-  PHONE_URL,
-  YOUTUBE_URL,
-} from '../presentation/links';
+import { BOOKING_URL } from '../presentation/links';
 
 describe('Footer', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows business identification', () => {
     render(<Footer />);
 
     const notice = screen.getByRole('region', { name: 'Dane przedsiębiorcy' });
 
     expect(notice).toHaveTextContent('NIP: 7393979495');
-    expect(notice).toHaveTextContent('ul. Profesorska 9A');
-  });
-
-  it('links to privacy policy', () => {
-    render(<Footer />);
-
-    expect(
-      screen.getByRole('link', { name: 'Polityka prywatności i cookies' }),
-    ).toHaveAttribute('href', '/polityka-prywatnosci/');
-  });
-
-  it('has no link to a non-existent terms page', () => {
-    render(<Footer />);
-
-    expect(screen.queryByRole('link', { name: 'Regulamin' })).toBeNull();
+    expect(notice).toHaveTextContent('REGON: 524421871');
+    expect(notice).toHaveTextContent('ul. Profesorska 9A, 10-080 Olsztyn');
   });
 
   it('offers a heading for contact section', () => {
@@ -44,59 +27,103 @@ describe('Footer', () => {
     ).toBeInTheDocument();
   });
 
+  it('leads back to the home page from the brand', () => {
+    render(<Footer />);
+
+    expect(
+      screen.getByRole('link', { name: /Kacper Dębek.*masazysta-olsztyn/ }),
+    ).toHaveAttribute('href', '/');
+  });
+
   it('lets visitor book a visit in a new tab', () => {
     render(<Footer />);
 
-    const booking = screen
-      .getAllByRole('link')
-      .filter((link) => link.getAttribute('href') === BOOKING_URL);
+    const booking = screen.getByRole('link', { name: 'Umów wizytę' });
 
-    expect(booking.length).toBeGreaterThan(0);
-    expect(booking[0]).toHaveAttribute('target', '_blank');
-    expect(booking[0]).toHaveAttribute(
-      'rel',
-      expect.stringContaining('noopener'),
+    expect(booking).toHaveAttribute('href', BOOKING_URL);
+    expect(booking).toHaveAttribute('target', '_blank');
+  });
+
+  it('lets visitor call', () => {
+    render(<Footer />);
+
+    expect(
+      screen.getByRole('link', { name: '+48 666 735 220' }),
+    ).toHaveAttribute('href', 'tel:+48666735220');
+  });
+
+  it('lets visitor write an e-mail', () => {
+    render(<Footer />);
+
+    expect(
+      screen.getByRole('link', { name: /Odpowiemy najszybciej/ }),
+    ).toHaveAttribute('href', 'mailto:biuro.masazdebek@gmail.com');
+  });
+
+  it('shows the office on a map in a new tab', () => {
+    render(<Footer />);
+
+    const map = screen.getByRole('link', { name: 'Zobacz na mapie' });
+
+    expect(map).toHaveAttribute(
+      'href',
+      expect.stringContaining('maps.app.goo.gl'),
+    );
+    expect(map).toHaveAttribute('target', '_blank');
+  });
+
+  it.each([
+    ['Facebook', 'facebook.com'],
+    ['Instagram', 'instagram.com'],
+    ['LinkedIn', 'linkedin.com'],
+    ['YouTube', 'youtube.com'],
+  ])('links to the %s profile', (name, host) => {
+    render(<Footer />);
+
+    expect(screen.getByRole('link', { name })).toHaveAttribute(
+      'href',
+      expect.stringContaining(host),
     );
   });
 
-  it('lets visitor call and write', () => {
+  it.each([
+    ['FAQ – najczęstsze pytania', '#faq'],
+    ['Polityka prywatności', '/polityka-prywatnosci/'],
+    ['Polityka prywatności i cookies', '/polityka-prywatnosci/'],
+  ])('keeps visitor on the site for %s', (name, href) => {
     render(<Footer />);
 
-    const hrefs = screen
-      .getAllByRole('link')
-      .map((link) => link.getAttribute('href'));
+    const link = screen.getByRole('link', { name });
 
-    expect(hrefs).toContain(PHONE_URL);
-    expect(hrefs).toContain(MAILTO_URL);
+    expect(link).toHaveAttribute('href', href);
+    expect(link).not.toHaveAttribute('target');
   });
 
-  it('links to every social profile with an accessible name', () => {
+  it('has no link to a non-existent terms page', () => {
     render(<Footer />);
 
-    const social = screen
-      .getAllByRole('link')
-      .filter((link) =>
-        [FACEBOOK_URL, INSTAGRAM_URL, LINKEDIN_URL, YOUTUBE_URL].includes(
-          link.getAttribute('href') ?? '',
-        ),
-      );
-
-    expect(social).toHaveLength(4);
-    expect(
-      social.every((link) => (link.getAttribute('aria-label') ?? '') !== ''),
-    ).toBe(true);
+    expect(screen.queryByRole('link', { name: 'Regulamin' })).toBeNull();
   });
 
   it('opens external links safely', () => {
     render(<Footer />);
 
-    const external = screen
+    const external = within(screen.getByRole('contentinfo'))
       .getAllByRole('link')
       .filter((link) => link.getAttribute('target') === '_blank');
 
     expect(external.length).toBeGreaterThan(0);
-    expect(
-      external.every((link) => link.getAttribute('rel')?.includes('noopener')),
-    ).toBe(true);
+    external.forEach((link) =>
+      expect(link).toHaveAttribute('rel', expect.stringContaining('noopener')),
+    );
+  });
+
+  it('shows the current year in the copyright line', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2031-03-01T10:00:00.000Z'));
+
+    render(<Footer />);
+
+    expect(screen.getByText(/© 2031/)).toBeInTheDocument();
   });
 });

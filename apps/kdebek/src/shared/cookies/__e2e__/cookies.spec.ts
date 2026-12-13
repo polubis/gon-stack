@@ -19,6 +19,8 @@ const readStoredPreferences = (page: Page) =>
     return raw ? JSON.parse(raw).preferences : null;
   }, COOKIE_CONSENT_STORAGE_KEY);
 
+type FocusableId = 'cookies:policy-link' | 'cookies:accept-all';
+
 const commands = {
   'im on the home page': ({ page }) => page.goto('/'),
   'im on the privacy policy page': ({ page }) =>
@@ -78,14 +80,18 @@ const commands = {
       performance: true,
     });
   },
-  'only the performance category should be stored as accepted': async ({
-    page,
-  }) => {
-    expect(await readStoredPreferences(page)).toEqual({
-      necessary: true,
-      performance: true,
-    });
-  },
+  'i reload the page': ({ page }) => page.reload(),
+  'i press': ({ page }, key: string) => page.keyboard.press(key),
+  'the performance category should be unchecked': ({ page }) =>
+    expect(
+      page.getByRole('switch', { name: categoryLabel.performance }),
+    ).toHaveAttribute('aria-checked', 'false'),
+  'the focus should be on': ({ getByE2e }, id: FocusableId) =>
+    expect(getByE2e(id)).toBeFocused(),
+  'the page behind should be unreachable': ({ page }) =>
+    expect(page.getByRole('main')).toHaveCount(0),
+  'the page behind should be reachable': ({ page }) =>
+    expect(page.getByRole('main')).toBeVisible(),
 } satisfies CommandRegistry<Ctx>;
 
 describe('cookies consent navigation', () => {
@@ -190,7 +196,7 @@ describe('cookies consent navigation', () => {
       ['i click save preferences'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['only the performance category should be stored as accepted'],
+      ['all cookie categories should be stored as accepted'],
     );
   });
 
@@ -235,7 +241,67 @@ describe('cookies consent navigation', () => {
       ['i click save preferences'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['only the performance category should be stored as accepted'],
+      ['all cookie categories should be stored as accepted'],
+    );
+  });
+});
+
+describe('cookies consent dialog behaviour', () => {
+  test('moves focus into the dialog and keeps it there', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['the focus should be on', 'cookies:policy-link'],
+      ['i press', 'Shift+Tab'],
+      ['the focus should be on', 'cookies:accept-all'],
+      ['i press', 'Tab'],
+      ['the focus should be on', 'cookies:policy-link'],
+    );
+  });
+
+  test('cannot be dismissed without a choice', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i press', 'Escape'],
+      ['the cookie banner should be visible'],
+    );
+  });
+
+  test('blocks the page behind until visitor decides', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['the page behind should be unreachable'],
+      ['i click reject all'],
+      ['the page behind should be reachable'],
+    );
+  });
+
+  test('lets visitor switch a category on and off again', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click customize'],
+      ['the performance category should be unchecked'],
+      ['i toggle the performance category'],
+      ['i toggle the performance category'],
+      ['the performance category should be unchecked'],
+      ['i click save preferences'],
+      ['no optional category should be stored as accepted'],
+    );
+  });
+
+  test('remembers a rejection after a reload', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click reject all'],
+      ['i reload the page'],
+      ['the cookie reopen trigger should be visible'],
+      ['the cookie dialog should be closed'],
+      ['i click the reopen trigger'],
+      ['the performance category should be unchecked'],
     );
   });
 });

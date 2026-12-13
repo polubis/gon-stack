@@ -93,6 +93,7 @@ const slides = galleryImages.map((image, index) => ({
 
       <div
         id="about-gallery"
+        data-e2e="home:about-gallery"
         class="relative w-full"
         role="region"
         aria-label={copy.aboutGallery.ariaLabel}
@@ -122,6 +123,7 @@ const slides = galleryImages.map((image, index) => ({
         <button
           type="button"
           id="about-gallery-toggle"
+          data-e2e="home:about-gallery-toggle"
           aria-label={copy.aboutGallery.ariaPause}
           aria-pressed="false"
           data-label-pause={copy.aboutGallery.ariaPause}
@@ -141,6 +143,7 @@ const slides = galleryImages.map((image, index) => ({
         </button>
         <span
           id="about-gallery-status"
+          data-e2e="home:about-gallery-status"
           class="sr-only"
           data-prefix={copy.aboutGallery.srOnlyPrefix}
           data-separator={copy.aboutGallery.srOnlySeparator}

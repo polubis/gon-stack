@@ -84,10 +84,47 @@ describe('Home structured data', () => {
     expect(business?.aggregateRating).toMatchObject({
       '@type': 'AggregateRating',
       bestRating: '5',
+      reviewCount: 118,
     });
-    expect(
-      (business?.aggregateRating as { reviewCount: number }).reviewCount,
-    ).toBeGreaterThan(0);
+  });
+
+  it('lists both sessions of a day with a break', () => {
+    const [business] = find('LocalBusiness');
+
+    expect(business?.openingHoursSpecification).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dayOfWeek: 'https://schema.org/Thursday',
+          opens: '07:00',
+          closes: '15:15',
+        }),
+        expect.objectContaining({
+          dayOfWeek: 'https://schema.org/Thursday',
+          opens: '17:30',
+          closes: '18:30',
+        }),
+      ]),
+    );
+  });
+
+  it('turns listed prices into numbers', () => {
+    const [massage] = find('Service').filter(
+      (service) => service.name === 'Masaż leczniczy',
+    );
+
+    expect(massage?.offers).toEqual([
+      expect.objectContaining({ price: 80 }),
+      expect.objectContaining({ price: 150 }),
+    ]);
+  });
+
+  it('publishes no offer for services without a price list', () => {
+    const [prevention] = find('Service').filter(
+      (service) => service.name === 'Profilaktyka',
+    );
+
+    expect(prevention).toBeDefined();
+    expect(prevention).not.toHaveProperty('offers');
   });
 
   it('describes one service per grid item, provided by the business', () => {

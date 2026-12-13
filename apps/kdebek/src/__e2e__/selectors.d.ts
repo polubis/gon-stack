@@ -1,23 +1,8 @@
-export type E2eId =
-  | 'home:main'
-  | 'home:nav-desktop'
-  | 'home:nav-toggle'
-  | 'home:theme-toggle'
-  | 'home:nav-menu-mobile'
-  | 'home:hero-heading'
-  | 'home:offer-video-placeholder'
-  | 'home:offer-video-load'
-  | 'home:offer-video-frame'
-  | 'cookies:banner'
-  | 'cookies:preferences'
-  | 'cookies:policy'
-  | 'cookies:policy-link'
-  | 'cookies:customize'
-  | 'cookies:accept-all'
-  | 'cookies:reject-all'
-  | 'cookies:back'
-  | 'cookies:save-preferences'
-  | 'cookies:reopen';
+import type { HomeE2eId } from '@/modules/home/configuration/e2e-ids';
+import type { CookiesE2eId } from '@/shared/cookies/configuration/e2e-ids';
+
+// Unions the ids each module owns, never declares one itself.
+export type E2eId = HomeE2eId | CookiesE2eId;
 
 declare module 'react' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
