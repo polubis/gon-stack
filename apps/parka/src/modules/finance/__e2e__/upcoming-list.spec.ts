@@ -12,7 +12,7 @@ const FOOD = { id: 'cat-1', name: 'Spożywcze', icon: 'cart', color: '#0f7a4f' }
 const NOW = new Date(new Date().getFullYear(), new Date().getMonth(), 10, 12);
 const TODAY = `${NOW.getFullYear()}-${String(NOW.getMonth() + 1).padStart(2, '0')}-10`;
 
-/** Five rules in the next five days, so only the first three fit the panel. */
+/** Five rules in the next five days, so only the first three fit the box. */
 const SEED: Seed = {
   categories: [FOOD],
   expenses: [],
@@ -43,48 +43,31 @@ const open = async (page: Page, path: string): Promise<void> => {
 
 const commands = {
   'i open the finance': ({ page }) => open(page, APP_ROUTER.finance()),
-  'i open the finance linked to the upcoming list': ({ page }) =>
-    open(page, '/app/?modal=upcoming'),
-  'i show all upcoming payments': async ({ getByE2e }) => {
-    await getByE2e('finance:upcoming-toggle').click();
-    await expect(getByE2e('finance:upcoming-dialog')).toBeVisible();
+  'the box keeps the height of three rows with all five payments in it':
+    async ({ getByE2e, getByE2ePrefix }) => {
+      const box = getByE2e('finance:upcoming-box');
+      await box.scrollIntoViewIfNeeded();
+      await expect(getByE2ePrefix('finance:upcoming:', box)).toHaveCount(5);
+      await expect(box).toHaveCSS('height', '170px');
+    },
+  'i scroll to the last payment': async ({ getByE2ePrefix }) => {
+    await getByE2ePrefix('finance:upcoming:').last().scrollIntoViewIfNeeded();
   },
-  'the panel announces only the three nearest': async ({
-    getByE2e,
-    getByE2ePrefix,
-  }) => {
-    const panel = getByE2e('finance:upcoming');
-    await panel.scrollIntoViewIfNeeded();
-    await expect(getByE2ePrefix('finance:upcoming:', panel)).toHaveCount(3);
-    await expect(
-      getByE2ePrefix('finance:upcoming:', panel).filter({
-        hasText: 'Abonament 4',
-      }),
-    ).toHaveCount(0);
-  },
-  'the list holds all five payments': async ({ getByE2e, getByE2ePrefix }) => {
-    await expect(
-      getByE2ePrefix('finance:upcoming:', getByE2e('finance:upcoming-dialog')),
-    ).toHaveCount(5);
+  'the farthest payment is in view': async ({ getByE2ePrefix }) => {
+    await expect(getByE2ePrefix('finance:upcoming:').last()).toContainText(
+      'Abonament 4',
+    );
+    await expect(getByE2ePrefix('finance:upcoming:').last()).toBeInViewport();
   },
 } satisfies CommandRegistry<Ctx>;
 
 test.describe('upcoming payments', () => {
-  test('the panel caps at three and the button lists them all', async ({
-    e2e,
-  }) => {
+  test('a fixed box scrolls through every payment', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i open the finance'],
-      ['the panel announces only the three nearest'],
-      ['i show all upcoming payments'],
-      ['the list holds all five payments'],
-    );
-  });
-
-  test('a link restores the list', async ({ e2e }) => {
-    await interpreter(commands, e2e)(
-      ['i open the finance linked to the upcoming list'],
-      ['the list holds all five payments'],
+      ['the box keeps the height of three rows with all five payments in it'],
+      ['i scroll to the last payment'],
+      ['the farthest payment is in view'],
     );
   });
 });

@@ -647,13 +647,13 @@ describe('video attachments', () => {
 
     const details = await openDetails(user);
 
+    const box = within(
+      await details.findByRole('group', { name: 'Lista załączników' }),
+    );
+    expect(await box.findByRole('link', { name: 'plik-3.pdf' })).toBeVisible();
+    expect(box.getByRole('link', { name: 'plik-1.pdf' })).toBeVisible();
     expect(
-      await details.findByRole('link', { name: 'plik-2.pdf' }),
-    ).toBeVisible();
-    expect(
-      details.queryByRole('link', { name: 'plik-3.pdf' }),
+      details.queryByRole('button', { name: /Pokaż więcej/ }),
     ).not.toBeInTheDocument();
-    await user.click(details.getByRole('button', { name: 'Pokaż więcej (1)' }));
-    expect(details.getByRole('link', { name: 'plik-3.pdf' })).toBeVisible();
   });
 });

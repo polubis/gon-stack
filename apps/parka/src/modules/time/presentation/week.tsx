@@ -2,9 +2,8 @@ import { Fragment } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { openModal } from '@/shared/router/modal-stack';
 import { LIST_BLEED } from '@/shared/ui/list-bleed';
-import { FoldedList } from '@/shared/ui/show-all-fade';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { ALL_DAY_LABEL } from '../configuration/constraints';
 import { monthNameLabel, weekdayLabel } from '@/shared/date/date';
@@ -19,7 +18,6 @@ import {
 import { AddDayButton } from './add-day-button';
 import { useContext } from './context';
 import { EmptyPeriod } from './empty-period';
-import { periodModal } from './modal-ids';
 import { hourOffset, NowAxisLabel, NowLine, NowMarker } from './now-marker';
 import { TaskRow } from './task-row';
 import { stagger } from './stagger';
@@ -39,9 +37,6 @@ const DayName = ({ day }: { day: string }) => (
 );
 
 const taskKey = (task: { id: string }) => task.id;
-
-/** Task rows that surely overflow a day card's folded box. */
-const FOLD_ROWS = 4;
 
 /** One day card: tasks in time order (all-day first); changes animate in place. */
 const DayCard = ({ day, index }: { day: string; index: number }) => {
@@ -88,12 +83,7 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
         </h2>
         <AddDayButton day={day} />
       </div>
-      <FoldedList
-        bleed
-        overflowing={allDayRows.length + timedRows.length > FOLD_ROWS}
-        onShowAll={() => openModal(periodModal(day, day))}
-        data-e2e="time:day-toggle"
-      >
+      <ScrollBox bleed label={`Zadania: ${fullDate(day)}`}>
         {allDayRows.length + timedRows.length ? (
           <ul className={LIST_BLEED.card.list}>
             {allDayRows.map(({ key, item, phase }) => (
@@ -123,7 +113,7 @@ const DayCard = ({ day, index }: { day: string; index: number }) => {
             description="Nic nie zaplanowano. Dodaj zadanie plusem."
           />
         )}
-      </FoldedList>
+      </ScrollBox>
     </li>
   );
 };
@@ -157,123 +147,119 @@ const HourGrid = ({ days }: { days: string[] }) => {
     ).filter(isTimed);
   const nowHour = hourLabel(Number(now.time.slice(0, 2)));
   return (
-    <FoldedList
+    <ScrollBox
       size="list"
-      className="hidden rounded-2xl border border-line bg-card 2xl:block"
-      onShowAll={() => openModal(periodModal(days[0], days[days.length - 1]))}
-      data-e2e="time:day-toggle"
+      label="Siatka godzin tygodnia"
+      className="hidden rounded-2xl border border-line bg-card pr-0 2xl:block"
+      data-e2e="time:hour-grid"
     >
-      <div>
-        <table className="w-full table-fixed border-collapse text-left">
-          <caption className="sr-only">
-            Zadania w tygodniu według godzin
-          </caption>
-          <colgroup>
-            <col className="w-20" />
+      <table className="w-full table-fixed border-collapse text-left">
+        <caption className="sr-only">Zadania w tygodniu według godzin</caption>
+        <colgroup>
+          <col className="w-20" />
+          {days.map((day) => (
+            <col key={day} />
+          ))}
+        </colgroup>
+        <thead className="sticky top-0 z-(--z-raised) bg-card">
+          <tr>
+            <th scope="col" className="p-2">
+              <span className="sr-only">Godzina</span>
+            </th>
             {days.map((day) => (
-              <col key={day} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" className="p-2">
-                <span className="sr-only">Godzina</span>
-              </th>
-              {days.map((day) => (
-                <th
-                  key={day}
-                  scope="col"
-                  aria-current={day === now.day ? 'date' : undefined}
-                  className={cn(
-                    'p-2 text-sm font-semibold',
-                    day === now.day && 'bg-brand-softer text-brand',
-                  )}
-                >
-                  <span className="flex items-center justify-between gap-1">
-                    <span>
-                      <DayName day={day} />
-                    </span>
-                    <AddDayButton day={day} />
-                  </span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t border-line-strong bg-hover-soft">
               <th
-                scope="row"
-                className="whitespace-nowrap p-1 align-top text-xs font-medium text-ink-soft"
+                key={day}
+                scope="col"
+                aria-current={day === now.day ? 'date' : undefined}
+                className={cn(
+                  'p-2 text-sm font-semibold',
+                  day === now.day && 'bg-brand-softer text-brand',
+                )}
               >
-                {ALL_DAY_LABEL}
+                <span className="flex items-center justify-between gap-1">
+                  <span>
+                    <DayName day={day} />
+                  </span>
+                  <AddDayButton day={day} />
+                </span>
               </th>
-              {days.map((day) => (
-                <td key={day} className="p-1 align-top">
-                  <ul className="flex min-h-9 flex-col gap-2">
-                    {tasksOn(
-                      tasks,
-                      day,
-                      priorities,
-                      filters.sort,
-                      statuses,
-                      filters.direction,
-                    )
-                      .filter((task) => task.at === null)
-                      .map((task) => (
-                        <TaskRow key={task.id} task={task} />
-                      ))}
-                  </ul>
-                </td>
-              ))}
-            </tr>
-            {gridHours(tasks.filter((task) => days.includes(task.day))).map(
-              (hour) => (
-                <tr key={hour} className="border-t border-line">
-                  <th
-                    scope="row"
-                    className="relative p-1 align-top text-xs font-normal tabular-nums text-ink-soft"
-                  >
-                    <time>{hourLabel(hour)}</time>
-                    {hourLabel(hour) === nowHour ? (
-                      <NowAxisLabel
-                        offset={hourOffset(now.time)}
-                        time={now.time}
-                      />
-                    ) : null}
-                  </th>
-                  {days.map((day) => {
-                    const ofHour = timedOf(day).filter(
-                      (task) =>
-                        task.at.slice(0, 2) === hourLabel(hour).slice(0, 2),
-                    );
-                    return (
-                      <td
-                        key={day}
-                        className={cn(
-                          'relative h-12 border-l border-line p-1 align-top',
-                          day === now.day && 'bg-brand-softer',
-                        )}
-                      >
-                        {day === now.day && hourLabel(hour) === nowHour ? (
-                          <NowLine offset={hourOffset(now.time)} />
-                        ) : null}
-                        {ofHour.length ? (
-                          <ul className="flex flex-col gap-2">
-                            {ofHour.map((task) => (
-                              <TaskRow key={task.id} task={task} />
-                            ))}
-                          </ul>
-                        ) : null}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ),
-            )}
-          </tbody>
-        </table>
-      </div>
-    </FoldedList>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-t border-line-strong bg-hover-soft">
+            <th
+              scope="row"
+              className="whitespace-nowrap p-1 align-top text-xs font-medium text-ink-soft"
+            >
+              {ALL_DAY_LABEL}
+            </th>
+            {days.map((day) => (
+              <td key={day} className="p-1 align-top">
+                <ul className="flex min-h-9 flex-col gap-2">
+                  {tasksOn(
+                    tasks,
+                    day,
+                    priorities,
+                    filters.sort,
+                    statuses,
+                    filters.direction,
+                  )
+                    .filter((task) => task.at === null)
+                    .map((task) => (
+                      <TaskRow key={task.id} task={task} />
+                    ))}
+                </ul>
+              </td>
+            ))}
+          </tr>
+          {gridHours(tasks.filter((task) => days.includes(task.day))).map(
+            (hour) => (
+              <tr key={hour} className="border-t border-line">
+                <th
+                  scope="row"
+                  className="relative p-1 align-top text-xs font-normal tabular-nums text-ink-soft"
+                >
+                  <time>{hourLabel(hour)}</time>
+                  {hourLabel(hour) === nowHour ? (
+                    <NowAxisLabel
+                      offset={hourOffset(now.time)}
+                      time={now.time}
+                    />
+                  ) : null}
+                </th>
+                {days.map((day) => {
+                  const ofHour = timedOf(day).filter(
+                    (task) =>
+                      task.at.slice(0, 2) === hourLabel(hour).slice(0, 2),
+                  );
+                  return (
+                    <td
+                      key={day}
+                      className={cn(
+                        'relative h-12 border-l border-line p-1 align-top',
+                        day === now.day && 'bg-brand-softer',
+                      )}
+                    >
+                      {day === now.day && hourLabel(hour) === nowHour ? (
+                        <NowLine offset={hourOffset(now.time)} />
+                      ) : null}
+                      {ofHour.length ? (
+                        <ul className="flex flex-col gap-2">
+                          {ofHour.map((task) => (
+                            <TaskRow key={task.id} task={task} />
+                          ))}
+                        </ul>
+                      ) : null}
+                    </td>
+                  );
+                })}
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+    </ScrollBox>
   );
 };
 

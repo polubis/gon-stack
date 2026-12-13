@@ -17,11 +17,11 @@ const commands = {
     await page.route('**/version.json', (route) =>
       route.fulfill({ json: { version: 'newer-deploy' } }),
     );
-    await page.goto(`${APP_ROUTER.finance()}?modal=expenses`);
+    await page.goto(`${APP_ROUTER.finance()}?modal=limits`);
     await page.waitForLoadState('networkidle');
   },
   'the update notice is shown over the open modal': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:expenses-dialog')).toBeVisible();
+    await expect(getByE2e('finance:limits-dialog')).toBeVisible();
     await expect(getByE2e('app-update:banner')).toBeVisible();
   },
   'i dismiss the update notice': async ({ getByE2e }) => {
@@ -32,9 +32,9 @@ const commands = {
     getByE2e,
   }) => {
     await expect(getByE2e('app-update:banner')).toHaveCount(0);
-    await expect(getByE2e('finance:expenses-dialog')).toBeVisible();
+    await expect(getByE2e('finance:limits-dialog')).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(getByE2e('finance:expenses-dialog')).toHaveCount(0);
+    await expect(getByE2e('finance:limits-dialog')).toHaveCount(0);
   },
 } satisfies CommandRegistry<Ctx>;
 

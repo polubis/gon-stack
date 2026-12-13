@@ -3,14 +3,14 @@ import type { Category, CategoryId } from '../domain/models';
 
 export const FEATURE_NAME = 'Finance';
 
-/** Category legend rows shown before "Pokaż wszystkie". */
-export const MAX_VISIBLE_CATEGORIES = 6;
-
-/** Expense rows shown before "Pokaż wszystkie". */
-export const MAX_VISIBLE_EXPENSES = 6;
+/** Placeholder rows that fill the expenses box. */
+export const SKELETON_EXPENSE_ROWS = 6;
 
 /** Fixed list box (6 rows of 3.5rem + 3 day headings of 2rem + dividers): nothing shifts. */
 export const EXPENSES_LIST_HEIGHT = 'h-[calc(6*3.5rem+3*2rem+0.5rem)]';
+
+/** Fixed box of upcoming payments: three rows. */
+export const UPCOMING_LIST_HEIGHT = 'h-[calc(3*3.5rem+0.125rem)]';
 
 /** Y-axis rows of the spending chart. */
 export const CHART_TICKS = 4;

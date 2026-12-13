@@ -72,11 +72,9 @@ const PeriodCards = memo(
   ({
     period,
     summary,
-    preview = false,
   }: {
     period: Period;
     summary: NonNullable<ReturnType<ReturnType<typeof useContext>['useData']>>;
-    preview?: boolean;
   }) => (
     <>
       <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
@@ -84,7 +82,6 @@ const PeriodCards = memo(
       </div>
       <MonthExpenses
         period={period}
-        preview={preview}
         onSelect={(id) => openModal(expenseModal(id))}
       />
       <CategoriesCard period={period} summary={summary} />
@@ -99,7 +96,7 @@ PeriodCards.displayName = 'PeriodCards';
 const Neighbour = memo(({ period }: { period: Period }) => {
   const summary = useContext().useSummaryOf(period);
   return summary ? (
-    <PeriodCards period={period} summary={summary} preview />
+    <PeriodCards period={period} summary={summary} />
   ) : (
     <FinanceSkeleton />
   );

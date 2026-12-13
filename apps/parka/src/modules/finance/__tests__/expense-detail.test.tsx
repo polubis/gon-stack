@@ -119,7 +119,7 @@ describe('expense popup', () => {
     expect(screen.queryByText('Produkty (1)')).not.toBeInTheDocument();
   });
 
-  it('opens one row menu when More is clicked in the show-all modal', async () => {
+  it('opens one row menu when More is clicked in the list box', async () => {
     const many = Array.from({ length: 8 }, (_, i) => ({
       ...expense(),
       id: `e-${i + 1}`,
@@ -128,12 +128,16 @@ describe('expense popup', () => {
     answerApi(server, ({ url }) =>
       readBody(url, { expenses: many, categories: [CATEGORY] }),
     );
-    window.history.replaceState(null, '', '/app/?modal=expenses');
+    window.history.replaceState(null, '', '/app/');
     const user = userEvent.setup();
     render(<Main />);
-    const dialog = within(await screen.findByRole('dialog'));
+    const list = within(
+      await screen.findByRole('group', { name: 'Lista wydatków' }),
+    );
 
-    await user.click(dialog.getByRole('button', { name: 'Więcej: Sklep 1' }));
+    await user.click(
+      await list.findByRole('button', { name: 'Więcej: Sklep 1' }),
+    );
 
     expect(await screen.findAllByRole('menu', { hidden: true })).toHaveLength(
       1,

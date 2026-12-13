@@ -1,6 +1,6 @@
 import { cn } from '@repo/react-kit/cn';
 import { Card } from '@/shared/ui/layout';
-import { FOLD_BOX, LIST_BOX } from '@/shared/ui/show-all-fade';
+import { FOLD_BOX, LIST_BOX } from '@/shared/ui/scroll-box';
 import { DonutSkeleton, Skeleton } from '@/shared/ui/skeleton';
 import type { TimeKind } from '../domain/models';
 import { monthGrid } from '../domain/schedule';

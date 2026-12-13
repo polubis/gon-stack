@@ -8,9 +8,6 @@ export const DESCRIPTION_MAX_LENGTH = 500;
 export const REEL_MAX_LENGTH = 8000;
 export const QUERY_MAX_LENGTH = 100;
 
-/** Topics a card shows before "Pokaż wszystkie". */
-export const TOPICS_PREVIEW = 6;
-
 /** Colour presets of a category (same palette as the other modules). */
 export const CATEGORY_COLORS = [
   '#0f7a4f',

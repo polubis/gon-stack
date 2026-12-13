@@ -1,23 +1,15 @@
-import { cn } from '@repo/react-kit/cn';
 import { money } from '../domain/format';
-import { ShowAllFade } from '@/shared/ui/show-all-fade';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 
 type Slice = { label: string; value: number; color: string };
 
-/**
- * Donut of every slice with its legend. `rows` caps the legend inside a
- * fixed-height box; slices past it add a `onShowAll` button over a fade.
- */
+/** Donut of every slice with its legend, scrolling inside a fixed-height box. */
 export const Donut = ({
   slices,
   caption,
-  rows,
-  onShowAll,
 }: {
   slices: Slice[];
   caption: string;
-  rows?: number;
-  onShowAll?: () => void;
 }) => {
   const total = Math.max(
     1,
@@ -35,8 +27,6 @@ export const Donut = ({
     },
     [],
   );
-  const overflows = rows !== undefined && slices.length > rows;
-
   return (
     <figure className="m-0 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
       <svg
@@ -61,14 +51,13 @@ export const Donut = ({
           ))}
         </g>
       </svg>
-      <div
-        className={cn(
-          'relative w-full min-w-0 sm:flex-1',
-          overflows && 'h-48 overflow-hidden',
-        )}
+      <ScrollBox
+        label="Lista kategorii"
+        className="h-48 w-full min-w-0 sm:flex-1"
+        data-e2e="finance:categories-box"
       >
         <ul className="space-y-1.5 text-sm">
-          {slices.slice(0, rows).map((s, index) => (
+          {slices.map((s, index) => (
             <li
               key={s.label}
               style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
@@ -92,13 +81,7 @@ export const Donut = ({
             </li>
           ))}
         </ul>
-        {overflows && onShowAll && (
-          <ShowAllFade
-            onClick={onShowAll}
-            data-e2e="finance:categories-toggle"
-          />
-        )}
-      </div>
+      </ScrollBox>
     </figure>
   );
 };

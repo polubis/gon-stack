@@ -1,59 +1,34 @@
-import { TOPICS_PREVIEW } from '../configuration/constraints';
 import type { Catalog, Topic } from '../domain/models';
 import { useContext } from './context';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { cn } from '@repo/react-kit/cn';
-import { FoldedList } from '@/shared/ui/show-all-fade';
-import { TOPICS_MODAL } from './modal-ids';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 import { TopicRow } from './topic-row';
-import { openModal } from '@/shared/router/modal-stack';
 
-/** Flat rows; the folded card is a fixed-height box, a long list fades out behind "Pokaż wszystkie" that opens all in a modal. */
+/** Flat rows of topics. */
 const Rows = ({
   topics,
   scope,
-  folded,
-  bleed,
+  inModal,
 }: {
   topics: Topic[];
   scope: string;
-  folded: boolean;
-  bleed: ListBleed;
+  inModal: boolean;
 }) => {
   const rows = useListChanges(topics, (t) => t.id, scope);
-  const live = rows.filter((row) => row.phase !== 'out');
-  const shown = folded ? live.slice(0, TOPICS_PREVIEW).map((r) => r.key) : null;
-  const hidden = shown ? live.length - shown.length : 0;
-  const list = (
+  return (
     <ul>
-      {rows
-        .filter(
-          (row) =>
-            shown === null || row.phase === 'out' || shown.includes(row.key),
-        )
-        .map((row) => (
-          <TopicRow
-            key={row.key}
-            topic={row.item}
-            scope={`${folded ? 'card' : 'all'}:${scope}`}
-            phase={row.phase}
-            bleed={bleed}
-          />
-        ))}
+      {rows.map((row) => (
+        <TopicRow
+          key={row.key}
+          topic={row.item}
+          scope={`${inModal ? 'all' : 'card'}:${scope}`}
+          phase={row.phase}
+          bleed={inModal ? 'modal' : 'card'}
+        />
+      ))}
     </ul>
-  );
-  return folded ? (
-    <FoldedList
-      size="list"
-      overflowing={hidden > 0}
-      onShowAll={() => openModal(TOPICS_MODAL)}
-      data-e2e="knowledge:topics-toggle"
-    >
-      {list}
-    </FoldedList>
-  ) : (
-    list
   );
 };
 
@@ -65,24 +40,36 @@ const Rows = ({
 export const TopicList = ({
   topics,
   scope,
-  folded = true,
+  inModal = false,
   grouped = false,
 }: {
   topics: Topic[];
   scope: string;
-  folded?: boolean;
+  /** The list is the body of a popup, which scrolls itself; else a card box. */
+  inModal?: boolean;
   grouped?: boolean;
 }) => {
   const { catalogs } = useContext();
-  // The folded list is the card on the screen; unfolded ones live in a modal.
-  const bleed: ListBleed = folded ? 'card' : 'modal';
+  const bleed: ListBleed = inModal ? 'modal' : 'card';
   if (!grouped) {
+    const rows = <Rows topics={topics} scope={scope} inModal={inModal} />;
     return (
       <div
         data-e2e="knowledge:list"
         className={cn('flex flex-col', LIST_BLEED[bleed].list)}
       >
-        <Rows topics={topics} scope={scope} folded={folded} bleed={bleed} />
+        {inModal ? (
+          rows
+        ) : (
+          <ScrollBox
+            size="list"
+            label="Lista tematów"
+            className="pr-0"
+            data-e2e="knowledge:topics-box"
+          >
+            {rows}
+          </ScrollBox>
+        )}
       </div>
     );
   }
@@ -115,7 +102,7 @@ export const TopicList = ({
           >
             {catalog.name}
           </h3>
-          <Rows topics={own} scope={scope} folded={folded} bleed={bleed} />
+          <Rows topics={own} scope={scope} inModal={inModal} />
         </section>
       ))}
     </div>

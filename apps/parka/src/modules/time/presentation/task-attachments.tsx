@@ -24,6 +24,7 @@ import {
 } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { ScrollBox, scrollToNew } from '@/shared/ui/scroll-box';
 import { Skeleton } from '@/shared/ui/skeleton';
 import type { Attachment, TaskId } from '../domain/models';
 import {
@@ -36,7 +37,6 @@ import {
 import { AttachmentViewer } from './attachment-viewer';
 import { useContext } from './context';
 import { DeleteDialog } from './delete-dialog';
-import { PREVIEW_COUNT, ShowMore } from './show-more';
 import { VideoTrimDialog } from './video-trim-dialog';
 import {
   TRIM_ATTACHMENT_MODAL,
@@ -108,6 +108,9 @@ const selectedId = (
 ): string | undefined =>
   stack.map(idOf).find((id): id is string => id !== null);
 
+/** Placeholder rows of a loading list. */
+const SKELETON_ROWS = 2;
+
 /** Files of a task: list, thumbnails, open, add and delete (after a confirmation). */
 export const TaskAttachments = ({ taskId }: { taskId: TaskId }) => {
   const { notify } = useContext();
@@ -117,7 +120,6 @@ export const TaskAttachments = ({ taskId }: { taskId: TaskId }) => {
   const [failed, setFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [expanded, setExpanded] = useState(false);
   const [sending, setSending] = useState<
     { key: string; name: string; percent: number }[]
   >([]);
@@ -217,7 +219,6 @@ export const TaskAttachments = ({ taskId }: { taskId: TaskId }) => {
 
   const upload = async (files: File[]) => {
     setUploading(true);
-    setExpanded(true);
     let count = items?.length ?? 0;
     for (const picked of files) {
       const first = attachmentRejection(picked);
@@ -367,147 +368,151 @@ export const TaskAttachments = ({ taskId }: { taskId: TaskId }) => {
         />
       </div>
 
-      {failed ? (
-        <div
-          role="alert"
-          data-e2e="time:attachments-error"
-          className="flex flex-col items-start gap-1 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm"
-        >
-          <p className="flex items-center gap-1.5 font-semibold">
-            <TriangleAlert className="h-4 w-4 text-danger" aria-hidden="true" />
-            Nie udało się wczytać załączników
-          </p>
-          <p className="font-mono text-xs text-danger">ATTACHMENTS_LOAD</p>
-          <p className="text-ink-soft">
-            Sprawdź połączenie i spróbuj jeszcze raz.
-          </p>
-          <Button
-            variant="ghost"
-            className="mt-1 w-auto px-3 py-1.5 text-xs"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((n) => n + 1);
-            }}
+      <ScrollBox
+        label="Lista załączników"
+        className="h-56"
+        data-e2e="time:attachments-box"
+      >
+        {failed ? (
+          <div
+            role="alert"
+            data-e2e="time:attachments-error"
+            className="flex flex-col items-start gap-1 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm"
           >
-            Spróbuj ponownie
-          </Button>
-        </div>
-      ) : !items ? (
-        <div
-          data-e2e="time:attachments-skeleton"
-          className="flex flex-col gap-1.5"
-        >
-          {Array.from({ length: PREVIEW_COUNT }, (_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </div>
-      ) : items.length === 0 && sending.length === 0 ? (
-        <EmptyState
-          variant="card"
-          icon={Paperclip}
-          title="Brak załączników"
-          description="Dodaj zdjęcie, wideo (do 20 MB), PDF lub plik tekstowy. Zdjęcia zostaną zmniejszone."
-          action={addButton}
-        />
-      ) : (
-        <ul className="flex flex-col gap-1.5">
-          {(expanded ? items : items.slice(0, PREVIEW_COUNT)).map((item) => (
-            <li
-              key={item.id}
-              data-e2e={`time:attachment:${item.id}`}
-              className="flex items-center gap-2 rounded-xl border border-line-strong bg-card px-3 py-2 text-sm"
+            <p className="flex items-center gap-1.5 font-semibold">
+              <TriangleAlert
+                className="h-4 w-4 text-danger"
+                aria-hidden="true"
+              />
+              Nie udało się wczytać załączników
+            </p>
+            <p className="font-mono text-xs text-danger">ATTACHMENTS_LOAD</p>
+            <p className="text-ink-soft">
+              Sprawdź połączenie i spróbuj jeszcze raz.
+            </p>
+            <Button
+              variant="ghost"
+              className="mt-1 w-auto px-3 py-1.5 text-xs"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
             >
-              <Thumb item={item} />
-              {item.status === 'ready' && isVideoMime(item.mime) ? (
+              Spróbuj ponownie
+            </Button>
+          </div>
+        ) : !items ? (
+          <div
+            data-e2e="time:attachments-skeleton"
+            className="flex flex-col gap-1.5"
+          >
+            {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : items.length === 0 && sending.length === 0 ? (
+          <EmptyState
+            variant="card"
+            icon={Paperclip}
+            className="h-full"
+            title="Brak załączników"
+            description="Dodaj zdjęcie, wideo (do 20 MB), PDF lub plik tekstowy. Zdjęcia zostaną zmniejszone."
+            action={addButton}
+          />
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                data-e2e={`time:attachment:${item.id}`}
+                className="flex items-center gap-2 rounded-xl border border-line-strong bg-card px-3 py-2 text-sm"
+              >
+                <Thumb item={item} />
+                {item.status === 'ready' && isVideoMime(item.mime) ? (
+                  <button
+                    type="button"
+                    data-e2e={`time:attachment-link:${item.id}`}
+                    onClick={() => openModal(viewAttachmentModal(item.id))}
+                    className="min-w-0 flex-1 truncate rounded-md text-left font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    {item.name}
+                  </button>
+                ) : item.status === 'ready' ? (
+                  <a
+                    data-e2e={`time:attachment-link:${item.id}`}
+                    href={API_ROUTER.timeAttachmentById(item.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-w-0 flex-1 truncate rounded-md font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    {item.name}
+                  </a>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate font-semibold">
+                    {item.name}
+                  </span>
+                )}
+                <span
+                  className={
+                    item.status === 'failed'
+                      ? 'shrink-0 text-xs text-danger'
+                      : 'shrink-0 text-xs text-ink-soft'
+                  }
+                >
+                  {item.status === 'uploading'
+                    ? 'Zapisywanie…'
+                    : item.status === 'failed'
+                      ? 'Błąd zapisu'
+                      : formatFileSize(item.size)}
+                </span>
                 <button
                   type="button"
-                  data-e2e={`time:attachment-link:${item.id}`}
-                  onClick={() => openModal(viewAttachmentModal(item.id))}
-                  className="min-w-0 flex-1 truncate rounded-md text-left font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  data-e2e={`time:attachment-delete:${item.id}`}
+                  aria-label={`Usuń plik ${item.name}`}
+                  onClick={() => openModal(deleteAttachmentModal(item.id))}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-danger hover:bg-danger-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 >
-                  {item.name}
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </button>
-              ) : item.status === 'ready' ? (
-                <a
-                  data-e2e={`time:attachment-link:${item.id}`}
-                  href={API_ROUTER.timeAttachmentById(item.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-w-0 flex-1 truncate rounded-md font-semibold text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                >
-                  {item.name}
-                </a>
-              ) : (
-                <span className="min-w-0 flex-1 truncate font-semibold">
-                  {item.name}
+              </li>
+            ))}
+            {sending.map((entry) => (
+              <li
+                key={entry.key}
+                ref={scrollToNew}
+                className="flex items-center gap-2 rounded-xl border border-line-strong bg-card px-3 py-2 text-sm"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                  <Loader2
+                    className="h-5 w-5 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
                 </span>
-              )}
-              <span
-                className={
-                  item.status === 'failed'
-                    ? 'shrink-0 text-xs text-danger'
-                    : 'shrink-0 text-xs text-ink-soft'
-                }
-              >
-                {item.status === 'uploading'
-                  ? 'Zapisywanie…'
-                  : item.status === 'failed'
-                    ? 'Błąd zapisu'
-                    : formatFileSize(item.size)}
-              </span>
-              <button
-                type="button"
-                data-e2e={`time:attachment-delete:${item.id}`}
-                aria-label={`Usuń plik ${item.name}`}
-                onClick={() => openModal(deleteAttachmentModal(item.id))}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-danger hover:bg-danger-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-          {sending.map((entry) => (
-            <li
-              key={entry.key}
-              className="flex items-center gap-2 rounded-xl border border-line-strong bg-card px-3 py-2 text-sm"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-                <Loader2
-                  className="h-5 w-5 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="truncate font-semibold">{entry.name}</span>
-                <progress
-                  aria-label={`Wysyłanie pliku ${entry.name}`}
-                  max={100}
-                  value={entry.percent}
-                  className="h-1.5 w-full accent-brand"
-                />
-              </div>
-              <span className="shrink-0 text-xs text-ink-soft">
-                {entry.percent}%
-              </span>
-              <button
-                type="button"
-                aria-label={`Anuluj wysyłanie pliku ${entry.name}`}
-                onClick={() => cancels.current.get(entry.key)?.abort()}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {items && !expanded ? (
-        <ShowMore
-          data-e2e="time:attachments-more"
-          hidden={items.length - PREVIEW_COUNT}
-          onClick={() => setExpanded(true)}
-        />
-      ) : null}
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="truncate font-semibold">{entry.name}</span>
+                  <progress
+                    aria-label={`Wysyłanie pliku ${entry.name}`}
+                    max={100}
+                    value={entry.percent}
+                    className="h-1.5 w-full accent-brand"
+                  />
+                </div>
+                <span className="shrink-0 text-xs text-ink-soft">
+                  {entry.percent}%
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Anuluj wysyłanie pliku ${entry.name}`}
+                  onClick={() => cancels.current.get(entry.key)?.abort()}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ScrollBox>
 
       {trim && stack.includes(TRIM_ATTACHMENT_MODAL) ? (
         <VideoTrimDialog

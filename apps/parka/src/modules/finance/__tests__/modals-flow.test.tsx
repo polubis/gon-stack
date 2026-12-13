@@ -26,39 +26,44 @@ const stubExpenses = () => {
   answerApi(server, ({ url }) => readBody(url, { expenses }));
 };
 
-const openAllExpenses = async (user: ReturnType<typeof userEvent.setup>) => {
-  await screen.findByText('Sklep 2');
-  await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
+/** The list popup of one day of the spending chart: all eight expenses. */
+const DAY = `${currentMonth()}-02`;
+const DAY_LIST = `bucket:${DAY}_${DAY}`;
+
+const openDayList = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(
+    await screen.findByRole('button', { name: /80,00.*pokaż wydatki/ }),
+  );
   return within(await screen.findByRole('dialog'));
 };
 
 const dialogs = () => screen.queryAllByRole('dialog', { hidden: true });
 
 describe('finance modals', () => {
-  it('stacks an expense popup over the open expenses list', async () => {
+  it('stacks an expense popup over the open day list', async () => {
     stubExpenses();
     const user = userEvent.setup();
     render(<Main />);
 
-    const list = await openAllExpenses(user);
+    const list = await openDayList(user);
     await user.click(list.getByRole('button', { name: /^Sklep 0/ }));
 
     await waitFor(() => expect(dialogs()).toHaveLength(2));
-    expect(modalsInUrl()).toEqual(['expenses', 'expense:e-0']);
+    expect(modalsInUrl()).toEqual([DAY_LIST, 'expense:e-0']);
   });
 
   it('closes only the top popup on browser Back', async () => {
     stubExpenses();
     const user = userEvent.setup();
     render(<Main />);
-    const list = await openAllExpenses(user);
+    const list = await openDayList(user);
     await user.click(list.getByRole('button', { name: /^Sklep 0/ }));
     await waitFor(() => expect(dialogs()).toHaveLength(2));
 
     window.history.back();
 
     await waitFor(() => expect(dialogs()).toHaveLength(1));
-    expect(modalsInUrl()).toEqual(['expenses']);
+    expect(modalsInUrl()).toEqual([DAY_LIST]);
     window.history.back();
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     expect(modalsInUrl()).toEqual([]);
@@ -68,7 +73,7 @@ describe('finance modals', () => {
     stubExpenses();
     const user = userEvent.setup();
     render(<Main />);
-    const list = await openAllExpenses(user);
+    const list = await openDayList(user);
     await user.click(list.getByRole('button', { name: /^Sklep 0/ }));
     await waitFor(() => expect(dialogs()).toHaveLength(2));
 
@@ -76,26 +81,30 @@ describe('finance modals', () => {
     await user.click(top.getByRole('button', { name: 'Zamknij' }));
 
     await waitFor(() => expect(dialogs()).toHaveLength(1));
-    expect(modalsInUrl()).toEqual(['expenses']);
+    expect(modalsInUrl()).toEqual([DAY_LIST]);
   });
 
   it('closing with Escape removes only the top popup', async () => {
     stubExpenses();
     const user = userEvent.setup();
     render(<Main />);
-    const list = await openAllExpenses(user);
+    const list = await openDayList(user);
     await user.click(list.getByRole('button', { name: /^Sklep 0/ }));
     await waitFor(() => expect(dialogs()).toHaveLength(2));
 
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(dialogs()).toHaveLength(1));
-    expect(modalsInUrl()).toEqual(['expenses']);
+    expect(modalsInUrl()).toEqual([DAY_LIST]);
   });
 
   it('opens the stack from the URL on load', async () => {
     stubExpenses();
-    window.history.replaceState(null, '', '/?modal=expenses&modal=expense:e-3');
+    window.history.replaceState(
+      null,
+      '',
+      `/?modal=${DAY_LIST}&modal=expense:e-3`,
+    );
 
     render(<Main />);
 
@@ -105,12 +114,12 @@ describe('finance modals', () => {
 
   it('closes a deep-linked popup without leaving the page', async () => {
     stubExpenses();
-    window.history.replaceState(null, '', '/?modal=expenses');
+    window.history.replaceState(null, '', `/?modal=${DAY_LIST}`);
     const user = userEvent.setup();
     render(<Main />);
 
     const list = within(await screen.findByRole('dialog'));
-    await user.click(list.getByRole('button', { name: 'Zamknij' }));
+    await user.click(list.getAllByRole('button', { name: 'Zamknij' })[0]!);
 
     await waitFor(() => expect(dialogs()).toHaveLength(0));
     expect(modalsInUrl()).toEqual([]);

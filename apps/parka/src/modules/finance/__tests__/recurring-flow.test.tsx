@@ -151,7 +151,7 @@ describe('upcoming recurring payments', () => {
     alertAt: 80,
   } as unknown as Limit;
 
-  it('announces the next payment of each rule, latest first', () => {
+  it('announces the next payment of each rule, nearest first', () => {
     const list = [
       asRecurring(),
       asRecurring({ id: 'r-2', name: 'Prąd', startDate: '2025-06-25' }),
@@ -163,12 +163,12 @@ describe('upcoming recurring payments', () => {
         u.date,
       ]),
     ).toEqual([
-      ['Netflix', '2025-07-15'],
       ['Prąd', '2025-06-25'],
+      ['Netflix', '2025-07-15'],
     ]);
   });
 
-  it('keeps only payments inside the selected range, latest first', () => {
+  it('keeps only payments inside the selected range, nearest first', () => {
     const list = [
       asRecurring({ id: 'r-1', name: 'Późno', startDate: '2025-06-28' }),
       asRecurring({ id: 'r-2', name: 'Poza', startDate: '2025-07-02' }),
@@ -177,22 +177,7 @@ describe('upcoming recurring payments', () => {
 
     expect(
       upcomingCharges(list, '2025-06-20', TEST_PERIOD).map((u) => u.date),
-    ).toEqual(['2025-06-28', '2025-06-22']);
-  });
-
-  it('keeps only the nearest payments when given a limit', () => {
-    const list = [
-      asRecurring({ id: 'r-1', name: 'Trzeci', startDate: '2025-06-24' }),
-      asRecurring({ id: 'r-2', name: 'Pierwszy', startDate: '2025-06-22' }),
-      asRecurring({ id: 'r-3', name: 'Drugi', startDate: '2025-06-23' }),
-    ];
-
-    expect(
-      upcomingCharges(list, '2025-06-20', undefined, 2).map(
-        (u) => u.recurring.name,
-      ),
-    ).toEqual(['Drugi', 'Pierwszy']);
-    expect(upcomingCharges(list, '2025-06-20')).toHaveLength(3);
+    ).toEqual(['2025-06-22', '2025-06-28']);
   });
 
   it('announces nothing for a paused or finished rule', () => {

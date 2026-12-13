@@ -4,17 +4,14 @@ import {
   NEW_CATEGORY_MODAL,
 } from '@/modules/categories/presentation/modal-ids';
 import { categoryLabel } from '@/shared/i18n/category-label';
-import { openModal, useModal } from '@/shared/router/modal-stack';
+import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
-import { MAX_VISIBLE_CATEGORIES } from '../configuration/constraints';
 import type { Period } from '@/shared/period/period';
 import type { Summary } from '../domain/models';
 import { periodTitle } from '../domain/period';
 import { Donut } from './charts';
-import { DetailDialog } from './detail-dialog';
-import { CATEGORIES_MODAL } from './modal-ids';
 
 const NewCategory = ({ label = 'Dodaj' }: { label?: string }) => (
   <Button
@@ -35,7 +32,6 @@ export const CategoriesCard = ({
   period: Period;
   summary: Summary;
 }) => {
-  const all = useModal(CATEGORIES_MODAL);
   const slices = summary.categories.map((c) => ({
     label: categoryLabel(c.name),
     value: c.amount,
@@ -63,30 +59,14 @@ export const CategoriesCard = ({
         <EmptyState
           variant="card"
           data-e2e="finance:categories-empty"
-          className="min-h-40"
+          className="h-92 sm:h-48"
           icon={ChartPie}
           title="Brak podziału na kategorie"
           description={`Podział pojawi się po dodaniu wydatków: ${periodTitle(period)}.`}
           action={<NewCategory label="Dodaj kategorię" />}
         />
       ) : (
-        <Donut
-          caption={caption}
-          slices={slices}
-          rows={MAX_VISIBLE_CATEGORIES}
-          onShowAll={all.open}
-        />
-      )}
-      {all.isOpen && (
-        <DetailDialog
-          modal={CATEGORIES_MODAL}
-          data-e2e="finance:categories-dialog"
-          title="Kategorie"
-          description={periodTitle(period)}
-          onClose={all.close}
-        >
-          <Donut caption={caption} slices={slices} />
-        </DetailDialog>
+        <Donut caption={caption} slices={slices} />
       )}
     </Card>
   );

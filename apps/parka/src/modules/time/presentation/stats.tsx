@@ -4,11 +4,9 @@ import { cn } from '@repo/react-kit/cn';
 import { Donut } from '@/shared/ui/charts';
 import { ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { FoldedBox } from '@/shared/ui/folded-box';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 import { Card } from '@/shared/ui/layout';
 
-/** Legend/list rows that surely overflow the folded box. */
-const FOLD_ROWS = 7;
 import { Ring } from '@/shared/ui/ring';
 import {
   BucketChart,
@@ -112,11 +110,7 @@ const StatusCard = ({ stats }: { stats: TaskStats }) => (
 const CategoriesCard = ({ stats }: { stats: TaskStats }) => (
   <Card data-e2e="time:stats" className="space-y-4 xl:col-span-6">
     <CardTitle>Kategorie</CardTitle>
-    <FoldedBox
-      modal="stats-categories"
-      title="Kategorie"
-      overflowing={stats.byCategory.length > FOLD_ROWS}
-    >
+    <ScrollBox label="Lista kategorii">
       <Donut
         caption="Podział zadań wg kategorii"
         format={(value) => String(value)}
@@ -126,7 +120,7 @@ const CategoriesCard = ({ stats }: { stats: TaskStats }) => (
           color: c.color,
         }))}
       />
-    </FoldedBox>
+    </ScrollBox>
   </Card>
 );
 
@@ -189,11 +183,7 @@ const ActiveCard = ({ stats }: { stats: TaskStats }) => (
         description="Oznacz zadanie jako w trakcie, a pojawi się tutaj."
       />
     ) : (
-      <FoldedBox
-        modal="stats-active"
-        title="W trakcie"
-        overflowing={stats.active.length > FOLD_ROWS}
-      >
+      <ScrollBox label="Lista zadań w trakcie">
         <ul data-e2e="time:stats-active" className="flex flex-col gap-2">
           {stats.active.map((task) => (
             <li key={task.id} className="flex items-baseline gap-2 text-sm">
@@ -208,7 +198,7 @@ const ActiveCard = ({ stats }: { stats: TaskStats }) => (
             </li>
           ))}
         </ul>
-      </FoldedBox>
+      </ScrollBox>
     )}
   </Card>
 );

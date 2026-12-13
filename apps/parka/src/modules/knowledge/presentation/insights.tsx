@@ -3,7 +3,7 @@ import { Tags } from 'lucide-react';
 import { Donut } from '@/shared/ui/charts';
 import { ProgressBar } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { FoldedBox } from '@/shared/ui/folded-box';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 import { Card } from '@/shared/ui/layout';
 import {
   BucketChart,
@@ -16,9 +16,6 @@ import { useContext } from './context';
 
 /** Tags the card lists: the most used ones. */
 const TOP_TAGS = 5;
-
-/** Legend/list rows that surely overflow the folded box. */
-const FOLD_ROWS = 6;
 
 const decimal = (value: number): string =>
   value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
@@ -51,11 +48,7 @@ const CategoriesCard = ({ stats }: { stats: KnowledgeStats }) => (
     className="space-y-4 xl:col-span-6"
   >
     <CardTitle>Kategorie</CardTitle>
-    <FoldedBox
-      modal="stats-categories"
-      title="Kategorie"
-      overflowing={stats.byCategory.length > FOLD_ROWS}
-    >
+    <ScrollBox label="Lista kategorii">
       <Donut
         caption="Podział tematów wg kategorii"
         format={(value) => String(value)}
@@ -65,18 +58,14 @@ const CategoriesCard = ({ stats }: { stats: KnowledgeStats }) => (
           color: c.color ?? 'var(--track-strong)',
         }))}
       />
-    </FoldedBox>
+    </ScrollBox>
   </Card>
 );
 
 const CatalogsCard = ({ stats }: { stats: KnowledgeStats }) => (
   <Card data-e2e="knowledge:stats-catalogs" className="space-y-4 xl:col-span-6">
     <CardTitle>Katalogi</CardTitle>
-    <FoldedBox
-      modal="stats-catalogs"
-      title="Katalogi"
-      overflowing={stats.byCatalog.length > FOLD_ROWS}
-    >
+    <ScrollBox label="Lista katalogów">
       <ul className="space-y-4">
         {stats.byCatalog.map((entry) => (
           <li key={entry.id} className="space-y-1.5">
@@ -98,7 +87,7 @@ const CatalogsCard = ({ stats }: { stats: KnowledgeStats }) => (
           </li>
         ))}
       </ul>
-    </FoldedBox>
+    </ScrollBox>
   </Card>
 );
 
@@ -136,7 +125,7 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
         description="Otaguj temat, a pojawi się tutaj."
       />
     ) : (
-      <FoldedBox modal="stats-tags" title="Tagi">
+      <ScrollBox label="Lista tagów">
         <ul data-e2e="knowledge:stats-tags" className="space-y-4">
           {stats.byTag.slice(0, TOP_TAGS).map((tag) => (
             <li key={tag.id} className="space-y-1.5">
@@ -158,7 +147,7 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
             </li>
           ))}
         </ul>
-      </FoldedBox>
+      </ScrollBox>
     )}
   </Card>
 );

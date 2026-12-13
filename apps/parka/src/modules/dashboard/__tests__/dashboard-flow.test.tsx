@@ -173,8 +173,7 @@ const stubApi = ({
 const section = (name: string) => screen.getByRole('region', { name });
 
 describe('dashboard', () => {
-  it('folds a long list of today tasks behind a button that opens them all', async () => {
-    const user = userEvent.setup();
+  it('holds every open task of today in a scrollable box', async () => {
     stubApi({
       time: {
         data: {
@@ -188,14 +187,16 @@ describe('dashboard', () => {
 
     render(<Main />);
 
-    await user.click(
-      await within(section('Czas')).findByRole('button', {
-        name: 'Pokaż wszystkie',
+    const box = within(
+      await within(section('Czas')).findByRole('group', {
+        name: 'Zadania na dziś',
       }),
     );
 
-    const popup = within(await screen.findByRole('dialog'));
-    expect(popup.getAllByText(/^Zadanie long-\d$/)).toHaveLength(7);
+    expect(box.getAllByText(/^Zadanie long-\d$/)).toHaveLength(7);
+    expect(
+      screen.queryByRole('button', { name: 'Pokaż wszystkie' }),
+    ).toBeNull();
   });
 
   it('titles itself a summary and sums up every module', async () => {

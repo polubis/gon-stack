@@ -74,7 +74,7 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
           }
         />
       ) : (
-        <TopicList topics={backlog} scope="backlog" folded={false} grouped />
+        <TopicList topics={backlog} scope="backlog" inModal grouped />
       )}
     </ModalShell>
   );

@@ -1,7 +1,7 @@
 import { cn } from '@repo/react-kit/cn';
 import {
   EXPENSES_LIST_HEIGHT,
-  MAX_VISIBLE_EXPENSES,
+  SKELETON_EXPENSE_ROWS,
 } from '../configuration/constraints';
 import { Card } from '@/shared/ui/layout';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -68,7 +68,7 @@ export const FinanceSkeleton = () => (
           EXPENSES_LIST_HEIGHT,
         )}
       >
-        {Array.from({ length: MAX_VISIBLE_EXPENSES }, (_, i) => (
+        {Array.from({ length: SKELETON_EXPENSE_ROWS }, (_, i) => (
           <li key={i} className="flex items-center gap-3 px-2 py-2">
             <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
             <span className="flex flex-1 flex-col gap-1.5">
@@ -91,7 +91,7 @@ export const FinanceSkeleton = () => (
       </div>
       <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
         <Skeleton className="h-40 w-40 shrink-0 rounded-full" />
-        <div className="w-full min-w-0 space-y-1.5 sm:flex-1">
+        <div className="h-48 w-full min-w-0 space-y-1.5 sm:flex-1">
           <Rows count={3} className="h-5 w-full" />
         </div>
       </div>

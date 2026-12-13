@@ -19,7 +19,6 @@ import {
   NEW_BACKLOG_TOPIC_MODAL,
   NEW_SHARE_MODAL,
   SHARES_MODAL,
-  TOPICS_MODAL,
   editModal,
   editShareModal,
   newModal,
@@ -38,7 +37,6 @@ import { SharesDialog } from './shares-dialog';
 import { ReelsDialog } from './reels-dialog';
 import { TagDialog } from './tag-dialog';
 import { TopicDialog } from './topic-dialog';
-import { TopicsDialog } from './topics-dialog';
 
 /** Opens the form again once the one just closed has left the URL (stepping Back is async). */
 const reopen = (modal: string): void => {
@@ -144,8 +142,6 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       return <FiltersDrawer key={modal} modal={modal} />;
     if (modal === BACKLOG_MODAL)
       return <BacklogDialog key={modal} modal={modal} />;
-    if (modal === TOPICS_MODAL)
-      return <TopicsDialog key={modal} modal={modal} />;
     if (modal === SHARES_MODAL)
       return <SharesDialog key={modal} modal={modal} />;
     if (modal === NEW_SHARE_MODAL)

@@ -40,12 +40,9 @@ export const DetailDialog = ({
   'data-e2e':
     | 'finance:detail'
     | 'finance:recurring-dialog'
-    | 'finance:categories-dialog'
     | 'finance:limits-dialog'
     | 'finance:limit-dialog'
-    | 'finance:expenses-dialog'
-    | 'finance:bucket-dialog'
-    | 'finance:upcoming-dialog';
+    | 'finance:bucket-dialog';
 }) => {
   useModalMounted(modal);
   return (

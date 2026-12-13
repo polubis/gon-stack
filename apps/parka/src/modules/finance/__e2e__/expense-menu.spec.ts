@@ -12,7 +12,7 @@ const month = (): string => {
 
 const FOOD = { id: 'cat-1', name: 'Spożywcze', icon: 'cart', color: '#0f7a4f' };
 
-/** Eight expenses: the tile shows six, "show all" lists them all. */
+/** Eight expenses: more than the list box shows at once. */
 const SEED: Seed = {
   categories: [FOOD],
   expenses: Array.from({ length: 8 }, (_, i) => ({
@@ -31,16 +31,14 @@ const SEED: Seed = {
 };
 
 const commands = {
-  'i open the full expenses list': async ({ page, getByE2e }) => {
+  'i open the finance': async ({ page }) => {
     await signInAsTestUser(page);
     await installBackend(page, SEED);
     await page.goto(APP_ROUTER.finance());
     await page.waitForLoadState('networkidle');
-    await getByE2e('finance:expenses-toggle').click();
-    await expect(getByE2e('finance:expenses-dialog')).toBeVisible();
   },
-  'i click More on an expense in the list': async ({ getByE2e }) => {
-    await getByE2e('finance:expenses-dialog')
+  'i click More on the last expense of the list': async ({ getByE2e }) => {
+    await getByE2e('finance:expenses-box')
       .getByRole('button', { name: 'Więcej: Sklep e-0' })
       .click();
   },
@@ -52,10 +50,10 @@ const commands = {
   },
 } satisfies CommandRegistry<Ctx>;
 
-test('More in the full expenses list opens one menu', async ({ e2e }) => {
+test('More on a row reached by scrolling opens one menu', async ({ e2e }) => {
   await interpreter(commands, e2e)(
-    ['i open the full expenses list'],
-    ['i click More on an expense in the list'],
+    ['i open the finance'],
+    ['i click More on the last expense of the list'],
     ['one Duplicate action is shown'],
   );
 });

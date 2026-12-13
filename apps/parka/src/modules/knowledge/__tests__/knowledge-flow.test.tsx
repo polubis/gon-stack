@@ -459,24 +459,21 @@ describe('knowledge filters', () => {
 });
 
 describe('long topic list', () => {
-  it('folds extra topics behind a button that opens all of them in a modal', async () => {
-    const user = userEvent.setup();
+  it('holds every topic in the list box, with no button to open more', async () => {
     seed();
     backend.state.topics = Array.from({ length: 8 }, (_, i) =>
       topic({ id: `t-${i}`, title: `Temat ${i + 1}`, position: i }),
     );
     renderKnowledge();
 
-    expect(await screen.findByText('Temat 6')).toBeVisible();
-    expect(screen.queryByText('Temat 7')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
-
-    const dialog = within(
-      await screen.findByRole('dialog', { name: 'Tematy' }),
+    const box = within(
+      await screen.findByRole('group', { name: 'Lista tematów' }),
     );
-    expect(dialog.getByText('Temat 8')).toBeVisible();
+
+    expect(await box.findByText('Temat 8')).toBeVisible();
+    expect(box.getByText('Temat 1')).toBeVisible();
     expect(
-      dialog.queryByRole('button', { name: /Pokaż wszystkie/ }),
+      screen.queryByRole('button', { name: /Pokaż wszystkie/ }),
     ).toBeNull();
   });
 });

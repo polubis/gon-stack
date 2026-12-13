@@ -3,7 +3,7 @@ import { cn } from '@repo/react-kit/cn';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { FoldedBox } from '@/shared/ui/folded-box';
+import { ScrollBox } from '@/shared/ui/scroll-box';
 import { Ring } from '@/shared/ui/ring';
 import { Skeleton } from '@/shared/ui/skeleton';
 import {
@@ -153,14 +153,9 @@ const Ready = ({ data }: { data: TimeSnapshot }) => {
           </ul>
         </div>
       </div>
-      <FoldedBox
-        modal="dashboard-today"
-        title="Zadania na dziś"
-        overflowing={data.todayOpen.length > TODAY_TASKS}
-        className="h-43"
-      >
+      <ScrollBox label="Zadania na dziś" className="h-43">
         <TodayList data={data} />
-      </FoldedBox>
+      </ScrollBox>
       <WeekStrip data={data} />
     </>
   );

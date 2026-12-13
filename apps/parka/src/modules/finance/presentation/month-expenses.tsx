@@ -1,6 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Plus, Receipt } from 'lucide-react';
-import { useModal } from '@/shared/router/modal-stack';
 import { categoryLabel } from '@/shared/i18n/category-label';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { CategoryAvatar } from '@/shared/ui/category-chip';
@@ -16,7 +15,7 @@ import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { cn } from '@repo/react-kit/cn';
 import {
   EXPENSES_LIST_HEIGHT,
-  MAX_VISIBLE_EXPENSES,
+  UPCOMING_LIST_HEIGHT,
 } from '../configuration/constraints';
 import { containsDate, todayDay, type Period } from '@/shared/period/period';
 import {
@@ -40,20 +39,17 @@ import type {
   ExpenseId,
   Upcoming,
 } from '../domain/models';
-import { DetailDialog } from './detail-dialog';
 import { DeviceBadge } from './device-badge';
 import { useContext } from './context';
 import { ExpenseMenu } from './expense-menu';
-import { EXPENSES_MODAL, UPCOMING_MODAL } from './modal-ids';
 import { RecurringMark, UpcomingBadge } from './recurring-badge';
-import { ShowAllFade } from '@/shared/ui/show-all-fade';
+import { CARD_BOTTOM_CORNER, ScrollBox } from '@/shared/ui/scroll-box';
 import {
   categoryOf,
   categoryTabs,
   expensesInPeriod,
   sumAmount,
   touchesCategory,
-  UPCOMING_LIMIT,
   upcomingCharges,
 } from './selectors';
 
@@ -295,20 +291,17 @@ const UpcomingRows = ({
 
 /**
  * Payments the recurring rules will charge next: a projection, not expenses,
- * so they sit apart from the list and never reach a sum. Shows the nearest
- * few; `onShowAll` opens the rest.
+ * so they sit apart from the list and never reach a sum. Nearest first, the
+ * rest reached by scrolling.
  */
 const UpcomingList = ({
   upcoming,
   categories,
   onSelect,
-  onShowAll,
 }: {
   upcoming: Upcoming[];
   categories: Category[];
   onSelect: (id: ExpenseId) => void;
-  /** Present when more payments exist than the panel shows. */
-  onShowAll?: () => void;
 }) => (
   <section
     aria-labelledby="upcoming-expenses"
@@ -321,23 +314,17 @@ const UpcomingList = ({
     >
       Nadchodzące · nie wliczone do podsumowania
     </h3>
-    <UpcomingRows
-      upcoming={upcoming}
-      categories={categories}
-      onSelect={onSelect}
-    />
-    {onShowAll ? (
-      <div className="flex justify-center pt-1">
-        <Button
-          variant="ghost"
-          className="w-auto px-3 py-1.5"
-          onClick={onShowAll}
-          data-e2e="finance:upcoming-toggle"
-        >
-          Pokaż wszystkie
-        </Button>
-      </div>
-    ) : null}
+    <ScrollBox
+      label="Lista nadchodzących płatności"
+      className={UPCOMING_LIST_HEIGHT}
+      data-e2e="finance:upcoming-box"
+    >
+      <UpcomingRows
+        upcoming={upcoming}
+        categories={categories}
+        onSelect={onSelect}
+      />
+    </ScrollBox>
   </section>
 );
 
@@ -364,12 +351,9 @@ const useListScope = (period: string, filter: string, loading: boolean) => {
 export const MonthExpenses = ({
   period,
   onSelect,
-  preview = false,
 }: {
   period: Period;
   onSelect: (id: ExpenseId) => void;
-  /** A swipe neighbour: same card, but it opens no dialogs. */
-  preview?: boolean;
 }) => {
   const ctx = useContext();
   const expenses = ctx.useExpenses();
@@ -378,17 +362,16 @@ export const MonthExpenses = ({
   const filters = ctx.useFilters();
   const narrowed = activeFilterCount(filters) > 0;
   const [filter, setFilter] = useState<CategoryId | null>(null);
-  const all = useModal(EXPENSES_MODAL);
-  const allUpcoming = useModal(UPCOMING_MODAL);
   const loading = ctx.useLoading();
 
   const today = todayDay();
-  // Only the present period looks ahead; a past one is just history.
-  const upcoming = containsDate(period, today)
-    ? upcomingCharges(recurring, today, period, UPCOMING_LIMIT)
-    : [];
-  // The modal lists every rule, however far its next payment is.
-  const everyUpcoming = upcomingCharges(recurring, today);
+  // Only the present period looks ahead; a past one is just history. The panel
+  // then lists every rule's next payment, however far.
+  const upcoming =
+    containsDate(period, today) &&
+    upcomingCharges(recurring, today, period).length > 0
+      ? upcomingCharges(recurring, today)
+      : [];
   const inPeriod = sortExpenses(
     expensesInPeriod(expenses, period),
     filters.sort,
@@ -456,23 +439,21 @@ export const MonthExpenses = ({
             upcoming={upcoming}
             categories={categories}
             onSelect={onSelect}
-            onShowAll={
-              everyUpcoming.length > upcoming.length
-                ? allUpcoming.open
-                : undefined
-            }
           />
         ) : null}
 
-        <div
+        <ScrollBox
+          label="Lista wydatków"
           className={cn(
-            'relative overflow-hidden',
             LIST_BLEED.card.list,
+            CARD_BOTTOM_CORNER,
             EXPENSES_LIST_HEIGHT,
+            'pr-0',
           )}
+          data-e2e="finance:expenses-box"
         >
           <ExpenseList
-            expenses={visible.slice(0, MAX_VISIBLE_EXPENSES)}
+            expenses={visible}
             categories={categories}
             onSelect={onSelect}
             scope={scope}
@@ -526,49 +507,8 @@ export const MonthExpenses = ({
               />
             }
           />
-          {visible.length > MAX_VISIBLE_EXPENSES && (
-            <ShowAllFade
-              onClick={all.open}
-              data-e2e="finance:expenses-toggle"
-            />
-          )}
-        </div>
+        </ScrollBox>
       </div>
-      {!preview && allUpcoming.isOpen && (
-        <DetailDialog
-          modal={UPCOMING_MODAL}
-          data-e2e="finance:upcoming-dialog"
-          title="Nadchodzące"
-          description="Następna płatność każdej reguły · nie wliczone do podsumowania"
-          onClose={allUpcoming.close}
-        >
-          <UpcomingRows
-            upcoming={everyUpcoming}
-            categories={categories}
-            onSelect={onSelect}
-          />
-        </DetailDialog>
-      )}
-      {!preview && all.isOpen && (
-        <DetailDialog
-          modal={EXPENSES_MODAL}
-          data-e2e="finance:expenses-dialog"
-          title="Wydatki"
-          description={periodTitle(period)}
-          onClose={all.close}
-        >
-          <ExpenseList
-            expenses={visible}
-            categories={categories}
-            onSelect={onSelect}
-            scope={scope}
-            menuScope="all"
-            period={period}
-            bleed="modal"
-            sums={sums}
-          />
-        </DetailDialog>
-      )}
     </Card>
   );
 };

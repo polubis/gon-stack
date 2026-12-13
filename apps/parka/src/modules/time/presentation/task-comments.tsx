@@ -15,6 +15,7 @@ import {
 import { ClearableTextarea } from '@/shared/ui/clearable';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { ScrollBox, scrollToNew } from '@/shared/ui/scroll-box';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { COMMENT_MAX_LENGTH } from '../configuration/constraints';
 import { formatCommentTime } from '../domain/comment-time';
@@ -29,7 +30,6 @@ import { CommentAvatar } from './comment-avatar';
 import { useContext } from './context';
 import { DeleteDialog } from './delete-dialog';
 import { deleteCommentModal, deletedCommentIdOf } from './modal-ids';
-import { PREVIEW_COUNT, ShowMore } from './show-more';
 
 const PENDING = 'pending:';
 
@@ -147,6 +147,7 @@ const Item = ({
   const author = authorOf(comment, owner);
   return (
     <li
+      ref={pending ? scrollToNew : undefined}
       data-e2e={`time:comment:${comment.id}`}
       aria-busy={pending}
       className={cn(
@@ -225,6 +226,9 @@ const Item = ({
   );
 };
 
+/** Placeholder rows of a loading list. */
+const SKELETON_ROWS = 2;
+
 /** Optional notes under a task: list, add, edit and delete (after a confirmation). */
 export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
   const { notify } = useContext();
@@ -236,7 +240,6 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [composing, setComposing] = useState(false);
-  const [expanded, setExpanded] = useState(false);
   const [editingId, setEditingId] = useState<string>();
   const counter = useRef(0);
 
@@ -268,7 +271,6 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
   const add = async (body: string) => {
     const tempId = `${PENDING}${++counter.current}`;
     setComposing(false);
-    setExpanded(true);
     patch((current) => [
       ...current,
       {
@@ -371,88 +373,83 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
         {composing || items?.length === 0 ? null : addButton}
       </div>
 
-      {failed ? (
-        <div
-          role="alert"
-          data-e2e="time:comments-error"
-          className="flex flex-col items-start gap-1 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm"
-        >
-          <p className="flex items-center gap-1.5 font-semibold">
-            <TriangleAlert className="h-4 w-4 text-danger" aria-hidden="true" />
-            Nie udało się wczytać komentarzy
-          </p>
-          <p className="font-mono text-xs text-danger">COMMENTS_LOAD</p>
-          <p className="text-ink-soft">
-            Sprawdź połączenie i spróbuj jeszcze raz.
-          </p>
-          <Button
-            variant="ghost"
-            className="mt-1 w-auto px-3 py-1.5 text-xs"
-            onClick={() => {
-              setFailed(false);
-              setAttempt((n) => n + 1);
-            }}
+      <ScrollBox
+        label="Lista komentarzy"
+        className="h-56"
+        data-e2e="time:comments-box"
+      >
+        {failed ? (
+          <div
+            role="alert"
+            data-e2e="time:comments-error"
+            className="flex flex-col items-start gap-1 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm"
           >
-            Spróbuj ponownie
-          </Button>
-        </div>
-      ) : !loaded ? (
-        <div
-          data-e2e="time:comments-skeleton"
-          className="flex flex-col gap-1.5"
-        >
-          {Array.from({ length: PREVIEW_COUNT }, (_, i) => (
-            <Skeleton key={i} className="h-14 w-full" />
-          ))}
-        </div>
-      ) : (
-        <>
-          {loaded.items.length === 0 && !composing ? (
-            <EmptyState
-              data-e2e="time:comments-empty"
-              variant="card"
-              icon={MessageSquare}
-              title="Brak komentarzy"
-              description="Dodaj notatkę do tego zadania. Komentarze są opcjonalne."
-              action={addButton}
-            />
-          ) : null}
-          {loaded.items.length > 0 ? (
-            <ul className="flex flex-col gap-1.5">
-              {(expanded
-                ? loaded.items
-                : loaded.items.slice(0, PREVIEW_COUNT)
-              ).map((comment) => (
-                <Item
-                  key={comment.id}
-                  comment={comment}
-                  owner={loaded.owner}
-                  editing={editingId === comment.id}
-                  onEdit={() => setEditingId(comment.id)}
-                  onCancelEdit={() => setEditingId(undefined)}
-                  onSave={(body) => void save(comment, body)}
-                />
-              ))}
-            </ul>
-          ) : null}
-          {expanded ? null : (
-            <ShowMore
-              data-e2e="time:comments-more"
-              hidden={loaded.items.length - PREVIEW_COUNT}
-              onClick={() => setExpanded(true)}
-            />
-          )}
-          {composing ? (
-            <Editor
-              initial=""
-              label="Nowy komentarz"
-              submitLabel="Dodaj"
-              onSubmit={(body) => void add(body)}
-              onCancel={() => setComposing(false)}
-            />
-          ) : null}
-        </>
-      )}
+            <p className="flex items-center gap-1.5 font-semibold">
+              <TriangleAlert
+                className="h-4 w-4 text-danger"
+                aria-hidden="true"
+              />
+              Nie udało się wczytać komentarzy
+            </p>
+            <p className="font-mono text-xs text-danger">COMMENTS_LOAD</p>
+            <p className="text-ink-soft">
+              Sprawdź połączenie i spróbuj jeszcze raz.
+            </p>
+            <Button
+              variant="ghost"
+              className="mt-1 w-auto px-3 py-1.5 text-xs"
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Spróbuj ponownie
+            </Button>
+          </div>
+        ) : !loaded ? (
+          <div
+            data-e2e="time:comments-skeleton"
+            className="flex flex-col gap-1.5"
+          >
+            {Array.from({ length: SKELETON_ROWS }, (_, i) => (
+              <Skeleton key={i} className="h-14 w-full" />
+            ))}
+          </div>
+        ) : loaded.items.length === 0 ? (
+          <EmptyState
+            data-e2e="time:comments-empty"
+            variant="card"
+            icon={MessageSquare}
+            className="h-full"
+            title="Brak komentarzy"
+            description="Dodaj notatkę do tego zadania. Komentarze są opcjonalne."
+            action={composing ? undefined : addButton}
+          />
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {loaded.items.map((comment) => (
+              <Item
+                key={comment.id}
+                comment={comment}
+                owner={loaded.owner}
+                editing={editingId === comment.id}
+                onEdit={() => setEditingId(comment.id)}
+                onCancelEdit={() => setEditingId(undefined)}
+                onSave={(body) => void save(comment, body)}
+              />
+            ))}
+          </ul>
+        )}
+      </ScrollBox>
+      {composing && loaded ? (
+        <Editor
+          initial=""
+          label="Nowy komentarz"
+          submitLabel="Dodaj"
+          onSubmit={(body) => void add(body)}
+          onCancel={() => setComposing(false)}
+        />
+      ) : null}
 
       {deleting ? (
         <DeleteDialog

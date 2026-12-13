@@ -120,7 +120,7 @@ describe('finance screen', () => {
     expect(legend.getByText('100%')).toBeTruthy();
   });
 
-  it('shows only six categories on the card', async () => {
+  it('lists every category in the legend box', async () => {
     const categories = Array.from({ length: 8 }, (_, i) => ({
       id: `c-${i}`,
       name: `Kat ${i}`,
@@ -135,33 +135,14 @@ describe('finance screen', () => {
     render(<Main />);
 
     const legend = within(await legendOfCategories());
-    expect(legend.getByText('Kat 5')).toBeTruthy();
-    expect(legend.queryByText('Kat 6')).toBeNull();
+    expect(legend.getByText('Kat 0')).toBeTruthy();
+    expect(legend.getByText('Kat 7')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Pokaż wszystkie' }),
+    ).toBeNull();
   });
 
-  it('lists all categories in a dialog', async () => {
-    const categories = Array.from({ length: 8 }, (_, i) => ({
-      id: `c-${i}`,
-      name: `Kat ${i}`,
-      icon: 'cart',
-      color: 'green',
-    }));
-    stubApi(false, {
-      categories,
-      expenses: categories.map((c, i) => spend(`e-${i}`, 10, c.id)),
-    });
-    const user = userEvent.setup();
-    render(<Main />);
-    const legend = within(await legendOfCategories());
-
-    await user.click(legend.getByRole('button', { name: 'Pokaż wszystkie' }));
-
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Kat 7')).toBeTruthy();
-    expect(dialog.getByText('Kat 0')).toBeTruthy();
-  });
-
-  it('shows only six expenses on the card', async () => {
+  it('lists every expense of the period in the list box', async () => {
     const month = currentMonth();
     const expenses = Array.from({ length: 8 }, (_, i) => ({
       id: `e-${i}`,
@@ -178,66 +159,11 @@ describe('finance screen', () => {
 
     render(<Main />);
 
-    expect(await screen.findByText('Sklep 2')).toBeTruthy();
-    expect(screen.queryByText('Sklep 1')).toBeNull();
-  });
-
-  it('lists all expenses in a dialog', async () => {
-    const month = currentMonth();
-    const expenses = Array.from({ length: 8 }, (_, i) => ({
-      id: `e-${i}`,
-      merchant: `Sklep ${i}`,
-      date: `${month}-02T1${i}:00:00Z`,
-      amount: 10,
-      categoryId: 'c-1',
-      paymentMethod: 'card',
-      isBill: false,
-      source: 'manual',
-      items: [],
-    }));
-    answerApi(server, ({ url }) => readBody(url, { expenses }));
-    const user = userEvent.setup();
-    render(<Main />);
-    await screen.findByText('Sklep 2');
-
-    await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
-
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('Sklep 1')).toBeTruthy();
-    expect(dialog.getByText('Sklep 0')).toBeTruthy();
-  });
-
-  it('closes the list of all expenses with the close button', async () => {
-    const month = currentMonth();
-    const expenses = Array.from({ length: 8 }, (_, i) => ({
-      id: `e-${i}`,
-      merchant: `Sklep ${i}`,
-      date: `${month}-02T1${i}:00:00Z`,
-      amount: 10,
-      categoryId: 'c-1',
-      paymentMethod: 'card',
-      isBill: false,
-      source: 'manual',
-      items: [],
-    }));
-    answerApi(server, ({ url }) => readBody(url, { expenses }));
-    const user = userEvent.setup();
-    render(<Main />);
-    await screen.findByText('Sklep 2');
-    await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
-    const dialog = within(await screen.findByRole('dialog'));
-
-    await user.click(dialog.getByRole('button', { name: 'Zamknij' }));
-
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('hides the show-all button when six expenses or fewer', async () => {
-    stubApi();
-
-    render(<Main />);
-
-    await screen.findByText('Limity');
+    const list = within(
+      await screen.findByRole('group', { name: 'Lista wydatków' }),
+    );
+    expect(await list.findByText('Sklep 0')).toBeTruthy();
+    expect(list.getByText('Sklep 7')).toBeTruthy();
     expect(
       screen.queryByRole('button', { name: 'Pokaż wszystkie' }),
     ).toBeNull();
