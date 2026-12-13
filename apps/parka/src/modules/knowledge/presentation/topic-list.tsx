@@ -4,7 +4,7 @@ import { useContext } from './context';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import { cn } from '@repo/react-kit/cn';
-import { FoldedList } from '@/shared/ui/show-all-fade';
+import { CARD_BOTTOM_CORNER, FoldedList } from '@/shared/ui/show-all-fade';
 import { TOPICS_MODAL } from './modal-ids';
 import { TopicRow } from './topic-row';
 import { openModal } from '@/shared/router/modal-stack';
@@ -46,6 +46,7 @@ const Rows = ({
   return folded ? (
     <FoldedList
       size="list"
+      className={CARD_BOTTOM_CORNER}
       overflowing={hidden > 0}
       onShowAll={() => openModal(TOPICS_MODAL)}
       data-e2e="knowledge:topics-toggle"

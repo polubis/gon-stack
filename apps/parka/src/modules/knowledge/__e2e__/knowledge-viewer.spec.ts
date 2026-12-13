@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { registerAndConfirm } from '@/__e2e__/mailbox';
+import { footerLeaksOutOfCard } from '@/__e2e__/card-corners';
 import { APP_ROUTER } from '@/shared/router/routes';
 import {
   reelMedia,
@@ -79,6 +80,18 @@ const commands = {
     await expect(getByE2e('knowledge:stats-catalogs')).toBeVisible();
     await expect(getByE2e('knowledge:stats-activity')).toBeVisible();
     await expect(getByE2e('knowledge:stats-reels')).toContainText('0 z');
+  },
+
+  'the topics footer stays inside the card corners on a phone': async ({
+    page,
+    getByE2e,
+  }) => {
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 390, height: 844 });
+    const toggle = getByE2e('knowledge:topics-toggle');
+    await expect(toggle).toBeVisible();
+    await expect.poll(() => footerLeaksOutOfCard(toggle)).toBe(false);
+    await page.setViewportSize(desktop);
   },
 
   'i open the first lesson': async ({ getByE2e, getByE2ePrefix }) => {
@@ -250,6 +263,7 @@ test.describe('knowledge viewer', () => {
       ['i register and load the demo course'],
       ['i see the summary and the lessons'],
       ['i see the statistics of the library'],
+      ['the topics footer stays inside the card corners on a phone'],
       ['i open the first lesson'],
       ['i swipe left and right between reels'],
       ['i jump to a reel from the picker and it closes'],

@@ -46,7 +46,7 @@ import { useContext } from './context';
 import { ExpenseMenu } from './expense-menu';
 import { EXPENSES_MODAL, UPCOMING_MODAL } from './modal-ids';
 import { RecurringMark, UpcomingBadge } from './recurring-badge';
-import { ShowAllFade } from '@/shared/ui/show-all-fade';
+import { CARD_BOTTOM_CORNER, ShowAllFade } from '@/shared/ui/show-all-fade';
 import {
   categoryOf,
   categoryTabs,
@@ -468,6 +468,7 @@ export const MonthExpenses = ({
           className={cn(
             'relative overflow-hidden',
             LIST_BLEED.card.list,
+            CARD_BOTTOM_CORNER,
             EXPENSES_LIST_HEIGHT,
           )}
         >
