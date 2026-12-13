@@ -268,6 +268,20 @@ const commands = {
     await expect(getByE2e('expense-form:save')).toBeDisabled();
   },
 
+  'i keep what i typed while opening categories from the new expense form':
+    async ({ page, getByE2e }) => {
+      await mockState(page, { categories: [] });
+      await open(page, APP_ROUTER.newExpense());
+      await getByE2e('expense-form:merchant').fill('Piekarnia');
+
+      await getByE2e('expense-form:no-categories-add').click();
+      await expect(getByE2e('categories:list-dialog')).toBeVisible();
+      await page.goBack();
+
+      await expect(getByE2e('categories:list-dialog')).toHaveCount(0);
+      await expect(getByE2e('expense-form:merchant')).toHaveValue('Piekarnia');
+    },
+
   'i add a suggested category': async ({ page, getByE2e }) => {
     await mockState(page, { categories: [] });
     await open(page, APP_ROUTER.categories());

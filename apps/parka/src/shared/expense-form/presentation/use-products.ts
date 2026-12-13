@@ -4,7 +4,11 @@ import {
   categoryLabel,
   MIXED_CATEGORY_LABEL,
 } from '@/shared/i18n/category-label';
-import { expenseCategoryId, productsTotal } from '../domain/products';
+import {
+  adoptCategory,
+  expenseCategoryId,
+  productsTotal,
+} from '../domain/products';
 import type { Category, CategoryId, Product } from '../domain/models';
 import { productModal } from './product-modal-id';
 
@@ -24,7 +28,9 @@ export const useProducts = ({
   manualAmount: number;
   manualCategoryId: CategoryId | null | undefined;
 }) => {
-  const [products, setProducts] = useState(initial);
+  const [stored, setProducts] = useState(initial);
+  // Products made before the first category existed take it once it does.
+  const products = adoptCategory(stored, categories);
   const [submitted, setSubmitted] = useState(false);
 
   const hasProducts = products.length > 0;
