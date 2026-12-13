@@ -15,9 +15,9 @@ import {
   NO_FILTERS,
 } from '../domain/filters';
 import { fullDate } from '../domain/period-title';
-import { tasksOn } from '../domain/schedule';
+import { tasksOn, tileTasks, type DayTile } from '../domain/schedule';
 import { useContext } from './context';
-import { newTaskOnModal } from './modal-ids';
+import { NEW_RECURRING_TASK_MODAL, newTaskOnModal } from './modal-ids';
 import { ModalShell } from './modal-shell';
 import { TaskRow } from './task-row';
 
@@ -39,26 +39,33 @@ const titleOf = (from: string, to: string): string => {
 /**
  * Tasks of a span (a day of the month grid, a month of the year view), the
  * way the screen sees them: the module filters narrow it, the note on top says
- * so. One section per day, rows in the chosen order.
+ * so. One section per day, rows in the chosen order. Opened from a day view
+ * tile it lists that tile's tasks only.
  */
 export const PeriodDialog = ({
   modal,
   from,
   to,
+  tile,
 }: {
   modal: string;
   from: string;
   to: string;
+  tile?: DayTile;
 }) => {
   const {
-    tasks,
-    visibleTasks,
+    tasks: allTasks,
+    visibleTasks: allVisibleTasks,
     priorities,
     statuses,
     categories,
     filters,
     setFilters,
   } = useContext();
+  const tasks = tile ? tileTasks(allTasks, tile) : allTasks;
+  const visibleTasks = tile
+    ? tileTasks(allVisibleTasks, tile)
+    : allVisibleTasks;
   const days = Array.from({ length: daysBetween(from, to) + 1 }, (_, i) =>
     addDays(from, i),
   ).filter((day) => visibleTasks.some((task) => task.day === day));
@@ -76,7 +83,11 @@ export const PeriodDialog = ({
     <ModalShell
       modal={modal}
       data-e2e="time:period-dialog"
-      title={titleOf(from, to)}
+      title={
+        tile
+          ? `${titleOf(from, to)} · ${tile === 'recurring' ? 'cykliczne' : 'zwykłe'}`
+          : titleOf(from, to)
+      }
       description={
         narrowed ? `${pluralTasks(shown)} z ${total}` : pluralTasks(total)
       }
@@ -151,10 +162,17 @@ export const PeriodDialog = ({
       <ModalFooter className="flex justify-end">
         <Button
           data-e2e="time:period-add"
-          onClick={() => openModal(newTaskOnModal(from))}
+          onClick={() =>
+            openModal(
+              tile === 'recurring'
+                ? NEW_RECURRING_TASK_MODAL
+                : newTaskOnModal(from),
+            )
+          }
           className="w-auto px-3 py-2"
         >
-          <Plus className="h-4 w-4" aria-hidden="true" /> Dodaj zadanie
+          <Plus className="h-4 w-4" aria-hidden="true" />{' '}
+          {tile === 'recurring' ? 'Dodaj cykliczne' : 'Dodaj zadanie'}
         </Button>
       </ModalFooter>
     </ModalShell>

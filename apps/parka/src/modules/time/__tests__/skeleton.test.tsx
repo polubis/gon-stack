@@ -12,6 +12,15 @@ describe('time loading skeleton', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
+  it('day holds one card per task tile', () => {
+    const { container } = render(
+      <ScreenSkeleton kind="day" anchor="2026-11-17" />,
+    );
+
+    const view = container.querySelector('[data-e2e="time:skeleton"]');
+    expect(view?.children).toHaveLength(2);
+  });
+
   it.each([
     ['2026-11-17', 42],
     ['2027-02-10', 28],
