@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { watchSubmit } from '@/__tests__/watch-submit';
 import { Main } from '../presentation/main';
 
 describe('Sign in page', () => {
@@ -80,23 +81,39 @@ describe('Sign in page', () => {
     expect(keep).toBeChecked();
   });
 
-  it('signs in with credentials through the login endpoint', () => {
+  it('sends the typed credentials', async () => {
+    const user = userEvent.setup();
+    const sent = watchSubmit();
     render(<Main />);
 
-    const form = screen
-      .getByRole('button', { name: 'Sign in' })
-      .closest('form');
+    await user.type(screen.getByLabelText('Email'), 'jane@example.com');
+    await user.type(screen.getByLabelText('Password'), 's3cret');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(form).toHaveAttribute('method', 'post');
-    expect(form).toHaveAttribute('action', '/api/auth/login');
+    expect(sent.current).toEqual({
+      email: 'jane@example.com',
+      password: 's3cret',
+    });
   });
 
-  it('offers single sign-on as a separate action', () => {
+  it('sends nothing while the fields are empty', async () => {
+    const user = userEvent.setup();
+    const sent = watchSubmit();
     render(<Main />);
 
-    expect(
-      screen.getByRole('button', { name: 'Sign in with SSO' }),
-    ).toHaveAttribute('type', 'submit');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(sent.current).toBeNull();
+  });
+
+  it('signs in with Google without filling the form', async () => {
+    const user = userEvent.setup();
+    const sent = watchSubmit();
+    render(<Main />);
+
+    await user.click(screen.getByRole('button', { name: 'Sign in with SSO' }));
+
+    expect(sent.current).toEqual({ provider: 'google' });
   });
 
   it('links to account creation and password recovery', () => {

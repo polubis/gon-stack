@@ -1,25 +1,9 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { waitForPasswordToggle } from '@/__e2e__/password-toggle';
 import { test, type Ctx } from '@/__e2e__/test';
 
 const { describe } = test;
-
-// client:load islands render before React attaches handlers — retry until click works.
-const waitForPasswordToggle = async ({
-  toggle,
-  password,
-}: {
-  toggle: Locator;
-  password: Locator;
-}) => {
-  await expect(async () => {
-    await toggle.click();
-    await expect(password).toHaveAttribute('type', 'text');
-  }).toPass();
-
-  await toggle.click();
-  await expect(password).toHaveAttribute('type', 'password');
-};
 
 const commands = {
   'im on the sign in page': async ({ page, getByE2e }) => {

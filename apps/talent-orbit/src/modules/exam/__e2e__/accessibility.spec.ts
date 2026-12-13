@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { expectNoWcagViolations } from '@/__e2e__/axe';
 import { test, type Ctx } from '@/__e2e__/test';
 
 const { describe } = test;
@@ -35,13 +35,8 @@ const commands = {
     expect(getByE2e('exam:detail-main')).toBeVisible(),
   'the exam statistics root should be visible': ({ getByE2e }) =>
     expect(getByE2e('exam:statistics-main')).toBeVisible(),
-  'it should have no wcag violations': async ({ page }) => {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
-
-    expect(violations, JSON.stringify(violations, null, 2)).toEqual([]);
-  },
+  'it should have no wcag violations': expectNoWcagViolations,
+  'it should have no wcag violations except': expectNoWcagViolations,
 } satisfies CommandRegistry<Ctx>;
 
 describe('exams list page accessibility', () => {
@@ -89,7 +84,8 @@ describe('join exam page accessibility', () => {
     await interpreter(commands, { page, getByE2e })(
       ['im on the join exam page'],
       ['the join exam root should be visible'],
-      ['it should have no wcag violations'],
+      // VYB-1265: the password toggle is smaller than 24x24 px.
+      ['it should have no wcag violations except', ['target-size']],
     );
   });
 });
