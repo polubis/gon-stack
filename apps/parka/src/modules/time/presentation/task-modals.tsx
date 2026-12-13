@@ -256,10 +256,7 @@ export const TaskModals = ({
       );
 
     const span = periodOfModal(modal);
-    if (span)
-      return (
-        <PeriodDialog key={modal} modal={modal} from={span.from} to={span.to} />
-      );
+    if (span) return <PeriodDialog key={modal} modal={modal} {...span} />;
 
     const newDay = newTaskDayOf(modal);
     if (newDay !== null)

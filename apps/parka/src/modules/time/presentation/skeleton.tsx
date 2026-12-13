@@ -95,7 +95,7 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
   <div
     data-e2e="time:skeleton"
     aria-hidden="true"
-    className={tasksSpan(kind, 1)}
+    className={cn(tasksSpan(kind, 1), kind === 'day' && 'flex flex-col gap-3')}
   >
     {kind === 'month' ? (
       <Month anchor={anchor} />
@@ -104,12 +104,15 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
     ) : kind === 'week' ? (
       <Week />
     ) : (
-      <Card>
-        <span className="flex h-6 items-center">
-          <Skeleton className="h-5 w-32" />
-        </span>
-        <TaskRows box={LIST_BOX} />
-      </Card>
+      // The two day tiles: regular and recurring, same size.
+      range(2).map((i) => (
+        <Card key={i} data-e2e="time:tile-skeleton">
+          <span className="flex h-6 items-center">
+            <Skeleton className="h-5 w-32" />
+          </span>
+          <TaskRows box={LIST_BOX} />
+        </Card>
+      ))
     )}
   </div>
 );
