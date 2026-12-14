@@ -244,6 +244,15 @@ const flash = (el: HTMLElement) => {
   el.addEventListener('animationend', stop);
 };
 
+/** A row wholly below its fold cannot be seen: its box stands in for it. */
+const scrollTarget = (el: HTMLElement) => {
+  const fold = el.closest('[data-fold]');
+  return fold &&
+    el.getBoundingClientRect().top >= fold.getBoundingClientRect().bottom
+    ? fold
+    : el;
+};
+
 /**
  * Ref callback shared by every changed row: brings a created or updated row
  * into view, waits for the scroll to calm down, then flashes it together
@@ -257,7 +266,7 @@ const reveal = (el: HTMLElement | null, phase: ChangePhase) => {
   }
   if (handled.get(el) === phase) return;
   handled.set(el, phase);
-  el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  scrollTarget(el).scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   void settled(el)
     .then(() => awaitEffect(() => el.isConnected))
     .then(() => {
