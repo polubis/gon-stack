@@ -46,6 +46,10 @@ export const LIST_BOX = 'h-(--list-h)';
  * full list in a popup. The box never changes size, so data arriving causes
  * no jump. `overflowing` forces the fade (known row count); otherwise it
  * shows when the content measures taller than the box.
+ *
+ * The box clips without being a scroll container, so revealing a changed row
+ * scrolls the page only and the fade stays put. It may scroll just while the
+ * keyboard is inside, to show a focused row from below the fold.
  */
 export const FoldedList = ({
   overflowing = false,
@@ -80,8 +84,10 @@ export const FoldedList = ({
   return (
     <div
       ref={box}
+      data-fold
       className={cn(
-        'relative overflow-hidden',
+        // Unlike `hidden`, `clip` keeps the automatic minimum width.
+        'relative min-w-0 overflow-clip has-focus-visible:overflow-hidden',
         size === 'list' ? LIST_BOX : FOLD_BOX,
         bleed && [LIST_BLEED.card.list, CARD_BOTTOM_CORNER],
         className,
