@@ -4,21 +4,26 @@ import { signInAsTestUser } from '@/__e2e__/session';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 /**
- * The two tiles of the day view (regular and recurring tasks) on a stubbed
- * API: one size, held from the skeleton on, and each "show all" lists only the
- * tasks of its own tile.
+ * The task card of the day view (regular and recurring tasks together) on a
+ * stubbed API: one size, held from the skeleton on and across days, and "show
+ * all" lists every task with its kind.
  */
 
 const DAY = '2026-10-20';
 
-const task = (id: string, title: string, recurringId: string | null) => ({
+const task = (
+  id: string,
+  title: string,
+  recurringId: string | null,
+  day = DAY,
+) => ({
   id,
   key: null,
   title,
   description: null,
   categoryId: 'work',
   priorityId: 'medium',
-  day: DAY,
+  day,
   at: null,
   done: false,
   inProgress: false,
@@ -26,7 +31,7 @@ const task = (id: string, title: string, recurringId: string | null) => ({
   device: null,
   recurringId,
   recurringInterval: recurringId ? 'daily' : null,
-  occurrenceDate: recurringId ? DAY : null,
+  occurrenceDate: recurringId ? day : null,
 });
 
 const TASKS = [
@@ -34,6 +39,7 @@ const TASKS = [
     task(`t-${i}`, `Zwykłe ${i + 1}`, null),
   ),
   task('c-1', 'Cykliczne 1', 'r-1'),
+  task('t-next', 'Jutrzejsze', null, '2026-10-21'),
 ];
 
 /** Answers `GET /api/time/` only once `release` is called. */
@@ -71,12 +77,9 @@ const stubTime = async (page: Page) => {
   return () => release();
 };
 
-/** Size and place of a tile inside the column, free of scroll and animations. */
-const boxOf = (tile: Locator) =>
-  tile.evaluate((el: HTMLElement) => ({
-    top:
-      el.offsetTop -
-      (el.parentElement!.firstElementChild as HTMLElement).offsetTop,
+/** Size of the card, free of scroll and animations. */
+const boxOf = (card: Locator) =>
+  card.evaluate((el: HTMLElement) => ({
     width: el.offsetWidth,
     height: el.offsetHeight,
   }));
@@ -85,7 +88,7 @@ for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]) {
-  test(`day tiles keep one size from the skeleton on, ${viewport.width}px`, async ({
+  test(`day card keeps its height from the skeleton on and on an empty day, ${viewport.width}px`, async ({
     page,
     getByE2e,
   }) => {
@@ -94,27 +97,33 @@ for (const viewport of [
     const release = await stubTime(page);
     await page.goto(`${APP_ROUTER.time()}?date=${DAY}`);
 
-    const skeletons = getByE2e('time:skeleton').locator(
+    const skeleton = getByE2e('time:skeleton').locator(
       getByE2e('time:tile-skeleton'),
     );
-    await expect(skeletons).toHaveCount(2);
-    const before = [
-      await boxOf(skeletons.first()),
-      await boxOf(skeletons.last()),
-    ];
+    await expect(skeleton).toHaveCount(1);
+    const before = await boxOf(skeleton);
     release();
 
-    const regular = getByE2e('time:day-tile:regular');
-    const recurring = getByE2e('time:day-tile:recurring');
-    await expect(recurring).toBeVisible();
-    expect(await boxOf(regular)).toEqual(before[0]);
-    expect(await boxOf(recurring)).toEqual(before[1]);
-    expect(before[0]!.height).toBe(before[1]!.height);
-    expect(before[0]!.width).toBe(before[1]!.width);
+    const card = getByE2e('time:day-tile');
+    await expect(card).toContainText('Zwykłe 1');
+    expect(await boxOf(card)).toEqual(before);
+
+    const next = page.getByRole('button', { name: 'Następny okres' });
+    await next.click();
+    await expect(card).toContainText('Jutrzejsze');
+    await expect(card.locator(getByE2e('time:day-toggle'))).toHaveCount(0);
+    expect((await boxOf(card)).height).toBe(before.height);
+
+    await next.click();
+    await expect(card).toContainText('Brak zadań');
+    // An empty day has no statistics beside it, so only the height must hold.
+    await expect
+      .poll(async () => (await boxOf(card)).height)
+      .toBe(before.height);
   });
 }
 
-test('show all of a day tile lists only the tasks of that tile', async ({
+test('show all of the day card lists every task with its kind', async ({
   page,
   getByE2e,
 }) => {
@@ -124,18 +133,10 @@ test('show all of a day tile lists only the tasks of that tile', async ({
   await page.goto(`${APP_ROUTER.time()}?date=${DAY}`);
 
   const dialog = getByE2e('time:period-dialog');
-  await getByE2e('time:day-tile:regular')
-    .locator(getByE2e('time:day-toggle'))
-    .click();
+  await getByE2e('time:day-tile').locator(getByE2e('time:day-toggle')).click();
+
   await expect(dialog).toContainText('Zwykłe 9');
-  await expect(dialog).not.toContainText('Cykliczne 1');
-
-  await page.goBack();
-  await expect(dialog).toBeHidden();
-
-  await page.goto(
-    `${APP_ROUTER.time()}?date=${DAY}&modal=period:${DAY}_${DAY}_recurring`,
-  );
   await expect(dialog).toContainText('Cykliczne 1');
-  await expect(dialog).not.toContainText('Zwykłe 1');
+  await expect(dialog.locator(getByE2e('time:regular-mark'))).toHaveCount(9);
+  await expect(dialog.locator(getByE2e('time:recurring-mark'))).toHaveCount(1);
 });

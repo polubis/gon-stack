@@ -4,7 +4,6 @@ import type {
   TaskId,
   TemplateId,
 } from '../domain/models';
-import type { DayTile } from '../domain/schedule';
 
 /** URL ids of the time modals (see `shared/router/modal-stack`). */
 export const NEW_TASK_MODAL = 'task-new';
@@ -12,22 +11,16 @@ export const NEW_RECURRING_TASK_MODAL = 'task-new-recurring';
 
 const PERIOD_PREFIX = 'period:';
 
-/**
- * List of the tasks of a day, a month, any span (`from`, `to` inclusive);
- * `tile` keeps only the tasks of one day view tile.
- */
-export const periodModal = (from: string, to: string, tile?: DayTile): string =>
-  `${PERIOD_PREFIX}${from}_${to}${tile ? `_${tile}` : ''}`;
+/** List of the tasks of a day, a month, any span (`from`, `to` inclusive). */
+export const periodModal = (from: string, to: string): string =>
+  `${PERIOD_PREFIX}${from}_${to}`;
 
 export const periodOfModal = (
   modal: string,
-): { from: string; to: string; tile?: DayTile } | null => {
+): { from: string; to: string } | null => {
   if (!modal.startsWith(PERIOD_PREFIX)) return null;
-  const [from, to, tile] = modal.slice(PERIOD_PREFIX.length).split('_');
-  if (!from || !to) return null;
-  return tile === 'regular' || tile === 'recurring'
-    ? { from, to, tile }
-    : { from, to };
+  const [from, to] = modal.slice(PERIOD_PREFIX.length).split('_');
+  return from && to ? { from, to } : null;
 };
 
 export const BACKLOG_MODAL = 'backlog';

@@ -40,7 +40,7 @@ describe('time loading', () => {
     expect(screen.queryByText('Inny dzień')).toBeNull();
   });
 
-  it('splits the day into regular and recurring tiles grouped per category', async () => {
+  it('groups regular and recurring tasks of the day per category', async () => {
     backend.seed([
       task({ id: 't-1', title: 'Raport', categoryId: 'work' }),
       task({ id: 't-2', title: 'Pranie', categoryId: 'home', at: '10:00' }),
@@ -63,18 +63,17 @@ describe('time loading', () => {
       plan
         .getAllByRole('region')
         .map((group) => group.getAttribute('aria-label')),
-    ).toEqual(['Praca', 'Dom']);
+    ).toEqual(['Praca', 'Dom', 'Zdrowie']);
     expect(
       within(plan.getByRole('region', { name: 'Praca' }))
         .getAllByRole('button', { name: /^Szczegóły zadania:/ })
         .map((b) => b.textContent),
     ).toEqual(['Raport', 'Spotkanie']);
-    const recurring = within(
-      screen.getByRole('region', { name: 'Zadania cykliczne' }),
-    );
-    expect(recurring.getByRole('region', { name: 'Zdrowie' })).toBeVisible();
-    expect(recurring.getByText('Ćwiczenia')).toBeVisible();
-    expect(plan.queryByText('Ćwiczenia')).toBeNull();
+    expect(
+      within(plan.getByRole('region', { name: 'Zdrowie' })).getByText(
+        'Ćwiczenia',
+      ),
+    ).toBeVisible();
   });
 
   it('names the period in the empty state', async () => {

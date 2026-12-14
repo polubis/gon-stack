@@ -147,14 +147,3 @@ export const rangeOf = (kind: TimeKind, anchor: string, last?: string) => {
   const { from, to } = resolvePeriod(kind, anchor, last);
   return { from, to };
 };
-
-/** The two task tiles of the day view. */
-export type DayTile = 'regular' | 'recurring';
-
-export const tileTasks = <T extends Pick<Task, 'recurringId'>>(
-  tasks: readonly T[],
-  tile: DayTile,
-): T[] =>
-  tasks.filter(
-    (task) => (task.recurringId !== null) === (tile === 'recurring'),
-  );
