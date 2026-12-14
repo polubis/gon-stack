@@ -269,18 +269,21 @@ const commands = {
     await getByE2e('ui:scope-confirm').click();
     await expect(getByE2e('finance:recurring-form')).toHaveCount(0);
   },
-  'the upcoming payment shows 12,00': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:upcoming')).toContainText('12,00');
+  'the upcoming payment shows 12,00': async ({ getByE2ePrefix }) => {
+    await expect(getByE2ePrefix('finance:upcoming:')).toContainText('12,00');
   },
-  'the upcoming payment shows 45,00': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:upcoming')).toContainText('45,00');
+  'the upcoming payment shows 45,00': async ({ getByE2ePrefix }) => {
+    await expect(getByE2ePrefix('finance:upcoming:')).toContainText('45,00');
   },
   'the month still shows 100,00 over 2 expenses': async ({ getByE2e }) => {
     await expect(getByE2e('finance:total')).toContainText('100,00');
     await expect(getByE2e('finance:transactions')).toHaveText('2');
   },
-  'the upcoming payment of Siłownia is announced': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:upcoming')).toContainText('Siłownia');
+  'the upcoming payment of Siłownia is announced': async ({
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await expect(getByE2ePrefix('finance:upcoming:')).toContainText('Siłownia');
     await expect(getByE2e('finance:upcoming-badge')).toBeVisible();
   },
   'i delete this and the following payments from the upcoming one': async ({
@@ -304,8 +307,8 @@ const commands = {
     await getByE2e('ui:scope-confirm').click();
     await expect(getByE2e('finance:recurring-dialog')).toHaveCount(0);
   },
-  'no payment is announced': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:upcoming')).toHaveCount(0);
+  'no payment is announced': async ({ getByE2ePrefix }) => {
+    await expect(getByE2ePrefix('finance:upcoming:')).toHaveCount(0);
   },
   'i delete the charged recurring expense': async ({ getByE2e }) => {
     await getByE2e(`finance:expense:r-1:${NETFLIX_DAY}`).click();
@@ -317,8 +320,10 @@ const commands = {
     await getByE2e('ui:scope-confirm').click();
     await expect(getByE2e('finance:detail')).toHaveCount(0);
   },
-  'the next payment of the rule is still announced': async ({ getByE2e }) => {
-    await expect(getByE2e('finance:upcoming')).toContainText('Netflix');
+  'the next payment of the rule is still announced': async ({
+    getByE2ePrefix,
+  }) => {
+    await expect(getByE2ePrefix('finance:upcoming:')).toContainText('Netflix');
   },
   'i reload the finance': async ({ page }) => {
     await page.reload();

@@ -19,10 +19,10 @@ export const RecurringMark = () => (
 /** Not charged yet: a projection of the rule, outside every sum. */
 export const UpcomingBadge = () => (
   <span
-    className="inline-flex items-center gap-1 rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium text-ink-soft"
+    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium text-ink-soft"
     data-e2e="finance:upcoming-badge"
   >
-    <CalendarClock className="h-3 w-3" aria-hidden="true" />
+    <CalendarClock className="h-3 w-3 max-sm:hidden" aria-hidden="true" />
     Nadchodzący
   </span>
 );
