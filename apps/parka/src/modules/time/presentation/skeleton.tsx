@@ -2,11 +2,12 @@ import { cn } from '@repo/react-kit/cn';
 import { Card } from '@/shared/ui/layout';
 import { FOLD_BOX, LIST_BOX } from '@/shared/ui/show-all-fade';
 import { DonutSkeleton, Skeleton } from '@/shared/ui/skeleton';
+import { DAY_LIST_BOX } from '../configuration/constraints';
 import type { TimeKind } from '../domain/models';
 import { monthGrid } from '../domain/schedule';
 
 /** Rows of a task list placeholder, clipped by the same fixed-height box as the loaded list. */
-const TASK_ROWS = 8;
+const TASK_ROWS = 10;
 
 const range = (length: number) => Array.from({ length }, (_, i) => i);
 
@@ -95,7 +96,7 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
   <div
     data-e2e="time:skeleton"
     aria-hidden="true"
-    className={cn(tasksSpan(kind, 1), kind === 'day' && 'flex flex-col gap-3')}
+    className={tasksSpan(kind, 1)}
   >
     {kind === 'month' ? (
       <Month anchor={anchor} />
@@ -104,15 +105,12 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
     ) : kind === 'week' ? (
       <Week />
     ) : (
-      // The two day tiles: regular and recurring, same size.
-      range(2).map((i) => (
-        <Card key={i} data-e2e="time:tile-skeleton">
-          <span className="flex h-6 items-center">
-            <Skeleton className="h-5 w-32" />
-          </span>
-          <TaskRows box={LIST_BOX} />
-        </Card>
-      ))
+      <Card data-e2e="time:tile-skeleton">
+        <span className="flex h-6 items-center">
+          <Skeleton className="h-5 w-32" />
+        </span>
+        <TaskRows box={DAY_LIST_BOX} />
+      </Card>
     )}
   </div>
 );

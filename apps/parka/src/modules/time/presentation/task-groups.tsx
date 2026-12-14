@@ -21,6 +21,8 @@ type Props = {
   firstStep?: number;
   /** Tile the list sits in: rows reach its edges. */
   bleed: ListBleed;
+  /** Rows name their kind, regular or recurring. */
+  kindLabels?: boolean;
   'data-e2e': `time:task-list:${string}`;
 };
 
@@ -30,6 +32,7 @@ export const TaskGroups = ({
   nowId,
   firstStep,
   bleed,
+  kindLabels,
   'data-e2e': dataE2e,
 }: Props): ReactNode => {
   const { categories } = useContext();
@@ -65,6 +68,7 @@ export const TaskGroups = ({
                   key={key}
                   flat
                   bleed={bleed}
+                  kindLabel={kindLabels}
                   task={item}
                   phase={phase}
                   now={item.id === nowId}

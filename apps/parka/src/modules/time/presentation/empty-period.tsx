@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { CalendarPlus, FilterX, Plus, SlidersHorizontal } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
@@ -13,7 +14,13 @@ import { useContext } from './context';
 import { NEW_TASK_MODAL } from './modal-ids';
 
 /** No tasks in the viewed period: names the period (and the filters) and offers a way on. */
-export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
+export const EmptyPeriod = ({
+  kind,
+  ...box
+}: { kind: TimeKind } & Pick<
+  ComponentProps<typeof EmptyState>,
+  'variant' | 'className'
+>) => {
   const {
     anchor,
     isLoading,
@@ -37,6 +44,7 @@ export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
   if (activeFilterCount(filters) > 0)
     return (
       <EmptyState
+        {...box}
         data-e2e="time:empty-filters"
         icon={FilterX}
         title={`Brak wyników: ${describeFilters(filters, categories, priorities, statuses)}`}
@@ -59,6 +67,7 @@ export const EmptyPeriod = ({ kind }: { kind: TimeKind }) => {
     );
   return (
     <EmptyState
+      {...box}
       data-e2e="time:empty"
       icon={CalendarPlus}
       title="Brak zadań"

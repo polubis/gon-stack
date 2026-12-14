@@ -30,7 +30,7 @@ import {
 import { useContext } from './context';
 import { viewTaskModal } from './modal-ids';
 import { PriorityBadge } from './priority-badge';
-import { RecurringMark } from './recurring-mark';
+import { RecurringMark, RegularMark } from './recurring-mark';
 import { stagger } from './stagger';
 import { TaskKey } from './task-key';
 import { TaskMenu } from './task-menu';
@@ -47,6 +47,8 @@ type Props = {
   flat?: boolean;
   /** Tile the list sits in: the row reaches its edges, divided by lines. */
   bleed?: ListBleed;
+  /** The list mixes both kinds: every row names its own. */
+  kindLabel?: boolean;
 };
 
 /** The next step of the user's workflow; after the last one (done) the task is reopened. */
@@ -100,6 +102,7 @@ export const TaskRow = ({
   phase = 'idle',
   flat = false,
   bleed,
+  kindLabel = false,
 }: Props) => {
   const { categories, priorities, statuses, updateTask } = useContext();
   const board = 'day' in task ? task : null;
@@ -203,7 +206,11 @@ export const TaskRow = ({
               <span>{stepName(current, statuses)}</span>
             </span>
           ) : null}
-          {board?.recurringId != null ? <RecurringMark /> : null}
+          {board?.recurringId != null ? (
+            <RecurringMark labelled={kindLabel} />
+          ) : board && kindLabel ? (
+            <RegularMark />
+          ) : null}
           {priority ? <PriorityBadge priority={priority} compact /> : null}
         </p>
       </div>

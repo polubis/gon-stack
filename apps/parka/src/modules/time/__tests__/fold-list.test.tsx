@@ -16,7 +16,7 @@ const tasks = (count: number) =>
 describe('long task list of a day', () => {
   it('folds behind "Pokaż wszystkie" that opens every task in a popup', async () => {
     const user = userEvent.setup();
-    backend.seed(tasks(9));
+    backend.seed(tasks(12));
     renderTime('day');
 
     await user.click(
@@ -24,7 +24,7 @@ describe('long task list of a day', () => {
     );
 
     const popup = within(await screen.findByRole('dialog'));
-    expect(popup.getAllByText(/^Zadanie \d$/)).toHaveLength(9);
+    expect(popup.getAllByText(/^Zadanie \d+$/)).toHaveLength(12);
   });
 
   it('shows a short list as it is, without the button', async () => {

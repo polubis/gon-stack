@@ -94,3 +94,6 @@ export const ERROR_CODES = {
 } as const;
 
 export const COMMENT_MAX_LENGTH = 2000;
+
+/** Height of the day view task box: a bit taller than other primary lists. */
+export const DAY_LIST_BOX = 'h-[calc(var(--list-h)+--spacing(16))]';
