@@ -67,33 +67,93 @@ describe('upcoming payment', () => {
     window.history.replaceState(null, '', '/app/');
     stubApi({ recurring: [rule()], categories: [CATEGORY] });
   });
-  it('is announced apart from the expenses and counted nowhere', async () => {
-    render(<Main />);
-    const upcoming = within(
-      await screen.findByRole('region', { name: /Nadchodzące/ }),
-    );
-    const expenses = within(screen.getByRole('region', { name: 'Wydatki' }));
+  const card = async () =>
+    within(await screen.findByRole('region', { name: 'Wydatki' }));
 
-    expect(upcoming.getByText('Netflix')).toBeVisible();
-    expect(upcoming.getByText('Nadchodzący')).toBeVisible();
-    expect(expenses.getByText('Brak wydatków w tym okresie.')).toBeVisible();
-    expect(expenses.getByText(/^0 · /)).toBeVisible();
+  it('sits in the expense list, marked and counted nowhere', async () => {
+    render(<Main />);
+    const list = await card();
+
+    const row = await list.findByRole('button', { name: /Netflix/ });
+
+    expect(within(row).getByText('Nadchodzący')).toBeVisible();
+    expect(row).toHaveAccessibleName(/nie wliczone do sumy/);
+    expect(row).not.toHaveTextContent('-30,00');
+    expect(list.getByText(/^0 · /)).toBeVisible();
+    expect(list.queryByText('Brak wydatków w tym okresie.')).toBeNull();
   });
 
-  it('stays hidden when its date falls beyond the selected range', async () => {
+  it('offers no row actions: nothing was spent yet', async () => {
+    render(<Main />);
+    const list = await card();
+    await list.findByRole('button', { name: /Netflix/ });
+
+    expect(list.queryByRole('button', { name: 'Więcej: Netflix' })).toBeNull();
+  });
+
+  it('goes to the full list when it falls beyond the selected period', async () => {
+    const user = userEvent.setup();
     const nextMonth = addDays(periodContaining('month', todayDay()).to, 1);
     stubApi({
       recurring: [{ ...rule(), startDate: nextMonth }],
       categories: [CATEGORY],
     });
     render(<Main />);
-    const expenses = within(
-      await screen.findByRole('region', { name: 'Wydatki' }),
-    );
+    const list = await card();
 
-    expect(expenses.getByText('Brak wydatków w tym okresie.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: /Nadchodzące/ })).toBeNull();
+    expect(await list.findByText('Brak wydatków w tym okresie.')).toBeVisible();
+    expect(list.queryByText('Netflix')).toBeNull();
+
+    await user.click(list.getByRole('button', { name: 'Pokaż wszystkie' }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByRole('button', { name: /Netflix/ })).toBeVisible();
   });
+
+  it('is left out of a past period', async () => {
+    window.history.replaceState(null, '', '/app/?month=2026-09');
+    render(<Main />);
+    const list = await card();
+
+    expect(await list.findByText('Brak wydatków w tym okresie.')).toBeVisible();
+    expect(list.queryByText('Netflix')).toBeNull();
+    expect(list.queryByRole('button', { name: 'Pokaż wszystkie' })).toBeNull();
+  });
+
+  it('obeys the filters like any expense', async () => {
+    window.history.replaceState(null, '', '/app/?q=kino');
+    render(<Main />);
+    const list = await card();
+
+    expect(await list.findByText(/Brak wyników dla „kino”/)).toBeVisible();
+    expect(list.queryByText('Netflix')).toBeNull();
+  });
+  it('follows the category chips', async () => {
+    stubApi({
+      recurring: [rule()],
+      expenses: [{ ...charged(), id: 'e-1', categoryId: 'c-2' }],
+      categories: [CATEGORY, { ...CATEGORY, id: 'c-2', name: 'Dom' }],
+    });
+    const user = userEvent.setup();
+    render(<Main />);
+    const list = await card();
+    await list.findByText('Nadchodzący');
+
+    await user.click(list.getByRole('button', { name: 'Dom 1' }));
+
+    expect(list.queryByText('Nadchodzący')).toBeNull();
+  });
+
+  it('carries its date when the list is sorted by amount', async () => {
+    window.history.replaceState(null, '', '/app/?kind=all&sort=amount');
+    render(<Main />);
+    const list = await card();
+
+    const row = await list.findByRole('button', { name: /Netflix/ });
+
+    expect(row).toHaveTextContent('15 paź 2026');
+  });
+
   it('says that editing reaches this and the following payments', async () => {
     const user = userEvent.setup();
     render(<Main />);
@@ -360,42 +420,49 @@ describe('many upcoming payments', () => {
     stubApi({ recurring: rules(), categories: [CATEGORY] });
   });
 
-  it('announces the three nearest payments', async () => {
-    render(<Main />);
+  const card = async () =>
+    within(await screen.findByRole('region', { name: 'Wydatki' }));
 
-    const panel = within(
-      await screen.findByRole('region', { name: /Nadchodzące/ }),
+  const showAll = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      await (await card()).findByRole('button', { name: 'Pokaż wszystkie' }),
     );
+    return within(await screen.findByRole('dialog'));
+  };
 
-    expect(panel.getAllByRole('listitem')).toHaveLength(3);
-    expect(panel.queryByText('Abonament 4')).toBeNull();
+  it('keeps only the two nearest on the card', async () => {
+    render(<Main />);
+    const list = await card();
+    await list.findByRole('button', { name: /Abonament 0/ });
+
+    expect(list.getAllByRole('button', { name: /Abonament/ })).toHaveLength(2);
+    expect(list.getByRole('button', { name: /Abonament 1/ })).toBeVisible();
   });
 
-  it('lists all payments in a popup', async () => {
+  it('lists every payment with the expenses in the full list', async () => {
+    stubApi({
+      recurring: rules(),
+      expenses: [{ ...charged(), id: 'e-1', merchant: 'Kino' }],
+      categories: [CATEGORY],
+    });
     const user = userEvent.setup();
     render(<Main />);
-    const panel = within(
-      await screen.findByRole('region', { name: /Nadchodzące/ }),
+
+    const dialog = await showAll(user);
+
+    expect(dialog.getAllByRole('button', { name: /Abonament/ })).toHaveLength(
+      5,
     );
-
-    await user.click(panel.getByRole('button', { name: 'Pokaż wszystkie' }));
-
-    const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getAllByRole('listitem')).toHaveLength(5);
-    expect(dialog.getByText('Abonament 4')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'Więcej: Kino' })).toBeVisible();
+    expect(dialog.getByText(/nadchodzące nie są wliczone/)).toBeVisible();
   });
 
   it('opens a payment from the full list over it', async () => {
     const user = userEvent.setup();
     render(<Main />);
-    await user.click(
-      await screen.findByRole('button', { name: 'Pokaż wszystkie' }),
-    );
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
-        name: /Abonament 4/,
-      }),
-    );
+    const dialog = await showAll(user);
+
+    await user.click(dialog.getByRole('button', { name: /Abonament 4/ }));
 
     expect(
       await screen.findByRole('dialog', { name: /Abonament 4/ }),
@@ -403,13 +470,12 @@ describe('many upcoming payments', () => {
     expect(screen.queryAllByRole('dialog', { hidden: true })).toHaveLength(2);
   });
 
-  it('offers no button when the panel already shows everything', async () => {
-    stubApi({ recurring: rules().slice(0, 3), categories: [CATEGORY] });
+  it('offers no button when the card already shows everything', async () => {
+    stubApi({ recurring: rules().slice(0, 2), categories: [CATEGORY] });
     render(<Main />);
-    await screen.findByRole('region', { name: /Nadchodzące/ });
+    const list = await card();
+    await list.findByRole('button', { name: /Abonament 1/ });
 
-    expect(
-      screen.queryByRole('button', { name: 'Pokaż wszystkie' }),
-    ).toBeNull();
+    expect(list.queryByRole('button', { name: 'Pokaż wszystkie' })).toBeNull();
   });
 });

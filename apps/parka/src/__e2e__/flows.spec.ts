@@ -698,7 +698,6 @@ const commands = {
     );
     await getByE2e('expenses-management:recurring-save').click();
     await page.waitForURL(`**${APP_ROUTER.finance()}**`);
-    await expect(getByE2e('finance:upcoming')).toBeVisible();
     await getByE2ePrefix('finance:upcoming:')
       .filter({ hasText: 'Siłownia' })
       .click();

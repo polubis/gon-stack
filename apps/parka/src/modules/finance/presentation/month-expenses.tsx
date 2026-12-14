@@ -28,6 +28,7 @@ import {
 } from '../domain/format';
 import {
   activeFilterCount,
+  applyFilters,
   describeFilters,
   NO_FILTERS,
   sortExpenses,
@@ -38,21 +39,22 @@ import type {
   CategoryId,
   Expense,
   ExpenseId,
-  Upcoming,
 } from '../domain/models';
 import { DetailDialog } from './detail-dialog';
 import { DeviceBadge } from './device-badge';
 import { useContext } from './context';
 import { ExpenseMenu } from './expense-menu';
-import { EXPENSES_MODAL, UPCOMING_MODAL } from './modal-ids';
+import { EXPENSES_MODAL } from './modal-ids';
 import { RecurringMark, UpcomingBadge } from './recurring-badge';
-import { CARD_BOTTOM_CORNER, ShowAllFade } from '@/shared/ui/show-all-fade';
+import { CARD_BOTTOM_CORNER, FoldedList } from '@/shared/ui/show-all-fade';
 import {
   categoryOf,
   categoryTabs,
   expensesInPeriod,
   sumAmount,
+  isUpcoming,
   touchesCategory,
+  toUpcomingRow,
   UPCOMING_LIMIT,
   upcomingCharges,
 } from './selectors';
@@ -93,26 +95,25 @@ const Chip = ({
   </button>
 );
 
-const ROW_CLASS =
-  'flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left';
-
 /** Expense rows sit flush: the day heading above carries the list's alignment. */
 const EXPENSE_ROW_CLASS = 'flex w-full items-center gap-3 py-2 text-left';
 
-/** Every row, stored or recurring, opens its edit popup. */
+/** Every row, stored or upcoming, opens its edit popup. */
 const Row = ({
   id,
   onSelect,
   children,
+  'data-e2e': dataE2e,
 }: {
   id: ExpenseId;
   onSelect: (id: ExpenseId) => void;
   children: ReactNode;
+  'data-e2e': `finance:expense:${string}` | `finance:upcoming:${string}`;
 }) => (
   <button
     type="button"
     onClick={() => onSelect(id)}
-    data-e2e={`finance:expense:${id}`}
+    data-e2e={dataE2e}
     className={cn(EXPENSE_ROW_CLASS, 'min-w-0 flex-1 hover:bg-hover-soft')}
   >
     {children}
@@ -155,7 +156,11 @@ const DayHeading = ({
   </li>
 );
 
-/** Rows of the expenses list grouped by day; every row opens its edit popup. */
+/**
+ * Rows of the expenses list grouped by day; every row opens its edit popup.
+ * Upcoming payments sit among them, marked: not spent yet, so no minus, no
+ * row menu and no part in the day totals.
+ */
 export const ExpenseList = ({
   expenses,
   categories,
@@ -197,6 +202,7 @@ export const ExpenseList = ({
     <ul className={bleed === 'modal' ? LIST_BLEED.modal.list : undefined}>
       {rows.map(({ key, item: e, phase }, i) => {
         const category = categoryOf(categories, e.categoryId);
+        const upcoming = isUpcoming(e);
         const change = changeProps(phase);
         const day = dayOf(e.date);
         const newDay =
@@ -216,31 +222,64 @@ export const ExpenseList = ({
                 change.className,
               )}
             >
-              <Row id={e.id} onSelect={onSelect}>
+              <Row
+                id={e.id}
+                onSelect={onSelect}
+                data-e2e={
+                  upcoming
+                    ? `finance:upcoming:${e.id}`
+                    : `finance:expense:${e.id}`
+                }
+              >
                 <span className="relative shrink-0">
-                  <CategoryAvatar category={category} className="h-10 w-10" />
+                  <CategoryAvatar
+                    category={category}
+                    className={cn('h-10 w-10', upcoming && 'opacity-60')}
+                  />
                   {e.recurringId !== null ? <RecurringMark /> : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">
                     {e.merchant}
                   </span>
-                  <span className="flex items-center gap-2 text-xs text-ink-soft">
+                  <span
+                    className={cn(
+                      'flex items-center gap-2 text-xs text-ink-soft',
+                      // The badge drops a line rather than squeeze the text out.
+                      upcoming && 'flex-wrap gap-y-0.5',
+                    )}
+                  >
                     <span className="truncate">
-                      {categoryLabel(category.name)}
+                      {/* No day heading to carry the date of a payment ahead. */}
+                      {upcoming && !byDate
+                        ? plainDateLabel(day)
+                        : categoryLabel(category.name)}
                     </span>
                     {e.device ? <DeviceBadge device={e.device} /> : null}
+                    {upcoming ? <UpcomingBadge /> : null}
                   </span>
                 </span>
-                <span className="text-sm font-semibold text-danger tabular-nums">
-                  {spentMoney(e.amount)}
-                </span>
+                {upcoming ? (
+                  <span className="text-sm font-semibold text-ink-soft tabular-nums">
+                    {money(e.amount)}
+                    <span className="sr-only">, nie wliczone do sumy</span>
+                  </span>
+                ) : (
+                  <span className="text-sm font-semibold text-danger tabular-nums">
+                    {spentMoney(e.amount)}
+                  </span>
+                )}
               </Row>
-              <ExpenseMenu
-                expense={e}
-                scope={menuScope}
-                onMoveToday={(moved) => updateExpense(moved, period)}
-              />
+              {upcoming ? (
+                // Keeps the amounts of both kinds in one column.
+                <span className="w-8 shrink-0" aria-hidden="true" />
+              ) : (
+                <ExpenseMenu
+                  expense={e}
+                  scope={menuScope}
+                  onMoveToday={(moved) => updateExpense(moved, period)}
+                />
+              )}
             </li>
           </Fragment>
         );
@@ -248,98 +287,6 @@ export const ExpenseList = ({
     </ul>
   );
 };
-
-/** Rows of upcoming payments; every row opens the popup of its rule. */
-const UpcomingRows = ({
-  upcoming,
-  categories,
-  onSelect,
-}: {
-  upcoming: Upcoming[];
-  categories: Category[];
-  onSelect: (id: ExpenseId) => void;
-}) => (
-  <ul className="divide-y divide-line">
-    {upcoming.map(({ id, recurring, date }) => {
-      const category = categoryOf(categories, recurring.categoryId);
-      return (
-        <li key={id}>
-          <button
-            type="button"
-            onClick={() => onSelect(id)}
-            data-e2e={`finance:upcoming:${id}`}
-            className={cn(ROW_CLASS, 'hover:bg-hover-soft')}
-          >
-            <span className="relative shrink-0">
-              <CategoryAvatar category={category} className="h-10 w-10" />
-              <RecurringMark />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">
-                {recurring.name}
-              </span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
-                <span className="shrink-0">{plainDateLabel(date)}</span>
-                <UpcomingBadge />
-              </span>
-            </span>
-            <span className="text-sm font-semibold tabular-nums text-ink-soft">
-              {money(recurring.cost)}
-            </span>
-          </button>
-        </li>
-      );
-    })}
-  </ul>
-);
-
-/**
- * Payments the recurring rules will charge next: a projection, not expenses,
- * so they sit apart from the list and never reach a sum. Shows the nearest
- * few; `onShowAll` opens the rest.
- */
-const UpcomingList = ({
-  upcoming,
-  categories,
-  onSelect,
-  onShowAll,
-}: {
-  upcoming: Upcoming[];
-  categories: Category[];
-  onSelect: (id: ExpenseId) => void;
-  /** Present when more payments exist than the panel shows. */
-  onShowAll?: () => void;
-}) => (
-  <section
-    aria-labelledby="upcoming-expenses"
-    className="rounded-xl border border-dashed border-line-strong p-2"
-    data-e2e="finance:upcoming"
-  >
-    <h3
-      id="upcoming-expenses"
-      className="px-2 pb-1 text-xs font-semibold text-ink-soft"
-    >
-      Nadchodzące · nie wliczone do podsumowania
-    </h3>
-    <UpcomingRows
-      upcoming={upcoming}
-      categories={categories}
-      onSelect={onSelect}
-    />
-    {onShowAll ? (
-      <div className="flex justify-center pt-1">
-        <Button
-          variant="ghost"
-          className="w-auto px-3 py-1.5"
-          onClick={onShowAll}
-          data-e2e="finance:upcoming-toggle"
-        >
-          Pokaż wszystkie
-        </Button>
-      </div>
-    ) : null}
-  </section>
-);
 
 /**
  * Scope of the list rows: a period or filter switch (and the load it starts)
@@ -360,7 +307,7 @@ const useListScope = (period: string, filter: string, loading: boolean) => {
   return `${filter}|${period}|${switching}`;
 };
 
-/** All expenses of the selected period, filterable by category; upcoming payments announced apart. */
+/** All expenses of the selected period, filterable by category, with upcoming payments among them. */
 export const MonthExpenses = ({
   period,
   onSelect,
@@ -379,16 +326,9 @@ export const MonthExpenses = ({
   const narrowed = activeFilterCount(filters) > 0;
   const [filter, setFilter] = useState<CategoryId | null>(null);
   const all = useModal(EXPENSES_MODAL);
-  const allUpcoming = useModal(UPCOMING_MODAL);
   const loading = ctx.useLoading();
 
   const today = todayDay();
-  // Only the present period looks ahead; a past one is just history.
-  const upcoming = containsDate(period, today)
-    ? upcomingCharges(recurring, today, period, UPCOMING_LIMIT)
-    : [];
-  // The modal lists every rule, however far its next payment is.
-  const everyUpcoming = upcomingCharges(recurring, today);
   const inPeriod = sortExpenses(
     expensesInPeriod(expenses, period),
     filters.sort,
@@ -397,9 +337,26 @@ export const MonthExpenses = ({
   const tabs = categoryTabs(inPeriod, categories);
   // The chosen category may have no expenses in another period: show all then.
   const active = tabs.some((t) => t.category.id === filter) ? filter : null;
-  const visible = active
-    ? inPeriod.filter((e) => touchesCategory(e, categories, active))
-    : inPeriod;
+  const chosen = (e: Expense) =>
+    !active || touchesCategory(e, categories, active);
+  const visible = inPeriod.filter(chosen);
+
+  // Only the present period looks ahead; a past one is just history.
+  const ahead = containsDate(period, today)
+    ? applyFilters(
+        upcomingCharges(recurring, today).map(toUpcomingRow),
+        filters,
+      ).filter(chosen)
+    : [];
+  const sorted = (list: Expense[]) =>
+    sortExpenses(list, filters.sort, filters.direction);
+  // The card mixes in the nearest payments of the period (`ahead` is latest
+  // first); "show all" lists every rule's next one, however far.
+  const rows = sorted([
+    ...ahead.filter((e) => containsDate(period, e.date)).slice(-UPCOMING_LIMIT),
+    ...visible,
+  ]).slice(0, MAX_VISIBLE_EXPENSES);
+  const everyRow = sorted([...ahead, ...visible]);
 
   const sums = daySums(visible);
   const scope = useListScope(periodTitle(period), String(active), loading);
@@ -449,31 +406,20 @@ export const MonthExpenses = ({
         </div>
       </div>
 
-      {/* Stable wrapper owns the gap: the conditional widget adds no spacing of its own. */}
-      <div className="space-y-3">
-        {upcoming.length > 0 ? (
-          <UpcomingList
-            upcoming={upcoming}
-            categories={categories}
-            onSelect={onSelect}
-            onShowAll={
-              everyUpcoming.length > upcoming.length
-                ? allUpcoming.open
-                : undefined
-            }
-          />
-        ) : null}
-
-        <div
-          className={cn(
-            'relative overflow-hidden',
-            LIST_BLEED.card.list,
-            CARD_BOTTOM_CORNER,
-            EXPENSES_LIST_HEIGHT,
-          )}
-        >
+      <FoldedList
+        overflowing={everyRow.length > rows.length}
+        onShowAll={all.open}
+        data-e2e="finance:expenses-toggle"
+        className={cn(
+          LIST_BLEED.card.list,
+          CARD_BOTTOM_CORNER,
+          EXPENSES_LIST_HEIGHT,
+        )}
+      >
+        {/* Grows with the rows, so the box notices what it cuts off. */}
+        <div className="grid min-h-full grid-cols-1">
           <ExpenseList
-            expenses={visible.slice(0, MAX_VISIBLE_EXPENSES)}
+            expenses={rows}
             categories={categories}
             onSelect={onSelect}
             scope={scope}
@@ -527,39 +473,22 @@ export const MonthExpenses = ({
               />
             }
           />
-          {visible.length > MAX_VISIBLE_EXPENSES && (
-            <ShowAllFade
-              onClick={all.open}
-              data-e2e="finance:expenses-toggle"
-            />
-          )}
         </div>
-      </div>
-      {!preview && allUpcoming.isOpen && (
-        <DetailDialog
-          modal={UPCOMING_MODAL}
-          data-e2e="finance:upcoming-dialog"
-          title="Nadchodzące"
-          description="Następna płatność każdej reguły · nie wliczone do podsumowania"
-          onClose={allUpcoming.close}
-        >
-          <UpcomingRows
-            upcoming={everyUpcoming}
-            categories={categories}
-            onSelect={onSelect}
-          />
-        </DetailDialog>
-      )}
+      </FoldedList>
       {!preview && all.isOpen && (
         <DetailDialog
           modal={EXPENSES_MODAL}
           data-e2e="finance:expenses-dialog"
           title="Wydatki"
-          description={periodTitle(period)}
+          description={
+            ahead.length > 0
+              ? `${periodTitle(period)} · nadchodzące nie są wliczone do sumy`
+              : periodTitle(period)
+          }
           onClose={all.close}
         >
           <ExpenseList
-            expenses={visible}
+            expenses={everyRow}
             categories={categories}
             onSelect={onSelect}
             scope={scope}

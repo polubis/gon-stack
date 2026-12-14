@@ -6,11 +6,7 @@ import {
   WARN_PCT,
 } from '../configuration/constraints';
 import { monthOf } from '../domain/format';
-import {
-  containsDate,
-  containsDay,
-  limitForPeriod,
-} from '@/shared/period/period';
+import { containsDate, limitForPeriod } from '@/shared/period/period';
 import type {
   Category,
   CategoryId,
@@ -22,6 +18,7 @@ import type {
   Month,
   Period,
   ProgressTone,
+  ReceiptItemId,
   Recurring,
   RecurringInterval,
   TotalProgress,
@@ -30,21 +27,17 @@ import type {
 
 const UPCOMING_PREFIX = 'upcoming:';
 
-/** Payments the panel announces before "Pokaż wszystkie". */
-export const UPCOMING_LIMIT = 3;
+/** Upcoming rows the card mixes into its list; "Pokaż wszystkie" has the rest. */
+export const UPCOMING_LIMIT = 2;
 
 /**
- * The next payment of each rule after `today` (`YYYY-MM-DD`), shown latest
- * first; with a `limit` only the nearest ones are kept.
+ * The next payment of each rule after `today` (`YYYY-MM-DD`), latest first.
  * One per rule: the same rule repeated would only duplicate what is on
- * screen. With a `period` only payments inside it are kept. A projection:
- * never stored, never part of a sum or a limit.
+ * screen. A projection: never stored, never part of a sum or a limit.
  */
 export const upcomingCharges = (
   recurring: Recurring[],
   today: string,
-  period?: Period,
-  limit?: number,
 ): Upcoming[] =>
   recurring
     .flatMap((r) =>
@@ -54,10 +47,29 @@ export const upcomingCharges = (
         date,
       })),
     )
-    .filter((u) => period === undefined || containsDay(period, u.date))
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
-    .slice(0, limit)
-    .reverse();
+    .sort((a, b) => (a.date > b.date ? -1 : a.date < b.date ? 1 : 0));
+
+/** A projection shaped as a list row: filtered, sorted and drawn like an expense. */
+export const toUpcomingRow = ({ id, recurring, date }: Upcoming): Expense => ({
+  id,
+  merchant: recurring.name,
+  date: new Date(`${date}T12:00:00`).toISOString(),
+  amount: recurring.cost,
+  categoryId: recurring.categoryId,
+  paymentMethod: recurring.paymentMethod,
+  isBill: false,
+  source: 'manual',
+  device: null,
+  recurringId: recurring.id,
+  occurrenceDate: date,
+  items: recurring.items.map((item) => ({
+    ...item,
+    id: item.id as string as ReceiptItemId,
+  })),
+});
+
+export const isUpcoming = ({ id }: Expense): boolean =>
+  id.startsWith(UPCOMING_PREFIX);
 
 /** Weekly / monthly / yearly in the app's language. */
 export const intervalLabel = (interval: RecurringInterval): string => {
