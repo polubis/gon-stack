@@ -226,6 +226,34 @@ const commands = {
     await getByE2e('notifications:select:n-0').check();
     await getByE2e('notifications:select:n-1').check();
   },
+  'i start selecting and tick one notification': async ({ getByE2e }) => {
+    await getByE2e('notifications:select-toggle').click();
+    await getByE2e('notifications:select:n-0').check();
+  },
+  'the ticked row is highlighted and the others are not': async ({
+    getByE2e,
+  }) => {
+    const shadow = (id: string) =>
+      getByE2e(`notifications:row:${id}`).evaluate(
+        (el) => getComputedStyle(el).boxShadow,
+      );
+    expect(await shadow('n-0')).toContain('rgb');
+    expect(await shadow('n-1')).not.toBe(await shadow('n-0'));
+  },
+  'every selection control is at least 24 by 24 pixels': async ({
+    getByE2e,
+  }) => {
+    const controls = [
+      getByE2e('notifications:select:n-0'),
+      getByE2e('notifications:select-all'),
+      getByE2e('notifications:cancel-select'),
+    ];
+    for (const control of controls) {
+      const box = await control.boundingBox();
+      expect(box!.width).toBeGreaterThanOrEqual(24);
+      expect(box!.height).toBeGreaterThanOrEqual(24);
+    }
+  },
   'i delete the selected ones from the actions menu': async ({
     page,
     getByE2e,
@@ -322,6 +350,17 @@ test.describe('notifications', () => {
       ['i select two notifications'],
       ['i delete the selected ones from the actions menu'],
       ['the two are gone and the rest stays'],
+    );
+  });
+
+  test('a user sees which notifications are ticked and can hit the controls', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i open the notifications'],
+      ['i start selecting and tick one notification'],
+      ['the ticked row is highlighted and the others are not'],
+      ['every selection control is at least 24 by 24 pixels'],
     );
   });
 

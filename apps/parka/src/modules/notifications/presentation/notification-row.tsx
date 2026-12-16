@@ -61,6 +61,7 @@ export const NotificationRow = ({
       className={cn(
         'flex min-w-0 flex-col gap-1',
         notification.read && 'bg-glass shadow-none',
+        selecting && selected && 'ring-2 ring-brand',
         change.className,
       )}
     >
@@ -72,7 +73,7 @@ export const NotificationRow = ({
             checked={selected}
             onChange={() => ctx.toggleSelected(notification.id)}
             aria-label={`Zaznacz: ${notification.title}`}
-            className="mt-2.5 h-4.5 w-4.5 shrink-0 accent-brand"
+            className="mt-1.5 size-6 shrink-0 accent-brand"
           />
         ) : null}
         <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
@@ -138,7 +139,7 @@ export const NotificationRow = ({
             type="button"
             data-e2e={`notifications:mark-read:${notification.id}`}
             onClick={() => ctx.markRead(notification.id)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
           >
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             Oznacz jako przeczytane

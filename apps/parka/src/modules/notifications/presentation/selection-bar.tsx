@@ -19,7 +19,7 @@ export const SelectionBar = () => {
           type="button"
           data-e2e="notifications:select-all"
           onClick={ctx.selectAll}
-          className="rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
+          className="min-h-9 rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
         >
           {selected === total ? 'Odznacz wszystkie' : 'Zaznacz wszystkie'}
         </button>
@@ -27,7 +27,7 @@ export const SelectionBar = () => {
           type="button"
           data-e2e="notifications:cancel-select"
           onClick={ctx.toggleSelecting}
-          className="rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
+          className="min-h-9 rounded-lg px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-softer"
         >
           Anuluj
         </button>
