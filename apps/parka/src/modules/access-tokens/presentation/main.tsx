@@ -106,6 +106,7 @@ const AccessTokensView = () => {
   const isLoading = ctx.useIsLoading();
   const rows = useListChanges(tokens, (t) => t.id, String(initializing));
   const full = tokens.length >= MAX_TOKENS;
+  const empty = tokens.length === 0 && rows.length === 0;
 
   useEffect(() => {
     ctx.load();
@@ -124,14 +125,16 @@ const AccessTokensView = () => {
           title="Tokeny MCP"
           backHref={APP_ROUTER.settings()}
           action={
-            <Button
-              data-e2e="access-tokens:add"
-              className="w-auto px-3 py-2"
-              disabled={full}
-              onClick={add}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" /> Generuj
-            </Button>
+            empty && !initializing && !error ? undefined : (
+              <Button
+                data-e2e="access-tokens:add"
+                className="w-auto px-3 py-2"
+                disabled={full}
+                onClick={add}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" /> Generuj
+              </Button>
+            )
           }
         />
       </div>
@@ -170,14 +173,18 @@ const AccessTokensView = () => {
               </code>
             </Card>
 
-            {tokens.length === 0 && rows.length === 0 ? (
+            {empty ? (
               <EmptyState
                 data-e2e="access-tokens:empty"
                 icon={KeyRound}
                 title="Nie masz jeszcze tokenów"
                 description="Wygeneruj token, aby połączyć asystenta AI z zadaniami i wydatkami."
                 action={
-                  <Button className="w-auto px-3 py-2" onClick={add}>
+                  <Button
+                    data-e2e="access-tokens:add"
+                    className="w-auto px-3 py-2"
+                    onClick={add}
+                  >
                     <Plus className="h-4 w-4" aria-hidden="true" /> Generuj
                     token
                   </Button>

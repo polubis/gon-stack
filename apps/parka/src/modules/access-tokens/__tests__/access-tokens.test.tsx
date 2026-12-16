@@ -158,6 +158,19 @@ describe('access tokens list', () => {
     expect(screen.getByText('Nie masz jeszcze tokenów')).toBeInTheDocument();
   });
 
+  it('offers a single generate control while the list is empty', async () => {
+    await setup([]);
+
+    expect(screen.getAllByRole('button', { name: /Generuj/ })).toHaveLength(1);
+  });
+
+  it('offers a generate control in the header once a token exists', async () => {
+    await setup([item({ id: 'token-1', name: 'Claude' })]);
+
+    expect(screen.getAllByRole('button', { name: /Generuj/ })).toHaveLength(1);
+    expect(screen.queryByText('Nie masz jeszcze tokenów')).toBeNull();
+  });
+
   it('lists a token by its masked form only', async () => {
     await setup([item()]);
 
