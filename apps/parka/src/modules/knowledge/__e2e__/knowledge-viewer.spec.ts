@@ -129,10 +129,7 @@ const commands = {
     await expect(status).toHaveText(/^Rolka 1 z \d+$/);
   },
 
-  'i swipe down past the last reel into the next lesson': async ({
-    page,
-    getByE2e,
-  }) => {
+  'i open the next lesson from the end screen': async ({ page, getByE2e }) => {
     const status = getByE2e('knowledge:viewer-status');
     for (let i = 0; i < 20; i++) {
       if ((await status.textContent()) === 'Lekcja ukończona') break;
@@ -141,6 +138,8 @@ const commands = {
     }
     await expect(getByE2e('knowledge:viewer-complete')).toBeVisible();
     await drag(page, getByE2e('knowledge:viewer-stage'), 0, 200);
+    await expect(getByE2e('knowledge:viewer-title')).not.toHaveText(SECOND);
+    await getByE2e('knowledge:viewer-next-lesson-cta').click();
     await expect(getByE2e('knowledge:viewer-title')).toHaveText(SECOND);
     await expect(status).toHaveText(/^Rolka 1 z \d+$/);
   },
@@ -267,7 +266,7 @@ test.describe('knowledge viewer', () => {
       ['i open the first lesson'],
       ['i swipe left and right between reels'],
       ['i jump to a reel from the picker and it closes'],
-      ['i swipe down past the last reel into the next lesson'],
+      ['i open the next lesson from the end screen'],
       ['i close the viewer'],
       ['i reset the progress of the first lesson'],
       ['i filter the lessons by a phrase'],
