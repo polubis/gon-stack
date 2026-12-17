@@ -91,4 +91,39 @@ describe('unread badge sync', () => {
 
     await waitFor(() => expect(badge.result.current).toBe(4));
   });
+
+  it('shows no unread badge when everything is read', async () => {
+    setUnreadSummary(5);
+    server.use(
+      http.get('/api/notifications/', () =>
+        HttpResponse.json({
+          code: 200,
+          data: [notification('n-1', true)],
+          nextCursor: null,
+          unread: 0,
+        }),
+      ),
+    );
+    const badge = renderHook(() => useUnreadSummary());
+
+    await mountApp();
+
+    await waitFor(() => expect(badge.result.current).toBe(0));
+  });
+
+  it('shows no unread badge when the refresh fails', async () => {
+    let requests = 0;
+    server.use(
+      http.get('/api/notifications/', () => {
+        requests += 1;
+        return HttpResponse.json({ code: 500, message: 'boom' });
+      }),
+    );
+    const badge = renderHook(() => useUnreadSummary());
+
+    await mountApp();
+
+    await waitFor(() => expect(requests).toBeGreaterThan(0));
+    expect(badge.result.current).toBe(0);
+  });
 });

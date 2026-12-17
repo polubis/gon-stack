@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MIXED_CATEGORY_LABEL } from '@/shared/i18n/category-label';
 import { diffRows, diffText } from '../domain/diff';
 import type {
   ExpenseSnapshot,
@@ -126,12 +127,123 @@ describe('diff of a notification', () => {
   });
 });
 
+describe('diff of a category notification', () => {
+  const category = (patch: { name?: string; color?: string } = {}) => ({
+    name: 'Kawa',
+    icon: 'coffee',
+    color: '#aabbcc',
+    ...patch,
+  });
+
+  it('lists only the fields an edited category changed', () => {
+    const n: Notification = {
+      ...base,
+      kind: 'category-updated',
+      payload: {
+        before: category(),
+        after: category({ name: 'Herbata', color: '#112233' }),
+      },
+    };
+
+    expect(diffRows(n)).toEqual([
+      { label: 'Nazwa', before: 'Kawa', after: 'Herbata' },
+      { label: 'Kolor', before: '#aabbcc', after: '#112233' },
+    ]);
+  });
+
+  it('shows every field of a deleted category as removed', () => {
+    const n: Notification = {
+      ...base,
+      kind: 'category-deleted',
+      payload: { category: category() },
+    };
+
+    expect(diffRows(n).map((r) => [r.label, r.before, r.after])).toEqual([
+      ['Nazwa', 'Kawa', null],
+      ['Ikona', 'coffee', null],
+      ['Kolor', '#aabbcc', null],
+    ]);
+  });
+});
+
+describe('diff of expense details', () => {
+  const created = (patch: Partial<ExpenseSnapshot>): Notification => ({
+    ...base,
+    kind: 'expense-created',
+    payload: { expense: expense(patch) },
+  });
+  const valueOf = (n: Notification, label: string) =>
+    diffRows(n).find((r) => r.label === label)?.after;
+
+  it('shows a dash when the payment method was left empty', () => {
+    expect(valueOf(created({ paymentMethod: '' }), 'Płatność')).toBe('—');
+  });
+
+  it('labels an expense without a single category as mixed', () => {
+    expect(valueOf(created({ category: null }), 'Kategoria')).toBe(
+      MIXED_CATEGORY_LABEL,
+    );
+  });
+
+  it('tells whether the expense is a bill', () => {
+    expect(valueOf(created({ isBill: true }), 'Rachunek')).toBe('Tak');
+    expect(valueOf(created({ isBill: false }), 'Rachunek')).toBe('Nie');
+  });
+
+  it('has no rows when an edit changed nothing', () => {
+    const n: Notification = {
+      ...base,
+      kind: 'expense-updated',
+      payload: { before: expense(), after: expense() },
+    };
+
+    expect(diffRows(n)).toEqual([]);
+  });
+
+  it.each([
+    ['weekly', 'Co tydzień'],
+    ['monthly', 'Co miesiąc'],
+    ['yearly', 'Co rok'],
+  ] as const)('names a %s recurring cycle in Polish', (interval, label) => {
+    const n: Notification = {
+      ...base,
+      kind: 'recurring-accrued',
+      payload: {
+        rule: {
+          name: 'Netflix',
+          cost: 49,
+          interval,
+          category: null,
+          paymentMethod: '',
+        },
+        days: ['2026-10-12'],
+      },
+    };
+
+    expect(diffRows(n).find((r) => r.label === 'Cykl')?.after).toBe(label);
+  });
+});
+
 describe('inline text diff', () => {
   it('marks the replaced word and keeps the rest', () => {
     expect(diffText('Kawa u Ani', 'Kawa u Basi')).toEqual([
       { kind: 'same', text: 'Kawa u ' },
       { kind: 'removed', text: 'Ani' },
       { kind: 'added', text: 'Basi' },
+    ]);
+  });
+
+  it('keeps the original spacing between words', () => {
+    expect(diffText('a  b', 'a  c')).toEqual([
+      { kind: 'same', text: 'a  ' },
+      { kind: 'removed', text: 'b' },
+      { kind: 'added', text: 'c' },
+    ]);
+  });
+
+  it('treats an empty before as everything added', () => {
+    expect(diffText('', 'nowy tekst')).toEqual([
+      { kind: 'added', text: 'nowy tekst' },
     ]);
   });
 
