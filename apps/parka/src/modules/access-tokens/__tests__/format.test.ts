@@ -18,4 +18,14 @@ describe('access tokens format', () => {
       /^\S+ 19 paź 2026, \d{1,2}:\d{2}$/,
     );
   });
+
+  it('masks with the same shape for any hint and tail', () => {
+    expect(maskToken('0000', 'ZZZZ')).toMatch(/^parka_mcp_\w{4}…\w{4}$/);
+  });
+
+  it('shows the same moment at the same day and hour every time', () => {
+    const moment = '2026-12-01T08:05:00.000Z';
+
+    expect(formatWhen(moment)).toBe(formatWhen(moment));
+  });
 });
