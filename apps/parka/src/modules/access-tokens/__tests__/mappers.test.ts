@@ -38,4 +38,24 @@ describe('access tokens mappers', () => {
 
     expect(token).not.toHaveProperty('token');
   });
+
+  it('keeps the status of an expired token', () => {
+    expect(toAccessToken(dto({ status: 'expired' })).status).toBe('expired');
+  });
+
+  it('keeps when a token was rotated and last used', () => {
+    const token = toAccessToken(
+      dto({
+        rotatedAt: '2026-11-05T10:00:00.000Z',
+        lastUsedAt: '2026-11-06T10:00:00.000Z',
+      }),
+    );
+
+    expect(token.rotatedAt).toBe('2026-11-05T10:00:00.000Z');
+    expect(token.lastUsedAt).toBe('2026-11-06T10:00:00.000Z');
+  });
+
+  it('keeps a token that was never used', () => {
+    expect(toAccessToken(dto({ lastUsedAt: null })).lastUsedAt).toBeNull();
+  });
 });

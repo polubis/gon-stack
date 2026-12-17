@@ -53,6 +53,18 @@ describe('mcp token issuing', () => {
 });
 
 describe('mcp token hashing', () => {
+  it('gives the same digest for the same token', async () => {
+    expect(await hashMcpToken('parka_mcp_x')).toBe(
+      await hashMcpToken('parka_mcp_x'),
+    );
+  });
+
+  it('gives another digest for another token', async () => {
+    expect(await hashMcpToken('parka_mcp_x')).not.toBe(
+      await hashMcpToken('parka_mcp_y'),
+    );
+  });
+
   it('matches the known SHA-256 digest', async () => {
     expect(await hashMcpToken('abc')).toBe(
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
@@ -71,6 +83,17 @@ describe('mcp token shape check', () => {
 
   it('rejects a value that is too long', () => {
     expect(looksLikeMcpToken(`parka_mcp_${'a'.repeat(200)}`)).toBe(false);
+  });
+
+  it('accepts a value at the shortest and longest allowed length', () => {
+    expect(looksLikeMcpToken(`parka_mcp_${'a'.repeat(10)}`)).toBe(true);
+    expect(looksLikeMcpToken(`parka_mcp_${'a'.repeat(190)}`)).toBe(true);
+  });
+
+  it('accepts the secret that was just issued', async () => {
+    const issued = await issueMcpToken(null, NOW);
+
+    expect(looksLikeMcpToken(issued.token)).toBe(true);
   });
 });
 
