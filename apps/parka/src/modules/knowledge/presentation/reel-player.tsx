@@ -39,7 +39,6 @@ import { ReelPicker } from './reel-picker';
 
 /** Drag distances (in CSS px) that count as a swipe, and where the axis locks. */
 const SWIPE_X = 60;
-const SWIPE_Y = 80;
 const AXIS_LOCK = 10;
 
 type Motion = 'next' | 'prev' | 'lesson-next' | 'lesson-prev' | 'none';
@@ -54,11 +53,6 @@ const ENTER: Record<Motion, string> = {
 
 const NAV_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-hover disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-const atEdge = (el: HTMLElement | null, edge: 'top' | 'bottom'): boolean =>
-  !el ||
-  (edge === 'top'
-    ? el.scrollTop <= 1
-    : el.scrollTop + el.clientHeight >= el.scrollHeight - 1);
 
 const Segments = ({
   reels,
@@ -126,8 +120,8 @@ export type ReelSource = {
 
 /**
  * Full-screen reels of one lesson. Swipe (or arrow keys, or the buttons)
- * left/right between reels; past the last reel a "lesson complete" card, and
- * down goes to the next lesson (up on the first reel, to the previous one).
+ * left/right between reels; past the last reel a "lesson complete" card with
+ * buttons to the neighbour lessons. Vertical scroll only scrolls the reel.
  * A reel counts as done once it is on screen. Resumes at the first open reel.
  */
 export const ReelPlayer = ({
@@ -166,7 +160,6 @@ export const ReelPlayer = ({
     axis: 'x' | 'y' | null;
     id: number;
   } | null>(null);
-  const scroller = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const marked = useRef(new Set<string>());
 
@@ -220,8 +213,6 @@ export const ReelPlayer = ({
     setMotion(how);
     setViewedId(target.id);
   };
-  const onLastReel = index !== null && index >= total - 1;
-  const onFirstReel = index === 0 || total === 0;
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -231,13 +222,6 @@ export const ReelPlayer = ({
     };
     if (event.key === 'ArrowRight') act(() => goReel(1));
     else if (event.key === 'ArrowLeft') act(() => goReel(-1));
-    else if (event.key === 'ArrowDown' && onLastReel && next) {
-      if (atEdge(scroller.current, 'bottom'))
-        act(() => goLesson(next, 'lesson-next'));
-    } else if (event.key === 'ArrowUp' && onFirstReel && prev) {
-      if (atEdge(scroller.current, 'top'))
-        act(() => goLesson(prev, 'lesson-prev'));
-    }
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -265,13 +249,8 @@ export const ReelPlayer = ({
     const dy = event.clientY - g.y;
     if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) > AXIS_LOCK) {
       g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-      // Vertical belongs to the reel's own scroll; only a pull past its edge
-      // toward a neighbouring lesson is ours. Anything else: hands off.
-      if (
-        g.axis === 'y' &&
-        !(dy > 0 && onLastReel && next && atEdge(scroller.current, 'bottom')) &&
-        !(dy < 0 && onFirstReel && prev && atEdge(scroller.current, 'top'))
-      ) {
+      // Vertical belongs to the reel's own scroll: hands off.
+      if (g.axis === 'y') {
         gesture.current = null;
         return;
       }
@@ -279,7 +258,6 @@ export const ReelPlayer = ({
       event.currentTarget.setPointerCapture(event.pointerId);
     }
     if (g.axis === 'x') setDrag({ x: dx, y: 0 });
-    else if (g.axis === 'y') setDrag({ x: 0, y: dy });
   };
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     const g = gesture.current;
@@ -290,12 +268,7 @@ export const ReelPlayer = ({
       event.currentTarget.releasePointerCapture(event.pointerId);
     if (event.type === 'pointercancel') return;
     const dx = event.clientX - g.x;
-    const dy = event.clientY - g.y;
     if (g.axis === 'x' && Math.abs(dx) >= SWIPE_X) goReel(dx < 0 ? 1 : -1);
-    else if (g.axis === 'y' && Math.abs(dy) >= SWIPE_Y) {
-      if (dy > 0 && onLastReel) goLesson(next, 'lesson-next');
-      else if (dy < 0 && onFirstReel) goLesson(prev, 'lesson-prev');
-    }
   };
 
   const status = complete
@@ -467,7 +440,6 @@ export const ReelPlayer = ({
             ) : (
               <div
                 key={`${viewedId}:${index}`}
-                ref={scroller}
                 role="group"
                 aria-roledescription="slide"
                 aria-label={status}

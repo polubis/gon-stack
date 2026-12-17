@@ -315,7 +315,7 @@ describe('reel viewer', () => {
     expect(code).toHaveClass('overscroll-x-contain');
   });
 
-  it('goes to the next lesson with ArrowDown on the last reel and back with ArrowUp', async () => {
+  it('keeps vertical keys and pulls on the reel instead of changing the lesson', async () => {
     const user = userEvent.setup();
     seed();
     backend.state.topics = [
@@ -328,10 +328,21 @@ describe('reel viewer', () => {
     renderKnowledge(VIEWER);
 
     await screen.findByText('Pierwsza');
+    const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
+    const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true };
     await user.keyboard('{ArrowDown}');
-    expect(await screen.findByText('Idiom')).toBeVisible();
     await user.keyboard('{ArrowUp}');
-    expect(await screen.findByText('Pierwsza')).toBeVisible();
+    fireEvent.pointerDown(stage, {
+      ...touch,
+      clientX: 100,
+      clientY: 400,
+      button: 0,
+    });
+    fireEvent.pointerMove(stage, { ...touch, clientX: 100, clientY: 200 });
+    fireEvent.pointerUp(stage, { ...touch, clientX: 100, clientY: 200 });
+
+    expect(screen.getByText('Pierwsza')).toBeVisible();
+    expect(screen.queryByText('Idiom')).not.toBeInTheDocument();
   });
 
   it('closes only the viewer with Escape', async () => {
