@@ -26,6 +26,18 @@ describe('notification age label', () => {
     expect(ageLabel(ago(3 * HOUR), NOW)).toBe('3 godz. temu');
   });
 
+  it('rounds down to whole minutes just under an hour', () => {
+    expect(ageLabel(ago(59 * MINUTE + 59_000), NOW)).toBe('59 min temu');
+  });
+
+  it('switches to hours at exactly one hour', () => {
+    expect(ageLabel(ago(HOUR), NOW)).toBe('1 godz. temu');
+  });
+
+  it('never shows a time from the future', () => {
+    expect(ageLabel(ago(-5 * MINUTE), NOW)).toBe('przed chwilą');
+  });
+
   it('uses singular for one day', () => {
     expect(ageLabel(ago(DAY), NOW)).toBe('1 dzień temu');
   });
@@ -73,6 +85,14 @@ describe('unfinished tasks summary', () => {
 });
 
 describe('money and day labels', () => {
+  it('writes zero as zero zloty', () => {
+    expect(formatMoney(0).replace(/\s/g, ' ')).toBe('0,00 zł');
+  });
+
+  it('writes a refund with a minus sign', () => {
+    expect(formatMoney(-5).replace(/\s/g, ' ')).toMatch(/^-5,00 zł$/);
+  });
+
   it('writes money in zloty with a decimal comma', () => {
     expect(formatMoney(12345.5).replace(/\s/g, ' ')).toBe('12 345,50 zł');
   });

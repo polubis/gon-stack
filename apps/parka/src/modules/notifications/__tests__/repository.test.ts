@@ -7,6 +7,7 @@ import {
   deleteMany,
   fetchNotifications,
   putRead,
+  putReadAll,
 } from '../integration/repository';
 
 const server = setupServer();
@@ -165,5 +166,57 @@ describe('notifications repository', () => {
     );
 
     await expect(deleteMany(ids(2))).rejects.toThrow('Nie udało się usunąć');
+  });
+
+  it('marks everything as read', async () => {
+    let method = '';
+    server.use(
+      http.put('/api/notifications/read-all/', ({ request }) => {
+        method = request.method;
+        return HttpResponse.json({ code: 200 });
+      }),
+    );
+
+    await expect(putReadAll()).resolves.toBeUndefined();
+
+    expect(method).toBe('PUT');
+  });
+
+  it('fails marking everything as read with the server message', async () => {
+    server.use(
+      http.put('/api/notifications/read-all/', () =>
+        HttpResponse.json({ code: 500, message: 'Nie udało się zapisać' }),
+      ),
+    );
+
+    await expect(putReadAll()).rejects.toThrow('Nie udało się zapisać');
+  });
+
+  it('sends the selected ids as JSON in one request when they fit', async () => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.delete('/api/notifications/', async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ code: 200 });
+      }),
+    );
+
+    await deleteMany(ids(2));
+
+    expect(bodies).toEqual([{ ids: ['n-0', 'n-1'] }]);
+  });
+
+  it('gives up on a list that was aborted', async () => {
+    const controller = new AbortController();
+    server.use(
+      http.get('/api/notifications/', () =>
+        HttpResponse.json({ code: 200, data: [], nextCursor: null, unread: 0 }),
+      ),
+    );
+    controller.abort();
+
+    await expect(
+      fetchNotifications(null, 20, controller.signal),
+    ).rejects.toThrow();
   });
 });
