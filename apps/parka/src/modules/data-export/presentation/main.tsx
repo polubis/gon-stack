@@ -110,8 +110,8 @@ const DataExportView = () => {
                   as="label"
                   key={f}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand',
-                    f === format && 'border-brand',
+                    'flex min-h-14 cursor-pointer items-center gap-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand',
+                    f === format && 'border-brand ring-2 ring-brand',
                   )}
                 >
                   <input
@@ -119,6 +119,7 @@ const DataExportView = () => {
                     name="format"
                     value={f}
                     checked={f === format}
+                    className="size-6 shrink-0 accent-brand"
                     data-e2e={`data-export:format:${f}`}
                     onChange={() => {
                       setFormat(f);
