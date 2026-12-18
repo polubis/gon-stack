@@ -80,8 +80,6 @@ export const INTERVALS: { value: TaskRecurringInterval; label: string }[] = [
 
 export const DEFAULT_TIME = '12:00';
 
-export const ALL_DAY_LABEL = 'Cały dzień';
-
 /** Monday to Sunday, written like every other weekday: `pon.`, `wt.`... */
 export const WEEKDAY_SHORT: readonly string[] = weekdayNames();
 
@@ -97,3 +95,7 @@ export const COMMENT_MAX_LENGTH = 2000;
 
 /** Height of the day view task box: a bit taller than other primary lists. */
 export const DAY_LIST_BOX = 'h-[calc(var(--list-h)+--spacing(16))]';
+
+/** Week cards: as many columns as fit, a card never narrower than its row needs (`min(100%, ...)` keeps one column on a phone). */
+export const WEEK_CARD_GRID =
+  'grid-cols-[repeat(auto-fill,minmax(min(100%,--spacing(80)),1fr))]';

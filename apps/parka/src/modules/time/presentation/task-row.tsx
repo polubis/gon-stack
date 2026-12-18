@@ -9,6 +9,7 @@ import {
   type LucideProps,
 } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { categoryLabel } from '@/shared/i18n/category-label';
 import { openModal } from '@/shared/router/modal-stack';
 import {
   changeProps,
@@ -16,6 +17,7 @@ import {
   useEntrance,
   type ChangePhase,
 } from '@/shared/ui/list-changes';
+import { CategoryAvatar } from '@/shared/ui/category-chip';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import type { BacklogTask, Status, Task } from '../domain/models';
 import {
@@ -43,8 +45,6 @@ type Props = {
   step?: number;
   /** What just happened to the row: created, updated or leaving. */
   phase?: ChangePhase;
-  /** Category lives in a group heading above, so the row leaves it out. */
-  flat?: boolean;
   /** Tile the list sits in: the row reaches its edges, divided by lines. */
   bleed?: ListBleed;
   /** The list mixes both kinds: every row names its own. */
@@ -100,7 +100,6 @@ export const TaskRow = ({
   now,
   step,
   phase = 'idle',
-  flat = false,
   bleed,
   kindLabel = false,
 }: Props) => {
@@ -128,7 +127,7 @@ export const TaskRow = ({
         entrance.entering && step !== undefined ? stagger(step) : undefined
       }
       className={cn(
-        'relative flex items-start gap-0.5 transition-colors duration-200 hover:bg-hover-soft motion-reduce:transition-none',
+        'relative flex items-center gap-3 transition-colors duration-200 hover:bg-hover-soft motion-reduce:transition-none',
         bleed
           ? cn('border-b border-line last:border-b-0', LIST_BLEED[bleed].row)
           : 'rounded-2xl',
@@ -154,19 +153,20 @@ export const TaskRow = ({
           />
         </span>
       ) : null}
-      <div
-        className={cn(
-          'flex min-w-0 flex-1 flex-col pb-3 pt-2.5',
-          !flat && !bleed && 'pl-3',
-        )}
-      >
+      {category ? (
+        <CategoryAvatar
+          category={category}
+          className={cn('h-10 w-10', !bleed && 'ml-3')}
+        />
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col py-2">
         <button
           type="button"
           aria-label={`Szczegóły zadania: ${task.title}`}
           data-e2e={`time:task-info:${task.id}`}
           onClick={() => openModal(viewTaskModal(task.id))}
           className={cn(
-            'rounded-md text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+            'rounded-md text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
             board?.done && 'text-ink-soft line-through',
           )}
         >
@@ -179,21 +179,16 @@ export const TaskRow = ({
               {board.at}
             </time>
           ) : null}
-          {category && !flat ? (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: category.color }}
-                aria-hidden="true"
-              />
-              <span className="truncate">{category.name}</span>
+          {category ? (
+            <span className="min-w-0 truncate">
+              {categoryLabel(category.name)}
             </span>
           ) : null}
           {current && position ? (
             <span
               key={current}
               data-e2e={`time:task-step:${task.id}`}
-              className="inline-flex animate-item-in items-center gap-1 font-semibold text-ink motion-reduce:animate-none"
+              className="inline-flex animate-item-in items-center gap-1 whitespace-nowrap font-semibold text-ink motion-reduce:animate-none"
             >
               <StepIcon
                 step={current}
@@ -214,12 +209,7 @@ export const TaskRow = ({
           {priority ? <PriorityBadge priority={priority} compact /> : null}
         </p>
       </div>
-      <div
-        className={cn(
-          'flex items-start gap-0.5 pb-1.5 pt-1',
-          !flat && !bleed && 'pr-0.5',
-        )}
-      >
+      <div className={cn('flex items-center gap-0.5', !bleed && 'pr-0.5')}>
         {board && current ? (
           <button
             type="button"

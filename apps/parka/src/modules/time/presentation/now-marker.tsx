@@ -1,7 +1,3 @@
-/** Share of the hour already elapsed at `time` (`HH:MM`), e.g. `67%`. */
-export const hourOffset = (time: string): string =>
-  `${Math.round((Number(time.slice(3)) / 60) * 100)}%`;
-
 /** Current-time line between two task rows (`li`). */
 export const NowMarker = ({ time }: { time: string }) => (
   <li className="flex items-center gap-2 text-danger">
@@ -18,33 +14,4 @@ export const NowMarker = ({ time }: { time: string }) => (
       aria-hidden="true"
     />
   </li>
-);
-
-/** Decorative line across an hour-grid cell at the minute of the current time. */
-export const NowLine = ({ offset }: { offset: string }) => (
-  <span
-    aria-hidden="true"
-    style={{ top: offset }}
-    className="pointer-events-none absolute inset-x-0 z-(--z-raised) flex items-center"
-  >
-    <span className="h-2 w-2 shrink-0 -translate-x-1/2 animate-now-pulse rounded-full bg-danger-strong motion-reduce:animate-none" />
-    <span className="h-0.5 flex-1 bg-danger-strong" />
-  </span>
-);
-
-/** Time label for the hour-axis cell, aligned with the line. */
-export const NowAxisLabel = ({
-  offset,
-  time,
-}: {
-  offset: string;
-  time: string;
-}) => (
-  <span
-    style={{ top: offset }}
-    className="pointer-events-none absolute right-1 -translate-y-1/2 text-xs font-semibold tabular-nums text-danger"
-  >
-    <span className="sr-only">Teraz </span>
-    {time}
-  </span>
 );

@@ -135,7 +135,6 @@ export const PeriodDialog = ({
                     ).map((task) => (
                       <TaskRow
                         key={task.id}
-                        flat
                         kindLabel
                         bleed="modal"
                         task={task}

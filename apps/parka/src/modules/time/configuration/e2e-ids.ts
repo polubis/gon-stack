@@ -143,8 +143,6 @@ export type TimeDynamicE2eId =
   | `time:day-empty:${string}`
   | `time:day-filtered:${string}`
   | `time:day-clear-filters:${string}`
-  | `time:grid-filtered:${string}`
-  | `time:grid-clear-filters:${string}`
   | `time:add-day:${string}`
   | `time:range-day:${string}`
   | `time:task:${string | number}`

@@ -1,8 +1,8 @@
 import { cn } from '@repo/react-kit/cn';
 import { Card } from '@/shared/ui/layout';
-import { FOLD_BOX, LIST_BOX } from '@/shared/ui/show-all-fade';
+import { FOLD_BOX } from '@/shared/ui/show-all-fade';
 import { DonutSkeleton, Skeleton } from '@/shared/ui/skeleton';
-import { DAY_LIST_BOX } from '../configuration/constraints';
+import { DAY_LIST_BOX, WEEK_CARD_GRID } from '../configuration/constraints';
 import type { TimeKind } from '../domain/models';
 import { monthGrid } from '../domain/schedule';
 
@@ -26,21 +26,18 @@ const TaskRows = ({ box }: { box: string }) => (
   </ul>
 );
 
-/** Week: one card per day, in the grid of the loaded cards; extra wide screens get the hour grid box. */
+/** Week: one card per day, in the grid of the loaded cards. */
 const Week = () => (
-  <>
-    <Skeleton className={cn('hidden rounded-2xl 2xl:block', LIST_BOX)} />
-    <ol className="grid gap-3 md:grid-cols-2 md:gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:hidden">
-      {range(7).map((i) => (
-        <Card as="li" key={i} className="flex flex-col gap-1">
-          <span className="flex h-9 items-center">
-            <Skeleton className="h-5 w-28" />
-          </span>
-          <TaskRows box={FOLD_BOX} />
-        </Card>
-      ))}
-    </ol>
-  </>
+  <ol className={cn('grid gap-3 md:gap-4', WEEK_CARD_GRID)}>
+    {range(7).map((i) => (
+      <Card as="li" key={i} className="flex flex-col gap-1">
+        <span className="flex h-9 items-center">
+          <Skeleton className="h-5 w-28" />
+        </span>
+        <TaskRows box={FOLD_BOX} />
+      </Card>
+    ))}
+  </ol>
 );
 
 /** Same rows as the loaded calendar: weekday heads, then the cells of the month. */

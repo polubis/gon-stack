@@ -66,7 +66,6 @@ export const TaskGroups = ({
               {group.map(({ key, item, phase }) => (
                 <TaskRow
                   key={key}
-                  flat
                   bleed={bleed}
                   kindLabel={kindLabels}
                   task={item}
