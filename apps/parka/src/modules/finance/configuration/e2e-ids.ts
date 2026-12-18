@@ -27,6 +27,7 @@ export const FINANCE_E2E_IDS = [
   'finance:expenses-dialog',
   'finance:bucket-dialog',
   'finance:bucket-filters-note',
+  'finance:bucket-filters-reset',
   'finance:bucket-empty',
   'finance:bucket-no-results',
   'finance:bucket-close',

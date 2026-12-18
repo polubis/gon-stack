@@ -98,4 +98,24 @@ describe('finance chart bucket list', () => {
     expect(await list.findByText('Sklep Marcowy')).toBeVisible();
     expect(list.queryByRole('note')).not.toBeInTheDocument();
   });
+
+  it('offers one reset inside the empty state when filters hide a whole month', async () => {
+    await open('?range=year&from=2026-01-01&cat=c-2');
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: /^Kwi 2026: .*pokaż wydatki/ }),
+    );
+
+    const list = within(
+      await screen.findByRole('dialog', { name: 'Kwiecień 2026' }),
+    );
+    expect(await list.findByRole('status')).toHaveTextContent(
+      'Brak wyników dla Paliwo',
+    );
+    expect(list.queryByRole('note')).not.toBeInTheDocument();
+
+    await userEvent.click(list.getByRole('button', { name: 'Wyczyść filtry' }));
+
+    expect(await list.findByText('Sklep Kwietniowy')).toBeVisible();
+  });
 });
