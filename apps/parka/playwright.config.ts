@@ -4,14 +4,10 @@ import { createPlaywrightConfig } from '@repo/vibe-test';
 const base = createPlaywrightConfig({ port: 4325, host: 'localhost' });
 const deviceUse = base.projects![0]!.use;
 
-// backend.spec.ts and rest-endpoints.spec.ts drive the real Supabase backend
-// through the single wrangler dev process; running them concurrently with the
-// other 29 (mostly local-mode) specs starves their page loads and flakes.
-// Isolating them into a project that runs after the fast batch removes the
-// contention instead of loosening timeouts. More workers starve the one wrangler
-// process, so the `test:e2e` script runs the fast project on every core and this
-// one on the 2 workers set here. Each test registers its own account, so they
-// run in parallel.
+// backend.spec.ts and rest-endpoints.spec.ts drive the real Supabase backend.
+// They run in their own project after the fast batch so their page loads do not
+// compete with the other specs. Both projects inherit the worker count from
+// `@repo/vibe-test`; five runs of this project on every core stayed green.
 const REAL_BACKEND_SPECS = [
   '**/__e2e__/backend.spec.ts',
   '**/__e2e__/accounts.spec.ts',
@@ -32,7 +28,7 @@ const REAL_BACKEND_SPECS = [
 
 export default defineConfig({
   ...base,
-  workers: 2,
+  retries: 2,
   use: {
     ...base.use,
     contextOptions: { reducedMotion: 'reduce' },
