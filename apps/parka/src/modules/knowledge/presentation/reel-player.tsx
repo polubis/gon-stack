@@ -317,6 +317,8 @@ export const ReelPlayer = ({
       }}
     >
       <Dialog.Portal>
+        {/* The overlay carries Radix's scroll lock: without it a lesson opened over the full list gets its touch/wheel scroll cancelled by that popup's lock. */}
+        <Dialog.Overlay className="fixed inset-0 z-(--z-modal)" />
         <Dialog.Content
           ref={frame}
           data-e2e="knowledge:reel-viewer"
