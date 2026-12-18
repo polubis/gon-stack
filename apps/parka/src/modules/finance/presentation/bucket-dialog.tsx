@@ -63,6 +63,12 @@ export const BucketDialog = ({
   );
   const description = describeFilters(filters, categories);
   const title = titleOf(from, to);
+  const resetFilters = () =>
+    ctx.setFilters({
+      ...NO_FILTERS,
+      sort: filters.sort,
+      direction: filters.direction,
+    });
 
   return (
     <DetailDialog
@@ -73,18 +79,12 @@ export const BucketDialog = ({
       onClose={() => closeModal(modal)}
     >
       <div className="flex flex-col gap-3">
-        {narrowed ? (
+        {narrowed && visible.length > 0 ? (
           <BacklogFiltersNote
             data-e2e="finance:bucket-filters-note"
             lead="Listę zawężają filtry"
             description={description}
-            onReset={() =>
-              ctx.setFilters({
-                ...NO_FILTERS,
-                sort: filters.sort,
-                direction: filters.direction,
-              })
-            }
+            onReset={resetFilters}
           />
         ) : null}
         {visible.length === 0 ? (
@@ -102,6 +102,18 @@ export const BucketDialog = ({
               narrowed
                 ? `Żaden wydatek (${title}) nie pasuje do filtrów.`
                 : `Nie dodano wydatków: ${title}.`
+            }
+            action={
+              narrowed ? (
+                <Button
+                  variant="ghost"
+                  data-e2e="finance:bucket-filters-reset"
+                  className="w-auto px-3 py-1.5"
+                  onClick={resetFilters}
+                >
+                  Wyczyść filtry
+                </Button>
+              ) : undefined
             }
           />
         ) : (
