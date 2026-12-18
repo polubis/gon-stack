@@ -77,9 +77,9 @@ for (const width of [
     );
     await page.goto(APP_ROUTER.timeWeek({ date: DAYS[0] }));
 
+    await expect(getByE2e('time:week')).toBeVisible();
     const titles = getByE2ePrefix('time:task-info:');
     await expect(titles).toHaveCount(DAYS.length);
-    await expect(getByE2e('time:week')).toBeVisible();
 
     const widths = await titles.evaluateAll((els) =>
       els.map((el) => el.getBoundingClientRect().width),
