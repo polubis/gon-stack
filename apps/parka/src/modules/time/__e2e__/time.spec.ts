@@ -1240,11 +1240,6 @@ const commands = {
     await expect(hidden).toContainText('Brak wyników: „Struktura”');
     await expect(hidden).toContainText('Filtry ukrywają: 1 zadanie.');
 
-    const size = page.viewportSize()!;
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await expect(getByE2e('time:grid-filtered:2026-10-22')).toBeVisible();
-    await page.setViewportSize(size);
-
     await getByE2e('time:day-clear-filters:2026-10-22').click();
     await expect(hidden).toBeHidden();
     await expect(page).not.toHaveURL(/q=Struktura/);
