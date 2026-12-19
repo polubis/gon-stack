@@ -47,7 +47,7 @@ const failFetcher =
 const strategy = () => new FieldCursorStrategy<Todo, number>((todo) => todo.id);
 
 describe('Offset pagination', () => {
-  it('works when enabled by default, fetching the first page automatically', async () => {
+  it('when enabled by default, it fetches the first page automatically', async () => {
     const { result } = renderHook(() =>
       usePagination(offsetFetcher(), { method: 'offset', limit: 10 }),
     );
@@ -61,7 +61,7 @@ describe('Offset pagination', () => {
     });
   });
 
-  it('works when a request is pending, exposing a busy state with the items accumulated so far', async () => {
+  it('when a request is pending, it exposes a busy state with the items accumulated so far', async () => {
     const { promise, resolve } = deferred<Todo[]>();
     const fn: PageFetcher<Todo, number> = async () => promise;
 
@@ -85,7 +85,7 @@ describe('Offset pagination', () => {
     });
   });
 
-  it('works when enabled is false, skipping the automatic fetch while loadMore() still works', async () => {
+  it('when enabled is false, it skips the automatic fetch while loadMore() still works', async () => {
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
       calls += 1;
@@ -111,7 +111,7 @@ describe('Offset pagination', () => {
     });
   });
 
-  it('works when the request fails, exposing a fail state with a normalized error and no items yet', async () => {
+  it('when the request fails, it exposes a fail state with a normalized error and no items yet', async () => {
     const { result } = renderHook(() =>
       usePagination(failFetcher('Network down'), {
         method: 'offset',
@@ -132,7 +132,7 @@ describe('Offset pagination', () => {
     }
   });
 
-  it('works when loadMore() is called across several pages, appending items from each page', async () => {
+  it('when loadMore() is called across several pages, it appends items from each page', async () => {
     const requests: Array<{ offset: number; limit: number }> = [];
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'offset') {
@@ -180,7 +180,7 @@ describe('Offset pagination', () => {
     ]);
   });
 
-  it('works when the last page exactly fills the limit, only settling hasMore to false once an empty page follows', async () => {
+  it('when the last page exactly fills the limit, it only settles hasMore to false once an empty page follows', async () => {
     const items = TODOS.slice(0, 20);
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
@@ -218,7 +218,7 @@ describe('Offset pagination', () => {
     expect(calls).toBe(3);
   });
 
-  it('works when loadMore() is called after hasMore is false, doing nothing', async () => {
+  it('when loadMore() is called after hasMore is false, it does nothing', async () => {
     const items = TODOS.slice(0, 5);
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
@@ -244,7 +244,7 @@ describe('Offset pagination', () => {
     expect(loadMoreResult).toEqual({ is: 'ok', items, hasMore: false });
   });
 
-  it('works when a later page fails, keeping the previously loaded items visible in the fail state', async () => {
+  it('when a later page fails, it keeps the previously loaded items visible in the fail state', async () => {
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
       calls += 1;
@@ -275,7 +275,7 @@ describe('Offset pagination', () => {
     }
   });
 
-  it('works when a page fails and loadMore() is retried, reloading the same page instead of skipping ahead', async () => {
+  it('when a page fails and loadMore() is retried, it reloads the same page instead of skipping ahead', async () => {
     const requests: number[] = [];
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
@@ -308,7 +308,7 @@ describe('Offset pagination', () => {
     expect(requests).toEqual([0, 10, 10]);
   });
 
-  it('works when reset() is called, clearing accumulated items and re-fetching from the first page', async () => {
+  it('when reset() is called, it clears accumulated items and re-fetches from the first page', async () => {
     const { result } = renderHook(() =>
       usePagination(offsetFetcher(), { method: 'offset', limit: 10 }),
     );
@@ -335,7 +335,7 @@ describe('Offset pagination', () => {
     });
   });
 
-  it('works when multiple loadMore() calls overlap, keeping only the result of the most recently invoked one', async () => {
+  it('when multiple loadMore() calls overlap, it keeps only the result of the most recently invoked one', async () => {
     const first = deferred<Todo[]>();
     const second = deferred<Todo[]>();
     let calls = 0;
@@ -366,7 +366,7 @@ describe('Offset pagination', () => {
     });
   });
 
-  it('works when unmounted while a request is in flight, aborting the underlying request', async () => {
+  it('when unmounted while a request is in flight, it aborts the underlying request', async () => {
     const { promise } = deferred<Todo[]>();
     let capturedSignal: AbortSignal | undefined;
     const fn: PageFetcher<Todo, number> = async (_request, signal) => {
@@ -386,7 +386,7 @@ describe('Offset pagination', () => {
     expect(capturedSignal?.aborted).toBe(true);
   });
 
-  it('works when unmounted while a request is in flight, not updating state once it later settles', async () => {
+  it('when unmounted while a request is in flight, it does not update state once it later settles', async () => {
     const { promise, resolve } = deferred<Todo[]>();
     const fn: PageFetcher<Todo, number> = async () => promise;
 
@@ -413,7 +413,7 @@ describe('Offset pagination', () => {
     consoleError.mockRestore();
   });
 
-  it('works when abort() is called during an in-flight request, settling to a fail state with an aborted APIError', async () => {
+  it('when abort() is called during an in-flight request, it settles to a fail state with an aborted APIError', async () => {
     const fn: PageFetcher<Todo, number> = (_request, signal) =>
       new Promise((_, reject) => {
         signal.addEventListener('abort', () =>
@@ -447,7 +447,7 @@ describe('Offset pagination', () => {
     }
   });
 
-  it('works when abort() is called with no request in flight, doing nothing', () => {
+  it('when abort() is called with no request in flight, it does nothing', () => {
     const { result } = renderHook(() =>
       usePagination(offsetFetcher(), {
         method: 'offset',
@@ -465,7 +465,7 @@ describe('Offset pagination', () => {
     expect(result.current.state).toEqual({ is: 'idle' });
   });
 
-  it('works when the browser regains connectivity, resetting to and re-fetching the first page', async () => {
+  it('when the browser regains connectivity, it resets to and re-fetches the first page', async () => {
     const requests: number[] = [];
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'offset') requests.push(request.offset);
@@ -502,7 +502,7 @@ describe('Offset pagination', () => {
     expect(requests).toEqual([0, 10, 0]);
   });
 
-  it('works when unmounted, no longer refetching once the browser regains connectivity', async () => {
+  it('when unmounted, it no longer refetches once the browser regains connectivity', async () => {
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
       calls += 1;
@@ -526,7 +526,7 @@ describe('Offset pagination', () => {
 });
 
 describe('Cursor pagination', () => {
-  it('works when enabled by default, fetching the first page automatically', async () => {
+  it('when enabled by default, it fetches the first page automatically', async () => {
     const { result } = renderHook(() =>
       usePagination(cursorFetcher(), {
         method: 'cursor',
@@ -543,7 +543,7 @@ describe('Cursor pagination', () => {
     });
   });
 
-  it('works when loadMore() is called across several pages, appending items from each page', async () => {
+  it('when loadMore() is called across several pages, it appends items from each page', async () => {
     const requests: Array<number | undefined> = [];
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'cursor') requests.push(request.cursor);
@@ -577,7 +577,7 @@ describe('Cursor pagination', () => {
     expect(requests).toEqual([undefined, 10, 20]);
   });
 
-  it('works when the last page is reached, only settling hasMore to false once an empty page follows', async () => {
+  it('when the last page is reached, it only settles hasMore to false once an empty page follows', async () => {
     let calls = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
       calls += 1;
@@ -619,7 +619,7 @@ describe('Cursor pagination', () => {
     expect(calls).toBe(4);
   });
 
-  it('works when the request fails, exposing a fail state with a normalized error', async () => {
+  it('when the request fails, it exposes a fail state with a normalized error', async () => {
     const { result } = renderHook(() =>
       usePagination(failFetcher('Network down'), {
         method: 'cursor',
@@ -640,7 +640,7 @@ describe('Cursor pagination', () => {
     }
   });
 
-  it('works when reset() is called, clearing accumulated items and re-fetching from the first page', async () => {
+  it('when reset() is called, it clears accumulated items and re-fetches from the first page', async () => {
     const requests: Array<number | undefined> = [];
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'cursor') requests.push(request.cursor);
@@ -669,7 +669,7 @@ describe('Cursor pagination', () => {
     expect(requests).toEqual([undefined, 10, undefined]);
   });
 
-  it('works when the browser regains connectivity, resetting to and re-fetching the first page', async () => {
+  it('when the browser regains connectivity, it resets to and re-fetches the first page', async () => {
     const requests: Array<number | undefined> = [];
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'cursor') requests.push(request.cursor);
@@ -701,7 +701,7 @@ describe('Cursor pagination', () => {
     expect(requests).toEqual([undefined, 10, undefined]);
   });
 
-  it('works with a custom CursorStrategy implementation, deriving cursors through arbitrary logic', async () => {
+  it('with a custom CursorStrategy implementation, it derives cursors through arbitrary logic', async () => {
     let pagesSeen = 0;
     const customStrategy = {
       getNextCursor: (items: Todo[]) => {
@@ -740,19 +740,19 @@ describe('Cursor pagination', () => {
 });
 
 describe('FieldCursorStrategy', () => {
-  it('works when items are given, deriving the cursor from the last item', () => {
+  it('when items are given, it derives the cursor from the last item', () => {
     const cursorStrategy = strategy();
 
     expect(cursorStrategy.getNextCursor(TODOS.slice(0, 3))).toBe(3);
   });
 
-  it('works when no items are given, reporting there is no next page', () => {
+  it('when no items are given, it reports there is no next page', () => {
     const cursorStrategy = strategy();
 
     expect(cursorStrategy.getNextCursor([])).toBeUndefined();
   });
 
-  it('works when there is no cursor to derive from the last item, reporting there is no next page', () => {
+  it('when there is no cursor to derive from the last item, it reports there is no next page', () => {
     const cursorStrategy = new FieldCursorStrategy<Todo, number>(
       () => undefined,
     );
@@ -762,7 +762,7 @@ describe('FieldCursorStrategy', () => {
 });
 
 describe('Real-world usage scenarios', () => {
-  it('works through an infinite-scroll offset flow from mount to reaching the end', async () => {
+  it('infinite scroll loads every page until the end', async () => {
     const items = TODOS.slice(0, 22);
     const { result, unmount } = renderHook(() =>
       usePagination(offsetFetcher(items), { method: 'offset', limit: 10 }),
@@ -796,7 +796,7 @@ describe('Real-world usage scenarios', () => {
     expect(() => unmount()).not.toThrow();
   });
 
-  it('works through a cursor-based flow with a transient failure that the consumer retries', async () => {
+  it('a cursor flow recovers when the consumer retries after a failure', async () => {
     let attempt = 0;
     const fn: PageFetcher<Todo, number> = async (request) => {
       if (request.method === 'cursor' && request.cursor === 10) {

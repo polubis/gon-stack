@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { context } from '../context.js';
 
 describe('React context factory', () => {
-  it('works when the hook takes no argument, exposing its return value to consumers', () => {
+  it('when the hook takes no argument, it exposes its return value to consumers', () => {
     const useGreeting = () => 'hello';
     const [GreetingProvider, useGreetingContext] = context(
       'Greeting',
@@ -20,7 +20,7 @@ describe('React context factory', () => {
     expect(screen.getByText('hello')).toBeInTheDocument();
   });
 
-  it("works when the hook takes a value, passing the provider's value prop through to it", () => {
+  it("when the hook takes a value, it passes the provider's value prop through to it", () => {
     const useDouble = (value: number) => value * 2;
     const [DoubleProvider, useDoubleContext] = context('Double', useDouble);
 
@@ -35,7 +35,7 @@ describe('React context factory', () => {
     expect(screen.getByText('42')).toBeInTheDocument();
   });
 
-  it('works when the consumer hook is used outside of its provider, throwing a descriptive error', () => {
+  it('when the consumer hook is used outside of its provider, it throws a descriptive error', () => {
     const useValue = () => 'value';
     const [, useValueContext] = context('Value', useValue);
 
