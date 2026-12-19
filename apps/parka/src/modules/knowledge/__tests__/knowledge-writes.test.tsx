@@ -57,7 +57,8 @@ describe('knowledge writes', () => {
 
     await addTopic(user, 'Conditionals');
 
-    expect(await screen.findByText('Conditionals')).toBeVisible();
+    // The row is re-created when the server id replaces the temp one: query and assert in one retry.
+    await waitFor(() => expect(screen.getByText('Conditionals')).toBeVisible());
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     expect(backend.writes()[0]?.body).toMatchObject({
       title: 'Conditionals',
@@ -65,7 +66,7 @@ describe('knowledge writes', () => {
       studyDay: '2026-10-20',
     });
     await waitFor(() => expect(backend.state.topics).toHaveLength(6));
-    expect(screen.getByText('Conditionals')).toBeVisible();
+    await waitFor(() => expect(screen.getByText('Conditionals')).toBeVisible());
   });
 
   it('rolls a created topic back and shows an error toast with retry', async () => {

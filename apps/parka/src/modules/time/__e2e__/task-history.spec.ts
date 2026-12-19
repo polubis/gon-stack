@@ -117,7 +117,10 @@ const commands = {
     await getByE2e('time:task-name').fill('Tytuł właściciela');
     await Promise.all([
       page.waitForResponse(
-        (r) => r.url().includes('/api/time/') && r.status() === 200,
+        (r) =>
+          r.request().method() !== 'GET' &&
+          r.url().includes('/api/time/') &&
+          r.status() === 200,
       ),
       getByE2e('time:task-save').click(),
     ]);
