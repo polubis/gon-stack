@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import {
   CalendarArrowUp,
@@ -6,6 +6,7 @@ import {
   Copy,
   Ellipsis,
   Inbox,
+  ListChecks,
   Pencil,
   Trash2,
 } from 'lucide-react';
@@ -22,20 +23,31 @@ import {
   moveTaskModal,
 } from './modal-ids';
 import { TaskDeviceBadge } from './task-device';
+import { TaskStatusOptions } from './task-status-options';
+import { nextStepMessage } from './task-step';
 
 const ITEM =
   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /** "More" popover of a task row: edit, duplicate, move, backlog, delete and where the task came from. */
 export const TaskMenu = ({ task }: { task: Task | BacklogTask }) => {
-  const { sendTaskToBacklog, now, updateTask, moveBacklogTask } = useContext();
+  const { sendTaskToBacklog, now, updateTask, moveBacklogTask, statuses } =
+    useContext();
+  const [picking, setPicking] = useState(false);
   // A repeating task shows once per day: each row needs its own popover id.
   const { open, setOpen, openModal } = usePopoverOpen(
     `task-menu:${task.id}:${useId()}`,
   );
   const board = 'day' in task ? task : null;
   return (
-    <Popover.Root modal open={open} onOpenChange={setOpen}>
+    <Popover.Root
+      modal
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setPicking(false);
+      }}
+    >
       <Popover.Trigger
         aria-haspopup="menu"
         aria-label={`Więcej: ${task.title}`}
@@ -60,110 +72,140 @@ export const TaskMenu = ({ task }: { task: Task | BacklogTask }) => {
           }}
           className="z-(--z-popover) w-64 animate-pop-in rounded-2xl border border-line bg-card p-2 shadow-popover focus:outline-none motion-reduce:animate-none"
         >
-          <div
-            role="menu"
-            aria-label={`Więcej: ${task.title}`}
-            onKeyDown={moveFocus}
-            className="flex flex-col gap-1"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              aria-label={
-                board
-                  ? `Edytuj zadanie: ${task.title}`
-                  : `Edytuj zadanie z backlogu: ${task.title}`
-              }
-              data-e2e={`time:task-edit:${task.id}`}
-              onClick={() =>
-                openModal(
-                  board ? editTaskModal(task.id) : editBacklogModal(task.id),
-                )
-              }
-              className={ITEM}
+          {board && picking ? (
+            <TaskStatusOptions
+              task={board}
+              statuses={statuses}
+              onBack={() => setPicking(false)}
+              onPick={(step) => {
+                setOpen(false);
+                setPicking(false);
+                const next = nextStepMessage(board, step, statuses);
+                updateTask(next.task, next.message);
+              }}
+            />
+          ) : (
+            <div
+              role="menu"
+              aria-label={`Więcej: ${task.title}`}
+              onKeyDown={moveFocus}
+              className="flex flex-col gap-1"
             >
-              <Pencil className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-              Edytuj
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              aria-label={`Duplikuj: ${task.title}`}
-              data-e2e={`time:task-duplicate:${task.id}`}
-              onClick={() => openModal(duplicateTaskModal(task.id))}
-              className={ITEM}
-            >
-              <Copy className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-              Duplikuj
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              aria-label={`Przenieś: ${task.title}`}
-              data-e2e={`time:task-move:${task.id}`}
-              onClick={() => openModal(moveTaskModal(task.id))}
-              className={ITEM}
-            >
-              <CalendarArrowUp
-                className="h-4 w-4 text-ink-soft"
-                aria-hidden="true"
-              />
-              Przenieś
-            </button>
-            {board?.day === now.day ? null : (
+              {board ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label={`Zmień status: ${task.title}`}
+                  data-e2e={`time:task-status:${task.id}`}
+                  onClick={() => setPicking(true)}
+                  className={ITEM}
+                >
+                  <ListChecks
+                    className="h-4 w-4 text-ink-soft"
+                    aria-hidden="true"
+                  />
+                  Zmień status
+                </button>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
-                aria-label={`Przenieś na dzisiaj: ${task.title}`}
-                data-e2e={`time:task-move-today:${task.id}`}
-                onClick={() => {
-                  setOpen(false);
-                  if (board)
-                    updateTask(
-                      { ...board, day: now.day },
-                      `Przeniesiono „${task.title}” na dzisiaj.`,
-                    );
-                  else moveBacklogTask(task.id, now.day, 'dzisiaj');
-                }}
+                aria-label={
+                  board
+                    ? `Edytuj zadanie: ${task.title}`
+                    : `Edytuj zadanie z backlogu: ${task.title}`
+                }
+                data-e2e={`time:task-edit:${task.id}`}
+                onClick={() =>
+                  openModal(
+                    board ? editTaskModal(task.id) : editBacklogModal(task.id),
+                  )
+                }
                 className={ITEM}
               >
-                <CalendarCheck
+                <Pencil className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+                Edytuj
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Duplikuj: ${task.title}`}
+                data-e2e={`time:task-duplicate:${task.id}`}
+                onClick={() => openModal(duplicateTaskModal(task.id))}
+                className={ITEM}
+              >
+                <Copy className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+                Duplikuj
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Przenieś: ${task.title}`}
+                data-e2e={`time:task-move:${task.id}`}
+                onClick={() => openModal(moveTaskModal(task.id))}
+                className={ITEM}
+              >
+                <CalendarArrowUp
                   className="h-4 w-4 text-ink-soft"
                   aria-hidden="true"
                 />
-                Przenieś na dzisiaj
+                Przenieś
               </button>
-            )}
-            {board && board.recurringId === null ? (
+              {board?.day === now.day ? null : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label={`Przenieś na dzisiaj: ${task.title}`}
+                  data-e2e={`time:task-move-today:${task.id}`}
+                  onClick={() => {
+                    setOpen(false);
+                    if (board)
+                      updateTask(
+                        { ...board, day: now.day },
+                        `Przeniesiono „${task.title}” na dzisiaj.`,
+                      );
+                    else moveBacklogTask(task.id, now.day, 'dzisiaj');
+                  }}
+                  className={ITEM}
+                >
+                  <CalendarCheck
+                    className="h-4 w-4 text-ink-soft"
+                    aria-hidden="true"
+                  />
+                  Przenieś na dzisiaj
+                </button>
+              )}
+              {board && board.recurringId === null ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label={`Wrzuć do backlogu: ${task.title}`}
+                  data-e2e={`time:task-backlog:${task.id}`}
+                  onClick={() => {
+                    setOpen(false);
+                    sendTaskToBacklog(board.id);
+                  }}
+                  className={ITEM}
+                >
+                  <Inbox className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+                  Wrzuć do backlogu
+                </button>
+              ) : null}
               <button
                 type="button"
                 role="menuitem"
-                aria-label={`Wrzuć do backlogu: ${task.title}`}
-                data-e2e={`time:task-backlog:${task.id}`}
+                aria-label={`Usuń: ${task.title}`}
+                data-e2e={`time:task-delete:${task.id}`}
                 onClick={() => {
-                  setOpen(false);
-                  sendTaskToBacklog(board.id);
+                  openModal(deleteTaskModal(task.id));
                 }}
                 className={ITEM}
               >
-                <Inbox className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-                Wrzuć do backlogu
+                <Trash2 className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+                Usuń
               </button>
-            ) : null}
-            <button
-              type="button"
-              role="menuitem"
-              aria-label={`Usuń: ${task.title}`}
-              data-e2e={`time:task-delete:${task.id}`}
-              onClick={() => {
-                openModal(deleteTaskModal(task.id));
-              }}
-              className={ITEM}
-            >
-              <Trash2 className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-              Usuń
-            </button>
-          </div>
+            </div>
+          )}
           {task.device ? (
             <div className="mt-1 border-t border-line px-3 pt-2">
               <TaskDeviceBadge device={task.device} />
