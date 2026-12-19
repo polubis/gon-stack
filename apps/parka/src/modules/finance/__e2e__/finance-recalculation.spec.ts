@@ -284,7 +284,7 @@ const commands = {
     getByE2ePrefix,
   }) => {
     await expect(getByE2ePrefix('finance:upcoming:')).toContainText('Siłownia');
-    await expect(getByE2e('finance:upcoming-badge')).toBeVisible();
+    await expect(getByE2e('finance:recurring-mark-upcoming')).toBeVisible();
   },
   'i delete this and the following payments from the upcoming one': async ({
     getByE2e,

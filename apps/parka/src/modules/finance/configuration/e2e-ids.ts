@@ -70,6 +70,8 @@ export const FINANCE_E2E_IDS = [
   'finance:delete-confirm',
   'finance:scope-note',
   'finance:upcoming-badge',
+  'finance:recurring-mark',
+  'finance:recurring-mark-upcoming',
   'finance:limit-link',
   'finance:filter-row',
   'finance:filters-open',

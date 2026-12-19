@@ -76,7 +76,8 @@ describe('upcoming payment', () => {
 
     const row = await list.findByRole('button', { name: /Netflix/ });
 
-    expect(within(row).getByText('Nadchodzący')).toBeVisible();
+    expect(within(row).queryByText('Nadchodzący')).toBeNull();
+    expect(within(row).getByText('Cykliczny, nadchodzący')).toBeInTheDocument();
     expect(row).toHaveAccessibleName(/nie wliczone do sumy/);
     expect(row).not.toHaveTextContent('-30,00');
     expect(list.getByText(/^0 · /)).toBeVisible();
@@ -137,11 +138,11 @@ describe('upcoming payment', () => {
     const user = userEvent.setup();
     render(<Main />);
     const list = await card();
-    await list.findByText('Nadchodzący');
+    await list.findByText('Cykliczny, nadchodzący');
 
     await user.click(list.getByRole('button', { name: 'Dom 1' }));
 
-    expect(list.queryByText('Nadchodzący')).toBeNull();
+    expect(list.queryByText('Cykliczny, nadchodzący')).toBeNull();
   });
 
   it('carries its date when the list is sorted by amount', async () => {
