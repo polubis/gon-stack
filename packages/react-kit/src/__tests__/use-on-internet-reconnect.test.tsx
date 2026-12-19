@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useOnInternetReconnect } from '../use-on-internet-reconnect.js';
 
 describe('Internet reconnect listener', () => {
-  it('works when the browser regains connectivity, invoking the callback', () => {
+  it('when the browser regains connectivity, it invokes the callback', () => {
     const onReconnect = vi.fn();
 
     renderHook(() => useOnInternetReconnect(onReconnect));
@@ -16,7 +16,7 @@ describe('Internet reconnect listener', () => {
     expect(onReconnect).toHaveBeenCalledTimes(1);
   });
 
-  it('works when the callback changes between renders, always invoking the latest one', () => {
+  it('when the callback changes between renders, it always invoking the latest one', () => {
     const first = vi.fn();
     const second = vi.fn();
 
@@ -35,7 +35,7 @@ describe('Internet reconnect listener', () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it('works when unmounted, removing the listener so later online events are ignored', () => {
+  it('when unmounted, it removes the listener so later online events are ignored', () => {
     const onReconnect = vi.fn();
     const { unmount } = renderHook(() => useOnInternetReconnect(onReconnect));
 
