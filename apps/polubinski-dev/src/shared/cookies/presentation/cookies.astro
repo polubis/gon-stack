@@ -3,9 +3,16 @@ import { Cookie } from 'lucide-react';
 import { categoryOrder } from '../core/consent';
 import { copy } from './copy';
 
+type Props = {
+  privacyPolicyUrl: string;
+  // Never opens the banner on its own; the settings button is always shown.
+  manual?: boolean;
+};
+
+const { privacyPolicyUrl, manual = false }: Props = Astro.props;
 ---
 
-<div id="cookies-root" hidden>
+<div id="cookies-root" data-manual={manual ? 'true' : undefined} hidden>
   <div class="fixed inset-0 z-(--z-cookies) bg-overlay"></div>
   <div
     id="cookies-dialog"
@@ -31,6 +38,13 @@ import { copy } from './copy';
       >
         {copy.banner.description}
       </p>
+      <a
+        href={privacyPolicyUrl}
+        data-e2e="cookies:policy-link"
+        class="self-start text-left text-small font-500 text-primary-400 underline underline-offset-2"
+      >
+        {copy.banner.policyLinkLabel}
+      </a>
       <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
         <button
           type="button"
@@ -165,6 +179,7 @@ import { copy } from './copy';
   const bannerView = document.getElementById('cookies-banner-view');
   const preferencesView = document.getElementById('cookies-preferences-view');
   const reopenTrigger = document.getElementById('cookies-reopen');
+  const isManual = root?.dataset.manual === 'true';
 
   if (root && dialog && bannerView && preferencesView && reopenTrigger) {
     const toggles = preferencesView.querySelectorAll<HTMLButtonElement>(
@@ -221,7 +236,7 @@ import { copy } from './copy';
       root.hidden = !isOpen;
       bannerView.hidden = view !== 'banner';
       preferencesView.hidden = view !== 'preferences';
-      reopenTrigger.hidden = !(hasConsented && view === null);
+      reopenTrigger.hidden = !((hasConsented || isManual) && view === null);
       setBackgroundInert(isOpen);
 
       if (view === 'preferences') {
@@ -258,7 +273,7 @@ import { copy } from './copy';
         hasConsented = true;
         analyticsLoaded = stored.preferences.performance;
         loadAnalyticsIfConsented(stored.preferences);
-      } else {
+      } else if (!isManual) {
         view = 'banner';
       }
 
@@ -314,7 +329,7 @@ import { copy } from './copy';
     document
       .getElementById('cookies-back')
       ?.addEventListener('click', () =>
-        setView(hasConsented ? null : 'banner'),
+        setView(hasConsented || isManual ? null : 'banner'),
       );
 
     toggles.forEach((toggle) => {
