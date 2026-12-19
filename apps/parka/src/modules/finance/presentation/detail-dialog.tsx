@@ -12,9 +12,9 @@ export const DialogActions = ({
   danger?: ReactNode;
   children: ReactNode;
 }) => (
-  <ModalFooter className="flex items-center gap-2">
+  <ModalFooter className="flex flex-wrap items-center gap-2">
     {danger}
-    <div className="ml-auto flex gap-2">{children}</div>
+    <div className="ml-auto flex flex-wrap justify-end gap-2">{children}</div>
   </ModalFooter>
 );
 
