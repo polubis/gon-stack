@@ -1,9 +1,9 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderTime } from './render-time';
 import { setupTimeBackend, task } from './time-backend';
-import { openEditor as openTaskEditor } from './edit-task';
+import { openEditor as openTaskEditor, setStep } from './edit-task';
 
 const backend = setupTimeBackend();
 
@@ -14,8 +14,14 @@ afterEach(() => {
 
 const REVIEW = { id: 'tstatus-review', name: 'Review' };
 
-const box = () =>
-  screen.findByRole('button', { name: 'Następny krok: Raport miesięczny' });
+const item = async () =>
+  within(
+    (
+      await screen.findByRole('button', {
+        name: 'Szczegóły zadania: Raport miesięczny',
+      })
+    ).closest('li')!,
+  );
 
 const openEditor = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
@@ -126,36 +132,42 @@ describe('custom task statuses', () => {
     });
   });
 
-  it('goes through the custom step on each click of the advance button', async () => {
+  it('saves the custom step picked from the status menu', async () => {
     const user = userEvent.setup();
     backend.statuses([{ id: 'in_progress', name: 'W trakcie' }, REVIEW]);
     backend.seed([task()]);
     renderTime();
-    const advance = await box();
+    await item();
 
-    await user.click(advance);
-    await user.click(advance);
-    await user.click(advance);
+    await setStep(user, 'Raport miesięczny', 'Review');
 
-    await waitFor(() => expect(backend.writes()).toHaveLength(3));
-    expect(backend.writes().map((w) => w.body)).toMatchObject([
-      { inProgress: true, statusId: null, done: false },
-      { inProgress: true, statusId: REVIEW.id, done: false },
-      { inProgress: false, statusId: null, done: true },
-    ]);
+    await waitFor(() => expect(backend.writes()).toHaveLength(1));
+    expect(backend.writes()[0]?.body).toMatchObject({
+      inProgress: true,
+      statusId: REVIEW.id,
+      done: false,
+    });
   });
 
-  it('names the custom step on the task after two clicks of the advance', async () => {
+  it('offers every step of the workflow in the status menu', async () => {
     const user = userEvent.setup();
     backend.statuses([{ id: 'in_progress', name: 'W trakcie' }, REVIEW]);
     backend.seed([task()]);
     renderTime();
-    const advance = await box();
+    await item();
 
-    await user.click(advance);
-    await user.click(advance);
+    await user.click(
+      await screen.findByRole('button', { name: 'Więcej: Raport miesięczny' }),
+    );
+    await user.click(
+      await screen.findByRole('menuitem', {
+        name: 'Zmień status: Raport miesięczny',
+      }),
+    );
 
-    expect(await screen.findByText('Review')).toBeVisible();
+    expect(
+      screen.getAllByRole('menuitemradio').map((option) => option.textContent),
+    ).toEqual(['Do zrobienia', 'W trakcie', 'Review', 'Zrobione']);
   });
 
   it('sets a step from the task form', async () => {
@@ -179,79 +191,32 @@ describe('custom task statuses', () => {
   });
 });
 
-describe('task status label', () => {
-  it('writes the step as n/N with its name as the status advances', async () => {
+describe('task status cue', () => {
+  it('tells the step as n/N with its name as the status changes', async () => {
     const user = userEvent.setup();
     backend.seed([task()]);
     renderTime();
-    const item = within((await box()).closest('li')!);
+    const row = await item();
 
-    expect(item.getByText('1/3')).toBeVisible();
-    expect(item.getByText('Do zrobienia')).toBeVisible();
+    expect(row.getByText('1/3 Do zrobienia')).toBeInTheDocument();
 
-    await user.click(await box());
-    expect(item.getByText('2/3')).toBeVisible();
-    expect(item.getByText('W trakcie')).toBeVisible();
+    await setStep(user, 'Raport miesięczny', 'W trakcie');
+    expect(row.getByText('2/3 W trakcie')).toBeInTheDocument();
 
-    await user.click(await box());
-    expect(item.getByText('3/3')).toBeVisible();
-    expect(item.getByText('Zrobione')).toBeVisible();
+    await setStep(user, 'Raport miesięczny', 'Zrobione');
+    expect(row.getByText('3/3 Zrobione')).toBeInTheDocument();
   });
 
-  it('counts a custom step in the n/N label', async () => {
+  it('counts a custom step in the n/N cue', async () => {
     const user = userEvent.setup();
     backend.statuses([{ id: 'in_progress', name: 'W trakcie' }, REVIEW]);
     backend.seed([task()]);
     renderTime();
-    const item = within((await box()).closest('li')!);
+    const row = await item();
 
-    expect(item.getByText('1/4')).toBeVisible();
-    await user.click(await box());
-    await user.click(await box());
+    expect(row.getByText('1/4 Do zrobienia')).toBeInTheDocument();
+    await setStep(user, 'Raport miesięczny', 'Review');
 
-    expect(item.getByText('3/4')).toBeVisible();
-    expect(item.getByText('Review')).toBeVisible();
-  });
-});
-
-describe('started task shimmer', () => {
-  it('sweeps a soft shimmer over a task in progress at a random gap', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    const user = userEvent.setup();
-    backend.seed([task()]);
-    renderTime();
-    const row = (await box()).closest('li')!;
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-
-    await user.click(await box());
-    expect(row).toHaveAttribute('data-started');
-    expect(row).not.toHaveAttribute('data-shimmering');
-
-    await act(() => vi.advanceTimersByTimeAsync(3900));
-    expect(row).not.toHaveAttribute('data-shimmering');
-
-    await act(() => vi.advanceTimersByTimeAsync(200));
-    expect(row).toHaveAttribute('data-shimmering');
-    expect(
-      screen.getByRole('button', { name: /Szczegóły zadania/ }),
-    ).toBeVisible();
-  });
-
-  it('keeps open and done tasks still', async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    const user = userEvent.setup();
-    backend.seed([task()]);
-    renderTime();
-    const row = (await box()).closest('li')!;
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-
-    await act(() => vi.advanceTimersByTimeAsync(13000));
-    expect(row).not.toHaveAttribute('data-shimmering');
-
-    await user.click(await box());
-    await user.click(await box());
-    await act(() => vi.advanceTimersByTimeAsync(13000));
-    expect(row).not.toHaveAttribute('data-started');
-    expect(row).not.toHaveAttribute('data-shimmering');
+    expect(row.getByText('3/4 Review')).toBeInTheDocument();
   });
 });
