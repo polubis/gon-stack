@@ -45,7 +45,7 @@ import { DeviceBadge } from './device-badge';
 import { useContext } from './context';
 import { ExpenseMenu } from './expense-menu';
 import { EXPENSES_MODAL } from './modal-ids';
-import { RecurringMark, UpcomingBadge } from './recurring-badge';
+import { RecurringMark } from './recurring-badge';
 import { CARD_BOTTOM_CORNER, FoldedList } from '@/shared/ui/show-all-fade';
 import {
   categoryOf,
@@ -236,19 +236,15 @@ export const ExpenseList = ({
                     category={category}
                     className={cn('h-10 w-10', upcoming && 'opacity-60')}
                   />
-                  {e.recurringId !== null ? <RecurringMark /> : null}
+                  {e.recurringId !== null ? (
+                    <RecurringMark upcoming={upcoming} />
+                  ) : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">
                     {e.merchant}
                   </span>
-                  <span
-                    className={cn(
-                      'flex items-center gap-2 text-xs text-ink-soft',
-                      // The badge drops a line rather than squeeze the text out.
-                      upcoming && 'flex-wrap gap-y-0.5',
-                    )}
-                  >
+                  <span className="flex items-center gap-2 text-xs text-ink-soft">
                     <span className="truncate">
                       {/* No day heading to carry the date of a payment ahead. */}
                       {upcoming && !byDate
@@ -256,7 +252,6 @@ export const ExpenseList = ({
                         : categoryLabel(category.name)}
                     </span>
                     {e.device ? <DeviceBadge device={e.device} /> : null}
-                    {upcoming ? <UpcomingBadge /> : null}
                   </span>
                 </span>
                 {upcoming ? (

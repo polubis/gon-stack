@@ -8,13 +8,26 @@ export const RecurringBadge = () => (
   </span>
 );
 
-/** Subtle list-row mark: a repeat glyph on the avatar corner, label for screen readers only. */
-export const RecurringMark = () => (
-  <span className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border border-line-strong bg-card text-brand-dark">
-    <Repeat className="h-3 w-3" aria-hidden="true" />
-    <span className="sr-only">Cykliczny</span>
-  </span>
-);
+/**
+ * Subtle list-row mark on the avatar corner, label for screen readers only.
+ * Two glyphs: a repeat for a rule already charged, a clock for one still ahead.
+ */
+export const RecurringMark = ({ upcoming }: { upcoming?: boolean }) => {
+  const Glyph = upcoming ? CalendarClock : Repeat;
+  return (
+    <span
+      className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border border-line-strong bg-card text-brand-dark"
+      data-e2e={
+        upcoming ? 'finance:recurring-mark-upcoming' : 'finance:recurring-mark'
+      }
+    >
+      <Glyph className="h-3 w-3" aria-hidden="true" />
+      <span className="sr-only">
+        {upcoming ? 'Cykliczny, nadchodzący' : 'Cykliczny, naliczony'}
+      </span>
+    </span>
+  );
+};
 
 /** Not charged yet: a projection of the rule, outside every sum. */
 export const UpcomingBadge = () => (
