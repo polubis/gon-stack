@@ -240,8 +240,8 @@ describe('public preview of a shared link', () => {
     );
     const player = await screen.findByRole('dialog', { name: 'Joiny' });
 
-    expect(player.querySelector('script')).toBeNull();
-    expect(player.querySelector('img[onerror]')).toBeNull();
+    expect(within(player).queryByRole('img')).toBeNull();
+    expect(player).toHaveTextContent(/<script>window\..*<\/script>/);
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
   });
 

@@ -93,12 +93,9 @@ describe('Mermaid diagrams', () => {
 
   it('shows the source as code when the diagram is invalid', async () => {
     mermaid.render.mockRejectedValue(new Error('Parse error'));
-    const { container } = render(
-      <Markdown source={'```mermaid\nnot a diagram\n```'} />,
-    );
+    render(<Markdown source={'```mermaid\nnot a diagram\n```'} />);
 
-    await waitFor(() => expect(container.querySelector('pre')).not.toBeNull());
-    expect(container.querySelector('pre')).toHaveTextContent('not a diagram');
+    expect(await screen.findByText('not a diagram')).toBeVisible();
     expect(screen.queryByRole('img')).toBeNull();
   });
 

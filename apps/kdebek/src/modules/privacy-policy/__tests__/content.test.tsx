@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { Content } from '../presentation/content';
@@ -56,9 +56,11 @@ describe('Privacy policy', () => {
     (anchor) => {
       render(<Content />);
 
-      expect(document.getElementById(anchor)).toContainElement(
-        document.querySelector(`#${anchor} h2`),
-      );
+      const section = document.getElementById(anchor)!;
+
+      expect(
+        within(section).getByRole('heading', { level: 2 }),
+      ).toBeInTheDocument();
     },
   );
 
@@ -72,5 +74,29 @@ describe('Privacy policy', () => {
     expect(link).toHaveAttribute('href', 'https://policies.google.com/privacy');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+  });
+
+  it('opens every external link in a new tab without opener', () => {
+    render(<Content />);
+
+    const external = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href')?.startsWith('http'));
+
+    expect(external.length).toBeGreaterThan(0);
+    for (const link of external) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    }
+  });
+
+  it('gives every section a heading of its own', () => {
+    render(<Content />);
+
+    const headings = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((heading) => heading.textContent);
+
+    expect(new Set(headings).size).toBe(headings.length);
   });
 });

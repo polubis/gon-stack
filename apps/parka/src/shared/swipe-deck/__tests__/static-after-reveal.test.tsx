@@ -47,7 +47,7 @@ describe('static after reveal', () => {
   });
 
   it('renders swipe neighbours without entrance animations', () => {
-    const { container } = render(
+    render(
       <SwipeDeck
         lean={1}
         trackRef={{ current: null }}
@@ -58,8 +58,10 @@ describe('static after reveal', () => {
       </SwipeDeck>,
     );
 
-    expect(container.querySelector('[data-static]')).toHaveTextContent(
-      'Następny',
-    );
+    expect(screen.getByText('Bieżący')).toBeVisible();
+    expect(
+      screen.getByText('Następny').closest('[data-static]'),
+    ).not.toBeNull();
+    expect(screen.getByText('Bieżący').closest('[data-static]')).toBeNull();
   });
 });
