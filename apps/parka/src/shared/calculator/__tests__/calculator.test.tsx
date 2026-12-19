@@ -47,7 +47,7 @@ describe('calculator on a number field', () => {
     expect(screen.getByLabelText('Kwota')).toHaveValue('41.5');
   });
 
-  it('works with the on-screen keypad', async () => {
+  it('inserts the result typed on the on-screen keypad', async () => {
     render(<Form />);
 
     await open();
