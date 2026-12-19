@@ -1,5 +1,6 @@
 ---
 import "../style/index.css";
+import { Cookies } from "@/shared/cookies";
 
 type Props = {
   description: string;
@@ -100,5 +101,6 @@ const siteUrl = `${domain}${url}`;
   </head>
   <body>
     <slot />
+    <Cookies />
   </body>
 </html>
