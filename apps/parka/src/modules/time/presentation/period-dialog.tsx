@@ -133,12 +133,7 @@ export const PeriodDialog = ({
                       statuses,
                       filters.direction,
                     ).map((task) => (
-                      <TaskRow
-                        key={task.id}
-                        kindLabel
-                        bleed="modal"
-                        task={task}
-                      />
+                      <TaskRow key={task.id} bleed="modal" task={task} />
                     ))}
                   </ul>
                 </section>

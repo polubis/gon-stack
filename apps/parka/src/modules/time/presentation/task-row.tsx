@@ -32,7 +32,7 @@ import {
 import { useContext } from './context';
 import { viewTaskModal } from './modal-ids';
 import { PriorityBadge } from './priority-badge';
-import { RecurringMark, RegularMark } from './recurring-mark';
+import { RecurringMark } from './recurring-mark';
 import { stagger } from './stagger';
 import { TaskKey } from './task-key';
 import { TaskMenu } from './task-menu';
@@ -47,8 +47,6 @@ type Props = {
   phase?: ChangePhase;
   /** Tile the list sits in: the row reaches its edges, divided by lines. */
   bleed?: ListBleed;
-  /** The list mixes both kinds: every row names its own. */
-  kindLabel?: boolean;
 };
 
 /** The next step of the user's workflow; after the last one (done) the task is reopened. */
@@ -95,14 +93,7 @@ const StepIcon = ({ step, ...rest }: { step: Step } & LucideProps) =>
   );
 
 /** Task line: title (opens details), a muted meta line, a button to the next step and a "more" menu with edit. Backlog tasks have no status. */
-export const TaskRow = ({
-  task,
-  now,
-  step,
-  phase = 'idle',
-  bleed,
-  kindLabel = false,
-}: Props) => {
+export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
   const { categories, priorities, statuses, updateTask } = useContext();
   const board = 'day' in task ? task : null;
   const category = categories.find((item) => item.id === task.categoryId);
@@ -154,10 +145,10 @@ export const TaskRow = ({
         </span>
       ) : null}
       {category ? (
-        <CategoryAvatar
-          category={category}
-          className={cn('h-10 w-10', !bleed && 'ml-3')}
-        />
+        <span className={cn('relative shrink-0', !bleed && 'ml-3')}>
+          <CategoryAvatar category={category} className="h-10 w-10" />
+          {board?.recurringId != null ? <RecurringMark /> : null}
+        </span>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col py-2">
         <button
@@ -170,7 +161,7 @@ export const TaskRow = ({
             board?.done && 'text-ink-soft line-through',
           )}
         >
-          <span className="break-words">{task.title}</span>
+          <span className="line-clamp-2 break-words">{task.title}</span>
         </button>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
           <TaskKey taskKey={task.key} data-e2e={`time:task-key:${task.id}`} />
@@ -201,10 +192,8 @@ export const TaskRow = ({
               <span>{stepName(current, statuses)}</span>
             </span>
           ) : null}
-          {board?.recurringId != null ? (
-            <RecurringMark labelled={kindLabel} />
-          ) : board && kindLabel ? (
-            <RegularMark />
+          {board?.recurringId != null && !category ? (
+            <RecurringMark labelled />
           ) : null}
           {priority ? <PriorityBadge priority={priority} compact /> : null}
         </p>

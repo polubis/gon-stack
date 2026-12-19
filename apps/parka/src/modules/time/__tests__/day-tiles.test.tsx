@@ -35,7 +35,7 @@ const rowOf = (scope: ReturnType<typeof within>, title: string) =>
   );
 
 describe('day view card', () => {
-  it('holds regular and recurring tasks, each marked with its kind', async () => {
+  it('holds regular and recurring tasks, only the recurring one marked', async () => {
     backend.seed([
       task({ id: 't-1', title: 'Raport' }),
       task({ ...recurring, id: 'c-1', title: 'Siłownia' }),
@@ -45,16 +45,14 @@ describe('day view card', () => {
     const day = await card();
     await day.findByText('Raport');
 
-    expect(rowOf(day, 'Raport').getByText('Zwykłe')).toBeVisible();
     expect(rowOf(day, 'Raport').queryByText('Cykliczne')).toBeNull();
     expect(rowOf(day, 'Siłownia').getByText('Cykliczne')).toBeVisible();
-    expect(rowOf(day, 'Siłownia').queryByText('Zwykłe')).toBeNull();
     expect(
       screen.queryByRole('region', { name: 'Zadania cykliczne' }),
     ).toBeNull();
   });
 
-  it('show all lists every task of the day, marked the same way', async () => {
+  it('show all lists every task of the day, recurring ones marked', async () => {
     const user = userEvent.setup();
     seedFull();
     renderTime();
@@ -67,7 +65,7 @@ describe('day view card', () => {
       await screen.findByRole('dialog', { name: 'Wtorek, 20 października' }),
     );
     expect(list.getByText('14 zadań')).toBeVisible();
-    expect(rowOf(list, 'Zwykłe 6').getByText('Zwykłe')).toBeVisible();
+    expect(rowOf(list, 'Zwykłe 6').queryByText('Cykliczne')).toBeNull();
     expect(rowOf(list, 'Cykliczne 6').getByText('Cykliczne')).toBeVisible();
   });
 
