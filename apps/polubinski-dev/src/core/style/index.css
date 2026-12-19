@@ -33,10 +33,14 @@
   --primary-400: #0dd97d;
   --primary-500: #0bad67;
   --foreground-secondary: #888888;
+  --card: #0a0f0c;
+  --line: #2a332e;
+  --overlay: #000100b3;
 
   /* Indexes */
   --z-layout-navigation: 40;
   --z-layout-mobile-navigation: 50;
+  --z-cookies: 100;
 
   /* Typography - Font Family */
   --font-main:
@@ -106,6 +110,9 @@
   --color-primary-400: var(--primary-400);
   --color-primary-500: var(--primary-500);
   --color-foreground-secondary: var(--foreground-secondary);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-overlay: var(--overlay);
   /* Typography - Font Family */
   --font-main: var(--font-main);
 
