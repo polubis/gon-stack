@@ -63,7 +63,7 @@ describe('knowledge keyboard shortcuts', () => {
     );
   });
 
-  it('works with a capital N as well', async () => {
+  it('opens a new topic with a capital N as well', async () => {
     const user = userEvent.setup();
     backend.state.catalogs = [catalog()];
     renderKnowledge();

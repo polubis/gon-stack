@@ -28,7 +28,7 @@ const failFetcher =
   };
 
 describe('Api fetch utility', () => {
-  it('works when enabled by default, fetching automatically and resolving to an ok state', async () => {
+  it('when enabled by default, it fetches automatically and resolves to an ok state', async () => {
     const { result } = renderHook(() => useApi(okFetcher()));
 
     await waitFor(() => {
@@ -36,7 +36,7 @@ describe('Api fetch utility', () => {
     });
   });
 
-  it('works when a request is pending, exposing a busy state', async () => {
+  it('when a request is pending, it exposes a busy state', async () => {
     const { promise, resolve } = deferred<Todo>();
     const fn: Fetcher<Todo> = async () => promise;
 
@@ -54,7 +54,7 @@ describe('Api fetch utility', () => {
     });
   });
 
-  it('works when enabled is false, skipping the automatic fetch while call() still works', async () => {
+  it('when enabled is false, it skips the automatic fetch while call() still works', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -74,7 +74,7 @@ describe('Api fetch utility', () => {
     expect(calls).toBe(1);
   });
 
-  it('works when the request fails, exposing a fail state with a normalized error', async () => {
+  it('when the request fails, it exposes a fail state with a normalized error', async () => {
     const { result } = renderHook(() =>
       useApi(failFetcher('Network down'), { enabled: false }),
     );
@@ -90,7 +90,7 @@ describe('Api fetch utility', () => {
     }
   });
 
-  it('works when multiple calls overlap, keeping only the result of the most recently invoked one', async () => {
+  it('when multiple calls overlap, it keeps only the result of the most recently invoked one', async () => {
     const first = deferred<Todo>();
     const second = deferred<Todo>();
     let calls = 0;
@@ -117,7 +117,7 @@ describe('Api fetch utility', () => {
     expect(result.current.state).toEqual({ is: 'ok', data: secondData });
   });
 
-  it('works when an earlier overlapping call fails, ignoring its error and keeping the latest result', async () => {
+  it('when an earlier overlapping call fails, it ignores its error and keeps the latest result', async () => {
     const first = deferred<Todo>();
     const second = deferred<Todo>();
     let calls = 0;
@@ -144,7 +144,7 @@ describe('Api fetch utility', () => {
     expect(result.current.state).toEqual({ is: 'ok', data: secondData });
   });
 
-  it('works when the browser regains connectivity, refetching automatically', async () => {
+  it('when the browser regains connectivity, it refetches automatically', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -162,7 +162,7 @@ describe('Api fetch utility', () => {
     await waitFor(() => expect(calls).toBe(2));
   });
 
-  it('works when unmounted while a request is in flight, aborting the underlying request', async () => {
+  it('when unmounted while a request is in flight, it aborts the underlying request', async () => {
     const { promise } = deferred<Todo>();
     let capturedSignal: AbortSignal | undefined;
     const fn: Fetcher<Todo> = async (signal) => {
@@ -180,7 +180,7 @@ describe('Api fetch utility', () => {
     expect(capturedSignal?.aborted).toBe(true);
   });
 
-  it('works when abort() is called during an in-flight request, settling to a fail state with an aborted APIError', async () => {
+  it('when abort() is called during an in-flight request, it settles to a fail state with an aborted APIError', async () => {
     const fn: Fetcher<Todo> = (signal) =>
       new Promise((_, reject) => {
         signal.addEventListener('abort', () =>
@@ -212,7 +212,7 @@ describe('Api fetch utility', () => {
     }
   });
 
-  it('works when abort() is called with no request in flight, doing nothing', () => {
+  it('when abort() is called with no request in flight, it does nothing', () => {
     const { result } = renderHook(() =>
       useApi(okFetcher(), { enabled: false }),
     );
@@ -226,7 +226,7 @@ describe('Api fetch utility', () => {
     expect(result.current.state).toEqual({ is: 'idle' });
   });
 
-  it('works when unmounted, no longer refetching once the browser regains connectivity', async () => {
+  it('when unmounted, it no longer refetches once the browser regains connectivity', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -246,7 +246,7 @@ describe('Api fetch utility', () => {
     expect(calls).toBe(1);
   });
 
-  it('works when unmounted while a request is in flight, not updating state once it later settles', async () => {
+  it('when unmounted while a request is in flight, it does not update state once it later settles', async () => {
     const { promise, resolve } = deferred<Todo>();
     const fn: Fetcher<Todo> = async () => promise;
 
@@ -271,7 +271,7 @@ describe('Api fetch utility', () => {
     consoleError.mockRestore();
   });
 
-  it('works when no key is set, ignoring any default cache and always fetching fresh', async () => {
+  it('when no key is set, it ignores any default cache and always fetching fresh', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -291,7 +291,7 @@ describe('Api fetch utility', () => {
     expect(calls).toBe(2);
   });
 
-  it('works when no cache is passed but a key is, defaulting to a private cache scoped to this hook call', async () => {
+  it('when no cache is passed but a key is, it defaults to a private cache scoped to this hook call', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -314,7 +314,7 @@ describe('Api fetch utility', () => {
     expect(result.current.state).toEqual({ is: 'ok', data: TODO });
   });
 
-  it('works when two hook instances default their own cache, keeping entries isolated between them', async () => {
+  it('when two hook instances default their own cache, it keeps entries isolated between them', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -338,7 +338,7 @@ describe('Api fetch utility', () => {
     expect(calls).toBe(2);
   });
 
-  it('works with cache-first strategy and an empty cache, fetching and populating it', async () => {
+  it('with cache-first strategy and an empty cache, it fetches and populates it', async () => {
     const cache = new Cache();
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
@@ -359,7 +359,7 @@ describe('Api fetch utility', () => {
     expect(cache.get('todo')).toEqual(TODO);
   });
 
-  it('works with cache-first strategy and a populated cache, skipping the network call entirely', async () => {
+  it('with cache-first strategy and a populated cache, it skips the network call entirely', async () => {
     const cache = new Cache();
     cache.set('todo', TODO);
 
@@ -383,7 +383,7 @@ describe('Api fetch utility', () => {
     expect(result.current.state).toEqual({ is: 'ok', data: TODO });
   });
 
-  it('works with stale-while-revalidate strategy and a populated cache, returning the cached value immediately and still revalidating in the background', async () => {
+  it('with stale-while-revalidate and a warm cache, it shows cached data and revalidates in background', async () => {
     const cache = new Cache({ strategy: 'stale-while-revalidate' });
     const cached: Todo = { id: 1, title: 'Stale title' };
     cache.set('todo', cached);
@@ -420,7 +420,7 @@ describe('Api fetch utility', () => {
     expect(cache.get('todo')).toEqual(TODO);
   });
 
-  it('works with stale-while-revalidate strategy when the background refetch fails, dropping the stale cached data from view', async () => {
+  it('when a stale-while-revalidate refetch fails, it drops the stale data from view', async () => {
     const cache = new Cache({ strategy: 'stale-while-revalidate' });
     cache.set('todo', TODO);
 
@@ -442,7 +442,7 @@ describe('Api fetch utility', () => {
     }
   });
 
-  it('works when a call fails with caching enabled, never writing the failed result to the cache', async () => {
+  it('when a call fails with caching enabled, it never writes the failed result to the cache', async () => {
     const cache = new Cache();
 
     const { result } = renderHook(() =>
@@ -462,14 +462,14 @@ describe('Api fetch utility', () => {
 });
 
 describe('Cache', () => {
-  it('works when a key was never set, reporting it as absent', () => {
+  it('when a key was never set, it reports it as absent', () => {
     const cache = new Cache();
 
     expect(cache.has('todos')).toBe(false);
     expect(cache.get('todos')).toBeUndefined();
   });
 
-  it('works when a value is set, making it readable under the same key', () => {
+  it('when a value is set, it makes it readable under the same key', () => {
     const cache = new Cache();
 
     cache.set('todos', ['Buy milk']);
@@ -478,7 +478,7 @@ describe('Cache', () => {
     expect(cache.get('todos')).toEqual(['Buy milk']);
   });
 
-  it('works when a key is set twice, overwriting the previous value', () => {
+  it('when a key is set twice, it overwrites the previous value', () => {
     const cache = new Cache();
 
     cache.set('todos', ['Buy milk']);
@@ -487,7 +487,7 @@ describe('Cache', () => {
     expect(cache.get('todos')).toEqual(['Buy bread']);
   });
 
-  it('works when two instances are created, keeping their entries isolated', () => {
+  it('when two instances are created, it keeps their entries isolated', () => {
     const first = new Cache();
     const second = new Cache();
 
@@ -496,13 +496,13 @@ describe('Cache', () => {
     expect(second.has('todos')).toBe(false);
   });
 
-  it('works when no strategy is given, defaulting to cache-first', () => {
+  it('when no strategy is given, it defaults to cache-first', () => {
     const cache = new Cache();
 
     expect(cache.strategy).toBe('cache-first');
   });
 
-  it('works when a strategy is given, exposing it as-is', () => {
+  it('when a strategy is given, it exposes it as-is', () => {
     const cache = new Cache({ strategy: 'stale-while-revalidate' });
 
     expect(cache.strategy).toBe('stale-while-revalidate');
@@ -510,7 +510,7 @@ describe('Cache', () => {
 });
 
 describe('Real-world usage scenarios', () => {
-  it('works through a full mount-to-unmount cycle without an explicit cache, reusing the default per-hook cache for every trigger and never refetching once warm', async () => {
+  it('a hook without a cache serves every later trigger from its own warm cache', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -543,7 +543,7 @@ describe('Real-world usage scenarios', () => {
     expect(() => unmount()).not.toThrow();
   });
 
-  it('works through a full lifecycle with a stale-while-revalidate cache shared across two mounted components, warming it from a cold first mount and revalidating it in the background for a second', async () => {
+  it('two hooks sharing a stale-while-revalidate cache warm it once and revalidate in background', async () => {
     const cache = new Cache({ strategy: 'stale-while-revalidate' });
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
@@ -606,7 +606,7 @@ describe('Real-world usage scenarios', () => {
     expect(() => second.unmount()).not.toThrow();
   });
 
-  it('works through a full lifecycle where the background revalidation fails, dropping the stale cache view without corrupting the shared cache entry', async () => {
+  it('a failed background revalidation hides stale data but keeps the shared cache entry intact', async () => {
     const cache = new Cache({ strategy: 'stale-while-revalidate' });
     cache.set('todo', TODO);
 
@@ -634,7 +634,7 @@ describe('Real-world usage scenarios', () => {
 });
 
 describe('Api error normalization', () => {
-  it('works when given a native error, preserving its message and cause', () => {
+  it('when given a native error, it preserves its message and cause', () => {
     const original = new Error('boom');
     const apiError = APIError.from(original);
 
@@ -643,62 +643,26 @@ describe('Api error normalization', () => {
     expect(apiError.cause).toBe(original);
   });
 
-  it('works when given an already-normalized error, returning the same instance', () => {
+  it('when given an already-normalized error, it returns the same instance', () => {
     const apiError = APIError.from(new Error('boom'));
 
     expect(APIError.from(apiError)).toBe(apiError);
   });
 
-  it('works when given a non-error value, falling back to a generic message', () => {
+  it('when given a non-error value, it falls back to a generic message', () => {
     const apiError = APIError.from('just a string');
 
     expect(apiError.message).toBe('Unknown error');
     expect(apiError.cause).toBe('just a string');
   });
 
-  it('works when given an aborted request error, reporting it as aborted', () => {
+  it('when given an aborted request error, it reports it as aborted', () => {
     const apiError = APIError.from(new DOMException('Aborted', 'AbortError'));
 
     expect(apiError.isAborted).toBe(true);
   });
 
-  it('works when given a non-aborted error, reporting it as not aborted', () => {
-    const apiError = APIError.from(new Error('boom'));
-
-    expect(apiError.isAborted).toBe(false);
-  });
-});
-
-describe('Api error normalization', () => {
-  it('works when given a native error, preserving its message and cause', () => {
-    const original = new Error('boom');
-    const apiError = APIError.from(original);
-
-    expect(apiError).toBeInstanceOf(APIError);
-    expect(apiError.message).toBe('boom');
-    expect(apiError.cause).toBe(original);
-  });
-
-  it('works when given an already-normalized error, returning the same instance', () => {
-    const apiError = APIError.from(new Error('boom'));
-
-    expect(APIError.from(apiError)).toBe(apiError);
-  });
-
-  it('works when given a non-error value, falling back to a generic message', () => {
-    const apiError = APIError.from('just a string');
-
-    expect(apiError.message).toBe('Unknown error');
-    expect(apiError.cause).toBe('just a string');
-  });
-
-  it('works when given an aborted request error, reporting it as aborted', () => {
-    const apiError = APIError.from(new DOMException('Aborted', 'AbortError'));
-
-    expect(apiError.isAborted).toBe(true);
-  });
-
-  it('works when given a non-aborted error, reporting it as not aborted', () => {
+  it('when given a non-aborted error, it reports it as not aborted', () => {
     const apiError = APIError.from(new Error('boom'));
 
     expect(apiError.isAborted).toBe(false);
