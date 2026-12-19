@@ -9,16 +9,14 @@ const MODAL = 'shell-test';
 const setup = () => {
   openModal(MODAL);
   render(
-    <>
-      <ModalShell
-        modal={MODAL}
-        title="Kolory"
-        description="Wybierz kolor kategorii"
-        data-e2e="categories:delete-dialog"
-      >
-        <button type="button">Zawartość</button>
-      </ModalShell>
-    </>,
+    <ModalShell
+      modal={MODAL}
+      title="Kolory"
+      description="Wybierz kolor kategorii"
+      data-e2e="categories:delete-dialog"
+    >
+      <button type="button">Zawartość</button>
+    </ModalShell>,
   );
 };
 
@@ -32,6 +30,27 @@ describe('category modal frame', () => {
       screen.getByRole('dialog', { name: 'Kolory' }),
     ).toHaveAccessibleDescription('Wybierz kolor kategorii');
     expect(screen.getByRole('button', { name: 'Zawartość' })).toBeVisible();
+  });
+
+  it('puts the keyboard focus in the dialog itself', async () => {
+    setup();
+
+    await waitFor(() =>
+      expect(screen.getByRole('dialog', { name: 'Kolory' })).toHaveFocus(),
+    );
+  });
+
+  it('keeps the keyboard inside the dialog', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.tab();
+    await user.tab();
+    await user.tab();
+
+    expect(screen.getByRole('dialog', { name: 'Kolory' })).toContainElement(
+      document.activeElement as HTMLElement,
+    );
   });
 
   it('leaves the URL modal stack when closed with the button', async () => {
