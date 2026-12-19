@@ -6,7 +6,7 @@ import { APP_ROUTER } from '@/shared/router/routes';
 /**
  * The task card of the day view (regular and recurring tasks together) on a
  * stubbed API: one size, held from the skeleton on and across days, and "show
- * all" lists every task with its kind.
+ * all" lists every task and marks the recurring one.
  */
 
 const DAY = '2026-10-20';
@@ -43,7 +43,7 @@ const TASKS = [
 ];
 
 /** Answers `GET /api/time/` only once `release` is called. */
-const stubTime = async (page: Page) => {
+const stubTime = async (page: Page, tasks = TASKS) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   await page.route(
@@ -66,7 +66,7 @@ const stubTime = async (page: Page) => {
             ],
             priorities: [{ id: 'medium', name: 'Średni', value: 5 }],
             statuses: [{ id: 'in_progress', name: 'W trakcie' }],
-            tasks: TASKS,
+            tasks,
             backlog: [],
             templates: [],
           },
@@ -123,7 +123,7 @@ for (const viewport of [
   });
 }
 
-test('show all of the day card lists every task with its kind', async ({
+test('show all of the day card lists every task and marks the recurring one', async ({
   page,
   getByE2e,
 }) => {
@@ -137,6 +137,28 @@ test('show all of the day card lists every task with its kind', async ({
 
   await expect(dialog).toContainText('Zwykłe 9');
   await expect(dialog).toContainText('Cykliczne 1');
-  await expect(dialog.locator(getByE2e('time:regular-mark'))).toHaveCount(9);
   await expect(dialog.locator(getByE2e('time:recurring-mark'))).toHaveCount(1);
+});
+
+test('a long task title takes at most two lines', async ({
+  page,
+  getByE2e,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsTestUser(page);
+  const long = 'Bardzo długi tytuł zadania '.repeat(20).trim();
+  (await stubTime(page, [task('long-1', long, null)]))();
+  await page.goto(`${APP_ROUTER.time()}?date=${DAY}`);
+
+  const title = getByE2e('time:task-info:long-1').locator('span');
+  await expect(title).toBeVisible();
+  const { lines, clamped } = await title.evaluate((el: HTMLElement) => ({
+    lines: Math.round(
+      el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight),
+    ),
+    clamped: getComputedStyle(el).webkitLineClamp,
+  }));
+  expect(clamped).toBe('2');
+  expect(lines).toBeLessThanOrEqual(2);
 });

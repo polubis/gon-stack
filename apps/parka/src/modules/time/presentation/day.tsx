@@ -62,7 +62,6 @@ export const Main = () => {
           data-e2e="time:day-toggle"
         >
           <TaskGroups
-            kindLabels
             data-e2e="time:task-list:day"
             rows={rows}
             nowId={nowTask?.id}

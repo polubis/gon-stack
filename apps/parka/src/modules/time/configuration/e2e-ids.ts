@@ -41,7 +41,6 @@ export const TIME_E2E_IDS = [
   'time:task-device',
   'time:task-row-device',
   'time:recurring-mark',
-  'time:regular-mark',
   'time:recurring-interval',
   'time:recurring-end-notice',
   'time:recurring-end',
