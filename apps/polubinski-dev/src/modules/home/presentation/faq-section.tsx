@@ -32,7 +32,7 @@ const FaqSection = () => {
       <div className="w-full">
         <Accordion.Root type="single" collapsible className="w-full">
           <Accordion.Item value="item-1">
-            <Accordion.Trigger>
+            <Accordion.Trigger data-e2e="home:faq-first-trigger">
               Na jakim etapie kariery programisty najlepiej rozpocząć mentoring?
             </Accordion.Trigger>
             <Accordion.Content>

@@ -54,6 +54,7 @@ const LayoutNavigation = () => {
 
           <button
             className="ml-auto ltp:hidden cursor-pointer bg-transparent border-0 p-0 text-current"
+            data-e2e="home:menu-open"
             aria-label="Otwórz menu"
             onClick={() => setMobileOpen(true)}
           >
@@ -80,6 +81,7 @@ const LayoutNavigation = () => {
       {mobileOpen && (
         <nav
           className="fixed grid grid-rows-[auto_1fr] inset-0 z-[var(--z-layout-mobile-navigation)] backdrop-blur-[24px] bg-[#000100]/10 ltp:hidden animate-in fade-in-0 duration-200"
+          data-e2e="home:mobile-menu"
           aria-label="Nawigacja mobilna"
         >
           <div className="h-16 mbl:h-18 tbt:h-20 flex items-center justify-end px-4 mbl:px-6 tbt:px-10">

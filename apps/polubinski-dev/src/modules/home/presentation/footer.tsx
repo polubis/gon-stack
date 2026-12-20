@@ -3,7 +3,10 @@ import { Glass } from './glass';
 import { GreenOnLogo } from './green-on-logo';
 
 const Footer = () => (
-  <footer className="fluid page-section flex items-center gap-12 ltp:gap-20 justify-center flex-col ltp:flex-row">
+  <footer
+    data-e2e="home:footer"
+    className="fluid page-section flex items-center gap-12 ltp:gap-20 justify-center flex-col ltp:flex-row"
+  >
     <div className="footer-glass-container size-full aspect-square max-w-[414px] max-h-[414px]">
       <div className="glass-wrapper">
         <Glass className="size-full" />
@@ -268,8 +271,9 @@ const Footer = () => (
       </nav>
       <div className="mt-20 flex flex-col gap-6 mbl:gap-8">
         <a
+          data-e2e="home:footer-policy-link"
           href="/polityka-prywatnosci/"
-          className="text-small font-400 text-foreground-secondary hover:text-foreground transition-colors duration-300 ease-in-out text-center ltp:text-left"
+          className="w-fit self-center ltp:self-start rounded text-small font-400 text-foreground underline underline-offset-4 decoration-foreground-secondary hover:text-primary-400 hover:decoration-primary-400 transition-colors duration-300 ease-in-out outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
         >
           Polityka prywatności
         </a>
