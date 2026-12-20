@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderTime } from './render-time';
 import { task, setupTimeBackend } from './time-backend';
-import { openEditor } from './edit-task';
+import { openEditor, setStep } from './edit-task';
 
 const backend = setupTimeBackend();
 
@@ -13,77 +13,51 @@ const row = (title: string) =>
   screen.findByRole('button', { name: `Szczegóły zadania: ${title}` });
 
 describe('time task maintenance', () => {
-  it('shows a task as in progress after the first click on its advance button', async () => {
+  it('shows a task as in progress after picking that step', async () => {
     const user = userEvent.setup();
     backend.seed([task()]);
     renderTime();
-    const box = await screen.findByRole('button', {
-      name: 'Następny krok: Raport miesięczny',
-    });
+    await row('Raport miesięczny');
 
-    await user.click(box);
+    await setStep(user, 'Raport miesięczny', 'W trakcie');
 
-    expect(within(box.closest('li')!).getByText('W trakcie')).toBeVisible();
+    expect(
+      within((await row('Raport miesięczny')).closest('li')!).getByText(
+        'Status: 2/3 W trakcie',
+      ),
+    ).toBeVisible();
   });
 
   it('marks a task done and saves it', async () => {
     const user = userEvent.setup();
     backend.seed([task()]);
     renderTime();
-    const box = await screen.findByRole('button', {
-      name: 'Następny krok: Raport miesięczny',
-    });
+    await row('Raport miesięczny');
 
-    await user.click(box);
-    await user.click(box);
-
-    expect(box).toHaveAccessibleName('Otwórz ponownie: Raport miesięczny');
-    await waitFor(() => expect(backend.writes()).toHaveLength(2));
-    expect(backend.writes()[1]).toMatchObject({
-      body: { id: 't-1', done: true, inProgress: false },
-    });
-  });
-
-  it('cycles a task through todo, in progress, done and back', async () => {
-    const user = userEvent.setup();
-    backend.seed([task()]);
-    renderTime();
-
-    const box = await screen.findByRole('button', {
-      name: 'Następny krok: Raport miesięczny',
-    });
-    await user.click(box);
-    await user.click(box);
-    await user.click(box);
-
-    expect(box).toHaveAccessibleName('Następny krok: Raport miesięczny');
-    await waitFor(() => expect(backend.writes()).toHaveLength(3));
-    expect(backend.writes().map((w) => w.body)).toMatchObject([
-      { inProgress: true, done: false },
-      { inProgress: false, done: true },
-      { inProgress: false, done: false },
-    ]);
-  });
-
-  it('marks a task in progress, shows it and saves it', async () => {
-    const user = userEvent.setup();
-    backend.seed([task()]);
-    renderTime();
-
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Następny krok: Raport miesięczny',
-      }),
-    );
+    await setStep(user, 'Raport miesięczny', 'Zrobione');
 
     expect(
       within((await row('Raport miesięczny')).closest('li')!).getByText(
-        'W trakcie',
+        'Status: 3/3 Zrobione',
       ),
     ).toBeVisible();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     expect(backend.writes()[0]).toMatchObject({
-      body: { id: 't-1', inProgress: true, done: false },
+      body: { id: 't-1', done: true, inProgress: false },
+    });
+  });
+
+  it('reopens a done task and saves it', async () => {
+    const user = userEvent.setup();
+    backend.seed([task({ done: true })]);
+    renderTime();
+    await row('Raport miesięczny');
+
+    await setStep(user, 'Raport miesięczny', 'Do zrobienia');
+
+    await waitFor(() => expect(backend.writes()).toHaveLength(1));
+    expect(backend.writes()[0]).toMatchObject({
+      body: { id: 't-1', done: false, inProgress: false },
     });
   });
 
@@ -91,18 +65,10 @@ describe('time task maintenance', () => {
     const user = userEvent.setup();
     backend.seed([task({ inProgress: true })]);
     renderTime();
+    await row('Raport miesięczny');
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: 'Następny krok: Raport miesięczny',
-      }),
-    );
+    await setStep(user, 'Raport miesięczny', 'Zrobione');
 
-    expect(
-      within((await row('Raport miesięczny')).closest('li')!).queryByText(
-        'W trakcie',
-      ),
-    ).not.toBeInTheDocument();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     expect(backend.writes()[0]).toMatchObject({
       body: { id: 't-1', done: true, inProgress: false },
@@ -135,14 +101,17 @@ describe('time task maintenance', () => {
     backend.state.failWrites = true;
     renderTime();
 
-    const box = await screen.findByRole('button', {
-      name: 'Następny krok: Raport miesięczny',
-    });
-    await user.click(box);
+    await row('Raport miesięczny');
+
+    await setStep(user, 'Raport miesięczny', 'W trakcie');
 
     const toast = within(await screen.findByRole('alert'));
     expect(toast.getByText('TASK_UPDATE_FAILED')).toBeVisible();
-    expect(box).toHaveAccessibleName('Następny krok: Raport miesięczny');
+    expect(
+      within((await row('Raport miesięczny')).closest('li')!).getByText(
+        'Status: 1/3 Do zrobienia',
+      ),
+    ).toBeVisible();
   });
 
   const askToDeleteTask = async (user: ReturnType<typeof userEvent.setup>) => {

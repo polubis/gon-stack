@@ -7,7 +7,7 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { registerAndConfirm } from '@/__e2e__/mailbox';
 import { API_ROUTER, APP_ROUTER } from '@/shared/router/routes';
-import { taskAdvance } from './locators';
+import { setTaskStep } from './locators';
 
 /**
  * Custom task statuses against the real Supabase backend: the user adds a step
@@ -59,8 +59,8 @@ const call = async (page: Page, name: string, args: unknown) => {
   }
 };
 
-const advanceBtn = (prefix: Ctx['getByE2ePrefix']) =>
-  taskAdvance(prefix, 'Raport');
+const pickStep = (prefix: Ctx['getByE2ePrefix'], name: string) =>
+  setTaskStep(prefix, 'Raport', name);
 const badge = (prefix: Ctx['getByE2ePrefix']) =>
   prefix('time:task-step:', prefix('time:task:').filter({ hasText: 'Raport' }));
 
@@ -115,17 +115,16 @@ const commands = {
     await expect(dialog).toBeHidden();
   },
 
-  'the advance button walks through the new step': async ({
+  'the status menu walks through the new step': async ({
     page,
     getByE2ePrefix,
   }) => {
     await open(page, APP_ROUTER.time({ date: DAY }));
-    const box = advanceBtn(getByE2ePrefix);
-    await box.click();
+    await pickStep(getByE2ePrefix, 'W trakcie');
     await expect(badge(getByE2ePrefix)).toHaveText(/2\/4\s*W trakcie/);
-    await box.click();
+    await pickStep(getByE2ePrefix, 'Review');
     await expect(badge(getByE2ePrefix)).toHaveText(/3\/4\s*Review/);
-    await box.click();
+    await pickStep(getByE2ePrefix, 'Zrobione');
     await expect(badge(getByE2ePrefix)).toHaveText(/4\/4\s*Zrobione/);
     await page.waitForLoadState('networkidle');
   },
@@ -195,7 +194,7 @@ test.describe('custom task statuses', () => {
       ['i generate an mcp token'],
       ['a task exists and the workflow is the default one'],
       ['i add the Review step in the editor'],
-      ['the advance button walks through the new step'],
+      ['the status menu walks through the new step'],
       ['the client sees the step and moves the task by its name'],
       ['the app shows the step the client set'],
       ['removing the step sends its task back to in progress'],
