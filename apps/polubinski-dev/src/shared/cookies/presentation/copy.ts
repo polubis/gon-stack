@@ -3,7 +3,6 @@ export const copy = {
     title: 'Twoja prywatność ma znaczenie',
     description:
       'Używam niezbędnej pamięci przeglądarki. Za Twoją zgodą korzystam też z analityki ruchu (Cloudflare Web Analytics). Możesz zaakceptować lub odrzucić analitykę — odmowa nie ogranicza działania strony.',
-    policyLinkLabel: 'Przeczytaj politykę prywatności',
     customize: 'Dostosuj',
     reject: 'Odrzuć',
     accept: 'Akceptuj',

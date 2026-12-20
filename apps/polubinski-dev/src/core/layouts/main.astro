@@ -2,8 +2,6 @@
 import "../style/index.css";
 import { Cookies } from "@/shared/cookies";
 
-const PRIVACY_POLICY_URL = "/polityka-prywatnosci/";
-
 type Props = {
   description: string;
   title: string;
@@ -36,7 +34,6 @@ const {
 }: Props = Astro.props;
 
 const siteUrl = `${domain}${url}`;
-const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
 ---
 
 <!doctype html>
@@ -104,6 +101,6 @@ const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
   </head>
   <body>
     <slot />
-    <Cookies privacyPolicyUrl={PRIVACY_POLICY_URL} manual={isPrivacyPolicyPage} />
+    <Cookies />
   </body>
 </html>
