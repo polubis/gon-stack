@@ -9,7 +9,7 @@ import {
 } from '@/shared/ui/list-changes';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import type { BacklogTask, Task } from '../domain/models';
-import { progress, stepName, stepOf } from '../domain/status';
+import { progress, progressShare, stepName, stepOf } from '../domain/status';
 import { useContext } from './context';
 import { viewTaskModal } from './modal-ids';
 import { RecurringMark } from './recurring-mark';
@@ -106,7 +106,7 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
         <span className={cn('relative shrink-0', !bleed && 'ml-3')}>
           <TaskAvatar
             category={category}
-            progress={position ? position.at / position.total : null}
+            progress={position ? progressShare(position) : null}
             priority={priority?.value ?? null}
           />
           {board?.recurringId != null ? <RecurringMark /> : null}

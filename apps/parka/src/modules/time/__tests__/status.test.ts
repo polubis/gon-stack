@@ -5,6 +5,7 @@ import {
   IN_PROGRESS,
   nextStep,
   progress,
+  progressShare,
   stepName,
   stepOf,
   withStep,
@@ -100,5 +101,24 @@ describe('status progress', () => {
 
   it('reads a removed step as the built-in one', () => {
     expect(progress('gone' as StatusId, STATUSES)).toEqual({ at: 2, total: 4 });
+  });
+});
+
+describe('status progress share', () => {
+  it('starts empty and ends full with even steps between', () => {
+    expect(
+      (['open', IN_PROGRESS, REVIEW.id, 'done'] as const).map((step) =>
+        progressShare(progress(step, STATUSES)),
+      ),
+    ).toEqual([0, 1 / 3, 2 / 3, 1]);
+    expect(
+      (['open', IN_PROGRESS, 'done'] as const).map((step) =>
+        progressShare(progress(step, DEFAULT_STATUSES)),
+      ),
+    ).toEqual([0, 0.5, 1]);
+  });
+
+  it('stays empty for a single step instead of dividing by zero', () => {
+    expect(progressShare({ at: 1, total: 1 })).toBe(0);
   });
 });

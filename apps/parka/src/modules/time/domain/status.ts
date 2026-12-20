@@ -63,3 +63,12 @@ export const progress = (
   const at = found === -1 ? steps.indexOf(IN_PROGRESS) : found;
   return { at: Math.max(at, 0) + 1, total: steps.length };
 };
+
+/** Share 0-1 of the workflow walked: the first step is 0, the last is 1, steps between split it evenly. */
+export const progressShare = ({
+  at,
+  total,
+}: {
+  at: number;
+  total: number;
+}): number => (total <= 1 ? 0 : (at - 1) / (total - 1));
