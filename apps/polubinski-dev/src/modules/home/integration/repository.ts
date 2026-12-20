@@ -6,6 +6,7 @@ import type {
 } from '../domain/models';
 import { toTestimonial, toScoreStats, type CommentDto } from './mappers';
 import { appConfig } from '../configuration/constraints';
+import { scoreStatsFixture, testimonialFixtures } from './fixtures';
 
 const TESTIMONIALS_ENDPOINT =
   'https://us-central1-markdown-b9f5e.cloudfunctions.net/getUserProfile';
@@ -58,6 +59,13 @@ type TestimonialsData = {
 };
 
 const getTestimonialsData = async (): Promise<TestimonialsData> => {
+  // `astro build --mode e2e` only; production builds always hit the endpoint.
+  // MODE is Vite's built-in, not a turbo-managed variable.
+  // eslint-disable-next-line turbo/no-undeclared-env-vars
+  if (import.meta.env.MODE === 'e2e') {
+    return { testimonials: testimonialFixtures, stats: scoreStatsFixture };
+  }
+
   try {
     const payload = {
       data: { profileId: appConfig.opinionsSection.profileId },

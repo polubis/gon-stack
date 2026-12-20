@@ -41,7 +41,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
       <a
         href={privacyPolicyUrl}
         data-e2e="cookies:policy-link"
-        class="self-start text-left text-small font-500 text-primary-400 underline underline-offset-2"
+        class="self-start rounded text-left text-small font-500 text-primary-400 underline underline-offset-4 transition-colors duration-300 hover:text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-400"
       >
         {copy.banner.policyLinkLabel}
       </a>

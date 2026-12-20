@@ -6,6 +6,7 @@
     "lint": "eslint --max-warnings 0",
     "dev": "astro dev",
     "build": "astro build",
+    "build:e2e": "astro build --mode e2e",
     "check-types": "astro check",
     "preview": "astro build && wrangler dev",
     "astro": "astro",

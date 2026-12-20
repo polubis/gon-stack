@@ -3,6 +3,7 @@ import type { PlanType } from '../domain/models';
 import { appConfig } from '../configuration/constraints';
 import { Testimonial } from './testimonial';
 import { useContext } from './context';
+import { cn } from '@repo/react-kit/cn';
 import { Select } from '@/libs/ui/select';
 
 const paths: Record<
@@ -63,11 +64,6 @@ const MeetingSection = () => {
     return () => clearInterval(id);
   }, [testimonials.length]);
 
-  const currentTestimonial =
-    testimonials.length > 0
-      ? (testimonials[currentIndex % testimonials.length] ?? null)
-      : null;
-
   return (
     <section
       className="fluid page-section flex justify-between max-w-xl dsp:max-w-6xl gap-6 dsp:gap-12 flex-col dsp:flex-row dsp:items-center"
@@ -83,17 +79,30 @@ const MeetingSection = () => {
           Wspólnie opracujemy plan działania, który przybliży Cię do Twoich
           celów.
         </p>
-        <div className="mt-8 min-h-[14rem]" aria-live="polite">
-          {currentTestimonial && (
-            <div key={currentIndex} className="testimonial-slide-in">
-              <Testimonial
-                content={currentTestimonial.content}
-                avatar={currentTestimonial.avatar}
-                name={currentTestimonial.name}
-                contentClassName="line-clamp-4"
-              />
-            </div>
-          )}
+        {/* Every quote sits in the same grid cell, so the block always has the
+            height of the tallest one and rotating never moves the page. */}
+        <div className="mt-8 grid" aria-live="polite">
+          {testimonials.map((testimonial, index) => {
+            const active = index === currentIndex % testimonials.length;
+
+            return (
+              <div
+                key={testimonial.name}
+                className={cn(
+                  'col-start-1 row-start-1',
+                  active ? 'testimonial-slide-in' : 'invisible',
+                )}
+                aria-hidden={!active}
+              >
+                <Testimonial
+                  content={testimonial.content}
+                  avatar={testimonial.avatar}
+                  name={testimonial.name}
+                  contentClassName="line-clamp-4"
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -121,6 +130,7 @@ const MeetingSection = () => {
           onValueChange={(value) => setSelectedPlan(value as PlanType)}
         >
           <Select.Trigger
+            data-e2e="home:plan-select"
             aria-label="Pokaż plany"
             className="max-w-[320px] mt-8"
           >
