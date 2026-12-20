@@ -75,6 +75,9 @@ describe('backlog moving', () => {
 
     expect(await screen.findByText('BACKLOG_MOVE_FAILED')).toBeVisible();
     expect(await list.findByText('Umówić dentystę')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: /^Następny krok:/ }),
+    ).toBeNull();
   });
 
   it('keeps board tasks next to the moved one in time order', async () => {

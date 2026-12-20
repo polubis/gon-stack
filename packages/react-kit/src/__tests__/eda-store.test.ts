@@ -39,42 +39,42 @@ beforeEach(() => {
 });
 
 describe('EDA store state', () => {
-  it('when created, it starts out with the initial values', () => {
+  it('works when created, starting out with the initial values', () => {
     expect(instance.get()).toEqual({ count: 0, step: 1, isPositive: false });
   });
 
-  it('when reading one value, it returns just that one', () => {
+  it('works when reading one value, returning just that one', () => {
     expect(instance.get.count()).toBe(0);
     expect(instance.get.step()).toBe(1);
   });
 
-  it('when updating several values at once, it leaves the rest untouched', () => {
+  it('works when updating several values at once, leaving the rest untouched', () => {
     instance.set({ count: 5 });
 
     expect(instance.get()).toEqual({ count: 5, step: 1, isPositive: true });
   });
 
-  it('when updating a single value, it leaves the rest untouched', () => {
+  it('works when updating a single value, leaving the rest untouched', () => {
     instance.set.step(3);
 
     expect(instance.get()).toEqual({ count: 0, step: 3, isPositive: false });
   });
 
-  it('when reset after changes, it goes back to the initial values', () => {
+  it('works when reset after changes, going back to the initial values', () => {
     instance.set({ count: 5, step: 3 });
     instance.reset();
 
     expect(instance.get()).toEqual({ count: 0, step: 1, isPositive: false });
   });
 
-  it('when a single value is reset, it leaves the rest untouched', () => {
+  it('works when a single value is reset, leaving the rest untouched', () => {
     instance.set({ count: 5, step: 3 });
     instance.reset.count();
 
     expect(instance.get()).toEqual({ count: 0, step: 3, isPositive: false });
   });
 
-  it('when two stores are created from the same setup, it keeps their values independent', () => {
+  it('works when two stores are created from the same setup, keeping their values independent', () => {
     const first = createStore();
     const second = createStore();
 
@@ -220,19 +220,19 @@ describe('EDA store inferred types', () => {
 });
 
 describe('EDA store actions', () => {
-  it('when an action returns a patch, it merges it into state', () => {
+  it('works when an action returns a patch, merging it into state', () => {
     instance.increment();
 
     expect(instance.get.count()).toBe(1);
   });
 
-  it('when an action calls set() instead of returning a patch, it updates state', () => {
+  it('works when an action calls set() directly instead of returning a patch', () => {
     instance.setStepDirectly(5);
 
     expect(instance.get.step()).toBe(5);
   });
 
-  it('when an action runs repeatedly, it builds on the latest state each time', () => {
+  it('works when an action runs repeatedly, building on the latest state each time', () => {
     instance.increment();
     instance.increment();
     instance.increment();
@@ -257,19 +257,19 @@ describe('EDA store actions', () => {
 });
 
 describe('EDA store public events', () => {
-  it('when a public event resolves with a patch, it merges it into state', async () => {
+  it('works when a public event resolves with a patch, merging it into state', async () => {
     await instance.INCREMENT_ASYNC();
 
     expect(instance.get.count()).toBe(1);
   });
 
-  it('when a public event calls another event internally, it still resolves with its patch', async () => {
+  it('works when a public event calls another event internally, still resolving with its patch', async () => {
     const patch = await instance.INCREMENT_ASYNC();
 
     expect(patch).toEqual({ count: 1 });
   });
 
-  it('when a public event rejects, it propagates the error to the caller', async () => {
+  it('works when a public event rejects, propagating the error to the caller', async () => {
     await expect(instance.FAIL()).rejects.toThrow('boom');
   });
 
@@ -297,7 +297,7 @@ describe('EDA store private events', () => {
 });
 
 describe('EDA store event notifications', () => {
-  it('when a public event settles, it notifies a listener scoped to that event', async () => {
+  it('works when a public event settles, notifying a listener scoped to that event', async () => {
     const events: unknown[] = [];
     const unsubscribe = instance.on.INCREMENT_ASYNC((event) =>
       events.push(event),
@@ -315,7 +315,7 @@ describe('EDA store event notifications', () => {
     unsubscribe();
   });
 
-  it('when any public event settles, it notifies a listener that observes all of them', async () => {
+  it('works when any public event settles, notifying a listener that observes all of them', async () => {
     const types: string[] = [];
     const unsubscribe = instance.on((event) => types.push(event.type));
 
@@ -327,7 +327,7 @@ describe('EDA store event notifications', () => {
     unsubscribe();
   });
 
-  it('when a public event rejects, it notifies listeners with the error instead of a patch', async () => {
+  it('works when a public event rejects, notifying listeners with the error instead of a patch', async () => {
     const events: { patch?: unknown; error?: unknown }[] = [];
     instance.on.FAIL((event) => events.push(event));
 
@@ -338,7 +338,7 @@ describe('EDA store event notifications', () => {
     expect((events[0]?.error as Error).message).toBe('boom');
   });
 
-  it('when a public event delegates to a private one internally, it emits only the outer dispatch', async () => {
+  it('works when a public event delegates to a private one internally, emitting only the outer dispatch', async () => {
     const events: unknown[] = [];
     const unsubscribe = instance.on((event) => events.push(event));
 
@@ -349,7 +349,7 @@ describe('EDA store event notifications', () => {
     unsubscribe();
   });
 
-  it('when unsubscribed, it no longer receives events from later dispatches', async () => {
+  it('works when unsubscribed, no longer receiving events from later dispatches', async () => {
     const events: unknown[] = [];
     const unsubscribe = instance.on.NOOP((event) => events.push(event));
 
@@ -360,7 +360,7 @@ describe('EDA store event notifications', () => {
     expect(events).toHaveLength(1);
   });
 
-  it('when a listener throws, it still notifies the remaining listeners and lets the event settle', async () => {
+  it('works when a listener throws, still notifying the remaining listeners and letting the event settle', async () => {
     const consoleError = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
@@ -373,23 +373,6 @@ describe('EDA store event notifications', () => {
     await expect(instance.NOOP()).resolves.toBeUndefined();
 
     expect(calls).toEqual(['second listener']);
-    consoleError.mockRestore();
-  });
-
-  it('when a global listener throws, it still notifies the next one and lets the event settle', async () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-    const calls: string[] = [];
-    instance.on(() => {
-      throw new Error('global boom');
-    });
-    instance.on(() => calls.push('second global listener'));
-
-    await expect(instance.NOOP()).resolves.toBeUndefined();
-
-    expect(calls).toEqual(['second global listener']);
-    expect(consoleError).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
   });
 

@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
+import {
+  Check,
+  ChevronsRight,
+  Eye,
+  Play,
+  RotateCcw,
+  SquareDashed,
+  type LucideProps,
+} from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { categoryLabel } from '@/shared/i18n/category-label';
 import { openModal } from '@/shared/router/modal-stack';
 import {
   changeProps,
@@ -7,14 +17,23 @@ import {
   useEntrance,
   type ChangePhase,
 } from '@/shared/ui/list-changes';
+import { CategoryAvatar } from '@/shared/ui/category-chip';
 import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
-import type { BacklogTask, Task } from '../domain/models';
-import { progress, stepName, stepOf } from '../domain/status';
+import type { BacklogTask, Status, Task } from '../domain/models';
+import {
+  IN_PROGRESS,
+  nextStep,
+  progress,
+  stepName,
+  stepOf,
+  withStep,
+  type Step,
+} from '../domain/status';
 import { useContext } from './context';
 import { viewTaskModal } from './modal-ids';
+import { PriorityBadge } from './priority-badge';
 import { RecurringMark } from './recurring-mark';
 import { stagger } from './stagger';
-import { TaskAvatar } from './task-avatar';
 import { TaskKey } from './task-key';
 import { TaskMenu } from './task-menu';
 
@@ -28,6 +47,18 @@ type Props = {
   phase?: ChangePhase;
   /** Tile the list sits in: the row reaches its edges, divided by lines. */
   bleed?: ListBleed;
+};
+
+/** The next step of the user's workflow; after the last one (done) the task is reopened. */
+const advance = (
+  task: Task,
+  statuses: Status[],
+): { task: Task; message: string } => {
+  const step = nextStep(task, statuses);
+  return {
+    task: withStep(task, step),
+    message: `Zadanie: ${stepName(step, statuses)}.`,
+  };
 };
 
 const MIN_GAP_MS = 4000;
@@ -50,9 +81,20 @@ const useShimmer = (active: boolean, random = Math.random) => {
   };
 };
 
-/** Task line: category icon (progress fill, priority ring), title (opens details), the key and a "more" menu with the status choice and edit. Backlog tasks have no status. */
+const StepIcon = ({ step, ...rest }: { step: Step } & LucideProps) =>
+  step === 'open' ? (
+    <SquareDashed {...rest} />
+  ) : step === 'done' ? (
+    <Check {...rest} />
+  ) : step === IN_PROGRESS ? (
+    <Play {...rest} />
+  ) : (
+    <Eye {...rest} />
+  );
+
+/** Task line: title (opens details), a muted meta line, a button to the next step and a "more" menu with edit. Backlog tasks have no status. */
 export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
-  const { categories, priorities, statuses } = useContext();
+  const { categories, priorities, statuses, updateTask } = useContext();
   const board = 'day' in task ? task : null;
   const category = categories.find((item) => item.id === task.categoryId);
   const priority = priorities.find((item) => item.id === task.priorityId);
@@ -104,22 +146,8 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
       ) : null}
       {category ? (
         <span className={cn('relative shrink-0', !bleed && 'ml-3')}>
-          <TaskAvatar
-            category={category}
-            progress={position ? position.at / position.total : null}
-            priority={priority?.value ?? null}
-          />
+          <CategoryAvatar category={category} className="h-10 w-10" />
           {board?.recurringId != null ? <RecurringMark /> : null}
-          {current && position ? (
-            <span data-e2e={`time:task-step:${task.id}`} className="sr-only">
-              {position.at}/{position.total} {stepName(current, statuses)}
-            </span>
-          ) : null}
-          {priority ? (
-            <span className="sr-only">
-              Priorytet: {priority.name}, {priority.value} z 10
-            </span>
-          ) : null}
         </span>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col py-2">
@@ -135,25 +163,77 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
         >
           <span className="line-clamp-2 break-words">{task.title}</span>
         </button>
-        {board?.at != null || (board?.recurringId != null && !category) ? (
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
-            {board?.at != null ? (
-              <time className="rounded-full bg-hover px-2 py-0.5 font-medium tabular-nums text-ink">
-                {board.at}
-              </time>
-            ) : null}
-            {board?.recurringId != null && !category ? (
-              <RecurringMark labelled />
-            ) : null}
-          </p>
-        ) : null}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">
+          <TaskKey taskKey={task.key} data-e2e={`time:task-key:${task.id}`} />
+          {board?.at != null ? (
+            <time className="rounded-full bg-hover px-2 py-0.5 font-medium tabular-nums text-ink">
+              {board.at}
+            </time>
+          ) : null}
+          {category ? (
+            <span className="min-w-0 truncate">
+              {categoryLabel(category.name)}
+            </span>
+          ) : null}
+          {current && position ? (
+            <span
+              key={current}
+              data-e2e={`time:task-step:${task.id}`}
+              className="inline-flex animate-item-in items-center gap-1 whitespace-nowrap font-semibold text-ink motion-reduce:animate-none"
+            >
+              <StepIcon
+                step={current}
+                className="h-3 w-3 shrink-0"
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">
+                {position.at}/{position.total}
+              </span>
+              <span>{stepName(current, statuses)}</span>
+            </span>
+          ) : null}
+          {board?.recurringId != null && !category ? (
+            <RecurringMark labelled />
+          ) : null}
+          {priority ? <PriorityBadge priority={priority} compact /> : null}
+        </p>
       </div>
-      <div className={cn('flex items-center gap-1', !bleed && 'pr-0.5')}>
-        <TaskKey
-          taskKey={task.key}
-          data-e2e={`time:task-key:${task.id}`}
-          className="text-sm font-semibold text-ink-soft max-sm:text-xs"
-        />
+      <div className={cn('flex items-center gap-0.5', !bleed && 'pr-0.5')}>
+        {board && current ? (
+          <button
+            type="button"
+            aria-label={
+              board.done
+                ? `Otwórz ponownie: ${task.title}`
+                : `Następny krok: ${task.title}`
+            }
+            title={
+              board.done
+                ? 'Otwórz ponownie'
+                : `Następny krok: ${stepName(nextStep(board, statuses), statuses)}`
+            }
+            data-e2e={`time:task-advance:${task.id}`}
+            onClick={() => {
+              const next = advance(board, statuses);
+              updateTask(next.task, next.message);
+            }}
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {board.done ? (
+              <RotateCcw
+                key="reopen"
+                className="h-4 w-4 animate-item-in motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : (
+              <ChevronsRight
+                key="next"
+                className="h-4.5 w-4.5 animate-item-in motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            )}
+          </button>
+        ) : null}
         <TaskMenu task={task} />
       </div>
     </li>

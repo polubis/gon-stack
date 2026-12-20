@@ -7,7 +7,7 @@ const Bomb = ({ throws }: { throws: boolean }) => {
 };
 
 describe('Error boundary', () => {
-  it('when children render fine, it shows them instead of the fallback', () => {
+  it('works when children render fine, showing them instead of the fallback', () => {
     render(
       <ErrorBoundary fallback={<p>fallback</p>}>
         <Bomb throws={false} />
@@ -17,7 +17,7 @@ describe('Error boundary', () => {
     expect(screen.getByText('ok')).toBeInTheDocument();
   });
 
-  it('when a child throws, it shows the fallback and reports the error', () => {
+  it('works when a child throws, showing the fallback and reporting the error', () => {
     const onError = vi.fn();
     const consoleError = vi
       .spyOn(console, 'error')
@@ -38,7 +38,7 @@ describe('Error boundary', () => {
     consoleError.mockRestore();
   });
 
-  it('with a render-prop fallback, it exposes the error and a reset callback', () => {
+  it('works with a render-prop fallback, exposing the error and a reset callback', () => {
     const consoleError = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
@@ -70,7 +70,7 @@ describe('Error boundary', () => {
     consoleError.mockRestore();
   });
 
-  it('when a resetKey changes after an error, it recovers automatically', () => {
+  it('works when a resetKey changes after an error, recovering automatically', () => {
     const consoleError = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});

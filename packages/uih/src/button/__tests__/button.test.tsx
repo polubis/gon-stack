@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Button } from '../index.js';
 
-describe('Button', () => {
+describe('button works when', () => {
   const user = userEvent.setup();
 
   it('is a non-submitting button by default', () => {

@@ -284,12 +284,10 @@ describe('time task edit', () => {
       ).closest('li')!;
 
     expect(
-      within(await rowOf('Raport miesięczny')).getByText(
-        /^Priorytet: Wysoki, \d+ z 10$/,
-      ),
+      within(await rowOf('Raport miesięczny')).getByText('Wysoki'),
     ).toBeInTheDocument();
     expect(
-      within(await rowOf('Spacer')).getByText(/^Priorytet: Niski, \d+ z 10$/),
+      within(await rowOf('Spacer')).getByText('Niski'),
     ).toBeInTheDocument();
   });
 });

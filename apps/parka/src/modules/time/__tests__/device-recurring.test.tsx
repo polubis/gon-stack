@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openEditor, setStep } from './edit-task';
+import { openEditor } from './edit-task';
 import { renderTime } from './render-time';
 import { task, setupTimeBackend } from './time-backend';
 
@@ -83,26 +83,42 @@ describe('task device', () => {
     expect(dialog.getByText('device-phone-1')).toBeVisible();
   });
 
-  it('changes the status of a week day task from its menu', async () => {
+  const weekBox = async () =>
+    (
+      await screen.findAllByRole('button', {
+        name: 'Następny krok: Raport miesięczny',
+      })
+    )[0]!;
+
+  it('advances a week day task to done and offers reopening', async () => {
     const user = userEvent.setup();
     backend.seed([task({ device: DEVICE, at: null })]);
     renderTime('week');
-    await screen.findAllByRole('button', { name: 'Więcej: Raport miesięczny' });
+    const box = await weekBox();
 
-    await setStep(user, 'Raport miesięczny', 'Zrobione');
+    await user.click(box);
+    await user.click(box);
 
-    expect((await screen.findAllByText('3/3 Zrobione'))[0]).toBeInTheDocument();
+    expect(
+      (
+        await screen.findAllByRole('button', {
+          name: 'Otwórz ponownie: Raport miesięczny',
+        })
+      )[0],
+    ).toBeVisible();
   });
 
   it('shows the device in the more menu of a week day row', async () => {
     const user = userEvent.setup();
     backend.seed([task({ device: DEVICE, at: null })]);
     renderTime('week');
-    const [more] = await screen.findAllByRole('button', {
-      name: 'Więcej: Raport miesięczny',
-    });
+    const box = await weekBox();
 
-    await user.click(more!);
+    await user.click(
+      within(box.closest('li')!).getByRole('button', {
+        name: 'Więcej: Raport miesięczny',
+      }),
+    );
 
     expect(await screen.findByText('Telefon Ani')).toBeInTheDocument();
   });
