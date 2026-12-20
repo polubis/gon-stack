@@ -20,7 +20,7 @@ const deferred = <T,>() => {
 };
 
 describe('Form utility', () => {
-  it('when mounted, it starts with the initial field values', () => {
+  it('works when mounted, starting with the initial field values', () => {
     const { result } = renderHook(() =>
       useForm({
         initialValues: INITIAL,
@@ -32,7 +32,7 @@ describe('Form utility', () => {
     expect(result.current.state).toEqual({ is: 'idle' });
   });
 
-  it('when a field is updated, it reflects the new value', () => {
+  it('works when a field is updated, reflecting the new value', () => {
     const { result } = renderHook(() =>
       useForm({
         initialValues: INITIAL,
@@ -50,7 +50,7 @@ describe('Form utility', () => {
     });
   });
 
-  it('when the form is reset, it restores the initial field values', async () => {
+  it('works when the form is reset, restoring the initial field values', async () => {
     const { result } = renderHook(() =>
       useForm({
         initialValues: INITIAL,
@@ -74,7 +74,7 @@ describe('Form utility', () => {
     expect(result.current.state).toEqual({ is: 'idle' });
   });
 
-  it('when submission succeeds, it passes the current field values to the handler', async () => {
+  it('works when submission succeeds, passing the current field values to the handler', async () => {
     const onSubmit = vi.fn(async () => {});
 
     const { result } = renderHook(() =>
@@ -127,7 +127,7 @@ describe('Form utility', () => {
     });
   });
 
-  it('when submission fails, it surfaces the error', async () => {
+  it('works when submission fails, surfacing the error', async () => {
     const { result } = renderHook(() =>
       useForm({
         initialValues: INITIAL,
@@ -148,7 +148,7 @@ describe('Form utility', () => {
     }
   });
 
-  it('when submissions overlap, it keeps only the latest outcome', async () => {
+  it('works when submissions overlap, keeping only the latest outcome', async () => {
     const first = deferred<void>();
     const second = deferred<void>();
     let calls = 0;
@@ -178,7 +178,7 @@ describe('Form utility', () => {
     expect(result.current.state).toEqual({ is: 'ok' });
   });
 
-  it('when an earlier overlapping submission fails, it keeps the latest successful outcome', async () => {
+  it('works when an earlier overlapping submission fails, keeping the latest successful outcome', async () => {
     const first = deferred<void>();
     const second = deferred<void>();
     let calls = 0;
@@ -208,7 +208,7 @@ describe('Form utility', () => {
     expect(result.current.state).toEqual({ is: 'ok' });
   });
 
-  it('when submission completes, it reports success', async () => {
+  it('works when submission completes successfully', async () => {
     const { result } = renderHook(() =>
       useForm({
         initialValues: INITIAL,
@@ -227,7 +227,7 @@ describe('Form utility', () => {
 });
 
 describe('Form error normalization', () => {
-  it('when given an Error, it keeps its message', () => {
+  it('works when given an Error, keeping its message', () => {
     const original = new Error('boom');
     const formError = FormError.from(original);
 
@@ -236,13 +236,13 @@ describe('Form error normalization', () => {
     expect(formError.cause).toBe(original);
   });
 
-  it('when given an already-wrapped error, it returns it unchanged', () => {
+  it('works when given an already-wrapped error, returning it unchanged', () => {
     const formError = FormError.from(new Error('boom'));
 
     expect(FormError.from(formError)).toBe(formError);
   });
 
-  it('when given a non-error value, it uses a generic message', () => {
+  it('works when given a non-error value, using a generic message', () => {
     const formError = FormError.from('just a string');
 
     expect(formError.message).toBe('Unknown error');

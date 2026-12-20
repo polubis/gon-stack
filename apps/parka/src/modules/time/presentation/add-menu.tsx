@@ -49,9 +49,7 @@ const KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
 export const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
   if (!KEYS.includes(e.key)) return;
   const items = [
-    ...e.currentTarget.querySelectorAll<HTMLElement>(
-      '[role="menuitem"],[role="menuitemradio"]',
-    ),
+    ...e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'),
   ];
   const at = items.indexOf(document.activeElement as HTMLElement);
   const last = items.length - 1;

@@ -268,12 +268,6 @@ const Footer = () => (
       </nav>
       <div className="mt-20 flex flex-col gap-6 mbl:gap-8">
         <a
-          href="/polityka-prywatnosci/"
-          className="text-small font-400 text-foreground-secondary hover:text-foreground transition-colors duration-300 ease-in-out text-center ltp:text-left"
-        >
-          Polityka prywatności
-        </a>
-        <a
           href="https://www.malgokruszynska.com/"
           target="_blank"
           rel="noopener noreferrer"

@@ -12,7 +12,7 @@ import {
   moveItem,
   taskDelete,
   editTask,
-  setTaskStep,
+  taskAdvance,
   taskStep,
   taskInfo,
   taskMore,
@@ -402,17 +402,13 @@ const commands = {
     page,
     getByE2ePrefix,
   }) => {
+    const next = taskAdvance(getByE2ePrefix, 'Raport E2E');
     const step = taskStep(getByE2ePrefix, 'Raport E2E');
-    await Promise.all([
-      synced(page, 'PUT', 200),
-      setTaskStep(getByE2ePrefix, 'Raport E2E', 'W trakcie'),
-    ]);
+    await Promise.all([synced(page, 'PUT', 200), next.click()]);
     await expect(step).toHaveText(/2\/3\s*W trakcie/);
-    await Promise.all([
-      synced(page, 'PUT', 200),
-      setTaskStep(getByE2ePrefix, 'Raport E2E', 'Zrobione'),
-    ]);
+    await Promise.all([synced(page, 'PUT', 200), next.click()]);
     await expect(step).toHaveText(/3\/3\s*Zrobione/);
+    await expect(next).toHaveAccessibleName('Otwórz ponownie: Raport E2E');
     await reload(page);
     await expect(taskStep(getByE2ePrefix, 'Raport E2E')).toHaveText(
       /3\/3\s*Zrobione/,
@@ -1353,10 +1349,9 @@ const commands = {
       synced(page, 'POST', 201),
       getByE2e('time:task-save').click(),
     ]);
-    await Promise.all([
-      synced(page, 'PUT', 200),
-      setTaskStep(getByE2ePrefix, 'Zrobione E2E', 'Zrobione'),
-    ]);
+    const next = taskAdvance(getByE2ePrefix, 'Zrobione E2E');
+    await Promise.all([synced(page, 'PUT', 200), next.click()]);
+    await Promise.all([synced(page, 'PUT', 200), next.click()]);
     await expect(taskStep(getByE2ePrefix, 'Zrobione E2E')).toHaveText(
       /Zrobione/,
     );

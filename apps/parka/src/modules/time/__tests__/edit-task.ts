@@ -17,19 +17,3 @@ export const openEditor = async (
     }),
   );
 };
-
-/** Changes the status the way a user does: row "More" menu, "Zmień status", then the step. */
-export const setStep = async (
-  user: ReturnType<typeof userEvent.setup>,
-  title: string,
-  step: string,
-) => {
-  const [more] = await screen.findAllByRole('button', {
-    name: `Więcej: ${title}`,
-  });
-  await user.click(more!);
-  await user.click(
-    await screen.findByRole('menuitem', { name: `Zmień status: ${title}` }),
-  );
-  await user.click(await screen.findByRole('menuitemradio', { name: step }));
-};

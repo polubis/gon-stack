@@ -15,16 +15,8 @@ export const taskInfo = (prefix: Prefixer, title: string) =>
   prefix('time:task-info:', taskRow(prefix, title));
 export const taskMore = (prefix: Prefixer, title: string) =>
   prefix('time:task-more:', taskRow(prefix, title));
-/** Status lives in the task menu: open "More", then "Zmień status", then pick the step by its name. */
-export const setTaskStep = async (
-  prefix: Prefixer,
-  title: string,
-  stepName: string,
-) => {
-  await prefix('time:task-more:', taskRow(prefix, title)).click();
-  await prefix('time:task-status:').click();
-  await prefix('time:task-step-option:').filter({ hasText: stepName }).click();
-};
+export const taskAdvance = (prefix: Prefixer, title: string) =>
+  prefix('time:task-advance:', taskRow(prefix, title));
 export const taskStep = (prefix: Prefixer, title: string) =>
   prefix('time:task-step:', taskRow(prefix, title));
 // The task menu is a portal: its single open instance is searched page-wide.
