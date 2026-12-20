@@ -7,6 +7,14 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
+// Radix FocusScope dispatches its unmount event from a 0ms timeout. Let it fire
+// while jsdom is still alive, else the last test of a file ends with an
+// unhandled "parameter 1 is not of type 'Event'" error that fails the run.
+afterEach(async () => {
+  if (typeof window === 'undefined') return;
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+});
+
 // Modals live in the URL: never leak an open one into the next test.
 afterEach(() => {
   if (typeof window === 'undefined') return;

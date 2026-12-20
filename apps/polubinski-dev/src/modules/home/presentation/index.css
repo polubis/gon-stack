@@ -1,3 +1,6 @@
+/* Astro may emit this file before the Tailwind entry; declare the layer order first so `components` never ends up below `base`. */
+@layer properties, theme, base, components, utilities;
+
 /* === Testimonials widget === */
 @keyframes stat-icon-hop {
   0% {

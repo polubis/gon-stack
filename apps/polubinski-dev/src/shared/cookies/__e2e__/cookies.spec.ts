@@ -19,10 +19,25 @@ const readStoredPreferences = (page: Page) =>
     return raw ? JSON.parse(raw).preferences : null;
   }, COOKIE_CONSENT_STORAGE_KEY);
 
-type FocusableId = 'cookies:customize' | 'cookies:accept-all';
+type FocusableId =
+  'cookies:policy-link' | 'cookies:customize' | 'cookies:accept-all';
 
 const commands = {
   'im on the home page': ({ page }) => page.goto('/'),
+  'im on the privacy policy page': ({ page }) =>
+    page.goto('/polityka-prywatnosci/'),
+  'the policy link should point to the privacy policy page': ({ getByE2e }) =>
+    expect(getByE2e('cookies:policy-link')).toHaveAttribute(
+      'href',
+      '/polityka-prywatnosci/',
+    ),
+  'the accept button should keep its primary green background': ({
+    getByE2e,
+  }) =>
+    expect(getByE2e('cookies:accept-all')).toHaveCSS(
+      'background-color',
+      'rgb(11, 173, 103)',
+    ),
   'i have already accepted all cookies': ({ page }) =>
     seedAcceptedConsent(page),
 
@@ -88,6 +103,43 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('cookies consent navigation', () => {
+  test('links the banner policy link to the privacy policy page', async ({
+    page,
+    getByE2e,
+  }) => {
+    await interpreter(commands, { page, getByE2e })(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['the policy link should point to the privacy policy page'],
+    );
+  });
+
+  test('lets a visitor manage cookies on the privacy policy page without a banner', async ({
+    page,
+    getByE2e,
+  }) => {
+    await interpreter(commands, { page, getByE2e })(
+      ['im on the privacy policy page'],
+      ['the cookie reopen trigger should be visible'],
+      ['the cookie dialog should be closed'],
+      ['i click the reopen trigger'],
+      ['the cookie preferences view should be visible'],
+      ['i click back'],
+      ['the cookie dialog should be closed'],
+    );
+  });
+
+  test('styles banner buttons with the primary color on the home page', async ({
+    page,
+    getByE2e,
+  }) => {
+    await interpreter(commands, { page, getByE2e })(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['the accept button should keep its primary green background'],
+    );
+  });
+
   test('shows the consent banner on first visit', async ({
     page,
     getByE2e,
@@ -215,11 +267,11 @@ describe('cookies consent dialog behaviour', () => {
     await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
-      ['the focus should be on', 'cookies:customize'],
+      ['the focus should be on', 'cookies:policy-link'],
       ['i press', 'Shift+Tab'],
       ['the focus should be on', 'cookies:accept-all'],
       ['i press', 'Tab'],
-      ['the focus should be on', 'cookies:customize'],
+      ['the focus should be on', 'cookies:policy-link'],
     );
   });
 
