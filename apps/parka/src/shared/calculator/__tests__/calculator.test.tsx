@@ -34,12 +34,18 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+const press = async (...keys: string[]) => {
+  for (const key of keys) {
+    await userEvent.click(screen.getByRole('button', { name: key }));
+  }
+};
+
 describe('calculator on a number field', () => {
-  it('inserts the computed result into the field', async () => {
+  it('inserts the result built on the on-screen keypad', async () => {
     render(<Form />);
 
     await open();
-    await userEvent.type(screen.getByLabelText('Działanie'), '12,5*3+4');
+    await press('1', '2', ',', '5', '×', '3', '+', '4');
     expect(screen.getByRole('status')).toHaveTextContent('= 41,5');
     await userEvent.click(screen.getByRole('button', { name: 'Wstaw' }));
 
@@ -47,16 +53,23 @@ describe('calculator on a number field', () => {
     expect(screen.getByLabelText('Kwota')).toHaveValue('41.5');
   });
 
-  it('inserts the result typed on the on-screen keypad', async () => {
+  it('does not focus the expression field on open', async () => {
     render(<Form />);
 
     await open();
-    for (const key of ['9', '×', '3']) {
-      await userEvent.click(screen.getByRole('button', { name: key }));
-    }
-    await userEvent.click(screen.getByRole('button', { name: 'Wstaw' }));
 
-    expect(screen.getByLabelText('Kwota')).toHaveValue('27');
+    expect(screen.getByLabelText('Działanie')).not.toHaveFocus();
+  });
+
+  it('ignores typing in the expression field', async () => {
+    render(<Form initial={20} />);
+
+    await open();
+    const field = screen.getByLabelText('Działanie');
+    await userEvent.type(field, '*3+9');
+
+    expect(field).toHaveAttribute('readonly');
+    expect(field).toHaveValue('20');
   });
 
   it('starts from the current value of the field', async () => {
@@ -67,30 +80,27 @@ describe('calculator on a number field', () => {
     expect(screen.getByLabelText('Działanie')).toHaveValue('20');
   });
 
-  it('confirms with Enter twice and closes with Esc without changes', async () => {
+  it('edits with backspace and clear keys and closes with Esc without changes', async () => {
     render(<Form initial={5} />);
 
     await open();
-    await userEvent.type(screen.getByLabelText('Działanie'), '*2{Enter}');
-    expect(screen.getByLabelText('Działanie')).toHaveValue('10');
-    await userEvent.keyboard('{Enter}');
-    expect(screen.getByLabelText('Kwota')).toHaveValue('10');
-
-    await open();
-    await userEvent.type(screen.getByLabelText('Działanie'), '+1');
+    await press('×', '2', 'Usuń znak', '3', '=');
+    expect(screen.getByLabelText('Działanie')).toHaveValue('15');
+    await press('Skasuj wszystko');
+    expect(screen.getByLabelText('Działanie')).toHaveValue('');
     await userEvent.keyboard('{Escape}');
 
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByLabelText('Kwota')).toHaveValue('10');
+    expect(screen.getByLabelText('Kwota')).toHaveValue('5');
   });
 
   it('blocks inserting an incomplete or negative result', async () => {
     render(<Form />);
 
     await open();
-    await userEvent.type(screen.getByLabelText('Działanie'), '2+');
+    await press('2', '+');
     expect(screen.getByRole('button', { name: 'Wstaw' })).toBeDisabled();
-    await userEvent.type(screen.getByLabelText('Działanie'), '-9');
+    await press('−', '9');
 
     expect(screen.getByRole('status')).toHaveTextContent('wynik ujemny');
     expect(screen.getByRole('button', { name: 'Wstaw' })).toBeDisabled();
@@ -100,7 +110,7 @@ describe('calculator on a number field', () => {
     render(<Form integer />);
 
     await open();
-    await userEvent.type(screen.getByLabelText('Działanie'), '15/2');
+    await press('1', '5', '÷', '2');
     await userEvent.click(screen.getByRole('button', { name: 'Wstaw' }));
 
     expect(screen.getByLabelText('Kwota')).toHaveValue('8');

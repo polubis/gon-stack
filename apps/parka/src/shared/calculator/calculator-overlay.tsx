@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Calculator, Check, Delete } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { OverlayDialog } from '@/shared/ui/overlay-dialog';
@@ -16,7 +16,7 @@ const KEY_CLASS =
   'grid h-11 place-items-center rounded-2xl text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /**
- * Calculator popup: an editable expression (typing and keypad both feed it),
+ * Calculator popup: a read-only expression (only the on-screen keypad feeds it, no autofocus),
  * a live result and a "Wstaw" button. Nothing is written anywhere until
  * `onAccept` gets the formatted result; Esc cancels.
  */
@@ -34,15 +34,9 @@ export const CalculatorOverlay = ({
   onCancel: () => void;
 }) => {
   const [expression, setExpression] = useState(initial);
-  const input = useRef<HTMLInputElement>(null);
   const result = evaluate(expression);
   const negative = result !== null && result < 0;
   const insertable = result !== null && !negative;
-
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
 
   const press = (key: (typeof KEYS)[number][number]) => {
     if (key === 'C') setExpression('');
@@ -50,7 +44,6 @@ export const CalculatorOverlay = ({
     else if (key === '=') {
       if (result !== null) setExpression(formatResult(result, false));
     } else setExpression((e) => e + key);
-    input.current?.focus();
   };
 
   const insert = () => {
@@ -64,24 +57,14 @@ export const CalculatorOverlay = ({
       </span>
       <div className="flex w-full flex-col gap-1">
         <input
-          ref={input}
           type="text"
-          inputMode="decimal"
+          readOnly
+          inputMode="none"
           autoComplete="off"
-          spellCheck={false}
           aria-label="Działanie"
           data-e2e="calculator:expression"
-          placeholder="np. 12,5 × 3 + 4"
+          placeholder="Użyj klawiszy poniżej"
           value={expression}
-          onChange={(e) => setExpression(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter') return;
-            e.preventDefault();
-            if (insertable && expression.trim() === formatResult(result, false))
-              insert();
-            else if (result !== null)
-              setExpression(formatResult(result, false));
-          }}
           className="w-full rounded-2xl bg-hover px-4 py-3 text-right text-lg text-ink placeholder:text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
         <output
