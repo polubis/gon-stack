@@ -103,6 +103,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:viewer-prev',
   'knowledge:viewer-copy',
   'knowledge:viewer-reset',
+  'knowledge:viewer-done',
   'knowledge:viewer-next',
   'knowledge:viewer-prev-lesson-cta',
   'knowledge:viewer-next-lesson-cta',

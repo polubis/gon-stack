@@ -155,25 +155,17 @@ describe('reel viewer', () => {
     expect(screen.queryByText('Druga')).not.toBeInTheDocument();
   });
 
-  it('marks a reel done once it is on screen', async () => {
+  it('does not mark a reel done when it is only scrolled past', async () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge(VIEWER);
 
     await screen.findByText('Pierwsza');
-    await waitFor(() =>
-      expect(backend.writes().map((w) => w.body)).toContainEqual({
-        reelId: 'r-1',
-        done: true,
-      }),
-    );
-    await user.keyboard('{ArrowRight}');
-    await waitFor(() =>
-      expect(backend.writes().map((w) => w.body)).toContainEqual({
-        reelId: 'r-2',
-        done: true,
-      }),
-    );
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await screen.findByText('Trzecia');
+
+    expect(backend.writes()).toHaveLength(0);
+    expect(backend.state.reels.some((r) => r.done)).toBe(false);
   });
 
   it('resumes at the first reel that is not done', async () => {
@@ -421,20 +413,44 @@ describe('reel viewer', () => {
     expect(image).toHaveAttribute('src', 'https://cdn.test/a.png');
   });
 
-  it('resets the progress of the reel on screen', async () => {
+  it('marks the reel on screen as read and un-marks it again', async () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge(VIEWER);
     await screen.findByText('Pierwsza');
-    const reset = screen.getByRole('button', { name: 'Resetuj postęp rolki' });
-    await waitFor(() => expect(reset).toBeEnabled());
+    const toggle = screen.getByRole('button', { name: 'Rolka przeczytana' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(reset);
+    await user.click(toggle);
 
-    await waitFor(() => expect(reset).toBeDisabled());
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() =>
+      expect(backend.state.reels.find((r) => r.id === 'r-1')?.done).toBe(true),
+    );
+
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(toggle).toHaveAttribute('aria-pressed', 'false'),
+    );
     await waitFor(() =>
       expect(backend.state.reels.find((r) => r.id === 'r-1')?.done).toBe(false),
     );
+  });
+
+  it('keeps a reel that was already read marked as read', async () => {
+    seed();
+    backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
+    backend.state.reels[1] = reel({ id: 'r-2', body: 'Druga', done: false });
+    renderKnowledge(VIEWER);
+
+    await screen.findByText('Druga');
+    await userEvent.setup().keyboard('{ArrowLeft}');
+
+    await screen.findByText('Pierwsza');
+    expect(
+      screen.getByRole('button', { name: 'Rolka przeczytana' }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('starts the lesson over after resetting it from the end screen', async () => {
