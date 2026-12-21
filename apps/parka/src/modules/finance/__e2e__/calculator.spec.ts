@@ -26,7 +26,16 @@ test('amount field takes the result of a calculation', async ({
 
   await page.getByRole('button', { name: 'Kalkulator: Kwota' }).click();
   await expect(page.getByRole('dialog', { name: /Kalkulator/ })).toBeVisible();
-  await getByE2e('calculator:expression').pressSequentially('12,5*3+4');
+  await expect(getByE2e('calculator:expression')).not.toBeFocused();
+  await page.waitForTimeout(1200);
+  await getByE2e('calculator:expression').click();
+  await page.keyboard.type('7*3');
+  await expect(getByE2e('calculator:expression')).toHaveValue('');
+  await page.waitForTimeout(1200);
+  for (const key of ['1', '2', ',', '5', '×', '3', '+', '4']) {
+    await getByE2e(`calculator:key:${key}`).click();
+    await page.waitForTimeout(250);
+  }
   await expect(getByE2e('calculator:result')).toHaveText('= 41,5');
   await page.waitForTimeout(800);
   await getByE2e('calculator:insert').click();
