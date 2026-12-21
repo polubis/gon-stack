@@ -130,7 +130,7 @@ Shared packages stay available: use them, swap them or delete them.
 | [`@repo/ui`](packages/ui)                               | Shared component library                                           |
 | [`@repo/astro-config`](packages/astro-config)           | Shared Astro config                                                |
 | [`@repo/tailwind-config`](packages/tailwind-config)     | Shared Tailwind styles and tokens                                  |
-| [`@repo/eslint-config`](packages/eslint-config)         | Shared ESLint configs                                              |
+| [`@repo/oxlint-config`](packages/oxlint-config)         | Shared Oxlint configs and local JS plugin                          |
 | [`@repo/typescript-config`](packages/typescript-config) | Shared `tsconfig` bases                                            |
 
 ---
@@ -194,7 +194,7 @@ Typical app layout: `src/core`, `src/modules/<feature>`, `src/pages`, `src/__e2e
 
 ## ⚙️ Tech stack
 
-Defaults, all replaceable: Turborepo, pnpm workspaces, TypeScript, Astro, React, Tailwind CSS, Supabase, Cloudflare Workers, Zod, Vitest, Playwright, MSW, ESLint, Prettier, Husky.
+Defaults, all replaceable: Turborepo, pnpm workspaces, TypeScript, Astro, React, Tailwind CSS, Supabase, Cloudflare Workers, Zod, Vitest, Playwright, MSW, Oxlint, Prettier, Husky.
 
 ---
 

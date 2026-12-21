@@ -19,7 +19,7 @@
   "scripts": {
     "build": "tsc",
     "check-types": "tsc --noEmit",
-    "lint": "eslint src --max-warnings 0"
+    "lint": "oxlint src --type-aware --type-check --deny-warnings"
   },
   "peerDependencies": {
     "@astrojs/cloudflare": "catalog:",
@@ -34,11 +34,12 @@
     "@astrojs/react": "catalog:",
     "@astrojs/sitemap": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@repo/eslint-config": "workspace:*",
+    "@repo/oxlint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "astro": "catalog:",
-    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "sharp": "catalog:",
     "typescript": "catalog:"
   }

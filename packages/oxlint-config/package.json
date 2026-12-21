@@ -1,0 +1,17 @@
+{
+  "name": "@repo/oxlint-config",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./base": "./base.ts",
+    "./react": "./react.ts",
+    "./next": "./next.ts",
+    "./plugins/repo": "./plugins/repo.ts"
+  },
+  "devDependencies": {
+    "eslint-plugin-react-hooks": "catalog:",
+    "eslint-plugin-turbo": "catalog:",
+    "oxlint": "catalog:"
+  }
+}

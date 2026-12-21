@@ -14,7 +14,6 @@
     "strictNullChecks": true,
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"],
       "@schemas/*": ["./src/shared/server-contracts/schemas/*"]

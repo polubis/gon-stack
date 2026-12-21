@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "lint": "eslint --max-warnings 0",
+    "lint": "oxlint --type-aware --type-check --deny-warnings",
     "dev": "astro dev",
     "build": "astro build",
     "check-types": "astro check",
@@ -27,7 +27,8 @@
     "typescript": "catalog:"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "eslint": "catalog:"
+    "@repo/oxlint-config": "workspace:*",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:"
   }
 }

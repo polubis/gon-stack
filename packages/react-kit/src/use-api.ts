@@ -252,7 +252,7 @@ export const useApi: UseApi = <TData>(
   useEffect(() => {
     if (!enabled) return;
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks-js/set-state-in-effect
     callHandler();
 
     return () => {

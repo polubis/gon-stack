@@ -123,7 +123,8 @@ catalog:
   clsx: 2.1.1
   embla-carousel-auto-scroll: 8.6.0
   embla-carousel-react: 8.6.0
-  eslint: 9.39.5
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.1.2000
   eslint-config-prettier: 10.1.8
   eslint-plugin-only-warn: 1.2.1
   eslint-plugin-react: 7.37.5
