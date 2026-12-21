@@ -31,8 +31,10 @@ export type Topic = {
   title: string;
   description: string;
   position: number;
-  /** Planned day to study (`YYYY-MM-DD`); `null` = backlog. */
+  /** Planned day to study (`YYYY-MM-DD`); optional, independent of the backlog. */
   studyDay: string | null;
+  /** Explicit backlog flag: the topic waits in the backlog. */
+  inBacklog: boolean;
   tagIds: TagId[];
   reelCount: number;
   doneCount: number;

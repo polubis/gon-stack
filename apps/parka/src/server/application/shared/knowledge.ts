@@ -13,7 +13,7 @@ export const CATALOG_COLUMNS = 'id, category_id, name, description, position';
 export const TAG_COLUMNS = 'id, name';
 /** A topic with the ids needed for tags and progress counts, in one read. */
 export const TOPIC_COLUMNS =
-  'id, catalog_id, title, description, position, study_day, created_at, updated_at, knowledge_topic_tags(tag_id), knowledge_reels(id, knowledge_reel_progress(reel_id))';
+  'id, catalog_id, title, description, position, study_day, in_backlog, created_at, updated_at, knowledge_topic_tags(tag_id), knowledge_reels(id, knowledge_reel_progress(reel_id))';
 export const REEL_COLUMNS =
   'id, topic_id, body, position, media_path, media_kind, created_at, updated_at, knowledge_reel_progress(reel_id)';
 
@@ -52,6 +52,7 @@ type TopicRow = Pick<
   | 'description'
   | 'position'
   | 'study_day'
+  | 'in_backlog'
   | 'created_at'
   | 'updated_at'
 > & {
@@ -66,6 +67,7 @@ export const toTopic = (row: TopicRow) => ({
   description: row.description,
   position: row.position,
   studyDay: row.study_day,
+  inBacklog: row.in_backlog,
   tagIds: row.knowledge_topic_tags.map((t) => t.tag_id),
   reelCount: row.knowledge_reels.length,
   doneCount: row.knowledge_reels.filter(

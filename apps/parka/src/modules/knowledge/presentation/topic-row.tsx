@@ -123,7 +123,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
                 data-e2e={`knowledge:topic-move-today:${topic.id}`}
                 onClick={() => {
                   setOpen(false);
-                  updateTopic({ ...topic, studyDay: today });
+                  updateTopic({ ...topic, studyDay: today, inBacklog: false });
                 }}
                 className={ITEM}
               >

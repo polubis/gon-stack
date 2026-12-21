@@ -26,7 +26,8 @@
     "db:stop": "pnpx supabase stop",
     "db:test": "pnpx supabase test db",
     "db:migration:new": "pnpx supabase migration new",
-    "db:migration:up": "pnpx supabase migration up"
+    "db:migration:up": "pnpx supabase migration up",
+    "db:test:migration": "bash supabase/migration-checks/knowledge-backlog.sh"
   },
   "dependencies": {
     "@astrojs/check": "catalog:",

@@ -18,6 +18,7 @@ const TOPIC_ROW = {
   description: '',
   position: 0,
   study_day: null,
+  in_backlog: true,
   created_at: '2026-11-17T10:00:00.000Z',
   updated_at: '2026-11-17T10:00:00.000Z',
   knowledge_topic_tags: [{ tag_id: TAG }],
@@ -293,7 +294,36 @@ describe('knowledge study days', () => {
       data: { studyDay: '2026-11-18' },
     });
     expect(writes['knowledge_topics.insert']).toMatchObject([
-      { study_day: '2026-11-18' },
+      { study_day: '2026-11-18', in_backlog: false },
+    ]);
+  });
+
+  it('puts a new topic without a day in the backlog', async () => {
+    results['knowledge_catalogs.select'] = ok({ id: CATALOG });
+    results['knowledge_topics.insert'] = ok({ id: ID });
+    results['knowledge_topics.select'] = ok(TOPIC_ROW);
+
+    await run(createKnowledgeTopic, { catalogId: CATALOG, title: 'RLS' });
+
+    expect(writes['knowledge_topics.insert']).toMatchObject([
+      { in_backlog: true },
+    ]);
+  });
+
+  it('keeps the explicit backlog flag next to a study day', async () => {
+    results['knowledge_catalogs.select'] = ok({ id: CATALOG });
+    results['knowledge_topics.insert'] = ok({ id: ID });
+    results['knowledge_topics.select'] = ok(TOPIC_ROW);
+
+    await run(createKnowledgeTopic, {
+      catalogId: CATALOG,
+      title: 'RLS',
+      studyDay: '2026-11-18',
+      inBacklog: true,
+    });
+
+    expect(writes['knowledge_topics.insert']).toMatchObject([
+      { study_day: '2026-11-18', in_backlog: true },
     ]);
   });
 
@@ -313,8 +343,30 @@ describe('knowledge study days', () => {
 
     expect(response).toMatchObject({ code: 200, data: { studyDay: null } });
     expect(writes['knowledge_topics.update']).toMatchObject([
-      { study_day: null },
+      { study_day: null, in_backlog: true },
     ]);
+  });
+
+  it('takes a topic out of the backlog with the flag alone', async () => {
+    results['knowledge_catalogs.select'] = ok({ id: CATALOG });
+    results['knowledge_topics.update'] = ok({ id: ID });
+    results['knowledge_topics.select'] = ok(TOPIC_ROW);
+
+    await run(updateKnowledgeTopic, {
+      id: ID,
+      catalogId: CATALOG,
+      title: 'RLS',
+      description: '',
+      tagIds: [],
+      inBacklog: false,
+    });
+
+    const [patch] = writes['knowledge_topics.update'] as Record<
+      string,
+      unknown
+    >[];
+    expect(patch).toMatchObject({ in_backlog: false });
+    expect(patch).not.toHaveProperty('study_day', null);
   });
 
   it('refuses a range with the end before the start', async () => {

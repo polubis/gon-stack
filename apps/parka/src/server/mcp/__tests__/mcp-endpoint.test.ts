@@ -76,6 +76,7 @@ const KNOWLEDGE_TOPIC = {
   description: '',
   position: 0,
   studyDay: '2026-11-18',
+  inBacklog: false,
   tagIds: [K.tag],
   reelCount: 1,
   doneCount: 0,
@@ -789,6 +790,35 @@ describe('mcp task management', () => {
     await call(rpc, 'update_task', { id: 't-1', day: null });
 
     expect(calls[0]?.args).toEqual(['t-1', { day: null }]);
+  });
+
+  it('sets the backlog flag explicitly on a topic', async () => {
+    const { rpc, calls } = setup();
+
+    await call(rpc, 'update_knowledge_topic', {
+      id: K.topic,
+      inBacklog: true,
+    });
+
+    expect(calls).toEqual([
+      { name: 'updateKnowledgeTopic', args: [K.topic, { inBacklog: true }] },
+    ]);
+  });
+
+  it('creates a topic with a day that waits in the backlog', async () => {
+    const { rpc, calls } = setup();
+
+    await call(rpc, 'create_knowledge_topic', {
+      catalogId: K.catalog,
+      title: 'Later',
+      studyDay: '2026-12-30',
+      inBacklog: true,
+    });
+
+    expect(calls[0]?.args[0]).toMatchObject({
+      studyDay: '2026-12-30',
+      inBacklog: true,
+    });
   });
 
   it('refuses an update that changes nothing', async () => {

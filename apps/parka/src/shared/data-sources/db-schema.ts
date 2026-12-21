@@ -546,6 +546,7 @@ export type Database = {
           created_at: string;
           description: string;
           id: string;
+          in_backlog: boolean;
           position: number;
           study_day: string | null;
           title: string;
@@ -558,6 +559,7 @@ export type Database = {
           created_at?: string;
           description?: string;
           id?: string;
+          in_backlog?: boolean;
           position?: number;
           study_day?: string | null;
           title: string;
@@ -569,6 +571,7 @@ export type Database = {
           created_at?: string;
           description?: string;
           id?: string;
+          in_backlog?: boolean;
           position?: number;
           study_day?: string | null;
           title?: string;
@@ -1562,6 +1565,7 @@ export type Database = {
         Args: {
           p_catalog_id: string;
           p_description?: string;
+          p_in_backlog?: boolean;
           p_reels?: string[];
           p_study_day?: string;
           p_tag_names?: string[];
@@ -1582,6 +1586,7 @@ export type Database = {
         Args: {
           p_catalog_id: string;
           p_description?: string;
+          p_in_backlog?: boolean;
           p_study_day?: string;
           p_tag_ids?: string[];
           p_title: string;

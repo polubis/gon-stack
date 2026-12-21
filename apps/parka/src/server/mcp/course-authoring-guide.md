@@ -11,7 +11,7 @@ Read this before you create any course. Then build lessons with `create_knowledg
 | topic    | a lesson                                            |
 | reel     | a step of a lesson (Markdown, 1 to 8000 characters) |
 
-A topic without `studyDay` lands in the backlog. Set a study day, or leave it empty on purpose and say so to the user.
+A topic without `studyDay` lands in the backlog (the explicit `inBacklog` flag; pass `inBacklog: false` to keep it out). Set a study day, or leave it empty on purpose and say so to the user.
 
 ## Lesson skeleton
 

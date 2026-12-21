@@ -158,8 +158,8 @@ export const knowledgeStats = ({
     completion: share(doneReels, reels),
     perTopic:
       topics.length === 0 ? 0 : Math.round((reels / topics.length) * 10) / 10,
-    planned: topics.filter((t) => t.studyDay !== null).length,
-    backlog: topics.filter((t) => t.studyDay === null).length,
+    planned: topics.filter((t) => !t.inBacklog).length,
+    backlog: topics.filter((t) => t.inBacklog).length,
     byCategory,
     byCatalog,
     byTag,

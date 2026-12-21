@@ -45,8 +45,10 @@ export const knowledgeTopic = () =>
     title: name(120),
     description: z.string().trim().max(500),
     position: position(),
-    /** Planned day to study; `null` = backlog. */
+    /** Planned day to study; optional, independent of the backlog. */
     studyDay: day().nullable(),
+    /** Explicit backlog flag: the topic waits in the backlog. */
+    inBacklog: z.boolean(),
     tagIds: z.array(id()),
     reelCount: z.number().int().min(0),
     doneCount: z.number().int().min(0),
@@ -81,7 +83,7 @@ export const KNOWLEDGE_PROGRESS_FILTERS = [
   'done',
 ] as const;
 export const KNOWLEDGE_SORTS = ['position', 'title', 'newest'] as const;
-/** `scheduled` = topics with a study day, `undated` = backlog, `all` = both. */
+/** `scheduled` = topics outside the backlog, `undated` = the backlog (flag), `all` = both. */
 export const KNOWLEDGE_SCOPES = ['all', 'scheduled', 'undated'] as const;
 
 /**
@@ -224,6 +226,7 @@ const topicInput = () =>
       description: true,
       tagIds: true,
       studyDay: true,
+      inBacklog: true,
     })
     .extend({ position: position().optional() });
 
@@ -233,6 +236,7 @@ export const createKnowledgeTopicSchema = () =>
       description: true,
       tagIds: true,
       studyDay: true,
+      inBacklog: true,
     }),
     out: z.union([
       z.object({ code: z.literal(201), data: knowledgeTopic() }),
@@ -242,8 +246,10 @@ export const createKnowledgeTopicSchema = () =>
 
 export const updateKnowledgeTopicSchema = () =>
   z.object({
-    /** `studyDay` left out keeps the day; `null` moves the topic to the backlog. */
-    in: topicInput().partial({ studyDay: true }).extend({ id: id() }),
+    /** `studyDay` left out keeps the day; `inBacklog` left out keeps the flag, unless `studyDay` is sent (null = backlog, a day = planned). */
+    in: topicInput()
+      .partial({ studyDay: true, inBacklog: true })
+      .extend({ id: id() }),
     out: z.union([
       z.object({ code: z.literal(200), data: knowledgeTopic() }),
       writeErrors,

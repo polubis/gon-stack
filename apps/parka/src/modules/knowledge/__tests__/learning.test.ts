@@ -14,6 +14,7 @@ const topic = (
   description: '',
   position: 0,
   studyDay: null,
+  inBacklog: true,
   tagIds: [],
   reelCount,
   doneCount,

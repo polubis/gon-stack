@@ -57,6 +57,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:catalog-manage',
   'knowledge:tag-manage',
   'knowledge:topic-day',
+  'knowledge:topic-backlog',
   'knowledge:topic-save',
   'knowledge:topic-cancel',
   'knowledge:topic-delete',

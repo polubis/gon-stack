@@ -22,6 +22,7 @@ const TOPIC_ROW = {
   description: '',
   position: 0,
   study_day: null,
+  in_backlog: true,
   created_at: '2026-11-17T10:00:00.000Z',
   updated_at: '2026-11-17T10:00:00.000Z',
   knowledge_topic_tags: [{ tag_id: TAG }, { tag_id: TAG2 }],

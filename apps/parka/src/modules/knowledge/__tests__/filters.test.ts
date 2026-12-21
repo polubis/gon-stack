@@ -28,6 +28,7 @@ const topic = (overrides: Partial<Topic> = {}): Topic => ({
   description: 'Czasowniki frazowe',
   position: 0,
   studyDay: '2026-10-20',
+  inBacklog: false,
   tagIds: [],
   reelCount: 4,
   doneCount: 0,

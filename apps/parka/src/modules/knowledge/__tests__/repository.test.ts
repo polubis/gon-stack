@@ -93,12 +93,14 @@ describe('knowledge repository', () => {
       description: '',
       tagIds: [],
       studyDay: null,
+      inBacklog: true,
     });
 
     expect(backend.writes()[0]?.body).toMatchObject({
       id: 't-1',
       title: 'Nowy',
       studyDay: null,
+      inBacklog: true,
     });
   });
 

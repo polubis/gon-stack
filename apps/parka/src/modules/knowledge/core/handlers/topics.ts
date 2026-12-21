@@ -20,6 +20,7 @@ const inputOf = (store: Store, topic: Topic): TopicInput => ({
   description: topic.description,
   tagIds: topic.tagIds.map((id) => resolveId(store, id)),
   studyDay: topic.studyDay,
+  inBacklog: topic.inBacklog,
 });
 
 export const createTopic = (store: Store, bus: Bus) =>

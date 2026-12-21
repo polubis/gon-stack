@@ -11,6 +11,7 @@ const topic = (
   description: '',
   position: 0,
   studyDay: null,
+  inBacklog: true,
   tagIds: [],
   reelCount: 4,
   doneCount: 0,
@@ -25,9 +26,9 @@ const catalogs = [
 
 describe('filter knowledge topics by study day', () => {
   const planned = [
-    topic('mon', { studyDay: '2026-11-16' }),
-    topic('tue', { studyDay: '2026-11-17' }),
-    topic('fri', { studyDay: '2026-11-20' }),
+    topic('mon', { studyDay: '2026-11-16', inBacklog: false }),
+    topic('tue', { studyDay: '2026-11-17', inBacklog: false }),
+    topic('fri', { studyDay: '2026-11-20', inBacklog: false }),
     topic('later'),
   ];
 

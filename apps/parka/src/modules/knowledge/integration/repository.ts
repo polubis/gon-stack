@@ -226,7 +226,7 @@ export const removeTag = async (id: TagId): Promise<void> => {
 
 export type TopicInput = Pick<
   Topic,
-  'catalogId' | 'title' | 'description' | 'tagIds' | 'studyDay'
+  'catalogId' | 'title' | 'description' | 'tagIds' | 'studyDay' | 'inBacklog'
 >;
 
 export const postTopic = async (input: TopicInput): Promise<Topic> => {
@@ -238,6 +238,7 @@ export const postTopic = async (input: TopicInput): Promise<Topic> => {
       description: input.description,
       tagIds: input.tagIds,
       studyDay: input.studyDay,
+      inBacklog: input.inBacklog,
     }),
   );
   return toTopic(
