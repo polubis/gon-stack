@@ -1,94 +1,54 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { getAgreement } from '@repo/compliance/get-agreement';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cookiesStorage, startCookies } from '../consent';
 
-import {
-  CONSENT_MAX_AGE_MS,
-  CONSENT_VERSION,
-  acceptAllPreferences,
-  createConsentRecord,
-  defaultPreferences,
-  isConsentExpired,
-  toggleCategoryPreference,
-} from '../core/consent';
+const beacons = () =>
+  Array.from(document.scripts).filter((script) =>
+    script.src.startsWith('https://static.cloudflareinsights.com/'),
+  );
 
-describe('Cookie consent', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-06-01T10:00:00.000Z'));
+let handle: ReturnType<typeof startCookies> | undefined;
+
+beforeEach(() => {
+  window.localStorage.clear();
+  document.head.innerHTML = '';
+  document.body.innerHTML = '<main>Strona</main>';
+});
+
+afterEach(() => handle?.destroy());
+
+describe('kdebek cookies', () => {
+  it('asks for a decision and keeps analytics off until accepted', async () => {
+    handle = startCookies();
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Twoja prywatność ma znaczenie',
+      }),
+    ).toBeVisible();
+    expect(beacons()).toHaveLength(0);
+    expect(getAgreement('performance', cookiesStorage)).toBe(false);
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
+  it('loads analytics after accepting and remembers the agreement', async () => {
+    handle = startCookies();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Akceptuj' }),
+    );
+
+    expect(beacons()).toHaveLength(1);
+    expect(getAgreement('performance', cookiesStorage)).toBe(true);
   });
 
-  it('allows only necessary cookies by default', () => {
-    expect(defaultPreferences).toEqual({ necessary: true, performance: false });
-  });
+  it('does not load analytics after rejecting', async () => {
+    handle = startCookies();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Odrzuć' }),
+    );
 
-  it('allows every category when visitor accepts all', () => {
-    expect(acceptAllPreferences()).toEqual({
-      necessary: true,
-      performance: true,
-    });
-  });
-
-  it('turns performance cookies on and off with a toggle', () => {
-    const on = toggleCategoryPreference(defaultPreferences, 'performance');
-    const off = toggleCategoryPreference(on, 'performance');
-
-    expect(on.performance).toBe(true);
-    expect(off.performance).toBe(false);
-  });
-
-  it('keeps necessary cookies on when visitor tries to toggle them', () => {
-    const result = toggleCategoryPreference(defaultPreferences, 'necessary');
-
-    expect(result).toEqual({ necessary: true, performance: false });
-  });
-
-  it('does not change given preferences when toggling', () => {
-    const before = { ...defaultPreferences };
-
-    toggleCategoryPreference(defaultPreferences, 'performance');
-
-    expect(defaultPreferences).toEqual(before);
-  });
-
-  it('stamps a new record with current version and time', () => {
-    const record = createConsentRecord(acceptAllPreferences());
-
-    expect(record).toEqual({
-      version: CONSENT_VERSION,
-      preferences: { necessary: true, performance: true },
-      updatedAt: '2026-06-01T10:00:00.000Z',
-    });
-  });
-
-  it('keeps a fresh consent valid', () => {
-    const record = createConsentRecord(defaultPreferences);
-
-    expect(isConsentExpired(record)).toBe(false);
-  });
-
-  it('keeps consent valid exactly at the max age', () => {
-    const record = createConsentRecord(defaultPreferences);
-
-    vi.advanceTimersByTime(CONSENT_MAX_AGE_MS);
-
-    expect(isConsentExpired(record)).toBe(false);
-  });
-
-  it('expires consent older than a year', () => {
-    const record = createConsentRecord(defaultPreferences);
-
-    vi.advanceTimersByTime(CONSENT_MAX_AGE_MS + 1);
-
-    expect(isConsentExpired(record)).toBe(true);
-  });
-
-  it('expires consent with an unreadable date', () => {
-    const record = { ...createConsentRecord(defaultPreferences) };
-    record.updatedAt = 'yesterday-ish';
-
-    expect(isConsentExpired(record)).toBe(true);
+    expect(beacons()).toHaveLength(0);
+    expect(getAgreement('performance', cookiesStorage)).toBe(false);
   });
 });

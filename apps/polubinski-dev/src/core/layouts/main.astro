@@ -1,8 +1,5 @@
 ---
 import "../style/index.css";
-import { Cookies } from "@/shared/cookies";
-
-const PRIVACY_POLICY_URL = "/polityka-prywatnosci/";
 
 type Props = {
   description: string;
@@ -36,7 +33,6 @@ const {
 }: Props = Astro.props;
 
 const siteUrl = `${domain}${url}`;
-const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
 ---
 
 <!doctype html>
@@ -101,9 +97,13 @@ const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
     {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
     {twitterSite && <meta name="twitter:site" content={twitterSite} />}
     {twitterCreator && <meta name="twitter:creator" content={twitterCreator} />}
+    <script>
+      import { startCookies } from "@/shared/cookies/consent";
+
+      startCookies();
+    </script>
   </head>
   <body>
     <slot />
-    <Cookies privacyPolicyUrl={PRIVACY_POLICY_URL} manual={isPrivacyPolicyPage} />
   </body>
 </html>

@@ -1,12 +1,15 @@
 import type { Page } from '@playwright/test';
-import type { ConsentPreferences } from '@/shared/cookies/domain/models';
+import type { Agreements } from '@repo/compliance/agreement';
 
 export const COOKIE_CONSENT_STORAGE_KEY = 'polubinski-dev:cookie-consent';
 
 // Seeding consent up front means the cookie dialog never mounts, so tests
 // that aren't about the dialog itself don't have to race its
 // requestIdleCallback-gated reveal or fight its focus trap.
-export const seedConsent = (page: Page, preferences: ConsentPreferences) =>
+export const seedConsent = (
+  page: Page,
+  preferences: Agreements<'necessary' | 'performance'>,
+) =>
   page.addInitScript(
     ({ key, preferences }) => {
       window.localStorage.setItem(

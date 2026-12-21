@@ -187,19 +187,33 @@ export const useModalStack = (): readonly string[] =>
   useSyncExternalStore(subscribe, view, () => EMPTY);
 
 /**
+ * Marks a modal as on screen, which lets the modal above it mount (see
+ * `view`). Components use `useModalMounted`; plain-DOM modals call this.
+ */
+export const settleModal = (id: string): void => {
+  const stack = read();
+  const index = stack.indexOf(id);
+  if (index === -1 || settled.length > index) return;
+  settled = stack.slice(0, index + 1);
+  notify();
+};
+
+/**
  * Call from the component that renders a modal, once it is on screen:
  * lets the modal above it mount (see `view`).
  */
 export const useModalMounted = (id: string, active = true): void => {
   useEffect(() => {
     if (!active) return;
-    const stack = read();
-    const index = stack.indexOf(id);
-    if (index === -1 || settled.length > index) return;
-    settled = stack.slice(0, index + 1);
-    notify();
+    settleModal(id);
   }, [id, active]);
 };
+
+/** Non-React reads for plain-DOM modals: whether `id` is on the stack, and change notifications. */
+export const isModalOpen = (id: string): boolean =>
+  typeof window !== 'undefined' && read().includes(id);
+
+export const subscribeToModals = subscribe;
 
 /** One modal's visibility, driven by the URL. */
 export const useModal = (id: string) => {

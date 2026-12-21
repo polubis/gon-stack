@@ -4,31 +4,30 @@ export const copy = {
     description:
       'We use essential cookies to keep Parka secure and working. Optional cookies help us understand how Parka is used and personalize your experience.',
     dismissLabel: 'Dismiss cookie notice',
-    managePreferences: 'Manage preferences',
-    privacyPolicyLabel: 'Read our Privacy Policy',
-    rejectOptional: 'Reject optional',
-    acceptAll: 'Accept all',
+    customize: 'Manage preferences',
+    policyLinkLabel: 'Read our Privacy Policy',
+    reject: 'Reject optional',
+    accept: 'Accept all',
   },
 
   preferences: {
     title: 'Cookie preferences',
     description: "You're in control. Choose which optional cookies we can use.",
-    backLabel: 'Back to cookie notice',
     closeLabel: 'Close cookie preferences',
     alwaysActive: 'Always active',
-    rejectOptional: 'Reject optional',
-    savePreferences: 'Save preferences',
-    acceptAll: 'Accept all',
+    reject: 'Reject optional',
+    save: 'Save preferences',
+    accept: 'Accept all',
     categories: {
-      essential: {
+      necessary: {
         title: 'Essential',
         description: 'Required for core site functionality and security.',
       },
-      analytics: {
+      performance: {
         title: 'Analytics',
         description: 'Helps us understand how you use Parka.',
       },
-      personalization: {
+      functional: {
         title: 'Personalization',
         description: 'Remembers your preferences and tailors your experience.',
       },
@@ -44,7 +43,5 @@ export const copy = {
     dismissLabel: 'Dismiss',
   },
 
-  reopenTrigger: {
-    ariaLabel: 'Cookie settings',
-  },
+  reopenLabel: 'Cookie settings',
 } as const;

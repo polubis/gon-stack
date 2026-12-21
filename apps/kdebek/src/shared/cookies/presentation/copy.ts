@@ -13,7 +13,7 @@ export const copy = {
     title: 'Zarządzaj preferencjami cookies',
     description: 'Włącz lub wyłącz poszczególne kategorie plików cookie.',
     back: 'Wstecz',
-    accept: 'Zapisz wybór',
+    save: 'Zapisz wybór',
     categories: {
       necessary: {
         title: 'Niezbędne',
@@ -28,7 +28,5 @@ export const copy = {
     },
   },
 
-  reopenTrigger: {
-    ariaLabel: 'Ustawienia plików cookie',
-  },
+  reopenLabel: 'Ustawienia plików cookie',
 } as const;

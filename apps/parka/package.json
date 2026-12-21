@@ -39,6 +39,7 @@
     "@radix-ui/react-dialog": "catalog:",
     "@radix-ui/react-popover": "catalog:",
     "@radix-ui/react-select": "catalog:",
+    "@repo/compliance": "workspace:*",
     "@repo/react-kit": "workspace:*",
     "@repo/type-beast": "workspace:*",
     "@supabase/ssr": "catalog:",

@@ -1,8 +1,5 @@
 ---
 import '../style/index.css';
-import { Cookies } from '@/shared/cookies';
-
-const PRIVACY_POLICY_URL = '/polityka-prywatnosci/';
 
 type TwitterMeta = {
   card?: 'summary' | 'summary_large_image';
@@ -50,7 +47,6 @@ const {
 const siteUrl = `${domain}${url}`;
 const twitterCard =
   twitter?.card ?? (imageUrl ? 'summary_large_image' : 'summary');
-const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
 ---
 
 <!doctype html>
@@ -231,12 +227,13 @@ const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
     {twitter?.creatorId && (
       <meta name="twitter:creator:id" content={twitter.creatorId} />
     )}
+    <script>
+      import { startCookies } from '@/shared/cookies/consent';
+
+      startCookies();
+    </script>
   </head>
   <body>
     <slot />
-    <Cookies
-      privacyPolicyUrl={PRIVACY_POLICY_URL}
-      manual={isPrivacyPolicyPage}
-    />
   </body>
 </html>

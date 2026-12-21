@@ -6,7 +6,6 @@ export const COOKIES_E2E_IDS = [
   'cookies:reject-optional',
   'cookies:accept-all',
   'cookies:preferences',
-  'cookies:back',
   'cookies:close',
   'cookies:save-preferences',
   'cookies:saved-toast',

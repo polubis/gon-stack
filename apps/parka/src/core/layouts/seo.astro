@@ -1,9 +1,7 @@
 ---
 import '../style/index.css';
-import { CookieConsent } from '@/shared/cookies/presentation/cookie-consent';
 import { APP_ROUTER, type PageUrl } from '@/shared/router/routes';
 
-const PRIVACY_POLICY_URL = APP_ROUTER.privacyPolicy();
 const COOKIE_CONSENT_PAGES: readonly PageUrl[] = [
   APP_ROUTER.home(),
   APP_ROUTER.signIn(),
@@ -97,13 +95,13 @@ const showCookieConsent = COOKIE_CONSENT_PAGES.includes(url);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
     <meta name="twitter:image:alt" content={imageAlt} />
+    <script>
+      import { startCookies } from '@/shared/cookies/consent';
+
+      if (document.body.hasAttribute('data-cookie-consent')) startCookies();
+    </script>
   </head>
-  <body>
+  <body data-cookie-consent={showCookieConsent ? '' : undefined}>
     <slot />
-    {
-      showCookieConsent && (
-        <CookieConsent client:load privacyPolicyUrl={PRIVACY_POLICY_URL} />
-      )
-    }
   </body>
 </html>

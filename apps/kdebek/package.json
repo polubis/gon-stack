@@ -25,6 +25,7 @@
     "@astrojs/cloudflare": "catalog:",
     "@astrojs/react": "catalog:",
     "@astrojs/sitemap": "catalog:",
+    "@repo/compliance": "workspace:*",
     "@repo/react-kit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/react": "catalog:",

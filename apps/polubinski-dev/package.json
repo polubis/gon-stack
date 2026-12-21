@@ -28,6 +28,7 @@
     "@astrojs/sitemap": "catalog:",
     "@radix-ui/react-accordion": "catalog:",
     "@radix-ui/react-select": "catalog:",
+    "@repo/compliance": "workspace:*",
     "@repo/react-kit": "workspace:*",
     "@tailwindcss/vite": "catalog:",
     "@types/react": "catalog:",
