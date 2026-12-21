@@ -39,6 +39,8 @@ export const topic = (overrides: Json = {}): Json => ({
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-01T10:00:00.000Z',
   ...overrides,
+  // A day-less topic sits in the backlog unless a test says otherwise.
+  inBacklog: overrides.inBacklog ?? overrides.studyDay === null,
 });
 
 export const reel = (overrides: Json = {}): Json => ({
@@ -156,8 +158,14 @@ export const setupKnowledgeBackend = () => {
       const topics = state.topics
         .filter((t) => {
           const day = t.studyDay as string | null;
-          if (scope === 'undated' && day !== null) return false;
-          if (from && to && (day === null || day < from || day > to))
+          if (scope === 'undated' && !t.inBacklog) return false;
+          // Like the server: the range does not apply to the backlog scope.
+          if (
+            scope !== 'undated' &&
+            from &&
+            to &&
+            (day === null || day < from || day > to)
+          )
             return false;
           return (
             (!phrase ||

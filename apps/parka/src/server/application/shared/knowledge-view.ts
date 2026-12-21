@@ -5,6 +5,7 @@ type Topic = {
   description: string;
   position: number;
   studyDay: string | null;
+  inBacklog: boolean;
   tagIds: string[];
   reelCount: number;
   doneCount: number;
@@ -28,8 +29,8 @@ export type KnowledgeFilters = {
 
 /** Days are `YYYY-MM-DD`, so plain string comparison orders them. */
 const matchesDays = (topic: Topic, filters: KnowledgeFilters) => {
-  if (filters.scope === 'undated') return topic.studyDay === null;
-  if (filters.scope === 'scheduled' && topic.studyDay === null) return false;
+  if (filters.scope === 'undated') return topic.inBacklog;
+  if (filters.scope === 'scheduled' && topic.inBacklog) return false;
   if (filters.from === undefined && filters.to === undefined) return true;
   return (
     topic.studyDay !== null &&

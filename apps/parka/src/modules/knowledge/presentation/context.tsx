@@ -183,7 +183,12 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     createTopic: (
       input: Pick<
         Topic,
-        'catalogId' | 'title' | 'description' | 'tagIds' | 'studyDay'
+        | 'catalogId'
+        | 'title'
+        | 'description'
+        | 'tagIds'
+        | 'studyDay'
+        | 'inBacklog'
       >,
     ) =>
       facade.createTopic({

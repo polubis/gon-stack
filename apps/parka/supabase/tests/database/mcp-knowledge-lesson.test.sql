@@ -3,7 +3,7 @@
 -- Run: `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -34,6 +34,7 @@ select is(
   (select array_agg(r->>'body' order by (r->>'position')::int) from lesson, jsonb_array_elements(res->'reels') r),
   array['pierwszy', 'drugi', 'trzeci'], 'reels keep the given order');
 select is((select res->'topic'->>'studyDay' from lesson), '2026-11-30', 'the study day is set');
+select is((select (res->'topic'->>'inBacklog')::boolean from lesson), false, 'a lesson with a day starts outside the backlog');
 select is(
   (select count(*)::int from public.knowledge_tags where user_id = '00000000-0000-0000-0000-0000000000a1'),
   2, 'an existing tag is reused ignoring case and a missing one is created');

@@ -28,6 +28,8 @@ export const createKnowledgeTopic = privateProcedure({
         description: input.description,
         position: input.position,
         study_day: input.studyDay,
+        // No flag given: the old meaning, no day = backlog.
+        in_backlog: input.inBacklog ?? (input.studyDay ?? null) === null,
       })
       .select('id')
       .single();

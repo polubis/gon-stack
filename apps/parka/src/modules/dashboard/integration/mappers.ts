@@ -106,7 +106,9 @@ export const toKnowledge = (
   focus: dto.topics
     .filter((t) => t.doneCount < t.reelCount)
     .filter(
-      (t) => (t.studyDay !== null && t.studyDay >= today) || t.doneCount > 0,
+      (t) =>
+        (!t.inBacklog && t.studyDay !== null && t.studyDay >= today) ||
+        t.doneCount > 0,
     )
     .sort((a, b) =>
       (a.studyDay ?? '9999') === (b.studyDay ?? '9999')

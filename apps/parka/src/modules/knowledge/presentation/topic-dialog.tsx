@@ -5,7 +5,7 @@ import { isDay } from '@/shared/period/period';
 import { closeModal, openModal } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { ExpandableTextarea } from '@/shared/ui/expandable-textarea';
-import { Button, Field, Input, Select } from '@/shared/ui/controls';
+import { Field, Input, Select, Toggle } from '@/shared/ui/controls';
 import { ManageLink } from '@/shared/ui/manage-link';
 import {
   DESCRIPTION_MAX_LENGTH,
@@ -25,7 +25,7 @@ type Props = {
   topic?: Topic;
   /** Catalog a new topic starts in. */
   catalogId?: CatalogId;
-  /** Day a new topic starts on; `null` = backlog. */
+  /** Day a new topic starts on; `null` = starts in the backlog. */
   defaultDay: string | null;
 };
 
@@ -40,6 +40,9 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
   const [tagIds, setTagIds] = useState<TagId[]>(topic?.tagIds ?? []);
   const [day, setDay] = useState(
     topic ? (topic.studyDay ?? '') : (defaultDay ?? ''),
+  );
+  const [inBacklog, setInBacklog] = useState(
+    topic ? topic.inBacklog : defaultDay === null,
   );
   const [showErrors, setShowErrors] = useState(false);
 
@@ -62,6 +65,7 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
       description: description.trim(),
       tagIds: liveTags,
       studyDay: day === '' ? null : day,
+      inBacklog,
     };
     if (topic) updateTopic({ ...topic, ...input });
     else createTopic(input);
@@ -165,28 +169,14 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
             ))}
           </div>
         </div>
-        <Field
-          label="Dzień nauki"
-          hint={day === '' ? 'Bez dnia: temat trafi do backlogu.' : undefined}
-        >
-          <div className="flex items-center gap-2">
-            <Input
-              type="date"
-              data-e2e="knowledge:topic-day"
-              value={day}
-              aria-invalid={showErrors && dayError ? true : undefined}
-              onChange={(e) => setDay(e.target.value)}
-            />
-            {day !== '' ? (
-              <Button
-                variant="ghost"
-                className="w-auto shrink-0 px-3 py-2"
-                onClick={() => setDay('')}
-              >
-                Do backlogu
-              </Button>
-            ) : null}
-          </div>
+        <Field label="Dzień nauki">
+          <Input
+            type="date"
+            data-e2e="knowledge:topic-day"
+            value={day}
+            aria-invalid={showErrors && dayError ? true : undefined}
+            onChange={(e) => setDay(e.target.value)}
+          />
           {isDay(day) ? (
             <span className="mt-1 block text-xs text-ink-soft">
               {dayLabel(day, 'long')}
@@ -197,6 +187,15 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
             message={showErrors ? dayError : null}
           />
         </Field>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium">W backlogu</span>
+          <Toggle
+            label="W backlogu"
+            data-e2e="knowledge:topic-backlog"
+            checked={inBacklog}
+            onChange={setInBacklog}
+          />
+        </div>
         <FormFooter modal={modal} entity="topic" editId={topic?.id} />
       </form>
     </ModalShell>

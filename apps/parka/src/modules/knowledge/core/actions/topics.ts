@@ -16,9 +16,7 @@ export const place = (store: Store, topic: Topic): void => {
       : without(list);
   store.$all.set(sortTopics([...without(store.$all.get()), topic], 'position'));
   store.$listed.set(into(store.$listed.get(), fits));
-  store.$backlog.set(
-    into(store.$backlog.get(), fits && topic.studyDay === null),
-  );
+  store.$backlog.set(into(store.$backlog.get(), fits && topic.inBacklog));
 };
 
 export const dropTopic = (store: Store, id: TopicId): void => {

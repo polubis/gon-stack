@@ -9,7 +9,7 @@ import {
   writeTopicTags,
 } from '../../shared/knowledge';
 
-/** Replaces the topic's tags with the given ones; `studyDay: null` moves it to the backlog. */
+/** Replaces the topic's tags with the given ones; `inBacklog` is the explicit backlog flag; without it `studyDay: null` still moves the topic to the backlog. */
 export const updateKnowledgeTopic = privateProcedure({
   schema: withZodSchema({ schema: updateKnowledgeTopicSchema }),
 })({
@@ -24,6 +24,9 @@ export const updateKnowledgeTopic = privateProcedure({
         description: input.description,
         position: input.position,
         study_day: input.studyDay,
+        in_backlog:
+          input.inBacklog ??
+          (input.studyDay === undefined ? undefined : input.studyDay === null),
       })
       .eq('user_id', user.id)
       .eq('id', input.id)

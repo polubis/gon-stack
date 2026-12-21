@@ -91,8 +91,10 @@ export type KnowledgeTopicPatch = {
   catalogId?: string;
   title?: string;
   description?: string;
-  /** `null` moves the topic to the backlog. */
+  /** `null` moves the topic to the backlog unless `inBacklog` is given. */
   studyDay?: string | null;
+  /** Explicit backlog flag. */
+  inBacklog?: boolean | undefined;
   /** Replaces all tags of the topic. */
   tagIds?: string[];
   position?: number;
@@ -205,6 +207,7 @@ export type McpGateway = {
     title: string;
     description: string | null;
     studyDay: string | null;
+    inBacklog?: boolean | undefined;
     tagIds: string[];
   }) => Promise<unknown>;
   updateKnowledgeTopic: (
@@ -218,6 +221,7 @@ export type McpGateway = {
     title: string;
     description: string | null;
     studyDay: string | null;
+    inBacklog?: boolean | undefined;
     tags: string[];
     reels: string[];
   }) => Promise<unknown>;
@@ -503,6 +507,7 @@ export const createSupabaseGateway = (token: string): McpGateway => {
           p_title: t.title,
           p_description: t.description ?? undefined,
           p_study_day: t.studyDay ?? undefined,
+          p_in_backlog: t.inBacklog,
           p_tag_ids: t.tagIds,
         }),
       ),
@@ -522,6 +527,7 @@ export const createSupabaseGateway = (token: string): McpGateway => {
           p_title: l.title,
           p_description: l.description ?? undefined,
           p_study_day: l.studyDay ?? undefined,
+          p_in_backlog: l.inBacklog,
           p_tag_names: l.tags,
           p_reels: l.reels,
         }),

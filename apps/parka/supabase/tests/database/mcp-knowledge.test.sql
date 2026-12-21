@@ -3,7 +3,7 @@
 -- Run: `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(24);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -55,6 +55,24 @@ select throws_ok(
 select is(
   public.mcp_update_knowledge_topic('secret-token-aaaaaaaaaaaa', (select id from made where key = 'topic'), '{"studyDay":null,"tagIds":[]}')->>'studyDay',
   null, 'a null study day sends the topic to the backlog and tags can be cleared');
+select is(
+  (public.mcp_knowledge_topic_json('00000000-0000-0000-0000-0000000000a1', (select id from made where key = 'topic'))->>'inBacklog')::boolean,
+  true, 'the null study day also set the backlog flag');
+select is(
+  (public.mcp_update_knowledge_topic('secret-token-aaaaaaaaaaaa', (select id from made where key = 'topic'), '{"inBacklog":false}')->>'inBacklog')::boolean,
+  false, 'the flag alone takes a topic out of the backlog, with no day');
+select is(
+  (select jsonb_array_length(public.mcp_list_knowledge_topics('secret-token-aaaaaaaaaaaa', p_scope => 'undated')->'items')),
+  0, 'the undated scope lists only flagged topics');
+select is(
+  (public.mcp_update_knowledge_topic('secret-token-aaaaaaaaaaaa', (select id from made where key = 'topic'), '{"inBacklog":true,"studyDay":"2026-11-19"}')->>'studyDay'),
+  '2026-11-19', 'a backlog topic can keep a study day');
+select is(
+  (select jsonb_array_length(public.mcp_list_knowledge_topics('secret-token-aaaaaaaaaaaa', p_scope => 'undated')->'items')),
+  1, 'a flagged topic with a day is still listed in the backlog');
+select is(
+  (public.mcp_create_knowledge_topic('secret-token-aaaaaaaaaaaa', (select id from made where key = 'catalog'), 'Z dniem', null, '2026-11-20')->>'inBacklog')::boolean,
+  false, 'a topic created with a day starts outside the backlog');
 
 insert into made select 'reel', (public.mcp_create_knowledge_reel('secret-token-aaaaaaaaaaaa', (select id from made where key = 'topic'), '# Polityki')->>'id')::uuid;
 select throws_ok(

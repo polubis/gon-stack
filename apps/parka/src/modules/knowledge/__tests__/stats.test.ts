@@ -42,6 +42,7 @@ const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
   description: '',
   position: 0,
   studyDay: null,
+  inBacklog: true,
   tagIds: [],
   reelCount: 4,
   doneCount: 0,
@@ -121,7 +122,10 @@ describe('knowledge statistics', () => {
   });
 
   it('splits planned topics from the backlog', () => {
-    const result = stats([topic('a', { studyDay: '2026-10-21' }), topic('b')]);
+    const result = stats([
+      topic('a', { studyDay: '2026-10-21', inBacklog: false }),
+      topic('b'),
+    ]);
 
     expect([result.planned, result.backlog]).toEqual([1, 1]);
   });

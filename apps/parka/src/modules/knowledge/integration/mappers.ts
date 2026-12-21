@@ -48,6 +48,7 @@ export const toTopic = (dto: Dto<typeof knowledgeTopic>): Topic => ({
   description: dto.description,
   position: dto.position,
   studyDay: dto.studyDay,
+  inBacklog: dto.inBacklog,
   tagIds: dto.tagIds as TagId[],
   reelCount: dto.reelCount,
   doneCount: dto.doneCount,

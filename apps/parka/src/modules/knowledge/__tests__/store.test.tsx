@@ -67,6 +67,7 @@ describe('knowledge store', () => {
         description: '',
         position: 5,
         studyDay: null,
+        inBacklog: true,
         tagIds: [],
         reelCount: 0,
         doneCount: 0,

@@ -801,7 +801,8 @@ const knowledgeTopic = () =>
     title: z.string(),
     description: z.string(),
     position: z.number().int(),
-    studyDay: z.string().nullable().describe('Planned day; null = backlog'),
+    studyDay: z.string().nullable().describe('Planned day (optional)'),
+    inBacklog: z.boolean().describe('Explicit backlog flag'),
     tagIds: z.array(z.string()),
     reelCount: z.number().int(),
     doneCount: z.number().int().describe('Reels the user finished'),
@@ -1050,7 +1051,9 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         scope: z
           .enum(['all', 'scheduled', 'undated'])
           .default('all')
-          .describe('Undated (backlog) topics have no study day'),
+          .describe(
+            'Undated = the backlog (inBacklog true), scheduled = the rest',
+          ),
         limit: limit(),
         cursor: cursor(),
       })
@@ -1098,12 +1101,19 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'create_knowledge_topic',
     title: 'Create a knowledge topic',
     description:
-      'Creates a topic in a catalog. Without `studyDay` it lands in the backlog. `tagIds` come from list_knowledge_tags. Add its reels with create_knowledge_reel.',
+      'Creates a topic in a catalog. Without `studyDay` (or with `inBacklog: true`) it lands in the backlog. `tagIds` come from list_knowledge_tags. Add its reels with create_knowledge_reel.',
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
       description: z.string().trim().max(500).nullable().default(null),
-      studyDay: day().nullable().default(null).describe('Null for the backlog'),
+      studyDay: day()
+        .nullable()
+        .default(null)
+        .describe('Planned day; null with no `inBacklog` = backlog'),
+      inBacklog: z
+        .boolean()
+        .optional()
+        .describe('Explicit backlog flag; left out = no day means backlog'),
       tagIds: z.array(kId('Tag')).max(50).default([]),
     }),
     output: knowledgeTopic(),
@@ -1153,12 +1163,19 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
       description: z.string().trim().max(500).nullable().default(null),
-      studyDay: day().nullable().default(null).describe('Null for the backlog'),
+      studyDay: day()
+        .nullable()
+        .default(null)
+        .describe('Planned day; null with no `inBacklog` = backlog'),
+      inBacklog: z
+        .boolean()
+        .optional()
+        .describe('Explicit backlog flag; left out = no day means backlog'),
       tags: z.array(kName(30)).max(50).default([]),
       reels: z
         .array(
@@ -1194,7 +1211,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'update_knowledge_topic',
     title: 'Update a knowledge topic',
     description:
-      'Changes the given fields of a topic. `tagIds` replaces all its tags; `studyDay: null` moves it to the backlog; `catalogId` moves it to another catalog.',
+      'Changes the given fields of a topic. `tagIds` replaces all its tags; `inBacklog` sets the backlog flag explicitly (`studyDay: null` without it also moves it to the backlog); `catalogId` moves it to another catalog.',
     input: z
       .strictObject({
         id: kId('Topic'),
@@ -1204,7 +1221,11 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         studyDay: day()
           .nullable()
           .optional()
-          .describe('Null sends it to the backlog'),
+          .describe('Null sends it to the backlog unless `inBacklog` is given'),
+        inBacklog: z
+          .boolean()
+          .optional()
+          .describe('true = in the backlog, false = out of it'),
         tagIds: z.array(kId('Tag')).max(50).optional(),
         position: kPosition().optional(),
       })
