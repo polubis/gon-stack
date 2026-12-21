@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ChevronUp,
   Check,
+  Circle,
   CircleCheck,
   Copy,
   Film,
@@ -122,7 +123,7 @@ export type ReelSource = {
  * Full-screen reels of one lesson. Swipe (or arrow keys, or the buttons)
  * left/right between reels; past the last reel a "lesson complete" card with
  * buttons to the neighbour lessons. Vertical scroll only scrolls the reel.
- * A reel counts as done once it is on screen. Resumes at the first open reel.
+ * A reel is done only when the reader marks it (toggle next to copy). Resumes at the first open reel.
  */
 export const ReelPlayer = ({
   modal,
@@ -161,7 +162,7 @@ export const ReelPlayer = ({
     id: number;
   } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
-  const marked = useRef(new Set<string>());
+  const [resetting, setResetting] = useState(false);
 
   const lessons = order(viewedId);
   const viewed = lessons.find((t) => t.id === viewedId) ?? lesson;
@@ -184,16 +185,15 @@ export const ReelPlayer = ({
     load(viewedId);
   }, [load, viewedId]);
 
-  // A reel on screen is a reel seen. One request per reel, never a retry loop.
-  useEffect(() => {
-    if (!setProgress || !reel || reel.done || marked.current.has(reel.id))
-      return;
-    marked.current.add(reel.id);
-    setProgress(reel.id, true);
-  }, [reel, setProgress]);
-
-  // Lesson reset from the end screen: start over at the first reel.
-  if (setProgress && complete && total > 0 && own?.every((r) => !r.done)) {
+  // Lesson reset from the end screen, once confirmed: start over at the first reel.
+  if (
+    resetting &&
+    setProgress &&
+    complete &&
+    total > 0 &&
+    own?.every((r) => !r.done)
+  ) {
+    setResetting(false);
     setMotion('prev');
     setPosition({ topicId: viewedId, index: 0 });
   }
@@ -304,9 +304,6 @@ export const ReelPlayer = ({
   }, [copiedId]);
   const copied = reel !== undefined && copiedId === reel.id;
 
-  const resetLabel = complete
-    ? 'Resetuj postęp lekcji'
-    : 'Resetuj postęp rolki';
   const seen = own?.filter((r) => r.done).length ?? 0;
 
   return (
@@ -368,23 +365,44 @@ export const ReelPlayer = ({
                   )}
                 </button>
               ) : null}
-              {setProgress && resetLesson ? (
+              {setProgress && complete && resetLesson ? (
                 <button
                   type="button"
-                  aria-label={resetLabel}
-                  title={resetLabel}
+                  aria-label="Resetuj postęp lekcji"
+                  title="Resetuj postęp lekcji"
                   data-e2e="knowledge:viewer-reset"
-                  disabled={!complete && !reel?.done}
                   onClick={() => {
-                    if (complete) {
-                      // Every reel is seen again once the reset is confirmed.
-                      marked.current.clear();
-                      resetLesson(viewedId);
-                    } else if (reel) setProgress(reel.id, false);
+                    setResetting(true);
+                    resetLesson(viewedId);
                   }}
                   className={cn(NAV_BUTTON, 'text-ink-soft')}
                 >
                   <RotateCcw className="size-5" aria-hidden="true" />
+                </button>
+              ) : null}
+              {setProgress && !complete ? (
+                <button
+                  type="button"
+                  aria-label="Rolka przeczytana"
+                  aria-pressed={reel?.done ?? false}
+                  title={
+                    reel?.done
+                      ? 'Odznacz rolkę jako przeczytaną'
+                      : 'Oznacz rolkę jako przeczytaną'
+                  }
+                  data-e2e="knowledge:viewer-done"
+                  disabled={!reel}
+                  onClick={() => reel && setProgress(reel.id, !reel.done)}
+                  className={cn(
+                    NAV_BUTTON,
+                    reel?.done ? 'text-brand' : 'text-ink-soft',
+                  )}
+                >
+                  {reel?.done ? (
+                    <CircleCheck className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Circle className="size-5" aria-hidden="true" />
+                  )}
                 </button>
               ) : null}
               <Dialog.Close

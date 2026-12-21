@@ -114,6 +114,17 @@ const commands = {
     );
   },
 
+  'i mark the reel as read only by the toggle': async ({ getByE2e }) => {
+    const toggle = getByE2e('knowledge:viewer-done');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  },
+
   'i jump to a reel from the picker and it closes': async ({
     getByE2e,
     getByE2ePrefix,
@@ -242,7 +253,6 @@ const commands = {
     expect((await sent).ok()).toBe(true);
     await expect(getByE2e('knowledge:reels-dialog')).toBeHidden();
     await topicPlay(getByE2ePrefix, FIRST).click();
-    await page.getByRole('button', { name: 'Poprzednia rolka' }).click();
     const diagram = getByE2e('knowledge:viewer-stage').getByRole('img', {
       name: 'Diagram Mermaid',
     });
@@ -265,6 +275,7 @@ test.describe('knowledge viewer', () => {
       ['the topics footer stays inside the card corners on a phone'],
       ['i open the first lesson'],
       ['i swipe left and right between reels'],
+      ['i mark the reel as read only by the toggle'],
       ['i jump to a reel from the picker and it closes'],
       ['i open the next lesson from the end screen'],
       ['i close the viewer'],
