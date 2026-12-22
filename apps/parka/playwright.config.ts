@@ -24,6 +24,7 @@ const REAL_BACKEND_SPECS = [
   '**/modules/access-tokens/__e2e__/access-tokens.spec.ts',
   '**/server/__e2e__/rest-endpoints.spec.ts',
   '**/server/__e2e__/recurring-scope.spec.ts',
+  '**/server/__e2e__/recurring-parallel.spec.ts',
   '**/server/__e2e__/token-clock-skew.spec.ts',
 ];
 

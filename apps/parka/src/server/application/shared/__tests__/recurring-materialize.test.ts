@@ -64,22 +64,12 @@ const fakeDb = (rows: ReturnType<typeof rule>[]) => {
           };
         case 'recurring_items':
           return { select: () => trip({ data: [], error: null }) };
-        case 'expenses':
-          return {
-            upsert: (batch: { id: string; occurrence_date: string }[]) => ({
-              select: () =>
-                trip({
-                  data: batch.map((b) => ({
-                    occurrence_date: b.occurrence_date,
-                  })),
-                  error: null,
-                }),
-            }),
-          };
         default:
           throw new Error(`unexpected table ${table}`);
       }
     },
+    rpc: (_: 'insert_recurring_expenses', args: { p_days: string[] }) =>
+      trip({ data: args.p_days, error: null }),
   } as unknown as SupabaseServer;
   return { db, marks };
 };
@@ -123,7 +113,7 @@ describe('materializing recurring expenses', () => {
 
     await materializeRecurring(db, 'u1', '2026-11-10');
 
-    // rules + items + (upsert + mark) per rule + one names read
+    // rules + items + (insert + mark) per rule + one names read
     expect(trips).toBe(2 + 2 * RULES + 1);
   });
 
