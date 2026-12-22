@@ -7,7 +7,7 @@ export const RecurringMark = ({ labelled }: { labelled?: boolean }) => (
     className={cn(
       labelled
         ? 'inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-dark'
-        : 'absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border border-line-strong bg-card text-brand-dark',
+        : 'pointer-events-none absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border border-line-strong bg-card text-brand-dark',
     )}
     data-e2e="time:recurring-mark"
   >

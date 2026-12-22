@@ -40,6 +40,7 @@ describe('task status menu', () => {
     renderTime();
 
     expect((await rowButtons()).map((b) => b.ariaLabel)).toEqual([
+      'Zakończ: Raport miesięczny',
       'Szczegóły zadania: Raport miesięczny',
       'Więcej: Raport miesięczny',
     ]);

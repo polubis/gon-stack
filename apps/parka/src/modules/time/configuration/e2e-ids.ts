@@ -149,6 +149,7 @@ export type TimeDynamicE2eId =
   | `time:task-list:${string}`
   | `time:task-key:${string | number}`
   | `time:task-status:${string | number}`
+  | `time:task-finish:${string | number}`
   | `time:task-step-option:${string}`
   | `time:task-step:${string | number}`
   | `time:task-info:${string | number}`

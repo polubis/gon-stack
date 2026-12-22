@@ -1,11 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef } from 'react';
 import { Check, ChevronLeft } from 'lucide-react';
 import type { Status, Task } from '../domain/models';
 import { stepName, stepOf, workflow, type Step } from '../domain/status';
 import { moveFocus } from './add-menu';
-
-/** How long a press on "Zmień status" must last to jump to the last step. */
-export const HOLD_MS = 1500;
 
 const ITEM =
   'relative flex w-full items-center gap-3 overflow-hidden rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand select-none touch-manipulation';
@@ -15,66 +12,6 @@ type Props = {
   statuses: Status[];
   onPick: (step: Step) => void;
   onBack: () => void;
-};
-
-/** Press (pointer or Enter/Space) on a control: a short one calls `onPress`, a hold of `HOLD_MS` calls `onHold` instead. */
-export const useHold = (onPress: () => void, onHold: () => void) => {
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const held = useRef(false);
-  const [holding, setHolding] = useState(false);
-  const stop = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-  };
-  const start = () => {
-    if (timer.current) return;
-    held.current = false;
-    setHolding(true);
-    timer.current = setTimeout(() => {
-      held.current = true;
-      stop();
-      onHold();
-    }, HOLD_MS);
-  };
-  const release = () => {
-    const pending = timer.current !== null;
-    stop();
-    return pending;
-  };
-  useEffect(() => stop, []);
-  return {
-    holding,
-    bind: {
-      onPointerDown: (event: { button: number }) => {
-        if (event.button === 0) start();
-      },
-      onPointerUp: stop,
-      onPointerLeave: stop,
-      onPointerCancel: stop,
-      onContextMenu: (event: { preventDefault: () => void }) =>
-        event.preventDefault(),
-      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        start();
-      },
-      onKeyUp: (event: KeyboardEvent<HTMLElement>) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        if (release()) onPress();
-      },
-      onClick: (event: { detail: number }) => {
-        // Keyboard activation (detail 0) is handled on key up.
-        if (event.detail === 0) return;
-        if (held.current) {
-          held.current = false;
-          return;
-        }
-        onPress();
-      },
-    },
-  };
 };
 
 const Option = ({

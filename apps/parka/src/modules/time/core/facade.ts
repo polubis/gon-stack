@@ -28,8 +28,8 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => {
       trigger('[TRIGGER]_CREATE_BACKLOG_TASK', { task }),
     updateBacklogTask: (task: BacklogTask) =>
       trigger('[TRIGGER]_UPDATE_BACKLOG_TASK', { task }),
-    moveBacklogTask: (id: TaskId, day: string, label: string) =>
-      trigger('[TRIGGER]_MOVE_BACKLOG_TASK', { id, day, label }),
+    moveBacklogTask: (id: TaskId, day: string, label: string, done = false) =>
+      trigger('[TRIGGER]_MOVE_BACKLOG_TASK', { id, day, label, done }),
     updateTask: (
       task: Task,
       message?: string,

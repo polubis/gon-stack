@@ -22,7 +22,7 @@ export type Event =
   | TriggerEvent<'[TRIGGER]_UPDATE_BACKLOG_TASK', { task: BacklogTask }>
   | TriggerEvent<
       '[TRIGGER]_MOVE_BACKLOG_TASK',
-      { id: TaskId; day: string; label: string }
+      { id: TaskId; day: string; label: string; done: boolean }
     >
   | TriggerEvent<
       '[TRIGGER]_UPDATE_TASK',
