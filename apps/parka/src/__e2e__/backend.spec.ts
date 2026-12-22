@@ -177,6 +177,7 @@ const commands = {
 
   'i create a category limit': async ({ page, getByE2e }) => {
     await open(page, APP_ROUTER.finance());
+    await getByE2e('ui:stats-open').click();
     await getByE2e('finance:limits-manage').click();
     await getByE2e('finance:limits-dialog-add').click();
     await getByE2e('finance:limit-form-amount').fill('450');

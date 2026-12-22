@@ -33,6 +33,9 @@ const commands = {
   'i set the monthly limit from the empty state': async ({ getByE2e }) => {
     await getByE2e('finance:limit-total-set').click();
   },
+  'i open the statistics': async ({ getByE2e }) => {
+    await getByE2e('ui:stats-open').click();
+  },
   'the missing monthly limit is an empty state with an action': async ({
     getByE2e,
   }) => {
@@ -49,6 +52,7 @@ test.describe('missing monthly limit', () => {
   test('empty state lets me set it', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i open the finance with only a category limit'],
+      ['i open the statistics'],
       ['the missing monthly limit is an empty state with an action'],
       ['i set the monthly limit from the empty state'],
       ['the new limit form opens'],

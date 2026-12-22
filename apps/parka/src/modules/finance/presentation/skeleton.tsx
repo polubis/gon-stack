@@ -15,17 +15,17 @@ const Rows = ({ count, className }: { count: number; className: string }) => (
 );
 
 /**
- * The whole finance as placeholders: shown until everything is loaded.
+ * The finance view as placeholders: shown until everything is loaded.
  * Mirrors the loaded layout section by section (same paddings, row heights
  * and breakpoints), so nothing jumps when the data arrives.
  */
 export const FinanceSkeleton = () => (
   <>
     <div
-      className="xl:col-span-6 xl:col-start-1 xl:row-start-1"
+      className="xl:col-span-5 xl:col-start-1 xl:row-start-1 xl:self-start"
       aria-hidden="true"
     >
-      <div className="hero-card flex flex-col gap-5 rounded-4xl p-5 md:p-7 xl:h-full xl:justify-between">
+      <div className="hero-card flex flex-col gap-5 rounded-4xl p-5 md:p-7">
         <div className="flex flex-col gap-1">
           <div className="flex min-h-7 items-center">
             <Skeleton className="h-4 w-40 bg-hero-track" />
@@ -50,7 +50,7 @@ export const FinanceSkeleton = () => (
     </div>
 
     <Card
-      className="space-y-4 xl:col-span-6 xl:col-start-1 xl:row-start-2"
+      className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1"
       aria-hidden="true"
     >
       <div className="flex items-baseline justify-between gap-3">
@@ -80,11 +80,13 @@ export const FinanceSkeleton = () => (
         ))}
       </ul>
     </Card>
+  </>
+);
 
-    <Card
-      className="space-y-4 xl:col-span-6 xl:col-start-7 xl:row-start-1"
-      aria-hidden="true"
-    >
+/** Placeholders of the statistics popup, card by card. */
+export const StatsSkeleton = () => (
+  <>
+    <Card className="space-y-4" aria-hidden="true">
       <div className="flex items-center justify-between gap-2">
         <Skeleton className="h-6 w-44" />
         <Skeleton className="h-8.5 w-24 rounded-xl" />
@@ -97,10 +99,7 @@ export const FinanceSkeleton = () => (
       </div>
     </Card>
 
-    <Card
-      className="flex h-112 flex-col gap-4 md:h-96 xl:col-span-6 xl:col-start-7 xl:row-start-2 xl:h-0 xl:min-h-full"
-      aria-hidden="true"
-    >
+    <Card className="flex h-112 flex-col gap-4 md:h-96" aria-hidden="true">
       <Skeleton className="h-6 w-24" />
       <div className="space-y-2">
         <Skeleton className="h-4 w-40" />
@@ -110,10 +109,7 @@ export const FinanceSkeleton = () => (
       <Rows count={2} className="h-20 w-full rounded-xl" />
     </Card>
 
-    <Card
-      className="space-y-4 xl:col-span-12 xl:row-start-3"
-      aria-hidden="true"
-    >
+    <Card className="space-y-4 lg:col-span-2" aria-hidden="true">
       <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
         <Skeleton className="h-6 w-40" />
         <div className="flex flex-col gap-1 md:flex-row md:gap-4">

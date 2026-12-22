@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { BarChart3, Construction } from 'lucide-react';
 import {
@@ -9,7 +10,8 @@ import {
 import { Button } from '@/shared/ui/controls';
 import { ModalFooter, MODAL_PADDING } from '@/shared/ui/modal-footer';
 
-const STATS_MODAL = 'stats';
+/** URL id of the statistics popup of every module. */
+export const STATS_MODAL = 'stats';
 
 const StatsDialog = () => {
   useModalMounted(STATS_MODAL);
@@ -57,9 +59,10 @@ const StatsDialog = () => {
 
 /**
  * Circular icon button in the top controls row (left of backlog, or of filters
- * where a module has no backlog); for now it only opens a "work in progress" modal.
+ * where a module has no backlog). Opens the module's `dialog`; a module without
+ * one gets a "work in progress" modal.
  */
-export const StatsButton = () => {
+export const StatsButton = ({ dialog }: { dialog?: ReactNode }) => {
   const open = useModalStack().includes(STATS_MODAL);
   return (
     <>
@@ -74,7 +77,7 @@ export const StatsButton = () => {
       >
         <BarChart3 className="h-5 w-5" aria-hidden="true" />
       </button>
-      {open ? <StatsDialog /> : null}
+      {open ? (dialog ?? <StatsDialog />) : null}
     </>
   );
 };

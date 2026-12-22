@@ -52,7 +52,7 @@ export const CategoryLimits = ({
     />
   ) : (
     <ul
-      className="grid gap-3 md:grid-cols-2 xl:grid-cols-1"
+      className="grid gap-3 md:grid-cols-2 lg:grid-cols-1"
       data-e2e="finance:limit-list"
     >
       {rows.map(({ key, item: c, phase }) => {

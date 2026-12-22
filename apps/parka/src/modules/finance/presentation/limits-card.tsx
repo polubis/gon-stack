@@ -3,7 +3,6 @@ import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Card } from '@/shared/ui/layout';
-import { LIMITS_SECTION_ID } from '../configuration/constraints';
 import type { Period } from '@/shared/period/period';
 import { CategoryLimits } from './category-limits';
 import { useContext } from './context';
@@ -27,10 +26,8 @@ export const LimitsCard = ({ period }: { period: Period }) => {
   return (
     <Card
       as="section"
-      id={LIMITS_SECTION_ID}
       aria-labelledby="limits-title"
-      tabIndex={-1}
-      className="relative flex h-112 scroll-mt-4 flex-col outline-none md:h-auto md:max-h-128 md:min-h-96 xl:col-span-6 xl:col-start-7 xl:row-start-2 xl:h-0 xl:max-h-none xl:min-h-full"
+      className="relative flex h-112 flex-col md:h-auto md:max-h-128 md:min-h-96"
       data-e2e="finance:limits"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4">

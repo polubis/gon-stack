@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Main } from '../presentation/main';
+import { openStats } from './stats';
 import { answerApi, readBody, startBackend } from './finance-backend';
 
 const server = startBackend();
@@ -31,7 +32,7 @@ const open = async () => {
     }),
   );
   render(<Main />);
-  await screen.findByText('Limity');
+  await openStats();
 };
 
 describe('finance spending chart', () => {

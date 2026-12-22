@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { Main } from '../presentation/main';
+import { openStats } from './stats';
 import { readHandlers, startBackend } from './finance-backend';
 
 const server = startBackend();
@@ -12,7 +13,7 @@ const modalsInUrl = () =>
 
 const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
   render(<Main />);
-  await screen.findByRole('heading', { name: 'Kategorie' });
+  await screen.findByRole('heading', { name: 'Wydatki' });
   await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
 };
 
@@ -82,7 +83,7 @@ describe('finance add menu', () => {
       }),
     );
     render(<Main />);
-    await screen.findByRole('heading', { name: 'Kategorie' });
+    await openStats();
     await user.click(screen.getByRole('button', { name: 'Zarządzaj' }));
   };
 
@@ -106,6 +107,6 @@ describe('finance add menu', () => {
     );
 
     await screen.findByRole('dialog', { name: 'Nowa kategoria' });
-    expect(modalsInUrl()).toEqual(['categories-list', 'category-new']);
+    expect(modalsInUrl()).toEqual(['stats', 'categories-list', 'category-new']);
   });
 });

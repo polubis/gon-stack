@@ -23,7 +23,7 @@ afterEach(() => push.mockClear());
 const ready = async () => {
   server.use(...readHandlers());
   const view = render(<Main />);
-  await screen.findByRole('heading', { name: 'Kategorie' });
+  await screen.findByRole('heading', { name: 'Wydatki' });
   return view;
 };
 

@@ -82,6 +82,9 @@ export const FINANCE_E2E_IDS = [
   'finance:filters-clear',
   'finance:filters-apply',
   'finance:filters-reset',
+  'finance:stats-dialog',
+  'finance:stats-close',
+  'finance:stats-filters-note',
 ] as const;
 
 export type FinanceDynamicE2eId =

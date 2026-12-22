@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
+import { cn } from '@repo/react-kit/cn';
 import { useModalMounted } from '@/shared/router/modal-stack';
 import { ModalFooter, MODAL_PADDING } from '@/shared/ui/modal-footer';
 
@@ -26,6 +27,7 @@ export const DetailDialog = ({
   avatar,
   badge,
   onClose,
+  wide = false,
   children,
   'data-e2e': dataE2e,
 }: {
@@ -36,6 +38,8 @@ export const DetailDialog = ({
   avatar?: ReactNode;
   badge?: ReactNode;
   onClose: () => void;
+  /** Room for side by side cards on large screens. */
+  wide?: boolean;
   children: ReactNode;
   'data-e2e':
     | 'finance:detail'
@@ -44,7 +48,8 @@ export const DetailDialog = ({
     | 'finance:limits-dialog'
     | 'finance:limit-dialog'
     | 'finance:expenses-dialog'
-    | 'finance:bucket-dialog';
+    | 'finance:bucket-dialog'
+    | 'finance:stats-dialog';
 }) => {
   useModalMounted(modal);
   return (
@@ -58,7 +63,10 @@ export const DetailDialog = ({
         <Dialog.Overlay className="fixed inset-0 z-(--z-modal) bg-overlay" />
         <Dialog.Content
           data-e2e={dataE2e}
-          className={`fixed inset-x-4 bottom-[calc(var(--kb-inset,0rem)+1rem)] z-(--z-modal) mx-auto max-h-[calc(100dvh-var(--kb-inset,0rem)-2rem)] max-w-md animate-pop-in overflow-y-auto scroll-in-radius rounded-4xl border border-line bg-card ${MODAL_PADDING} shadow-popover focus:outline-none motion-reduce:animate-none lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2`}
+          className={cn(
+            `fixed inset-x-4 bottom-[calc(var(--kb-inset,0rem)+1rem)] z-(--z-modal) mx-auto max-h-[calc(100dvh-var(--kb-inset,0rem)-2rem)] animate-pop-in overflow-y-auto scroll-in-radius rounded-4xl border border-line bg-card ${MODAL_PADDING} shadow-popover focus:outline-none motion-reduce:animate-none lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2`,
+            wide ? 'max-w-5xl' : 'max-w-md',
+          )}
         >
           <div className="mb-3 flex items-center gap-3">
             {avatar}

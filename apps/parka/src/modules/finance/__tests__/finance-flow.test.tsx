@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { currentPeriod, shiftPeriod, todayDay } from '@/shared/period/period';
 import { currentMonth } from '../domain/format';
 import { Main } from '../presentation/main';
+import { openStats } from './stats';
 import { answerApi, readBody, startBackend } from './finance-backend';
 
 const month: string = currentMonth();
@@ -43,6 +44,7 @@ const stubApi = (failing = false, reads: Parameters<typeof readBody>[1] = {}) =>
   );
 
 const legendOfCategories = async () => {
+  await openStats();
   const donut = await screen.findByRole('img', {
     name: /Rozkład wydatków wg kategorii/,
   });
@@ -100,7 +102,7 @@ describe('finance screen', () => {
 
     render(<Main />);
 
-    await screen.findByRole('heading', { name: 'Kategorie' });
+    await screen.findByRole('heading', { name: 'Wydatki' });
     expect(screen.queryByText(/^[+-]d+%$/)).toBeNull();
   });
 
@@ -109,12 +111,7 @@ describe('finance screen', () => {
 
     render(<Main />);
 
-    const donut = await screen.findByRole('img', {
-      name: /Rozkład wydatków wg kategorii/,
-    });
-    const figure = donut.closest('figure');
-    if (!figure) throw new Error('No category figure.');
-    const legend = within(figure);
+    const legend = within(await legendOfCategories());
     expect(legend.getByText('Jedzenie')).toBeTruthy();
     expect(legend.getByText(/42,00/)).toBeTruthy();
     expect(legend.getByText('100%')).toBeTruthy();
@@ -156,7 +153,9 @@ describe('finance screen', () => {
 
     await user.click(legend.getByRole('button', { name: 'Pokaż wszystkie' }));
 
-    const dialog = within(await screen.findByRole('dialog'));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: 'Kategorie' }),
+    );
     expect(dialog.getByText('Kat 7')).toBeTruthy();
     expect(dialog.getByText('Kat 0')).toBeTruthy();
   });
@@ -237,7 +236,7 @@ describe('finance screen', () => {
 
     render(<Main />);
 
-    await screen.findByText('Limity');
+    await screen.findByRole('heading', { name: 'Wydatki' });
     expect(
       screen.queryByRole('button', { name: 'Pokaż wszystkie' }),
     ).toBeNull();
@@ -273,7 +272,7 @@ describe('finance screen', () => {
 
     expect(screen.queryByText('Wydatki w tym miesiącu')).toBeNull();
     expect(await screen.findByText('Wydatki w tym miesiącu')).toBeTruthy();
-    expect(screen.getByText('Limity')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Wydatki' })).toBeTruthy();
   });
 
   it('loads everything in one go, once', async () => {
@@ -281,7 +280,7 @@ describe('finance screen', () => {
 
     render(<Main />);
 
-    await screen.findByText('Limity');
+    await screen.findByRole('heading', { name: 'Wydatki' });
     const financeCalls = calls.filter(
       ({ url }) =>
         !url.includes('/api/notifications') && !url.includes('/api/settings'),
@@ -308,7 +307,7 @@ describe('finance screen', () => {
       await screen.findByText('Nie udało się wczytać podsumowania'),
     ).toBeTruthy();
     expect(screen.queryByText('Wydatki w tym miesiącu')).toBeNull();
-    expect(screen.queryByText('Limity')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Statystyki' })).toBeNull();
   });
 
   it('offers a retry when loading fails', async () => {
@@ -322,6 +321,82 @@ describe('finance screen', () => {
       ).toBeTruthy(),
     );
     expect(screen.getByText('FINANCE_LOAD')).toBeTruthy();
+  });
+});
+
+describe('finance statistics', () => {
+  it('keeps categories, limits and the chart off the view until opened', async () => {
+    stubApi(false, { expenses: [spend('a', 4)] });
+
+    render(<Main />);
+
+    await screen.findByRole('heading', { name: 'Wydatki' });
+    expect(screen.queryByRole('heading', { name: 'Kategorie' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Limity' })).toBeNull();
+    expect(
+      screen.queryByRole('table', { name: 'Wydatki w czasie' }),
+    ).toBeNull();
+  });
+
+  it('shows categories, limits and the chart in the popup', async () => {
+    stubApi(false, { expenses: [spend('a', 4)] });
+    render(<Main />);
+
+    const popup = within(await openStats());
+
+    expect(popup.getByRole('heading', { name: 'Kategorie' })).toBeTruthy();
+    expect(popup.getByRole('heading', { name: 'Limity' })).toBeTruthy();
+    expect(popup.getByRole('table', { name: 'Wydatki w czasie' })).toBeTruthy();
+    expect(popup.queryByRole('note')).toBeNull();
+  });
+
+  it('counts only what the filters let through and resets them', async () => {
+    window.history.replaceState(null, '', '/app/?cat=c-2');
+    stubApi(false, {
+      categories: [FOOD, { ...FOOD, id: 'c-2', name: 'Paliwo' }],
+      expenses: [spend('a', 4), spend('b', 6, 'c-2')],
+    });
+    render(<Main />);
+
+    const popup = within(await openStats());
+    const legend = () =>
+      within(
+        popup.getByRole('img', { name: /Rozkład wydatków/ }).closest('figure')!,
+      );
+    expect(popup.getByRole('note')).toHaveTextContent('Paliwo');
+    expect(legend().queryByText('Jedzenie')).toBeNull();
+
+    await userEvent.click(
+      popup.getByRole('button', { name: 'Resetuj filtry' }),
+    );
+
+    expect(legend().getByText('Jedzenie')).toBeTruthy();
+    expect(popup.queryByRole('note')).toBeNull();
+    window.history.replaceState(null, '', '/app/');
+  });
+
+  it('opens the new limit form from the summary', async () => {
+    stubApi(false, { limits: [] });
+    render(<Main />);
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Ustaw limit' }),
+    );
+
+    expect(await screen.findByRole('dialog', { name: /limit/i })).toBeTruthy();
+  });
+
+  it('drops a link to the list of categories without the statistics', async () => {
+    window.history.replaceState(null, '', '/app/?modal=categories');
+    stubApi();
+    render(<Main />);
+
+    await openStats();
+
+    expect(new URLSearchParams(window.location.search).getAll('modal')).toEqual(
+      ['stats'],
+    );
+    window.history.replaceState(null, '', '/app/');
   });
 });
 

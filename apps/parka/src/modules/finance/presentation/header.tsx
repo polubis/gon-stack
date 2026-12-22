@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { User } from 'lucide-react';
 import { AddEditIcon } from '@/shared/ui/add-edit-icon';
 import type { Avatar } from '@/shared/avatar/domain/models';
@@ -12,7 +13,14 @@ import { AddMenu, ADD_BUTTON } from './add-menu';
 import { StatsButton } from '@/shared/ui/stats-button';
 import { FiltersButton } from './filters-button';
 
-export const Header = ({ avatar }: { avatar: Avatar | null }) => {
+export const Header = ({
+  avatar,
+  stats,
+}: {
+  avatar: Avatar | null;
+  /** The statistics popup, mounted only while open. */
+  stats: ReactNode;
+}) => {
   const eyebrow = useOwnerEyebrow('Twoje');
   const unread = useUnreadSummary();
   return (
@@ -54,7 +62,7 @@ export const Header = ({ avatar }: { avatar: Avatar | null }) => {
               </button>
               <UnreadBadge />
             </div>
-            <StatsButton />
+            <StatsButton dialog={stats} />
             <FiltersButton />
             <AddMenu
               side="bottom"

@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Main } from '../presentation/main';
+import { openStats } from './stats';
 import { answerApi, readBody } from './finance-backend';
 import { expense, kind, server, TODAY } from './period-control-page';
 
@@ -33,7 +34,7 @@ describe('finance limit scaled to the period', () => {
       });
     });
     render(<Main />);
-    await screen.findByText('Limity');
+    await screen.findByRole('heading', { name: 'Wydatki' });
   };
   const stat = (label: string) =>
     screen.getByText(label).parentElement?.textContent ?? '';
@@ -72,6 +73,7 @@ describe('finance limit scaled to the period', () => {
     await openWithLimit();
 
     await kind('Tydzień');
+    await openStats();
 
     const card = screen.getByRole('region', { name: 'Limity' });
     expect(within(card).getByText(/Limit na tydzień/)).toBeTruthy();

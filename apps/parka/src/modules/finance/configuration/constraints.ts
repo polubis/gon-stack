@@ -16,7 +16,6 @@ export const EXPENSES_LIST_HEIGHT = 'h-[calc(6*3.5rem+3*2rem+0.5rem)]';
 export const CHART_TICKS = 4;
 
 /** Anchor of the limits widget; the KPI link scrolls to it. */
-export const LIMITS_SECTION_ID = 'limits';
 
 export const DEFAULT_CATEGORY_LIMIT = 300;
 export const DEFAULT_TOTAL_LIMIT = 3000;

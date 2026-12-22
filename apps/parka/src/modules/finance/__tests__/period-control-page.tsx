@@ -66,6 +66,6 @@ export const open = async (
   window.history.replaceState(null, '', `/app/${search}`);
   const calls = stubApi(more);
   render(<Main />);
-  await screen.findByText('Limity');
+  await screen.findByRole('heading', { name: 'Wydatki' });
   return calls;
 };

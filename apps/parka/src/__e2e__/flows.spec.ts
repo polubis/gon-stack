@@ -152,8 +152,7 @@ const commands = {
     await open(page, APP_ROUTER.finance());
     await page.evaluate(() => Object.assign(window, { spaMarker: true }));
     await getByE2e('finance:limit-link').click();
-    await expect(getByE2e('finance:limits')).toBeInViewport();
-    await expect(getByE2e('finance:limits')).toBeFocused();
+    await expect(getByE2e('finance:limit-dialog')).toBeVisible();
     expect(
       await page.evaluate(() => 'spaMarker' in window),
       'navigation stays client-side',
@@ -589,6 +588,7 @@ const commands = {
     await mockState(page);
     await open(page, APP_ROUTER.finance());
 
+    await getByE2e('ui:stats-open').click();
     await getByE2e('finance:limits-manage').click();
     await getByE2e('finance:limits-dialog-add').click();
     await getByE2e('finance:limit-form-amount').fill('450');
@@ -596,7 +596,7 @@ const commands = {
     await expect(getByE2e('finance:limit-form')).toHaveCount(0);
   },
 
-  'i open a finance with a category limit': async ({ page }) => {
+  'i open a finance with a category limit': async ({ page, getByE2e }) => {
     await mockState(page, {
       limits: [
         {
@@ -609,6 +609,7 @@ const commands = {
       ],
     });
     await open(page, APP_ROUTER.finance());
+    await getByE2e('ui:stats-open').click();
   },
   'i raise the category limit': async ({ getByE2e }) => {
     await getByE2e('finance:limits-manage').click();

@@ -334,6 +334,7 @@ const commands = {
     await expect(getByE2e('finance:limit-left')).toContainText('400,00');
   },
   'i lower the monthly limit to 300': async ({ getByE2e }) => {
+    await getByE2e('ui:stats-open').click();
     await getByE2e('finance:limits-manage').click();
     await getByE2e('finance:limit-edit:l-0').click();
     await getByE2e('finance:limit-form-amount').fill('300');
@@ -341,6 +342,7 @@ const commands = {
     await expect(getByE2e('finance:limit-form')).toHaveCount(0);
     await getByE2e('finance:dialog-close:finance:limits-dialog').click();
     await expect(getByE2e('finance:limits-dialog')).toHaveCount(0);
+    await getByE2e('finance:stats-close').click();
   },
   'the limit has 200,00 left': async ({ getByE2e }) => {
     await expect(getByE2e('finance:limit-left')).toContainText('200,00');

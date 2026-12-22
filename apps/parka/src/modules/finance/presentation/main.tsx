@@ -31,15 +31,14 @@ import { AddMenu, ADD_BUTTON } from './add-menu';
 import { SwipeDeck } from '@/shared/swipe-deck/presentation/swipe-deck';
 import { useStaticAfterReveal } from '@/shared/swipe-deck/presentation/use-static-after-reveal';
 import { usePeriodSwipe } from '@/shared/period-control/presentation/use-period-swipe';
-import { CategoriesCard } from './categories-card';
 import { Provider, useContext } from './context';
 import { ExpenseDetail } from './expense-detail';
 import { LimitModals } from './limit-modals';
-import { LimitsCard } from './limits-card';
 import { FiltersDrawer } from './filters-drawer';
 import {
   bucketOfModal,
   expenseModal,
+  CATEGORIES_MODAL,
   expenseOfModal,
   FILTERS_MODAL,
 } from './modal-ids';
@@ -50,9 +49,10 @@ import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-r
 import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { TotalHero } from './total-hero';
 import { RecurringDetail } from './recurring-detail';
+import { STATS_MODAL } from '@/shared/ui/stats-button';
+import { FinanceStats } from './stats-dialog';
 import { upcomingCharges } from './selectors';
 import { FinanceSkeleton } from './skeleton';
-import { SpendingChart } from './spending-chart';
 
 const PERIOD_PARAMS = ['month', 'range', 'from', 'to'] as const;
 
@@ -79,7 +79,7 @@ const PeriodCards = memo(
     preview?: boolean;
   }) => (
     <>
-      <div className="xl:col-span-6 xl:col-start-1 xl:row-start-1">
+      <div className="xl:col-span-5 xl:col-start-1 xl:row-start-1 xl:self-start">
         <TotalHero period={period} summary={summary} />
       </div>
       <MonthExpenses
@@ -87,9 +87,6 @@ const PeriodCards = memo(
         preview={preview}
         onSelect={(id) => openModal(expenseModal(id))}
       />
-      <CategoriesCard period={period} summary={summary} />
-      <LimitsCard period={period} />
-      <SpendingChart period={period} summary={summary} />
     </>
   ),
 );
@@ -170,6 +167,14 @@ const FinanceView = () => {
   useEffect(() => {
     if (dangling) closeModal(dangling);
   }, [dangling]);
+
+  // The "all categories" popup lives inside the statistics; alone (an old
+  // link) it has nothing to render it and would block every popup above it.
+  const orphaned =
+    modals.includes(CATEGORIES_MODAL) && !modals.includes(STATS_MODAL);
+  useEffect(() => {
+    if (orphaned) closeModal(CATEGORIES_MODAL);
+  }, [orphaned]);
 
   // One failure screen for the whole finance: all or nothing.
   if (error) {
@@ -255,7 +260,7 @@ const FinanceView = () => {
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={loading && ready} />
-      <Header avatar={avatar} />
+      <Header avatar={avatar} stats={<FinanceStats period={period} />} />
       <main
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"

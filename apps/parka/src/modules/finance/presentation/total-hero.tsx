@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { openModal } from '@/shared/router/modal-stack';
 import { Ring } from '@/shared/ui/ring';
-import { LIMITS_SECTION_ID } from '../configuration/constraints';
 import { limitForPeriod, type Period } from '@/shared/period/period';
 import { money, percent } from '../domain/format';
 import type { Summary } from '../domain/models';
 import { LIMIT_NOUN, PERIOD_NOUN } from '../domain/period';
-import { focusSection } from './focus-section';
+import { NEW_LIMIT_MODAL } from './modal-ids';
 import { limitTone } from './selectors';
 
 const Stat = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -42,14 +42,15 @@ const Limit = ({ summary, period }: { summary: Summary; period: Period }) => {
   const limit = scaledLimit(summary, period);
   if (limit === null) {
     return (
-      <a
-        href={`#${LIMITS_SECTION_ID}`}
+      <button
+        type="button"
+        aria-haspopup="dialog"
         data-e2e="finance:limit-link"
-        onClick={focusSection}
+        onClick={() => openModal(NEW_LIMIT_MODAL)}
         className="font-semibold text-accent underline"
       >
         Ustaw limit
-      </a>
+      </button>
     );
   }
   const left = limit - summary.total;
@@ -76,7 +77,7 @@ export const TotalHero = ({
   const pct = limit === null ? null : (summary.total / limit) * 100;
 
   return (
-    <div className="hero-card flex flex-col gap-5 rounded-4xl p-5 shadow-popover md:p-7 xl:h-full xl:justify-between">
+    <div className="hero-card flex flex-col gap-5 rounded-4xl p-5 shadow-popover md:p-7">
       <div className="flex flex-col gap-1">
         <div className="flex min-h-7 items-center justify-between gap-3">
           <p className="text-sm text-on-hero-soft">

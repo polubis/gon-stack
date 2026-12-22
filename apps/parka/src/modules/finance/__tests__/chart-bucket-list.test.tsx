@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Main } from '../presentation/main';
+import { openStats } from './stats';
 import { answerApi, readBody, startBackend } from './finance-backend';
 
 const expense = (
@@ -39,7 +40,7 @@ const open = async (search: string) => {
     }),
   );
   render(<Main />);
-  await screen.findByText('Limity');
+  await openStats();
 };
 
 const march = () =>
@@ -75,7 +76,7 @@ describe('finance chart bucket list', () => {
     await screen.findByRole('dialog', { name: 'Marzec 2026' });
 
     expect(new URLSearchParams(window.location.search).getAll('modal')).toEqual(
-      ['bucket:2026-03-01_2026-03-31'],
+      ['stats', 'bucket:2026-03-01_2026-03-31'],
     );
   });
 

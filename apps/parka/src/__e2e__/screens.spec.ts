@@ -14,9 +14,9 @@ const SCREENS: Screen[] = [
   { path: APP_ROUTER.signUp(), root: 'auth:main', heading: /Załóż konto/ },
   { path: APP_ROUTER.finance(), root: 'finance:main', heading: /Finanse/ },
   {
-    path: APP_ROUTER.finance(),
-    root: 'finance:limits',
-    heading: /Limity/,
+    path: `${APP_ROUTER.finance()}?modal=stats`,
+    root: 'finance:stats-dialog',
+    heading: /Statystyki/,
   },
   {
     path: APP_ROUTER.newExpense(),
@@ -118,7 +118,8 @@ for (const screen of SCREENS) {
     e2e,
   }) => {
     const run = interpreter(commands, e2e);
-    if (screen.path === APP_ROUTER.finance()) await run(['i mock the finance']);
+    if (screen.path.startsWith(APP_ROUTER.finance()))
+      await run(['i mock the finance']);
     await run(['the screen renders with no wcag violations', screen]);
   });
 }

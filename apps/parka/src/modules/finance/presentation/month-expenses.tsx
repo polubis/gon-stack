@@ -360,7 +360,7 @@ export const MonthExpenses = ({
     <Card
       as="section"
       aria-labelledby="month-expenses"
-      className="space-y-4 xl:col-span-6 xl:col-start-1 xl:row-start-2"
+      className="space-y-4 xl:col-span-7 xl:col-start-6 xl:row-start-1"
       data-e2e="finance:expenses"
     >
       <div className="flex items-baseline justify-between gap-3">
