@@ -1,112 +1,102 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { openModal } from '@/shared/router/modal-stack';
 import { COLORS } from '../configuration/constraints';
 import { CategoryModals } from '../presentation/category-modals';
 import { NEW_CATEGORY_MODAL } from '../presentation/modal-ids';
+import { stubApi } from './categories-backend';
 
-const FOOD = { id: 'c-1', name: 'Food', icon: 'cart', color: '#0f7a4f' };
+const DIALOG = { name: 'Nowa kategoria' };
 
-type Body = { name: string; icon: string; color: string };
-
-const server = setupServer();
-
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-const setup = async (postStatus = 201) => {
-  const created: Body[] = [];
-  server.use(
-    http.get('/api/categories/', () =>
-      HttpResponse.json({ code: 200, data: [FOOD] }),
-    ),
-    http.post('/api/categories/', async ({ request }) => {
-      const body = (await request.json()) as Body;
-      created.push(body);
-      return postStatus === 201
-        ? HttpResponse.json({ code: 201, data: body })
-        : HttpResponse.json({ code: postStatus, message: 'boom' });
-    }),
-  );
-  window.history.replaceState(null, '', `/?modal=${NEW_CATEGORY_MODAL}`);
+const setup = async () => {
+  const api = stubApi();
+  openModal(NEW_CATEGORY_MODAL);
+  const user = userEvent.setup();
   render(<CategoryModals />);
-  await screen.findByRole('dialog', { name: 'Nowa kategoria' });
-  return created;
+  await screen.findByRole('dialog', DIALOG);
+  return { user, api };
 };
 
 const nameInput = () => screen.getByRole('textbox', { name: /Nazwa/ });
-const submit = () =>
-  userEvent.click(screen.getByRole('button', { name: 'Dodaj kategorię' }));
+const button = (name: string) => screen.getByRole('button', { name });
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog', DIALOG)).toBeNull());
 
-describe('new category dialog', () => {
+describe('new category popup', () => {
   it('asks for a name when submitted empty', async () => {
-    const created = await setup();
+    const { user, api } = await setup();
 
-    await submit();
+    await user.click(button('Dodaj kategorię'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('alert')).toHaveTextContent(
       'Podaj nazwę kategorii.',
     );
     expect(nameInput()).toBeInvalid();
-    expect(created).toHaveLength(0);
+    expect(api.stored()).toHaveLength(2);
   });
 
   it('rejects a name that already exists', async () => {
-    const created = await setup();
-    await waitFor(() => expect(nameInput()).toBeEnabled());
+    const { user, api } = await setup();
 
-    await userEvent.type(nameInput(), '  Food ');
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj kategorię' }),
-    );
+    await user.type(nameInput(), '  Food ');
+    await user.click(button('Dodaj kategorię'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Kategoria o takiej nazwie już istnieje.',
     );
-    expect(created).toHaveLength(0);
+    expect(api.stored()).toHaveLength(2);
   });
 
-  it('creates the category with picked color and closes', async () => {
-    const created = await setup();
+  it('creates the category with picked color and icon, then closes', async () => {
+    const { user, api } = await setup();
 
-    await userEvent.type(nameInput(), ' Kultura ');
-    await userEvent.click(screen.getByRole('button', { name: /Kolor/ }));
-    await userEvent.click(
-      screen.getByRole('button', { name: `Kolor ${COLORS[1]}` }),
-    );
-    await submit();
+    await user.type(nameInput(), ' Kultura ');
+    await user.click(screen.getByRole('button', { name: /Kolor/ }));
+    await user.click(button(`Kolor ${COLORS[1]}`));
+    await user.click(screen.getByRole('button', { name: /Ikona/ }));
+    await user.click(button('Kino'));
+    await user.click(button('Dodaj kategorię'));
 
-    await waitFor(() => expect(created).toHaveLength(1));
-    expect(created[0]).toMatchObject({
+    await closed();
+    await waitFor(() => expect(api.stored()).toHaveLength(3));
+    expect(api.stored()[2]).toMatchObject({
       name: 'Kultura',
-      icon: 'cart',
+      icon: 'film',
       color: COLORS[1],
     });
-    expect(screen.queryByRole('dialog', { name: 'Nowa kategoria' })).toBeNull();
-    expect(window.location.search).not.toContain(NEW_CATEGORY_MODAL);
+  });
+
+  it('can be submitted with the keyboard alone', async () => {
+    const { user, api } = await setup();
+
+    await user.type(nameInput(), 'Kultura{Enter}');
+
+    await closed();
+    await waitFor(() => expect(api.stored()).toHaveLength(3));
   });
 
   it('closes without saving when cancelled', async () => {
-    const created = await setup();
+    const { user, api } = await setup();
+    await user.type(nameInput(), 'Kultura');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    await user.click(button('Anuluj'));
 
-    expect(screen.queryByRole('dialog', { name: 'Nowa kategoria' })).toBeNull();
-    expect(created).toHaveLength(0);
+    await closed();
+    expect(api.stored()).toHaveLength(2);
   });
 
-  it('shows a retryable error when saving fails', async () => {
-    await setup(500);
+  it('reports a failed save and creates it on retry', async () => {
+    const { user, api } = await setup();
+    api.fail('POST');
+    await user.type(nameInput(), 'Kultura{Enter}');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('CATEGORY_CREATE_FAILED');
+    api.recover();
 
-    await userEvent.type(nameInput(), 'Kultura');
-    await submit();
+    await user.click(button('Spróbuj ponownie'));
 
-    expect(
-      await screen.findByText('Nie udało się dodać kategorii'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('CATEGORY_CREATE_FAILED')).toBeInTheDocument();
+    await waitFor(() => expect(api.stored()).toHaveLength(3));
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

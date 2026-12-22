@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Category, CategoryId } from '../domain/models';
 import {
   CategoryInUseError,
@@ -9,115 +8,78 @@ import {
   putCategory,
   removeCategory,
 } from '../integration/repository';
+import { FOOD, server, stubApi } from './categories-backend';
 
-const FOOD: Category = {
-  id: 'c-1' as CategoryId,
-  name: 'Food',
-  icon: 'cart',
-  color: '#0a0',
+const food = FOOD as Category;
+const culture: Category = {
+  id: 'c-9' as CategoryId,
+  name: 'Kultura',
+  icon: 'gift',
+  color: '#2563eb',
 };
 
-const failure = (code: number, message: string) =>
-  HttpResponse.json({ code, message });
+const load = () => fetchCategories(new AbortController().signal);
 
-const server = setupServer();
+describe('categories of the account', () => {
+  it('are loaded', async () => {
+    stubApi([FOOD]);
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-describe('categories repository', () => {
-  it('loads the categories of the account', async () => {
-    server.use(
-      http.get('/api/categories/', () =>
-        HttpResponse.json({ code: 200, data: [FOOD] }),
-      ),
-    );
-
-    const categories = await fetchCategories(new AbortController().signal);
-
-    expect(categories).toEqual([FOOD]);
+    await expect(load()).resolves.toEqual([FOOD]);
   });
 
-  it('fails the load with the server message', async () => {
-    server.use(http.get('/api/categories/', () => failure(401, 'Sesja')));
+  it('gain a created one', async () => {
+    stubApi([FOOD]);
 
-    await expect(fetchCategories(new AbortController().signal)).rejects.toThrow(
-      'Sesja',
-    );
+    const saved = await postCategory(culture);
+
+    expect(saved).toEqual(culture);
+    await expect(load()).resolves.toEqual([food, culture]);
   });
 
-  it('sends a new category and returns the saved one', async () => {
-    let sent: unknown;
-    server.use(
-      http.post('/api/categories/', async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({ code: 201, data: FOOD });
-      }),
-    );
+  it('keep the edit of one of them', async () => {
+    stubApi([FOOD]);
 
-    const saved = await postCategory(FOOD);
+    await putCategory({ ...food, name: 'Jedzenie' });
 
-    expect(sent).toEqual(FOOD);
-    expect(saved).toEqual(FOOD);
+    await expect(load()).resolves.toEqual([{ ...food, name: 'Jedzenie' }]);
   });
 
-  it('fails a create with the server message', async () => {
-    server.use(http.post('/api/categories/', () => failure(400, 'Za krótka')));
+  it('lose a deleted one', async () => {
+    stubApi([FOOD]);
 
-    await expect(postCategory(FOOD)).rejects.toThrow('Za krótka');
+    await removeCategory(food.id);
+
+    await expect(load()).resolves.toEqual([]);
   });
 
-  it('sends an edited category to its own address', async () => {
-    let sent: unknown;
-    server.use(
-      http.put('/api/categories/c-1/', async ({ request }) => {
-        sent = await request.json();
-        return HttpResponse.json({
-          code: 200,
-          data: { ...FOOD, name: 'Jedzenie' },
-        });
-      }),
-    );
+  it.each([
+    ['loading', 'GET', load],
+    ['creating', 'POST', () => postCategory(culture)],
+    ['editing', 'PUT', () => putCategory(food)],
+    ['deleting', 'DELETE', () => removeCategory(food.id)],
+  ] as const)(
+    'report the server message when %s fails',
+    async (_, method, act) => {
+      stubApi().fail(method);
 
-    const saved = await putCategory({ ...FOOD, name: 'Jedzenie' });
+      const result = act();
 
-    expect(sent).toEqual({ ...FOOD, name: 'Jedzenie' });
-    expect(saved.name).toBe('Jedzenie');
-  });
+      await expect(result).rejects.toThrow('Błąd serwera');
+      await expect(result).rejects.not.toBeInstanceOf(CategoryInUseError);
+    },
+  );
 
-  it('fails an edit with the server message', async () => {
-    server.use(http.put('/api/categories/c-1/', () => failure(404, 'Brak')));
+  it('tell a category in use from other delete failures', async () => {
+    stubApi().markInUse(food.id);
 
-    await expect(putCategory(FOOD)).rejects.toThrow('Brak');
-  });
-
-  it('deletes a category by its address', async () => {
-    server.use(
-      http.delete('/api/categories/c-1/', () =>
-        HttpResponse.json({ code: 200, data: null }),
-      ),
-    );
-
-    await expect(removeCategory(FOOD.id)).resolves.toBeUndefined();
-  });
-
-  it('tells a category in use from other delete failures', async () => {
-    server.use(
-      http.delete('/api/categories/c-1/', () => failure(409, 'Używana')),
-    );
-
-    await expect(removeCategory(FOOD.id)).rejects.toBeInstanceOf(
+    await expect(removeCategory(food.id)).rejects.toBeInstanceOf(
       CategoryInUseError,
     );
   });
 
-  it('fails a delete with the server message', async () => {
-    server.use(http.delete('/api/categories/c-1/', () => failure(500, 'Błąd')));
+  it('fail to load when there is no connection', async () => {
+    server.use(http.get('/api/categories/', () => HttpResponse.error()));
 
-    const result = removeCategory(FOOD.id);
-
-    await expect(result).rejects.toThrow('Błąd');
-    await expect(result).rejects.not.toBeInstanceOf(CategoryInUseError);
+    await expect(load()).rejects.toThrow();
   });
 });

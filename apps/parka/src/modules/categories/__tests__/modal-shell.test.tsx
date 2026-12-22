@@ -1,73 +1,93 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
-import { openModal } from '@/shared/router/modal-stack';
+import { describe, expect, it } from 'vitest';
+import { openModal, useModalStack } from '@/shared/router/modal-stack';
 import { ModalShell } from '../presentation/modal-shell';
 
-const MODAL = 'shell-test';
+const TITLES: Record<string, string> = { first: 'Kategorie', second: 'Kolory' };
 
-const setup = () => {
-  openModal(MODAL);
-  render(
-    <ModalShell
-      modal={MODAL}
-      title="Kolory"
-      description="Wybierz kolor kategorii"
-      data-e2e="categories:delete-dialog"
-    >
-      <button type="button">Zawartość</button>
-    </ModalShell>,
-  );
+/** Renders whatever the URL stack holds, as the category popups do. */
+const Stack = () => (
+  <>
+    {useModalStack().map((modal) => (
+      <ModalShell
+        key={modal}
+        modal={modal}
+        title={TITLES[modal]!}
+        description={`Opis: ${TITLES[modal]}`}
+        data-e2e="categories:list-dialog"
+      >
+        <button type="button">Akcja</button>
+      </ModalShell>
+    ))}
+  </>
+);
+
+const setup = (...modals: string[]) => {
+  modals.forEach(openModal);
+  const user = userEvent.setup();
+  render(<Stack />);
+  return { user };
 };
 
-afterEach(() => window.history.replaceState(null, '', '/'));
+const dialog = (name: string) => screen.findByRole('dialog', { name });
+const gone = (name: string) =>
+  waitFor(() => expect(screen.queryByRole('dialog', { name })).toBeNull());
 
-describe('category modal frame', () => {
-  it('presents the title with its description and content', () => {
-    setup();
+describe('category popup frame', () => {
+  it('presents the title with its description and content', async () => {
+    setup('first');
 
-    expect(
-      screen.getByRole('dialog', { name: 'Kolory' }),
-    ).toHaveAccessibleDescription('Wybierz kolor kategorii');
-    expect(screen.getByRole('button', { name: 'Zawartość' })).toBeVisible();
-  });
-
-  it('puts the keyboard focus in the dialog itself', async () => {
-    setup();
-
-    await waitFor(() =>
-      expect(screen.getByRole('dialog', { name: 'Kolory' })).toHaveFocus(),
+    expect(await dialog('Kategorie')).toHaveAccessibleDescription(
+      'Opis: Kategorie',
     );
+    expect(screen.getByRole('button', { name: 'Akcja' })).toBeVisible();
   });
 
-  it('keeps the keyboard inside the dialog', async () => {
-    const user = userEvent.setup();
-    setup();
+  it('puts the keyboard focus on the popup itself', async () => {
+    setup('first');
+
+    const popup = await dialog('Kategorie');
+
+    await waitFor(() => expect(popup).toHaveFocus());
+  });
+
+  it('keeps the keyboard inside the popup', async () => {
+    const { user } = setup('first');
+    const popup = await dialog('Kategorie');
 
     await user.tab();
     await user.tab();
     await user.tab();
 
-    expect(screen.getByRole('dialog', { name: 'Kolory' })).toContainElement(
-      document.activeElement as HTMLElement,
-    );
+    expect(popup).toContainElement(document.activeElement as HTMLElement);
   });
 
-  it('leaves the URL modal stack when closed with the button', async () => {
-    setup();
-    expect(window.location.search).toContain(MODAL);
+  it('closes with the close button', async () => {
+    const { user } = setup('first');
+    await dialog('Kategorie');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
 
-    await waitFor(() => expect(window.location.search).not.toContain(MODAL));
+    await gone('Kategorie');
   });
 
-  it('leaves the URL modal stack on Escape', async () => {
-    setup();
-    expect(window.location.search).toContain(MODAL);
+  it('closes only the topmost popup on Escape', async () => {
+    const { user } = setup('first', 'second');
+    await dialog('Kolory');
 
-    await userEvent.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
 
-    await waitFor(() => expect(window.location.search).not.toContain(MODAL));
+    await gone('Kolory');
+    expect(await dialog('Kategorie')).toBeInTheDocument();
+  });
+
+  it('closes on the browser Back button', async () => {
+    setup('first');
+    await dialog('Kategorie');
+
+    window.history.back();
+
+    await gone('Kategorie');
   });
 });

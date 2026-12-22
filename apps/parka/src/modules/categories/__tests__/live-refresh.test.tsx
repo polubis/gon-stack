@@ -1,22 +1,16 @@
-import type { ReactNode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
+import { act, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
-import { Provider, useContext } from '../presentation/context';
-
-const FOOD = { id: 'c-1', name: 'Food', icon: 'cart', color: '#0f7a4f' };
-const TRAVEL = { id: 'c-2', name: 'Travel', icon: 'plane', color: '#2563eb' };
+  FOOD,
+  TRAVEL,
+  findRow,
+  openScreen,
+  rowNames,
+  stubApi,
+} from './categories-backend';
 
 class FakeEventSource {
+  static readonly CLOSED = 2;
   static last: FakeEventSource | undefined;
   onmessage: ((event: { data: string }) => void) | null = null;
   onopen: (() => void) | null = null;
@@ -24,66 +18,65 @@ class FakeEventSource {
     FakeEventSource.last = this;
   }
   close() {}
-  emit(event: object) {
-    this.onmessage?.({ data: JSON.stringify(event) });
-  }
 }
 
-const server = setupServer();
-let stored = [FOOD];
-
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
-  server.resetHandlers();
   vi.unstubAllGlobals();
   FakeEventSource.last = undefined;
-  stored = [FOOD];
 });
-afterAll(() => server.close());
 
 const setup = async () => {
   vi.stubGlobal('EventSource', FakeEventSource);
-  server.use(
-    http.get('/api/categories/', () =>
-      HttpResponse.json({ code: 200, data: stored }),
-    ),
-  );
-  const view = renderHook(
-    () => {
-      const ctx = useContext();
-      return { ctx, categories: ctx.useCategories() };
-    },
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <Provider>{children}</Provider>
-      ),
-    },
-  );
-  act(() => view.result.current.ctx.load());
-  await waitFor(() => expect(view.result.current.categories).toHaveLength(1));
+  const view = await openScreen(undefined, stubApi([FOOD]));
+  await findRow('Food');
   return view;
 };
 
-const changeFromOutside = (domain: 'time' | 'finance') =>
-  act(() => FakeEventSource.last?.emit({ domain }));
+const changedElsewhere = (domain: 'time' | 'finance') =>
+  act(() =>
+    FakeEventSource.last?.onmessage?.({ data: JSON.stringify({ domain }) }),
+  );
 
-describe('finance live refresh', () => {
-  it('shows a category added from another device without a reload', async () => {
-    const view = await setup();
+describe('categories changed on another device', () => {
+  it('appear without a reload', async () => {
+    const { api } = await setup();
 
-    stored = [FOOD, TRAVEL];
-    changeFromOutside('finance');
+    api.replaceStored([FOOD, TRAVEL]);
+    changedElsewhere('finance');
 
-    await waitFor(() => expect(view.result.current.categories).toHaveLength(2));
+    expect(await findRow('Travel')).toBeInTheDocument();
   });
 
-  it('ignores a change of the time domain', async () => {
-    const view = await setup();
+  it('are ignored when only tasks changed', async () => {
+    const { api } = await setup();
 
-    stored = [FOOD, TRAVEL];
-    changeFromOutside('time');
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    api.replaceStored([FOOD, TRAVEL]);
+    changedElsewhere('time');
 
-    expect(view.result.current.categories).toHaveLength(1);
+    await expect(
+      screen.findByRole('link', { name: /Travel/ }, { timeout: 200 }),
+    ).rejects.toThrow();
+  });
+
+  it('are caught up with after the connection comes back', async () => {
+    const { api } = await setup();
+    act(() => FakeEventSource.last?.onopen?.());
+    api.replaceStored([FOOD, TRAVEL]);
+
+    act(() => FakeEventSource.last?.onopen?.());
+
+    expect(await findRow('Travel')).toBeInTheDocument();
+  });
+
+  it('leave the list untouched, with no error, when the reload fails', async () => {
+    const { api } = await setup();
+
+    api.fail('GET');
+    changedElsewhere('finance');
+
+    await expect(
+      screen.findByRole('alert', {}, { timeout: 200 }),
+    ).rejects.toThrow();
+    await waitFor(() => expect(rowNames()).toEqual(['Food']));
   });
 });

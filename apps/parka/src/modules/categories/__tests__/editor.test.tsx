@@ -1,222 +1,180 @@
-import { useEffect } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { APP_ROUTER } from '@/shared/router/routes';
+import { COLORS } from '../configuration/constraints';
 import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
-import {
-  RouterProvider,
-  createMemoryHistory,
-  createRootRoute,
-  createRoute,
-  createRouter,
-} from '@tanstack/react-router';
-import { registerNavigator } from '@/shared/router/navigation';
-import { Provider, useContext } from '../presentation/context';
-import { Main } from '../presentation/editor';
+  FOOD,
+  findRow,
+  openScreen,
+  stubApi,
+  type Stored,
+} from './categories-backend';
 
-const FOOD = { id: 'c-1', name: 'Food', icon: 'cart', color: '#0f7a4f' };
-const TRAVEL = { id: 'c-2', name: 'Travel', icon: 'plane', color: '#2563eb' };
+const openNew = () => openScreen(APP_ROUTER.categoryNew());
 
-const server = setupServer();
+const openEdit = (id: string, initial?: Stored[]) =>
+  openScreen(`/app/categories/edit/?id=${id}`, stubApi(initial));
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => {
-  server.resetHandlers();
-  registerNavigator(null);
-});
-afterAll(() => server.close());
+const nameField = () => screen.findByRole('textbox', { name: /Nazwa/ });
 
-const Loader = () => {
-  const { load } = useContext();
-  useEffect(() => load(), [load]);
-  return null;
-};
-
-type Written = { method: string; body: Record<string, unknown> | null };
-
-const setup = async (path: string) => {
-  window.history.replaceState(null, '', path);
-  const push = vi.fn();
-  // Leaving the editor is recorded; modal URL steps behave like the browser.
-  registerNavigator({
-    push: (to, state) => {
-      if (to.startsWith(window.location.pathname)) {
-        window.history.pushState(state ?? null, '', to);
-        return;
-      }
-      push(to);
-    },
-    replace: (to, state) => window.history.replaceState(state ?? null, '', to),
-  });
-  const written: Written[] = [];
-  const record =
-    (method: string) =>
-    async ({ request }: { request: Request }) => {
-      const body = method === 'DELETE' ? null : await request.json();
-      written.push({ method, body: body as Written['body'] });
-      return HttpResponse.json({ code: 200, data: body });
-    };
-  server.use(
-    http.get('/api/categories/', () =>
-      HttpResponse.json({ code: 200, data: [FOOD, TRAVEL] }),
-    ),
-    http.post('/api/categories/', record('POST')),
-    http.put('/api/categories/:id/', record('PUT')),
-    http.delete('/api/categories/:id/', record('DELETE')),
-  );
-  const root = createRootRoute({
-    component: () => (
-      <Provider>
-        <Loader />
-        <Main />
-      </Provider>
-    ),
-  });
-  const page = createRoute({
-    getParentRoute: () => root,
-    path: '$',
-    component: () => null,
-  });
-  const router = createRouter({
-    routeTree: root.addChildren([page]),
-    trailingSlash: 'always',
-    history: createMemoryHistory({ initialEntries: [path] }),
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
-  return { push, written };
-};
+const button = (name: string) => screen.getByRole('button', { name });
 
 describe('new category form', () => {
-  it('creates the category and returns to the list', async () => {
-    const { push, written } = await setup('/app/categories/new/');
+  it('saves the typed name, picked color and icon', async () => {
+    const { user, api } = await openNew();
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: /Nazwa/ }),
-      'Kultura',
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj kategorię' }),
-    );
+    await user.type(await nameField(), ' Kultura ');
+    await user.click(screen.getByRole('button', { name: /Kolor/ }));
+    await user.click(button(`Kolor ${COLORS[2]}`));
+    await user.click(screen.getByRole('button', { name: /Ikona/ }));
+    await user.click(button('Kino'));
+    await user.click(button('Dodaj kategorię'));
 
-    await waitFor(() => expect(written).toHaveLength(1));
-    expect(written[0]?.body).toMatchObject({ name: 'Kultura' });
-    expect(push).toHaveBeenCalledWith('/app/categories/');
+    expect(await findRow('Kultura')).toBeInTheDocument();
+    await waitFor(() => expect(api.stored()).toHaveLength(3));
+    expect(api.stored()[2]).toMatchObject({
+      name: 'Kultura',
+      color: COLORS[2],
+      icon: 'film',
+    });
   });
 
-  it('asks for a name instead of saving an empty one', async () => {
-    const { push, written } = await setup('/app/categories/new/');
+  it('asks for a name instead of saving a blank one', async () => {
+    const { user, api } = await openNew();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj kategorię' }),
-    );
+    await user.type(await nameField(), '   ');
+    await user.click(button('Dodaj kategorię'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('alert')).toHaveTextContent(
       'Podaj nazwę kategorii.',
     );
-    expect(written).toHaveLength(0);
-    expect(push).not.toHaveBeenCalled();
+    expect(await nameField()).toBeInvalid();
+    expect(await nameField()).toHaveAccessibleDescription(
+      'Podaj nazwę kategorii.',
+    );
+    expect(api.stored()).toHaveLength(2);
   });
 
   it('refuses a name that another category already has', async () => {
-    const { written } = await setup('/app/categories/new/');
-    await screen.findByRole('textbox', { name: /Nazwa/ });
-    await waitFor(() => expect(written).toHaveLength(0));
+    const { user, api } = await openNew();
 
-    await userEvent.type(
-      screen.getByRole('textbox', { name: /Nazwa/ }),
-      'Food',
-    );
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj kategorię' }),
-    );
+    await user.type(await nameField(), 'Food');
+    await user.click(button('Dodaj kategorię'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
+    expect(screen.getByRole('alert')).toHaveTextContent(
       'Kategoria o takiej nazwie już istnieje.',
     );
-    expect(written).toHaveLength(0);
+    expect(api.stored()).toHaveLength(2);
   });
 
-  it('does not offer deletion for a category that does not exist yet', async () => {
-    await setup('/app/categories/new/');
+  it('stops the name at 40 characters', async () => {
+    const { user } = await openNew();
 
-    expect(screen.queryByRole('button', { name: /Usuń kategorię/ })).toBeNull();
+    await user.type(await nameField(), 'a'.repeat(45));
+
+    expect(await nameField()).toHaveValue('a'.repeat(40));
+  });
+
+  it('offers no deletion', async () => {
+    await openNew();
+
+    await nameField();
+
+    expect(screen.queryByRole('button', { name: 'Usuń kategorię' })).toBeNull();
+  });
+
+  it('returns to the list without saving when cancelled', async () => {
+    const { user, api } = await openNew();
+    await user.type(await nameField(), 'Kultura');
+
+    await user.click(screen.getByRole('link', { name: 'Anuluj' }));
+
+    expect(await findRow('Food')).toBeInTheDocument();
+    expect(api.stored()).toHaveLength(2);
   });
 });
 
 describe('edit category form', () => {
-  it('shows a skeleton-free form filled with the stored category', async () => {
-    await setup('/app/categories/edit/?id=c-1');
+  it('is filled with the stored category', async () => {
+    await openEdit('c-1');
 
     expect(
       await screen.findByRole('heading', { name: 'Edytuj: Food' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: /Nazwa/ })).toHaveValue('Food');
+    expect(await nameField()).toHaveValue('Food');
   });
 
-  it('saves the renamed category and returns to the list', async () => {
-    const { push, written } = await setup('/app/categories/edit/?id=c-1');
-    const name = await screen.findByRole('textbox', { name: /Nazwa/ });
+  it('saves under its own name without calling it a duplicate', async () => {
+    const { user } = await openEdit('c-1');
+    await nameField();
 
-    await userEvent.clear(name);
-    await userEvent.type(name, 'Jedzenie');
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Zapisz zmiany' }),
-    );
+    await user.click(button('Zapisz zmiany'));
 
-    await waitFor(() => expect(written).toHaveLength(1));
-    expect(written[0]).toMatchObject({
-      method: 'PUT',
-      body: { name: 'Jedzenie' },
+    expect(await findRow('Food')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps a default category translatable when its name is untouched', async () => {
+    const { user, api } = await openEdit('groceries', [
+      { ...FOOD, id: 'groceries', name: 'category.groceries' },
+    ]);
+    expect(await nameField()).toHaveValue('Spożywcze');
+
+    await user.click(screen.getByRole('button', { name: /Kolor/ }));
+    await user.click(button(`Kolor ${COLORS[3]}`));
+    await user.click(button('Zapisz zmiany'));
+
+    await waitFor(() => expect(api.stored()[0]?.color).toBe(COLORS[3]));
+    expect(api.stored()[0]?.name).toBe('category.groceries');
+  });
+
+  it('keeps a custom color selectable after picking a preset', async () => {
+    const { user } = await openEdit('c-1', [{ ...FOOD, color: '#123456' }]);
+    await nameField();
+    await user.click(screen.getByRole('button', { name: /Kolor/ }));
+    await user.click(button(`Kolor ${COLORS[1]}`));
+
+    await user.click(screen.getByRole('button', { name: /Kolor/ }));
+
+    expect(button('Kolor #123456')).toBeInTheDocument();
+  });
+
+  it('keeps the category when the deletion is cancelled', async () => {
+    const { user, api } = await openEdit('c-1');
+    await nameField();
+    await user.click(button('Usuń kategorię'));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Usunąć kategorię „Food”?',
     });
-    expect(push).toHaveBeenCalledWith('/app/categories/');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await nameField()).toHaveValue('Food');
+    expect(api.stored()).toHaveLength(2);
   });
 
-  it('allows saving under its own name', async () => {
-    const { written } = await setup('/app/categories/edit/?id=c-1');
-    await screen.findByRole('heading', { name: 'Edytuj: Food' });
+  it('explains that the category is gone and offers the list back', async () => {
+    await openEdit('missing');
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Zapisz zmiany' }),
-    );
+    const alert = await screen.findByRole('alert');
 
-    await waitFor(() => expect(written).toHaveLength(1));
+    expect(alert).toHaveTextContent('Nie znaleziono kategorii');
+    expect(alert).toHaveTextContent('CATEGORY_NOT_FOUND');
+    expect(
+      within(alert).getByRole('link', { name: 'Wróć do listy' }),
+    ).toHaveAttribute('href', '/app/categories/');
   });
 
-  it('deletes only after the confirmation', async () => {
-    const { push, written } = await setup('/app/categories/edit/?id=c-1');
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Usuń kategorię/ }),
-    );
+  it('finds a category created meanwhile after a retry', async () => {
+    const { user, api } = await openEdit('c-9');
+    await screen.findByRole('alert');
+    api.replaceStored([{ ...FOOD, id: 'c-9', name: 'Kultura' }]);
 
-    expect(written).toHaveLength(0);
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Usuń' }));
-
-    await waitFor(() =>
-      expect(written).toEqual([{ method: 'DELETE', body: null }]),
-    );
-    expect(push).toHaveBeenCalledWith('/app/categories/');
-  });
-
-  it('explains when the category is gone and offers the list back', async () => {
-    await setup('/app/categories/edit/?id=missing');
+    await user.click(button('Spróbuj ponownie'));
 
     expect(
-      await screen.findByText('Nie znaleziono kategorii'),
+      await screen.findByRole('heading', { name: 'Edytuj: Kultura' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Wróć do listy/ })).toHaveAttribute(
-      'href',
-      '/app/categories/',
-    );
   });
 });
