@@ -11,10 +11,12 @@ import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
 import type { BacklogTask, Task } from '../domain/models';
 import { progress, progressShare, stepName, stepOf } from '../domain/status';
 import { useContext } from './context';
+import { HoldFill } from './hold';
 import { viewTaskModal } from './modal-ids';
 import { RecurringMark } from './recurring-mark';
 import { stagger } from './stagger';
 import { TaskAvatar } from './task-avatar';
+import { FinishButton, useFinishHold } from './task-finish';
 import { TaskKey } from './task-key';
 import { TaskMenu } from './task-menu';
 
@@ -62,6 +64,7 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
   const position = current ? progress(current, statuses) : null;
   const started = current !== null && current !== 'open' && current !== 'done';
   const shimmer = useShimmer(started);
+  const finish = useFinishHold(task);
   return (
     <li
       aria-current={now ? 'time' : undefined}
@@ -102,13 +105,19 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
           />
         </span>
       ) : null}
+      <HoldFill
+        holding={finish.holding}
+        className={cn(!bleed && 'rounded-l-2xl')}
+      />
       {category ? (
         <span className={cn('relative shrink-0', !bleed && 'ml-3')}>
-          <TaskAvatar
-            category={category}
-            progress={position ? progressShare(position) : null}
-            priority={priority?.value ?? null}
-          />
+          <FinishButton task={task} hold={finish}>
+            <TaskAvatar
+              category={category}
+              progress={position ? progressShare(position) : null}
+              priority={priority?.value ?? null}
+            />
+          </FinishButton>
           {board?.recurringId != null ? <RecurringMark /> : null}
           {current && position ? (
             <span data-e2e={`time:task-step:${task.id}`} className="sr-only">
@@ -123,7 +132,7 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
           ) : null}
         </span>
       ) : null}
-      <div className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">
+      <div className="relative flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2">
         <button
           type="button"
           aria-label={`Szczegóły zadania: ${task.title}`}
@@ -140,7 +149,9 @@ export const TaskRow = ({ task, now, step, phase = 'idle', bleed }: Props) => {
           <RecurringMark labelled />
         ) : null}
       </div>
-      <div className={cn('flex items-center gap-1', !bleed && 'pr-0.5')}>
+      <div
+        className={cn('relative flex items-center gap-1', !bleed && 'pr-0.5')}
+      >
         <div className="flex shrink-0 flex-col items-end gap-0.5 py-2">
           <TaskKey
             taskKey={task.key}

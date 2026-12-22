@@ -38,6 +38,7 @@ const STRUCTURE_EMAIL = `e2e-time-structure-${Date.now()}@parka.test`;
 const RANGE_EMAIL = `e2e-time-range-${Date.now()}@parka.test`;
 const BAR_EMAIL = `e2e-time-backlog-bar-${Date.now()}@parka.test`;
 const TEMPLATES_EMAIL = `e2e-time-templates-${Date.now()}@parka.test`;
+const HOLD_EMAIL = `e2e-time-hold-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
 const ATTACHMENT_TEXT = 'Treść załącznika E2E';
 const LONG_TITLE = `Długi tytuł ${'x'.repeat(147)}`;
@@ -153,6 +154,39 @@ const commands = {
   'i register an account for the views': async (ctx) => {
     await registerAndConfirm(ctx, VIEWS_EMAIL, PASSWORD);
     await ctx.page.waitForLoadState('networkidle');
+  },
+
+  'i register an account for holding icons': async (ctx) => {
+    await registerAndConfirm(ctx, HOLD_EMAIL, PASSWORD);
+    await ctx.page.waitForLoadState('networkidle');
+  },
+
+  'holding the icon of a backlog task puts it on today as done': async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    const today = localDay(new Date());
+    await open(page, APP_ROUTER.time({ date: today }));
+    await getByE2e('time:add-trigger').click();
+    await getByE2e('time:add-option:backlog-new').click();
+    await getByE2e('time:backlog-name').fill('Przytrzymanie E2E');
+    await Promise.all([
+      synced(page, 'POST', 201),
+      getByE2e('time:backlog-save').click(),
+    ]);
+    await getByE2e('time:backlog-open').click();
+    await Promise.all([
+      synced(page, 'PUT', 200),
+      // Longer than the 1.5 s hold.
+      getByE2ePrefix('time:task-finish:').click({ delay: 1800 }),
+    ]);
+    await expect(getByE2e('time:backlog-empty')).toBeVisible();
+    await reload(page);
+    await getByE2e('time:modal-close:backlog').click();
+    await expect(
+      getByE2ePrefix('time:task-step:').filter({ hasText: 'Zrobione' }),
+    ).toHaveCount(1);
   },
 
   'i register an account for the backlog': async (ctx) => {
@@ -1542,5 +1576,12 @@ test('a saved template prefills a new task on the real backend', async ({
   await interpreter(commands, e2e)(
     ['i register an account for templates'],
     ['a saved template prefills a new task and survives a reload'],
+  );
+});
+
+test('holding a task icon finishes it on the real backend', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
+    ['i register an account for holding icons'],
+    ['holding the icon of a backlog task puts it on today as done'],
   );
 });

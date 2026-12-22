@@ -6,26 +6,27 @@ import { notify } from '../actions/notify';
 import { write } from '../actions/pending';
 import type { Task } from '../../domain/models';
 import { sortTasks } from '../../domain/schedule';
+import { DONE_NAME } from '../../domain/status';
 import { putTask } from '../../integration/repository';
 
-/** Gives a backlog task a day: it leaves the backlog and joins the board. */
+/** Gives a backlog task a day: it leaves the backlog and joins the board, `done` when it was finished there. */
 export const moveBacklogTask = (store: Store, bus: Bus) => {
   const { ofType, emit } = bus;
   return ofType('[TRIGGER]_MOVE_BACKLOG_TASK').pipe(
-    mergeMap(({ id, day, label }) => {
+    mergeMap(({ id, day, label, done }) => {
       const item = store.$backlog.get().find((t) => t.id === id);
       if (!item) return EMPTY;
       const task: Task = {
         ...item,
         day,
         at: null,
-        done: false,
+        done,
         inProgress: false,
         statusId: null,
         recurringId: null,
         recurringInterval: null,
       };
-      return [{ id, day, label, item, task }];
+      return [{ id, day, label, done, item, task }];
     }),
     tap(({ id, task }) => {
       store.$backlog.set(store.$backlog.get().filter((t) => t.id !== id));
@@ -34,12 +35,14 @@ export const moveBacklogTask = (store: Store, bus: Bus) => {
       if (horizon !== null && task.day <= horizon)
         store.$tasks.set(sortTasks([...store.$tasks.get(), task]));
     }),
-    concatMap(({ id, day, label, item, task }) =>
+    concatMap(({ id, day, label, done, item, task }) =>
       from(write(store, bus, () => putTask(task))).pipe(
         tap(() =>
           notify(store, {
             tone: 'success',
-            message: `Przeniesiono „${task.title}” na ${label}.`,
+            message: done
+              ? `Zadanie: ${DONE_NAME}.`
+              : `Przeniesiono „${task.title}” na ${label}.`,
           }),
         ),
         catchError((error: unknown) => {
@@ -51,7 +54,7 @@ export const moveBacklogTask = (store: Store, bus: Bus) => {
             code: 'BACKLOG_MOVE_FAILED',
             description: errorMessage(error),
             retry: () =>
-              emit('[TRIGGER]_MOVE_BACKLOG_TASK', { id, day, label }),
+              emit('[TRIGGER]_MOVE_BACKLOG_TASK', { id, day, label, done }),
           });
           return EMPTY;
         }),

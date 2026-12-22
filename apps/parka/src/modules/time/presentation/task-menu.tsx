@@ -13,7 +13,6 @@ import {
 import { cn } from '@repo/react-kit/cn';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import type { BacklogTask, Task } from '../domain/models';
-import { workflow } from '../domain/status';
 import { moveFocus } from './add-menu';
 import { useContext } from './context';
 import {
@@ -24,8 +23,9 @@ import {
   moveTaskModal,
 } from './modal-ids';
 import { TaskDeviceBadge } from './task-device';
-import { TaskStatusOptions, useHold } from './task-status-options';
-import { nextStepMessage } from './task-step';
+import { HoldFill, useHold } from './hold';
+import { TaskStatusOptions } from './task-status-options';
+import { finishMessage, nextStepMessage } from './task-step';
 
 const ITEM =
   'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
@@ -56,11 +56,7 @@ const StatusItem = ({
         'relative overflow-hidden select-none touch-manipulation',
       )}
     >
-      <span
-        aria-hidden="true"
-        data-holding={hold.holding}
-        className="pointer-events-none absolute inset-y-0 left-0 w-0 bg-brand/15 transition-[width] duration-0 data-[holding=true]:w-full data-[holding=true]:duration-1500 data-[holding=true]:ease-linear motion-reduce:hidden"
-      />
+      <HoldFill holding={hold.holding} />
       <ListChecks
         className="relative h-4 w-4 text-ink-soft"
         aria-hidden="true"
@@ -138,9 +134,7 @@ export const TaskMenu = ({ task }: { task: Task | BacklogTask }) => {
                   onOpen={() => setPicking(true)}
                   onFinish={() => {
                     setOpen(false);
-                    const steps = workflow(statuses);
-                    const last = steps[steps.length - 1]!;
-                    const next = nextStepMessage(board, last, statuses);
+                    const next = finishMessage(board, statuses);
                     updateTask(next.task, next.message);
                   }}
                 />
