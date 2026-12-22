@@ -1481,6 +1481,10 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
+      insert_recurring_expenses: {
+        Args: { p_days: string[]; p_rule_id: string };
+        Returns: string[];
+      };
       knowledge_exam_access: {
         Args: { p_password: string; p_reel: string; p_slug: string };
         Returns: Json;

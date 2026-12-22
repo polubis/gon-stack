@@ -109,15 +109,12 @@ export const replaceRuleItems = async (
   return data;
 };
 
-/** Instants of an occurrence: noon UTC keeps its day in every zone but the far ends. */
-const occurrenceInstant = (day: string): string => `${day}T12:00:00.000Z`;
-
 /**
  * Turns every occurrence of every rule that has come due (`<= today`, the
  * caller's day) into an ordinary expense. Safe to run any number of times and
- * from parallel requests: the unique (rule, occurrence) key makes a repeat
- * insert a no-op, and `last_materialized_date` only ever moves forward, so an
- * expense the user deleted is not created again.
+ * from parallel requests: a repeat insert is a no-op, and
+ * `last_materialized_date` only ever moves forward, so an expense the user
+ * deleted is not created again.
  */
 export const materializeRecurring = async (
   db: SupabaseServer,
@@ -143,36 +140,16 @@ export const materializeRecurring = async (
       const newest = due.at(-1);
       if (newest === undefined) return null;
 
-      const { data: inserted, error: insertError } = await db
-        .from('expenses')
-        .upsert(
-          due.map((day) => ({
-            user_id: userId,
-            id: `${row.id}:${day}`,
-            merchant: row.name,
-            date: occurrenceInstant(day),
-            amount: row.cost,
-            category_id: row.category_id,
-            payment_method: row.payment_method,
-            is_bill: true,
-            source: 'manual',
-            recurring_id: row.id,
-            occurrence_date: day,
-          })),
-          {
-            // id is rule:day, so pk and occurrence key match; one arbiter, parallel race stays no-op
-            onConflict: 'user_id,id',
-            ignoreDuplicates: true,
-          },
-        )
-        .select('occurrence_date');
+      // A function, not an upsert: it must ignore a conflict on either unique
+      // key of `expenses`, or a parallel request fails on the other one.
+      const { data: inserted, error: insertError } = await db.rpc(
+        'insert_recurring_expenses',
+        { p_rule_id: row.id, p_days: due },
+      );
       if (insertError) throw fromSupabaseError(insertError);
 
-      // Only rows this call really created: a parallel request that lost the race adds none.
-      const days = inserted
-        .map((e) => e.occurrence_date)
-        .filter((day): day is string => day !== null)
-        .sort();
+      // Only days this call really created: a parallel request that lost the race adds none.
+      const days = [...inserted].sort();
 
       // Each new expense gets its own copy of the products, so a later edit of the rule leaves it as is.
       const products = ruleItems.filter((i) => i.recurring_id === row.id);
