@@ -1,93 +1,99 @@
-import { useEffect } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { CategoriesDialog } from '../presentation/categories-dialog';
-import { Provider, useContext } from '../presentation/context';
+import { describe, expect, it } from 'vitest';
+import { openModal } from '@/shared/router/modal-stack';
+import { CategoryModals } from '../presentation/category-modals';
+import { CATEGORIES_LIST_MODAL } from '../presentation/modal-ids';
+import { FOOD, TRAVEL, findRow, rowNames, stubApi } from './categories-backend';
 
-const FOOD = { id: 'c-1', name: 'Food', icon: 'cart', color: '#0f7a4f' };
-const TRAVEL = { id: 'c-2', name: 'Travel', icon: 'plane', color: '#2563eb' };
-
-const server = setupServer();
-
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-const Loader = () => {
-  const { load } = useContext();
-  useEffect(() => load(), [load]);
-  return null;
+const setup = (api = stubApi()) => {
+  openModal(CATEGORIES_LIST_MODAL);
+  const user = userEvent.setup();
+  render(<CategoryModals />);
+  return { user, api };
 };
 
-const setup = async (response: () => Response) => {
-  server.use(http.get('/api/categories/', response));
-  window.history.replaceState(null, '', '/?modal=categories');
-  render(
-    <Provider>
-      <Loader />
-      <CategoriesDialog modal="categories" />
-    </Provider>,
-  );
-};
+const list = () => screen.findByRole('dialog', { name: 'Kategorie' });
 
-describe('categories list dialog', () => {
+describe('categories list popup', () => {
   it('lists every category as a link to its editor', async () => {
-    await setup(() => HttpResponse.json({ code: 200, data: [FOOD, TRAVEL] }));
+    setup(stubApi([TRAVEL, FOOD]));
 
-    const food = await screen.findByRole('link', {
-      name: 'Edytuj kategorię Food',
-    });
-    expect(food).toHaveAttribute('href', expect.stringContaining('c-1'));
-    expect(
-      screen.getByRole('link', { name: 'Edytuj kategorię Travel' }),
-    ).toBeInTheDocument();
+    expect(await findRow('Food')).toHaveAttribute(
+      'href',
+      '/app/categories/edit/?id=c-1',
+    );
+    expect(rowNames()).toEqual(['Food', 'Travel']);
   });
 
   it('invites to add the first category when there are none', async () => {
-    await setup(() => HttpResponse.json({ code: 200, data: [] }));
+    setup(stubApi([]));
 
     expect(
-      await screen.findByText('Nie masz jeszcze kategorii'),
+      await screen.findByRole('heading', {
+        name: 'Nie masz jeszcze kategorii',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Dodaj/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dodaj' })).toBeInTheDocument();
   });
 
-  it('shows a retryable error when loading fails', async () => {
-    await setup(() => HttpResponse.json({ code: 500, message: 'boom' }));
+  it('shows a coded error and recovers on retry', async () => {
+    const api = stubApi();
+    api.fail('GET');
+    const { user } = setup(api);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('CATEGORIES_LOAD');
+    api.recover();
 
-    expect(
-      await screen.findByText('Nie udało się wczytać kategorii'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('CATEGORIES_LOAD')).toBeInTheDocument();
+    await user.click(
+      within(alert).getByRole('button', { name: 'Spróbuj ponownie' }),
+    );
 
-    server.use(
-      http.get('/api/categories/', () =>
-        HttpResponse.json({ code: 200, data: [FOOD] }),
-      ),
+    expect(await findRow('Food')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('adds a category in a form stacked over the list', async () => {
+    const { user } = setup();
+    await findRow('Food');
+
+    await user.click(screen.getByRole('button', { name: 'Dodaj' }));
+    const form = await screen.findByRole('dialog', { name: 'Nowa kategoria' });
+    await user.type(
+      within(form).getByRole('textbox', { name: /Nazwa/ }),
+      'Kultura',
     );
-    await userEvent.click(
-      screen.getByRole('button', { name: /ponów|spróbuj/i }),
+    await user.click(
+      within(form).getByRole('button', { name: 'Dodaj kategorię' }),
     );
+
+    expect(await findRow('Kultura')).toBeInTheDocument();
+    expect(await list()).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Nowa kategoria' })).toBeNull();
+  });
+
+  it('closes only the stacked form on Escape', async () => {
+    const { user } = setup();
+    await findRow('Food');
+    await user.click(screen.getByRole('button', { name: 'Dodaj' }));
+    await screen.findByRole('dialog', { name: 'Nowa kategoria' });
+
+    await user.keyboard('{Escape}');
 
     await waitFor(() =>
       expect(
-        screen.getByRole('link', { name: 'Edytuj kategorię Food' }),
-      ).toBeInTheDocument(),
+        screen.queryByRole('dialog', { name: 'Nowa kategoria' }),
+      ).toBeNull(),
     );
+    expect(await list()).toBeInTheDocument();
   });
 
-  it('stacks the new category form in the URL when adding', async () => {
-    await setup(() => HttpResponse.json({ code: 200, data: [FOOD] }));
-    await screen.findByRole('link', { name: 'Edytuj kategorię Food' });
+  it('closes with its close button', async () => {
+    const { user } = setup();
+    await findRow('Food');
 
-    await userEvent.click(screen.getByRole('button', { name: /Dodaj/ }));
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
 
-    expect(window.location.search).toContain('modal=categories');
-    expect(
-      new URLSearchParams(window.location.search).getAll('modal'),
-    ).toHaveLength(2);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 });

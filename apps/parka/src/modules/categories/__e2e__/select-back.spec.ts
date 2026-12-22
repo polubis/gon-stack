@@ -23,11 +23,13 @@ const openForm = async (page: Page, path: string): Promise<void> => {
   });
   await page.goto(path);
   await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(200);
 };
 
 const commands = {
-  'i open the new category form': ({ page }) => openForm(page, NEW_CATEGORY),
+  'i open the new category form': async ({ page, getByE2e }) => {
+    await openForm(page, NEW_CATEGORY);
+    await expect(getByE2e('categories:form-name')).toBeVisible();
+  },
   'i open the icon select': async ({ getByE2e }) => {
     await getByE2e('categories:form-icons').click();
   },
@@ -71,9 +73,8 @@ const commands = {
     expect(box?.height).toBe(view.height);
     await expect(getByE2e('categories:form-icon-search')).toBeVisible();
   },
-  'the icon list scrolls with the whole picker': async ({ page }) => {
-    const dialog = page.getByRole('dialog', { name: 'Ikona' });
-    const icon = dialog.locator('[data-e2e^="categories:form-icon:"]').first();
+  'the icon list scrolls with the whole picker': async ({ getByE2e }) => {
+    const icon = getByE2e('categories:form-icon:cart');
     const scrollers = await icon.evaluate((el) => {
       let count = 0;
       for (let p = el.parentElement; p; p = p.parentElement) {

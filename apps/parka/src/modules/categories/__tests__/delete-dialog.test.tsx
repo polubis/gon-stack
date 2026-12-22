@@ -6,6 +6,7 @@ import { DeleteDialog } from '../presentation/delete-dialog';
 const setup = () => {
   const onConfirm = vi.fn();
   const onClose = vi.fn();
+  const user = userEvent.setup();
   render(
     <DeleteDialog
       modal="delete"
@@ -14,7 +15,7 @@ const setup = () => {
       onClose={onClose}
     />,
   );
-  return { onConfirm, onClose };
+  return { user, onConfirm, onClose };
 };
 
 describe('category delete confirmation', () => {
@@ -23,34 +24,43 @@ describe('category delete confirmation', () => {
 
     expect(
       screen.getByRole('dialog', { name: 'Usunąć kategorię „Food”?' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/używanej przez wydatki lub limity nie da się usunąć/),
-    ).toBeInTheDocument();
+    ).toHaveAccessibleDescription(
+      /używanej przez wydatki lub limity nie da się usunąć/,
+    );
   });
 
   it('deletes only after the confirm button', async () => {
-    const { onConfirm, onClose } = setup();
+    const { user, onConfirm, onClose } = setup();
+    expect(onConfirm).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Usuń' }));
+    await user.click(screen.getByRole('button', { name: 'Usuń' }));
 
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('keeps the category when cancelled', async () => {
-    const { onConfirm, onClose } = setup();
+  it('can be confirmed with the keyboard', async () => {
+    const { user, onConfirm } = setup();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+    screen.getByRole('button', { name: 'Usuń' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the category when cancelled', async () => {
+    const { user, onConfirm, onClose } = setup();
+
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('closes on Escape without deleting', async () => {
-    const { onConfirm, onClose } = setup();
+    const { user, onConfirm, onClose } = setup();
 
-    await userEvent.keyboard('{Escape}');
+    await user.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();

@@ -1,102 +1,108 @@
-import { useEffect } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Provider, useContext } from '../presentation/context';
-import { Main } from '../presentation/main';
+import { screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import {
+  findRow,
+  openScreen,
+  rowNames,
+  stubApi,
+  type Stored,
+} from './categories-backend';
 
-const GROCERIES = {
-  id: 'groceries',
-  name: 'category.groceries',
+const stored = (name: string): Stored => ({
+  id: name,
+  name,
   icon: 'cart',
   color: '#0f7a4f',
-};
+});
 
-const server = setupServer();
+const defaults = [
+  'groceries',
+  'transport',
+  'bills',
+  'fun',
+  'health',
+  'other',
+].map((slug) => ({ ...stored(slug), name: `category.${slug}` }));
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
+const open = (initial: Stored[]) => openScreen(undefined, stubApi(initial));
 
-const Loader = () => {
-  const { load } = useContext();
-  useEffect(() => load(), [load]);
-  return null;
-};
-
-const setup = (stored: object[]) => {
-  const created: { name: string }[] = [];
-  server.use(
-    http.get('/api/categories/', () =>
-      HttpResponse.json({ code: 200, data: stored }),
-    ),
-    http.post('/api/categories/', async ({ request }) => {
-      const body = (await request.json()) as { name: string };
-      created.push(body);
-      return HttpResponse.json({ code: 201, data: body });
-    }),
-  );
-  render(
-    <Provider>
-      <Loader />
-      <Main />
-    </Provider>,
-  );
-  return created;
-};
+const suggestions = () =>
+  screen.queryByRole('heading', { name: 'Sugerowane kategorie' });
 
 describe('categories screen', () => {
-  it('suggests only the defaults that are still missing', async () => {
-    const created = setup([GROCERIES]);
-    await screen.findByRole('link', { name: /Edytuj kategorię/ });
+  it('lists categories alphabetically by the name the user sees', async () => {
+    await open([stored('Żłobek'), defaults[0]!, stored('Auto')]);
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj wszystkie' }),
-    );
+    await findRow('Auto');
 
-    await waitFor(() => expect(created).toHaveLength(5));
-    expect(created.map((c) => c.name)).not.toContain('category.groceries');
+    expect(rowNames()).toEqual(['Auto', 'Spożywcze', 'Żłobek']);
   });
 
-  it('invites to add a category when there are none', async () => {
-    setup([]);
+  it('links every row to its editor and the header to a new one', async () => {
+    await open([stored('Food')]);
+
+    expect(await findRow('Food')).toHaveAttribute(
+      'href',
+      '/app/categories/edit/?id=Food',
+    );
+    expect(screen.getByRole('link', { name: 'Dodaj' })).toHaveAttribute(
+      'href',
+      '/app/categories/new/',
+    );
+  });
+
+  it('invites to add the first category when there are none', async () => {
+    await open([]);
 
     expect(
-      await screen.findByText('Nie masz jeszcze kategorii'),
+      await screen.findByRole('heading', {
+        name: 'Nie masz jeszcze kategorii',
+      }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /Dodaj kategorię/ }),
-    ).toBeInTheDocument();
+      screen.getByRole('link', { name: 'Dodaj kategorię' }),
+    ).toHaveAttribute('href', '/app/categories/new/');
   });
 
-  it('adds every suggested category with one click', async () => {
-    const created = setup([]);
-    await screen.findByText('Nie masz jeszcze kategorii');
+  it('adds one suggested category and stops suggesting it', async () => {
+    const { user } = await open([]);
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Dodaj wszystkie' }),
-    );
+    await user.click(await screen.findByRole('button', { name: 'Transport' }));
 
-    await waitFor(() => expect(created).toHaveLength(6));
+    expect(await findRow('Transport')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Transport' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Zdrowie' })).toBeVisible();
   });
 
-  it('hides suggestions once every default exists', async () => {
-    setup(
-      ['groceries', 'transport', 'bills', 'fun', 'health', 'other'].map(
-        (slug) => ({
-          ...GROCERIES,
-          id: slug,
-          name: `category.${slug}`,
-        }),
-      ),
-    );
+  it('adds only the missing suggestions with one click', async () => {
+    const { user } = await open([defaults[0]!]);
+    await findRow('Spożywcze');
 
-    await screen.findAllByRole('link', { name: /Edytuj kategorię/ });
+    await user.click(screen.getByRole('button', { name: 'Dodaj wszystkie' }));
 
-    expect(
-      screen.queryByRole('heading', { name: 'Sugerowane kategorie' }),
-    ).toBeNull();
+    await waitFor(() => expect(rowNames()).toHaveLength(6));
+    expect(rowNames().filter((name) => name === 'Spożywcze')).toHaveLength(1);
+    expect(suggestions()).toBeNull();
+  });
+
+  it('suggests nothing once every default exists', async () => {
+    await open(defaults);
+
+    await findRow('Inne');
+
+    expect(suggestions()).toBeNull();
+  });
+
+  it('suggests nothing until the list has loaded', async () => {
+    const api = stubApi([stored('Food')]);
+    const release = api.holdList();
+    await openScreen(undefined, api);
+
+    expect(suggestions()).toBeNull();
+    expect(rowNames()).toEqual([]);
+
+    release();
+    expect(await findRow('Food')).toBeInTheDocument();
+    expect(suggestions()).toBeInTheDocument();
   });
 });
