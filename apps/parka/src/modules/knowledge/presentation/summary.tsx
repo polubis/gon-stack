@@ -2,13 +2,13 @@ import { Ring } from '@/shared/ui/ring';
 import { HeroStat } from '@/shared/ui/stats';
 import type { KnowledgeSummary as SummaryStats } from '../domain/learning';
 
-/** Summary card on the obsidian hero: finished vs unfinished topics. */
+/**
+ * Summary card on the obsidian hero: progress of the picked catalog in reels,
+ * the same measure as its bar in the statistics, so partly read topics count.
+ */
 export const Summary = ({ summary }: { summary: SummaryStats }) => {
-  const unfinished = summary.topics - summary.doneTopics;
-  const pct =
-    summary.topics === 0
-      ? 0
-      : Math.round((summary.doneTopics / summary.topics) * 100);
+  const { reels, doneReels } = summary;
+  const pct = reels === 0 ? 0 : Math.round((doneReels / reels) * 100);
   return (
     <div
       data-e2e="knowledge:summary"
@@ -18,7 +18,7 @@ export const Summary = ({ summary }: { summary: SummaryStats }) => {
         <Ring
           surface="hero"
           pct={pct}
-          label={`Ukończono ${pct}% tematów (${summary.doneTopics} z ${summary.topics})`}
+          label={`Ukończono ${pct}% rolek (${doneReels} z ${reels})`}
           className="size-28 md:size-32"
         >
           <span
@@ -29,18 +29,18 @@ export const Summary = ({ summary }: { summary: SummaryStats }) => {
           </span>
         </Ring>
         <div className="min-w-0">
-          <p className="text-sm text-on-hero-soft">Ukończone tematy</p>
+          <p className="text-sm text-on-hero-soft">Ukończone rolki</p>
           <p className="animate-rise text-4xl font-semibold tracking-tight tabular-nums motion-reduce:animate-none md:text-5xl">
-            {summary.doneTopics} z {summary.topics}
+            {doneReels} z {reels}
           </p>
         </div>
       </div>
       <dl className="grid grid-cols-3 divide-x divide-hero-line border-t border-hero-line pt-4">
         {(
           [
-            ['Wszystkie', summary.topics, 'knowledge:total'],
-            ['Ukończone', summary.doneTopics, 'knowledge:done'],
-            ['Nieukończone', unfinished, 'knowledge:unfinished'],
+            ['Wszystkie', reels, 'knowledge:total'],
+            ['Ukończone', doneReels, 'knowledge:done'],
+            ['Nieukończone', reels - doneReels, 'knowledge:unfinished'],
           ] as const
         ).map(([label, value, id]) => (
           <HeroStat key={label} label={label}>
