@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
@@ -16,18 +16,26 @@ const mp3 = (name: string, frames = 20) => ({
   ),
 });
 
-const played = (page: import('@playwright/test').Page) =>
-  page.evaluate(() => (window as unknown as { played: number }).played);
+type Plays = { custom: number; builtIn: number };
+
+const plays = (page: Page) =>
+  page.evaluate(() => (window as unknown as { plays: Plays }).plays);
 
 const commands = {
-  'the browser counts custom sound plays': async ({ page }) => {
+  'the browser counts played sounds': async ({ page }) => {
     await page.addInitScript(() => {
-      const w = window as unknown as { played: number };
-      w.played = 0;
-      const start = AudioBufferSourceNode.prototype.start;
+      const w = window as unknown as { plays: Plays };
+      w.plays = { custom: 0, builtIn: 0 };
+      // Uploaded files play from a buffer, built-in effects from oscillators.
+      const buffer = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        w.played += 1;
-        return start.apply(this, args);
+        w.plays.custom += 1;
+        return buffer.apply(this, args);
+      };
+      const oscillator = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        w.plays.builtIn += 1;
+        return oscillator.apply(this, args);
       };
     });
   },
@@ -48,7 +56,7 @@ const commands = {
     );
   },
   'it plays at once': async ({ page }) => {
-    await expect.poll(() => played(page)).toBe(1);
+    await expect.poll(async () => (await plays(page)).custom).toBe(1);
   },
   'it is still applied after a reload': async ({ page, getByE2e }) => {
     await page.reload();
@@ -87,30 +95,51 @@ const commands = {
     await expect(getByE2e('settings:sound-name:create')).toHaveCount(0);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   },
-  'the default sound plays again': async ({ page, getByE2e }) => {
-    const before = await played(page);
+  'playing the create sound uses the built-in one': async ({
+    page,
+    getByE2e,
+  }) => {
+    const before = await plays(page);
     await getByE2e('settings:sound-play:create').click();
-    await page.waitForTimeout(300);
-    expect(await played(page)).toBe(before);
+    await expect
+      .poll(async () => (await plays(page)).builtIn)
+      .toBeGreaterThan(before.builtIn);
+    expect((await plays(page)).custom).toBe(before.custom);
   },
 } satisfies CommandRegistry<Ctx>;
 
 test.use({ viewport: { width: 1440, height: 900 }, video: 'on' });
 
 test.describe('custom sounds', () => {
-  test('a user uploads, applies and removes a custom sound', async ({
+  test('an uploaded sound plays at once and survives a reload', async ({
     e2e,
   }) => {
     await interpreter(commands, e2e)(
-      ['the browser counts custom sound plays'],
+      ['the browser counts played sounds'],
       ['i open the settings'],
       ['i upload an mp3 for the create sound'],
       ['it plays at once'],
       ['it is still applied after a reload'],
+    );
+  });
+
+  test('a wrong or oversized file is refused', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i open the settings'],
       ['a wrong file is refused with a message'],
       ['an oversized file is refused with a message'],
+    );
+  });
+
+  test('removing a custom sound brings back the built-in one', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['the browser counts played sounds'],
+      ['i open the settings'],
+      ['i upload an mp3 for the create sound'],
       ['i remove it and the alert warns about the default sound'],
-      ['the default sound plays again'],
+      ['playing the create sound uses the built-in one'],
     );
   });
 });

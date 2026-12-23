@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -12,202 +12,159 @@ import {
   it,
   vi,
 } from 'vitest';
-import { Provider, useContext } from '../presentation/context';
-
-const SETTINGS = {
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: false,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [],
-};
-
-const SUBSCRIPTION = {
-  endpoint: 'https://push.example.com/send/abc',
-  keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
-};
-
-/** Browser with Web Push; `answer` is what the user picks in the prompt. */
-const stubBrowser = (answer: NotificationPermission, subscribed = false) => {
-  let current: object | null = subscribed
-    ? { unsubscribe: vi.fn(async () => true) }
-    : null;
-  const pushManager = {
-    getSubscription: vi.fn(async () => current),
-    subscribe: vi.fn(async () => {
-      current = {
-        toJSON: () => SUBSCRIPTION,
-        unsubscribe: vi.fn(async () => {
-          current = null;
-          return true;
-        }),
-      };
-      return current;
-    }),
-  };
-  const registration = { pushManager };
-  vi.stubGlobal('PushManager', class {});
-  vi.stubGlobal('Notification', {
-    permission: subscribed ? 'granted' : 'default',
-    requestPermission: vi.fn(async () => answer),
-  });
-  Object.defineProperty(navigator, 'serviceWorker', {
-    configurable: true,
-    value: {
-      getRegistration: vi.fn(async () => registration),
-      register: vi.fn(async () => registration),
-      ready: Promise.resolve(registration),
-    },
-  });
-};
+import { Main } from '../presentation/main';
+import { removePushBrowser, stubPushBrowser } from './push-browser-stub';
+import { failure, settings, settingsBackend } from './settings-backend';
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+beforeEach(() => vi.stubEnv('PUBLIC_PARKA_VAPID_PUBLIC_KEY', 'BAAA'));
+afterEach(() => {
+  server.resetHandlers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  removePushBrowser();
+});
 afterAll(() => server.close());
 
-const stubApi = () => {
-  const calls: { url: string; method: string; body?: unknown }[] = [];
+const openSettings = ({
+  pushSaved = false,
+  registrationFails = false,
+} = {}) => {
+  const initial = settings();
+  initial.notifications.push = pushSaved;
+  const backend = settingsBackend(initial);
+  const registration = { failing: registrationFails, attempts: 0 };
   server.use(
-    http.all('/api/*', async ({ request }) => {
-      const { pathname } = new URL(request.url);
-      const text = await request.text();
-      const body = text ? (JSON.parse(text) as unknown) : undefined;
-      calls.push({ url: pathname, method: request.method, body });
-      if (pathname.includes('/api/push/'))
-        return HttpResponse.json({ code: 200, ok: true });
-      if (pathname.includes('/api/avatar/'))
-        return HttpResponse.json({ code: 200, data: null });
-      return HttpResponse.json({
-        code: 200,
-        data: request.method === 'PUT' ? body : SETTINGS,
-      });
+    ...backend.handlers,
+    http.put('/api/push/', () => {
+      registration.attempts += 1;
+      return registration.failing
+        ? failure('Push nie działa')
+        : HttpResponse.json({ code: 200, ok: true });
     }),
   );
-  return calls;
+  return { backend, registration, view: render(<Main />) };
 };
 
-const setup = async () => {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <Provider>{children}</Provider>
-  );
-  const view = renderHook(
-    () => {
-      const ctx = useContext();
-      return {
-        ctx,
-        settings: ctx.useSettings(),
-        push: ctx.usePush(),
-        notice: ctx.useNotice(),
-      };
-    },
-    { wrapper },
-  );
-  act(() => view.result.current.ctx.load());
-  await waitFor(() => expect(view.result.current.settings).not.toBeNull());
-  await waitFor(() => expect(view.result.current.push).not.toBe('checking'));
-  return view;
+const toggle = () =>
+  screen.findByRole('switch', { name: 'Powiadomienia push' });
+const enabledToggle = async () => {
+  const control = await toggle();
+  await waitFor(() => expect(control).toBeEnabled());
+  return control;
 };
 
 describe('push notifications setting', () => {
-  beforeEach(() => vi.stubEnv('PUBLIC_PARKA_VAPID_PUBLIC_KEY', 'BAAA'));
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-    Reflect.deleteProperty(navigator, 'serviceWorker');
+  it('turns on once the user allows notifications, and stays on', async () => {
+    stubPushBrowser({ answer: 'granted' });
+    const { view } = openSettings();
+
+    await userEvent.click(await enabledToggle());
+    await waitFor(async () => expect(await toggle()).toBeChecked());
+    view.unmount();
+    vi.stubGlobal('Notification', { permission: 'granted' });
+    render(<Main />);
+
+    await waitFor(async () => expect(await toggle()).toBeChecked());
   });
 
-  it('turns on: asks permission, subscribes and saves', async () => {
-    stubBrowser('granted');
-    const calls = stubApi();
-    const view = await setup();
-    await waitFor(() => expect(view.result.current.push).toBe('off'));
-
-    act(() => view.result.current.ctx.togglePush(true));
-
-    await waitFor(() => expect(view.result.current.push).toBe('on'));
-    await waitFor(() =>
-      expect(view.result.current.settings?.notifications.push).toBe(true),
-    );
-    expect(calls.find((c) => c.url.includes('/api/push/'))).toMatchObject({
-      body: SUBSCRIPTION,
-    });
-  });
-
-  it('stays off and reports the error when the user denies the permission', async () => {
-    stubBrowser('denied');
-    stubApi();
-    const view = await setup();
-
-    act(() => view.result.current.ctx.togglePush(true));
-
-    await waitFor(() => expect(view.result.current.notice?.tone).toBe('error'));
-    expect(view.result.current.notice).toMatchObject({
-      code: 'PUSH_PERMISSION_DENIED',
-    });
-    expect(view.result.current.push).toBe('blocked');
-    expect(view.result.current.settings?.notifications.push).toBe(false);
-  });
-
-  it('turns off: unsubscribes the device and saves the choice', async () => {
-    stubBrowser('granted', true);
-    stubApi();
-    const view = await setup();
-    await waitFor(() => expect(view.result.current.push).toBe('on'));
-
-    act(() => view.result.current.ctx.togglePush(false));
-
-    await waitFor(() => expect(view.result.current.push).toBe('off'));
-    await waitFor(() =>
-      expect(view.result.current.settings?.notifications.push).toBe(false),
-    );
-  });
-
-  it('keeps push on after the browser lost the subscription', async () => {
-    stubBrowser('granted');
-    vi.stubGlobal('Notification', {
+  it('turns off and unsubscribes this device', async () => {
+    const browser = stubPushBrowser({
       permission: 'granted',
-      requestPermission: vi.fn(async () => 'granted'),
+      subscribed: true,
     });
-    const calls = stubApi();
-    server.use(
-      http.get('/api/settings/', () =>
-        HttpResponse.json({
-          code: 200,
-          data: {
-            ...SETTINGS,
-            notifications: { ...SETTINGS.notifications, push: true },
-          },
-        }),
-      ),
+    openSettings({ pushSaved: true });
+    const control = await enabledToggle();
+    await waitFor(() => expect(control).toBeChecked());
+
+    await userEvent.click(control);
+
+    await waitFor(() => expect(control).not.toBeChecked());
+    expect(browser.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('restores a subscription the browser lost, keeping push on', async () => {
+    const browser = stubPushBrowser({ permission: 'granted' });
+    openSettings({ pushSaved: true });
+
+    const control = await enabledToggle();
+
+    await waitFor(() => expect(control).toBeChecked());
+    expect(browser.pushManager.subscribe).toHaveBeenCalled();
+  });
+
+  it('shows off without complaint when the restore fails', async () => {
+    stubPushBrowser({ permission: 'granted' });
+    const { registration } = openSettings({
+      pushSaved: true,
+      registrationFails: true,
+    });
+
+    const control = await enabledToggle();
+    await waitFor(() => expect(registration.attempts).toBe(1));
+
+    expect(control).not.toBeChecked();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('blocks the switch and explains when the user denies permission', async () => {
+    stubPushBrowser({ answer: 'denied' });
+    openSettings();
+
+    await userEvent.click(await enabledToggle());
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('PUSH_PERMISSION_DENIED');
+    expect(
+      screen.queryByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeNull();
+    expect(await toggle()).toBeDisabled();
+    expect(
+      screen.getByText(/Powiadomienia są zablokowane w przeglądarce/),
+    ).toBeVisible();
+  });
+
+  it('offers a retry when turning on fails', async () => {
+    stubPushBrowser({ answer: 'granted' });
+    const { registration } = openSettings({ registrationFails: true });
+    await userEvent.click(await enabledToggle());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nie udało się włączyć powiadomień push');
+    expect(alert).toHaveTextContent('PUSH_TOGGLE_FAILED');
+    expect(alert).toHaveTextContent('Push nie działa');
+    expect(await toggle()).not.toBeChecked();
+    registration.failing = false;
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     );
-    const view = await setup();
 
-    await waitFor(() => expect(view.result.current.push).toBe('on'));
-    expect(view.result.current.settings?.notifications.push).toBe(true);
-    expect(calls.find((c) => c.url.includes('/api/push/'))).toMatchObject({
-      body: SUBSCRIPTION,
-    });
+    await waitFor(async () => expect(await toggle()).toBeChecked());
   });
 
-  it('reports an unsupported browser', async () => {
-    stubApi();
-    const view = await setup();
+  it('explains that this browser cannot push', async () => {
+    openSettings();
 
-    expect(view.result.current.push).toBe('unsupported');
+    const hint = await screen.findByText(
+      /Ta przeglądarka nie obsługuje powiadomień push/,
+    );
+
+    expect(hint).toBeVisible();
+    expect(await toggle()).toBeDisabled();
   });
 
-  it('reports a missing server key', async () => {
+  it('explains that the server has no push key', async () => {
     vi.stubEnv('PUBLIC_PARKA_VAPID_PUBLIC_KEY', '');
-    stubBrowser('granted');
-    stubApi();
-    const view = await setup();
+    stubPushBrowser();
+    openSettings();
 
-    expect(view.result.current.push).toBe('unconfigured');
+    const hint = await screen.findByText(
+      'Powiadomienia push nie są skonfigurowane na serwerze.',
+    );
+
+    expect(hint).toBeVisible();
+    expect(await toggle()).toBeDisabled();
   });
 });

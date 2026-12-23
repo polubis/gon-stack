@@ -1,6 +1,5 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -12,167 +11,166 @@ import {
   it,
 } from 'vitest';
 import { Main } from '../presentation/main';
+import { device, settings, settingsBackend } from './settings-backend';
 
-const NO_DETAILS = {
-  model: null,
-  os: null,
-  browser: null,
-  screen: null,
-  customName: null,
-  avatar: null,
+const PHONE = {
+  model: 'SM-S918B',
+  os: 'Android 14',
+  browser: 'Chrome',
+  screen: '412×915',
 };
-
-const settings = () => ({
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: true,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [
-    {
-      ...NO_DETAILS,
-      id: 'device-aaaa-a3f9',
-      name: 'Chrome on Android',
-      type: 'mobile',
-      model: 'SM-S918B',
-      os: 'Android 14',
-      browser: 'Chrome',
-      screen: '412×915',
-    },
-    {
-      ...NO_DETAILS,
-      id: 'device-bbbb-77c1',
-      name: 'Chrome on Android',
-      type: 'mobile',
-      model: 'SM-S918B',
-      os: 'Android 14',
-      browser: 'Chrome',
-      screen: '412×915',
-      customName: 'Telefon Ani',
-    },
-  ],
-});
+const BUILT_NAME = 'SM-S918B · Android 14 · Chrome';
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() =>
+  window.localStorage.setItem('parka:device-id', 'device-aaaa-a3f9'),
+);
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-let saved: ReturnType<typeof settings> | null = null;
+const openSettings = () => {
+  const backend = settingsBackend(
+    settings({
+      devices: [
+        device({ id: 'device-aaaa-a3f9', ...PHONE }),
+        device({
+          id: 'device-bbbb-77c1',
+          ...PHONE,
+          customName: 'Telefon Ani',
+        }),
+      ],
+    }),
+  );
+  server.use(...backend.handlers);
+  return { backend, view: render(<Main />) };
+};
+
+/** The list item of the device with this short id. */
+const row = async (shortId: string) => {
+  await screen.findByRole('heading', { name: 'Urządzenia' });
+  return screen
+    .getAllByRole('listitem')
+    .find((item) => within(item).queryByText(new RegExp(`^${shortId}`)))!;
+};
+
+const nameField = async (shortId: string) =>
+  within(await row(shortId)).getByRole('textbox', {
+    name: `Nazwa urządzenia ${BUILT_NAME}`,
+  });
+
+const identifyButton = () =>
+  screen.getByRole('button', { name: 'Rozpoznaj to urządzenie' });
 
 describe('device recognition in settings', () => {
-  beforeEach(() => {
-    saved = null;
-    window.localStorage.setItem('parka:device-id', 'device-aaaa-a3f9');
-    server.use(
-      http.get('/api/settings/', () =>
-        HttpResponse.json({ code: 200, data: settings() }),
-      ),
-      http.put('/api/settings/', async ({ request }) => {
-        saved = (await request.json()) as ReturnType<typeof settings>;
-        return HttpResponse.json({ code: 200, data: saved });
-      }),
-    );
-  });
-  afterEach(() => window.localStorage.clear());
+  it('names a device by model, system and browser with its short id', async () => {
+    openSettings();
 
-  const row = async (label: string) =>
-    (await screen.findByText(label)).closest('li')!;
+    const first = await row('#a3f9');
 
-  it('names a device by its model, system and browser with its short id', async () => {
-    render(<Main />);
-    const first = await row('SM-S918B · Android 14 · Chrome');
-
-    expect(
-      within(first).getByText('SM-S918B · Android 14 · Chrome'),
-    ).toBeInTheDocument();
-    expect(within(first).getByText(/#a3f9/)).toBeInTheDocument();
-    expect(within(first).getByText(/412×915/)).toBeInTheDocument();
+    expect(within(first).getByText(BUILT_NAME)).toBeVisible();
+    expect(within(first).getByText(/412×915/)).toBeVisible();
   });
 
   it('shows the custom name instead of the built one', async () => {
-    render(<Main />);
-    const second = await row('Telefon Ani');
+    openSettings();
 
-    expect(within(second).getByText('Telefon Ani')).toBeInTheDocument();
-    expect(within(second).getByText(/#77c1/)).toBeInTheDocument();
+    const second = await row('#77c1');
+
+    expect(within(second).getByText('Telefon Ani')).toBeVisible();
+    expect(within(second).queryByText(BUILT_NAME)).toBeNull();
   });
 
   it('marks only the current browser as this device', async () => {
-    render(<Main />);
-    const first = await row('SM-S918B · Android 14 · Chrome');
-    const second = await row('Telefon Ani');
+    openSettings();
 
-    expect(within(first).getByText('To urządzenie')).toBeInTheDocument();
-    expect(within(second).queryByText('To urządzenie')).not.toBeInTheDocument();
+    const first = await row('#a3f9');
+    const second = await row('#77c1');
+
+    expect(within(first).getByText('To urządzenie')).toBeVisible();
+    expect(within(second).queryByText('To urządzenie')).toBeNull();
   });
 
-  it('saves a custom name typed for a device', async () => {
-    const user = userEvent.setup();
+  it('keeps a typed name, trimmed, after reopening', async () => {
+    const { view } = openSettings();
+
+    await userEvent.type(await nameField('#a3f9'), '  Mój telefon  {Enter}');
+    view.unmount();
     render(<Main />);
-    const first = await row('SM-S918B · Android 14 · Chrome');
 
-    await user.type(
-      within(first).getByRole('textbox', { name: /Nazwa urządzenia/ }),
-      'Mój telefon{Enter}',
-    );
-
-    await waitFor(() =>
-      expect(saved?.devices.map((d) => d.customName)).toEqual([
-        'Mój telefon',
-        'Telefon Ani',
-      ]),
-    );
-    expect(within(first).getByText('Mój telefon')).toBeInTheDocument();
+    expect(await nameField('#a3f9')).toHaveValue('Mój telefon');
   });
 
-  it('clears a custom name with the x button', async () => {
-    const user = userEvent.setup();
-    render(<Main />);
-    const second = await row('Telefon Ani');
+  it('saves the name when the field loses focus', async () => {
+    const { view } = openSettings();
+    await userEvent.type(await nameField('#a3f9'), 'Służbowy');
 
-    await user.click(
+    await userEvent.tab();
+    view.unmount();
+    render(<Main />);
+
+    expect(await nameField('#a3f9')).toHaveValue('Służbowy');
+  });
+
+  it('limits the name to 40 characters', async () => {
+    openSettings();
+    const field = await nameField('#a3f9');
+
+    await userEvent.type(field, 'a'.repeat(45));
+
+    expect(field).toHaveValue('a'.repeat(40));
+  });
+
+  it('returns to the built name after clearing with the x button', async () => {
+    openSettings();
+    const second = await row('#77c1');
+
+    await userEvent.click(
       within(second).getByRole('button', {
         name: /^Wyczyść: Nazwa urządzenia/,
       }),
     );
-    await user.tab();
+    expect(await nameField('#77c1')).toHaveFocus();
+    await userEvent.tab();
 
     await waitFor(() =>
-      expect(saved?.devices.map((d) => d.customName)).toEqual([null, null]),
+      expect(within(second).getByText(BUILT_NAME)).toBeVisible(),
     );
-    expect(
-      within(second).getByText('SM-S918B · Android 14 · Chrome'),
-    ).toBeInTheDocument();
   });
 
-  it('highlights, focuses and announces the current device on identify', async () => {
-    const user = userEvent.setup();
-    render(<Main />);
-    const first = await row('SM-S918B · Android 14 · Chrome');
+  it('brings back the saved name when saving fails', async () => {
+    const { backend } = openSettings();
+    const field = await nameField('#77c1');
+    backend.failing.save = 'boom';
 
-    await user.click(
-      screen.getByRole('button', { name: 'Rozpoznaj to urządzenie' }),
-    );
+    await userEvent.type(field, ' 2{Enter}');
+
+    await screen.findByRole('alert');
+    expect(field).toHaveValue('Telefon Ani');
+  });
+
+  it('focuses and announces the current device on identify', async () => {
+    openSettings();
+    const first = await row('#a3f9');
+
+    await userEvent.click(identifyButton());
 
     expect(first).toHaveFocus();
-    expect(first).toHaveAttribute('data-highlighted');
-    expect(
-      screen.getByText(/^To urządzenie: SM-S918B · Android 14 · Chrome, #a3f9/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/^To urządzenie:/)).toHaveTextContent(
+      `To urządzenie: ${BUILT_NAME}, #a3f9`,
+    );
   });
 
-  it('cannot identify when this browser has no expenses yet', async () => {
+  it('asks for an expense first when this browser is unknown', async () => {
     window.localStorage.setItem('parka:device-id', 'device-other');
-    render(<Main />);
-    await row('SM-S918B · Android 14 · Chrome');
+    openSettings();
 
+    await row('#a3f9');
+
+    expect(identifyButton()).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Rozpoznaj to urządzenie' }),
-    ).toBeDisabled();
+      screen.getByText('Dodaj wydatek na tym urządzeniu, aby je tu rozpoznać.'),
+    ).toBeVisible();
   });
 });

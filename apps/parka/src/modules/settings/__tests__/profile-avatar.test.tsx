@@ -10,110 +10,112 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { stubImageCanvas } from '@/__tests__/stub-image-canvas';
 import { ProfileEditModal } from '../presentation/profile-modal';
-
-const SETTINGS = {
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: true,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [],
-};
-
-const variants = (version: number) =>
-  [32, 64, 128, 256].map((size) => ({
-    size,
-    url: `http://cdn/u/${size}.webp?v=${version}`,
-  }));
+import { failure, settingsBackend, variants } from './settings-backend';
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() => {
+  stubImageCanvas();
+  URL.createObjectURL = () => 'blob:preview';
+  URL.revokeObjectURL = () => {};
+});
 afterEach(() => {
-  window.history.replaceState(null, '', '/app/');
   server.resetHandlers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 afterAll(() => server.close());
 
-let uploads: Request[] = [];
-let uploadResponse: object = { code: 200, data: { variants: variants(2) } };
-
-const chooser = () =>
-  screen.getByLabelText<HTMLInputElement>('Wybierz zdjęcie profilowe');
-
-const png = () =>
-  new File([new Uint8Array(PNG)], 'me.png', { type: 'image/png' });
-
-describe('profile avatar in the profile modal', () => {
-  beforeEach(() => {
-    window.history.replaceState(null, '', '/app/?modal=profile');
-    stubImageCanvas();
-    uploads = [];
-    uploadResponse = { code: 200, data: { variants: variants(2) } };
-    URL.createObjectURL = () => 'blob:preview';
-    URL.revokeObjectURL = () => {};
-    server.use(
-      http.get('/api/settings/', () =>
-        HttpResponse.json({ code: 200, data: SETTINGS }),
-      ),
-      http.get('/api/avatar/', () =>
-        HttpResponse.json({ code: 200, data: null }),
-      ),
-      http.post('/api/avatar/', ({ request }) => {
-        uploads.push(request);
-        return HttpResponse.json(uploadResponse);
+const openProfile = async ({
+  saved = null as ReturnType<typeof variants> | null,
+  uploadError = undefined as string | undefined,
+} = {}) => {
+  const upload = { error: uploadError, count: 0 };
+  server.use(
+    http.get('/api/avatar/', () =>
+      HttpResponse.json({
+        code: 200,
+        data: saved ? { variants: saved } : null,
       }),
-    );
-  });
+    ),
+    http.post('/api/avatar/', () => {
+      upload.count += 1;
+      return upload.error
+        ? failure(upload.error, 400)
+        : HttpResponse.json({
+            code: 200,
+            data: { variants: variants('u', 2) },
+          });
+    }),
+    ...settingsBackend().handlers,
+  );
+  window.history.replaceState(null, '', '/app/?modal=profile');
+  render(<ProfileEditModal />);
+  await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
+  return upload;
+};
 
+const picture = () =>
+  screen.queryByRole('img', { name: 'Twoje zdjęcie profilowe' });
+const changeButton = () =>
+  screen.getByRole('button', { name: 'Zmień zdjęcie profilowe' });
+const choose = (content: BlobPart = new Uint8Array(PNG), name = 'me.png') =>
+  userEvent.upload(
+    screen.getByLabelText('Wybierz zdjęcie profilowe'),
+    new File([content], name, { type: 'image/png' }),
+  );
+const confirmCrop = async () =>
+  userEvent.click(await screen.findByRole('button', { name: 'Zatwierdź' }));
+
+describe('profile picture', () => {
   it('shows the default icon until a picture is uploaded', async () => {
-    render(<ProfileEditModal />);
+    await openProfile();
 
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
-    expect(
-      screen.queryByRole('img', { name: /zdjęcie profilowe/i }),
-    ).toBeNull();
+    expect(picture()).toBeNull();
   });
 
-  it('shows the uploaded picture in place of the default icon', async () => {
-    render(<ProfileEditModal />);
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
+  it('shows the picture saved earlier in every size', async () => {
+    await openProfile({ saved: variants('u') });
 
-    await userEvent.upload(chooser(), png());
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Zatwierdź' }),
-    );
+    const img = await screen.findByRole('img', {
+      name: 'Twoje zdjęcie profilowe',
+    });
 
-    const img = await screen.findByRole('img', { name: /zdjęcie profilowe/i });
-    await waitFor(() =>
-      expect(img).toHaveAttribute('src', expect.stringContaining('v=2')),
-    );
     expect(img).toHaveAttribute('srcset', expect.stringContaining('32w'));
-    expect(uploads).toHaveLength(1);
+    expect(img).toHaveAttribute('srcset', expect.stringContaining('256w'));
   });
 
-  it('does not upload while the crop is open', async () => {
-    render(<ProfileEditModal />);
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
+  it('replaces the icon with the confirmed picture', async () => {
+    const upload = await openProfile();
 
-    await userEvent.upload(chooser(), png());
+    await choose();
+    await confirmCrop();
+
+    await waitFor(() =>
+      expect(picture()).toHaveAttribute('src', expect.stringContaining('v=2')),
+    );
+    expect(upload.count).toBe(1);
+  });
+
+  it('uploads nothing while the crop is open', async () => {
+    const upload = await openProfile();
+
+    await choose();
 
     await screen.findByRole('dialog', { name: 'Przytnij zdjęcie' });
-    expect(uploads).toHaveLength(0);
+    expect(upload.count).toBe(0);
   });
 
-  it('does not upload when the crop is cancelled', async () => {
-    render(<ProfileEditModal />);
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
-    await userEvent.upload(chooser(), png());
+  it('uploads nothing when the crop is cancelled', async () => {
+    const upload = await openProfile();
+    await choose();
     await screen.findByRole('dialog', { name: 'Przytnij zdjęcie' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
@@ -121,41 +123,54 @@ describe('profile avatar in the profile modal', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Przytnij zdjęcie' }),
     ).toBeNull();
-    expect(uploads).toHaveLength(0);
+    expect(upload.count).toBe(0);
+    expect(picture()).toBeNull();
   });
 
-  it('rejects a file that is not an image without calling the server', async () => {
-    render(<ProfileEditModal />);
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
+  it.each([
+    ['is not an image', 'hello', 'File must be a JPEG, PNG, WebP or GIF image'],
+    ['is empty', '', 'File is empty'],
+  ])('rejects a file that %s', async (_, content, reason) => {
+    const upload = await openProfile();
 
-    await userEvent.upload(
-      chooser(),
-      new File(['hello'], 'notes.png', { type: 'image/png' }),
-    );
+    await choose(content);
 
-    expect(
-      await screen.findByText('File must be a JPEG, PNG, WebP or GIF image'),
-    ).toBeVisible();
-    expect(uploads).toHaveLength(0);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('AVATAR_INVALID_FILE');
+    expect(alert).toHaveTextContent(reason);
+    expect(upload.count).toBe(0);
   });
 
-  it('keeps the old picture and reports an error when the upload fails', async () => {
-    uploadResponse = {
-      code: 400,
-      type: 'bad-request',
-      message: 'Broken image',
-    };
-    render(<ProfileEditModal />);
-    await screen.findByRole('textbox', { name: 'Imię i nazwisko' });
+  it('keeps the old picture and reports a failed upload', async () => {
+    await openProfile({ saved: variants('u'), uploadError: 'Broken image' });
+    await screen.findByRole('img', { name: 'Twoje zdjęcie profilowe' });
 
-    await userEvent.upload(chooser(), png());
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Zatwierdź' }),
+    await choose();
+    await confirmCrop();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('AVATAR_UPLOAD_FAILED');
+    expect(alert).toHaveTextContent('Broken image');
+    expect(picture()).toHaveAttribute('src', expect.stringContaining('v=1'));
+    expect(changeButton()).toBeEnabled();
+  });
+
+  it('uploads the same picture again on retry', async () => {
+    const upload = await openProfile({ uploadError: 'boom' });
+    await choose();
+    await confirmCrop();
+    await screen.findByRole('alert');
+    upload.error = undefined;
+
+    // The toast re-enables pointer events by class, which jsdom cannot see
+    // while the dialog blocks them on the page.
+    await userEvent
+      .setup({ pointerEventsCheck: 0 })
+      .click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+
+    await waitFor(() =>
+      expect(picture()).toHaveAttribute('src', expect.stringContaining('v=2')),
     );
-
-    expect(await screen.findByText('Broken image')).toBeVisible();
-    expect(
-      screen.queryByRole('img', { name: /zdjęcie profilowe/i }),
-    ).toBeNull();
+    expect(upload.count).toBe(2);
   });
 });

@@ -1,122 +1,132 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Main } from '../presentation/main';
 import { ProfileEditModal } from '../presentation/profile-modal';
+import { settingsBackend } from './settings-backend';
 
-const SETTINGS = {
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: true,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [],
+const server = setupServer();
+
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+
+const openModal = () => {
+  window.history.replaceState(null, '', '/app/?modal=profile');
+  return render(<ProfileEditModal />);
 };
 
-let saved: unknown[] = [];
-
-const server = setupServer(
-  http.get('/api/settings/', () =>
-    HttpResponse.json({ code: 200, data: SETTINGS }),
-  ),
-  http.get('/api/avatar/', () => HttpResponse.json({ code: 200, data: null })),
-  http.put('/api/settings/', async ({ request }) => {
-    const body = await request.json();
-    saved.push(body);
-    return HttpResponse.json({ code: 200, data: body });
-  }),
-);
+const openProfile = () => {
+  const backend = settingsBackend();
+  server.use(...backend.handlers);
+  return { backend, view: openModal() };
+};
 
 const nameField = () =>
   screen.findByRole('textbox', { name: 'Imię i nazwisko' });
 const saveButton = () => screen.getByRole('button', { name: 'Zapisz' });
-
-const openProfile = () => {
-  window.history.replaceState(null, '', '/app/?modal=profile');
-  render(<ProfileEditModal />);
-};
+const closed = () =>
+  waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
 describe('profile edit', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-  afterEach(() => {
-    window.history.replaceState(null, '', '/app/');
-    server.resetHandlers();
-    saved = [];
-  });
-  afterAll(() => server.close());
-
-  it('shows the saved profile', async () => {
+  it('shows the saved name and no e-mail field', async () => {
     openProfile();
 
-    expect(await nameField()).toHaveValue('Ada');
+    const name = await nameField();
+
+    expect(name).toHaveValue('Ada');
     expect(screen.queryByRole('textbox', { name: 'E-mail' })).toBeNull();
   });
 
-  it('keeps saving disabled while the profile is unchanged', async () => {
+  it('keeps saving disabled while the name is unchanged', async () => {
     openProfile();
-    await nameField();
+    const name = await nameField();
+
+    await userEvent.type(name, '  ');
 
     expect(saveButton()).toBeDisabled();
   });
 
-  it('enables saving once the profile changes', async () => {
-    const user = userEvent.setup();
+  it('enables saving once the name changes', async () => {
     openProfile();
     const name = await nameField();
 
-    await user.type(name, 'm');
+    await userEvent.type(name, 'm');
 
     expect(saveButton()).toBeEnabled();
   });
 
   it('blocks saving an empty name', async () => {
-    const user = userEvent.setup();
     openProfile();
+    const name = await nameField();
 
-    await user.clear(await nameField());
+    await userEvent.clear(name);
 
     expect(saveButton()).toBeDisabled();
   });
 
-  it('saves the trimmed profile on Enter', async () => {
-    const user = userEvent.setup();
-    openProfile();
+  it('closes after Enter and keeps the trimmed name', async () => {
+    const { view } = openProfile();
     const name = await nameField();
 
-    await user.clear(name);
-    await user.type(name, '  Anna  {Enter}');
+    await userEvent.clear(name);
+    await userEvent.type(name, '  Anna  {Enter}');
+    await closed();
+    view.unmount();
+    openModal();
 
-    await waitFor(() => expect(saved).toHaveLength(1));
-    expect(saved[0]).toMatchObject({
-      profile: { name: 'Anna' },
-    });
+    expect(await nameField()).toHaveValue('Anna');
   });
 
-  it('keeps the notifications entry off the settings page', async () => {
-    render(<Main />);
-    await screen.findByText('Wygląd');
+  it.each([
+    [
+      'the close button',
+      () => userEvent.click(screen.getByRole('button', { name: 'Zamknij' })),
+    ],
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+  ])('discards the draft on %s', async (_, dismiss) => {
+    const { view } = openProfile();
+    await userEvent.type(await nameField(), 'x');
 
-    expect(screen.queryByRole('link', { name: /Powiadomienia/ })).toBeNull();
+    await dismiss();
+    await closed();
+    view.unmount();
+    openModal();
+
+    expect(await nameField()).toHaveValue('Ada');
   });
 
-  it('closes after saving', async () => {
-    const user = userEvent.setup();
-    openProfile();
+  it('reports a failed save after closing', async () => {
+    const { backend } = openProfile();
+    const name = await nameField();
+    backend.failing.save = 'Baza nie odpowiada';
 
-    await user.type(await nameField(), 'm{Enter}');
+    await userEvent.type(name, 'm{Enter}');
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(saved).toHaveLength(1);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('SETTINGS_UPDATE_FAILED');
+    expect(alert).toHaveTextContent('Baza nie odpowiada');
+  });
+
+  it('shows the load error code instead of the form', async () => {
+    const backend = settingsBackend();
+    backend.failing.load = 'Sesja wygasła';
+    server.use(...backend.handlers);
+
+    openModal();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('SETTINGS_LOAD');
+    expect(alert).toHaveTextContent('Sesja wygasła');
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('keeps the profile form off the settings page', async () => {
+    server.use(...settingsBackend().handlers);
+
     render(<Main />);
-    await screen.findByText('Wygląd');
+    await screen.findByRole('heading', { name: 'Wygląd' });
 
     expect(
       screen.queryByRole('textbox', { name: 'Imię i nazwisko' }),
@@ -124,12 +134,7 @@ describe('profile edit', () => {
     expect(
       screen.queryByRole('button', { name: 'Zmień zdjęcie profilowe' }),
     ).toBeNull();
-  });
-
-  it('does not link to the expense categories from settings', async () => {
-    render(<Main />);
-    await screen.findByText('Wygląd');
-
+    expect(screen.queryByRole('link', { name: /Powiadomienia/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Kategorie' })).toBeNull();
   });
 });

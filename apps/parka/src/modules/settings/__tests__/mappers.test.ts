@@ -50,10 +50,13 @@ describe('settings mappers', () => {
     expect(toSettingsDto(toSettings(DTO))).toEqual(DTO);
   });
 
-  it('does not share device objects between the dto and the settings', () => {
-    const settings = toSettings(DTO);
+  it('leaves the loaded settings alone when the copy is edited', () => {
+    const loaded = toSettings(DTO);
 
-    expect(settings.devices[0]).not.toBe(DTO.devices[0]);
+    loaded.devices[0]!.customName = 'Tablet';
+    loaded.notifications.push = true;
+
+    expect(toSettingsDto(toSettings(DTO))).toEqual(DTO);
   });
 
   it('maps no avatar to null', () => {
