@@ -258,12 +258,16 @@ describe('finance screen', () => {
     expect(
       await screen.findByRole('button', { name: /^Sklep b/ }),
     ).toBeTruthy();
-    expect(
-      calls
-        .map(({ url }) => url)
-        .slice(asked)
-        .filter((url) => !url.includes('/api/avatar')),
-    ).toEqual([]);
+    expect(calls.map(({ url }) => url).slice(asked)).toEqual([]);
+  });
+
+  it('leaves the account button to the app navigation', async () => {
+    stubApi();
+
+    render(<Main />);
+
+    await screen.findByText('Limity');
+    expect(screen.queryByRole('button', { name: /Konto/ })).toBeNull();
   });
 
   it('shows a skeleton until all the data arrived', async () => {
@@ -287,7 +291,6 @@ describe('finance screen', () => {
         !url.includes('/api/notifications') && !url.includes('/api/settings'),
     );
     expect(financeCalls.map(({ url }) => url.split('?')[0]).sort()).toEqual([
-      '/api/avatar/',
       '/api/categories/',
       '/api/expenses/',
       '/api/limits/',

@@ -26,7 +26,6 @@ const SUMMARY = {
 
 /** Body of every read the finance makes while loading; empty unless given. */
 export const readBody = (url: string, reads: Reads = {}) => {
-  if (url.includes('avatar')) return { code: 200, data: null };
   const data = url.includes('finance')
     ? SUMMARY
     : url.includes('expenses')
@@ -41,11 +40,10 @@ export const readBody = (url: string, reads: Reads = {}) => {
 
 /** msw handlers for all reads of the finance load. */
 export const readHandlers = (reads: Reads = {}) =>
-  ['finance', 'expenses', 'categories', 'limits', 'recurring', 'avatar'].map(
-    (name) =>
-      http.get(`/api/${name}/`, ({ request }) =>
-        HttpResponse.json(readBody(request.url, reads)),
-      ),
+  ['finance', 'expenses', 'categories', 'limits', 'recurring'].map((name) =>
+    http.get(`/api/${name}/`, ({ request }) =>
+      HttpResponse.json(readBody(request.url, reads)),
+    ),
   );
 
 /** msw server of a test file: unhandled requests fail, handlers reset per test. */

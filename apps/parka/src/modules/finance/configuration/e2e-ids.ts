@@ -1,6 +1,5 @@
 export const FINANCE_E2E_IDS = [
   'finance:main',
-  'finance:avatar-image',
   'finance:total',
   'finance:change',
   'finance:daily-average',

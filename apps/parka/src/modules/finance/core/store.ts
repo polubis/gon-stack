@@ -1,5 +1,4 @@
 import { atom } from '@repo/react-kit/supa-store';
-import type { Avatar } from '@/shared/avatar/domain/models';
 import { filtersFromParams, type FinanceFilters } from '../domain/filters';
 import { readFilterMemory } from '@/shared/filter-memory/integration/storage';
 import type {
@@ -34,7 +33,6 @@ export const createStore = () => {
   const $notice = atom<Notice | null>(null);
   /** Period asked for last; a silent refresh reloads it. */
   const $period = atom<Period | null>(null);
-  const $avatar = atom<Avatar | null>(null);
 
   return {
     $filters,
@@ -48,7 +46,6 @@ export const createStore = () => {
     $recurring,
     $notice,
     $period,
-    $avatar,
   };
 };
 
