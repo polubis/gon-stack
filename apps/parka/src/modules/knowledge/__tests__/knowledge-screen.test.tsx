@@ -30,18 +30,29 @@ const seed = () => {
   ];
 };
 
+/** Headline of a summary card; the statistics bars repeat the same figures. */
+const HEADLINE = { selector: 'p' };
+
 const row = async (title: string) =>
   within((await screen.findByText(title)).closest('li')!);
 
 describe('knowledge screen', () => {
-  it('shows finished against unfinished topics of the first catalog', async () => {
+  it('shows the reel progress of the first catalog, partly read topics included', async () => {
     seed();
     renderKnowledge();
 
-    expect(await screen.findByText('0 z 3')).toBeVisible();
+    expect(await screen.findByText('1 z 12', HEADLINE)).toBeVisible();
+    expect(
+      screen.getByRole('progressbar', {
+        name: 'Ukończono 8% rolek (1 z 12)',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('Wszystkie').nextElementSibling).toHaveTextContent(
+      '12',
+    );
     expect(
       screen.getByText('Nieukończone').nextElementSibling,
-    ).toHaveTextContent('3');
+    ).toHaveTextContent('11');
     // Flat list: no category or catalog section, just the topics.
     expect(await screen.findByText('Phrasal verbs')).toBeVisible();
     expect(screen.getByText('Idiomy')).toBeVisible();
@@ -188,12 +199,23 @@ describe('knowledge screen', () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge();
-    expect(await screen.findByText('0 z 3')).toBeVisible();
+    expect(await screen.findByText('1 z 12', HEADLINE)).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Następny katalog' }));
 
-    expect(await screen.findByText('1 z 1')).toBeVisible();
-    expect(screen.queryByText('0 z 3')).toBeNull();
+    expect(await screen.findByText('2 z 2', HEADLINE)).toBeVisible();
+    expect(screen.queryByText('1 z 12', HEADLINE)).toBeNull();
+  });
+
+  it('shows no progress for a catalog without reels', async () => {
+    seed();
+    renderKnowledge('?catalog=k-go');
+
+    expect(
+      await screen.findByRole('progressbar', {
+        name: 'Ukończono 0% rolek (0 z 0)',
+      }),
+    ).toBeVisible();
   });
 
   it('restores the picked catalog from the URL', async () => {
@@ -244,8 +266,8 @@ describe('knowledge screen', () => {
     fireEvent.touchStart(area, { touches: [{ clientX: 300, clientY: 100 }] });
     fireEvent.touchMove(area, { touches: [{ clientX: 200, clientY: 100 }] });
 
-    expect(screen.getAllByText('0 z 3')).toHaveLength(1);
-    expect(screen.getByText('1 z 1')).toBeInTheDocument();
+    expect(screen.getAllByText('1 z 12', HEADLINE)).toHaveLength(1);
+    expect(screen.getByText('2 z 2', HEADLINE)).toBeInTheDocument();
   });
 
   it('opens the backlog with undated topics and the count on its button', async () => {
