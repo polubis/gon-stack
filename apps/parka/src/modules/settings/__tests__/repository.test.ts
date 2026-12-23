@@ -9,23 +9,13 @@ import {
   putSettings,
 } from '../integration/repository';
 import type { Settings } from '../domain/models';
+import { failure, settings } from './settings-backend';
 
-const SETTINGS: Settings = {
+const SETTINGS: Settings = settings({
   profile: { name: 'Ada' },
-  notifications: {
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-    push: false,
-    email: false,
-  },
-  devices: [],
-};
+});
 
 const VARIANTS = [{ size: 64, url: 'https://cdn.example.com/p-64.webp' }];
-
-const failure = (code: number, message: string) =>
-  HttpResponse.json({ code, message });
 
 const server = setupServer();
 
@@ -47,7 +37,7 @@ describe('settings repository', () => {
   });
 
   it('fails the load with the server message', async () => {
-    server.use(http.get('/api/settings/', () => failure(401, 'Sesja wygasła')));
+    server.use(http.get('/api/settings/', () => failure('Sesja wygasła', 401)));
 
     await expect(fetchSettings(new AbortController().signal)).rejects.toThrow(
       'Sesja wygasła',
@@ -66,7 +56,7 @@ describe('settings repository', () => {
     await expect(fetchSettings(controller.signal)).rejects.toThrow();
   });
 
-  it('saves settings and returns the saved ones', async () => {
+  it('saves settings and returns what the server stored', async () => {
     let sent: unknown;
     server.use(
       http.put('/api/settings/', async ({ request }) => {
@@ -74,7 +64,7 @@ describe('settings repository', () => {
         return HttpResponse.json({ code: 200, data: SETTINGS });
       }),
     );
-    const next = { ...SETTINGS, profile: { name: 'Ada L.' } };
+    const next = settings({ profile: { name: 'Ada L.' } });
 
     const saved = await putSettings(next);
 
@@ -83,7 +73,7 @@ describe('settings repository', () => {
   });
 
   it('fails the save with the server message', async () => {
-    server.use(http.put('/api/settings/', () => failure(422, 'Zła nazwa')));
+    server.use(http.put('/api/settings/', () => failure('Zła nazwa', 422)));
 
     await expect(putSettings(SETTINGS)).rejects.toThrow('Zła nazwa');
   });
@@ -104,7 +94,7 @@ describe('settings repository', () => {
   });
 
   it('fails the avatar upload with the server message', async () => {
-    server.use(http.post('/api/avatar/', () => failure(413, 'Za duży plik')));
+    server.use(http.post('/api/avatar/', () => failure('Za duży plik', 413)));
 
     await expect(postAvatar(new File(['x'], 'me.png'))).rejects.toThrow(
       'Za duży plik',
@@ -128,7 +118,7 @@ describe('settings repository', () => {
 
   it('fails the device photo upload with the server message', async () => {
     server.use(
-      http.post('/api/device-photo/', () => failure(415, 'Zły format')),
+      http.post('/api/device-photo/', () => failure('Zły format', 415)),
     );
 
     await expect(
@@ -155,7 +145,7 @@ describe('settings repository', () => {
   });
 
   it('fails the push subscription with the server message', async () => {
-    server.use(http.put('/api/push/', () => failure(500, 'Push nie działa')));
+    server.use(http.put('/api/push/', () => failure('Push nie działa', 500)));
 
     await expect(
       putPushSubscription({ endpoint: 'e', keys: { p256dh: 'p', auth: 'a' } }),

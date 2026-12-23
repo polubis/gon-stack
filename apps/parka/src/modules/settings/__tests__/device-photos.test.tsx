@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -10,98 +10,85 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { stubImageCanvas } from '@/__tests__/stub-image-canvas';
 import { Main } from '../presentation/main';
-
-const variants = (version: number) =>
-  [32, 64, 128, 256].map((size) => ({
-    size,
-    url: `http://cdn/device-1/${size}.webp?v=${version}`,
-  }));
-
-const settings = () => ({
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: true,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [
-    {
-      id: 'device-1',
-      name: 'Safari on iOS',
-      type: 'mobile',
-      avatar: null,
-      customName: 'Telefon Ani',
-      photo: null,
-    },
-  ],
-});
+import {
+  device,
+  failure,
+  settings,
+  settingsBackend,
+  variants,
+} from './settings-backend';
 
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+beforeEach(() => {
+  stubImageCanvas();
+  URL.createObjectURL = () => 'blob:preview';
+  URL.revokeObjectURL = () => {};
+});
+afterEach(() => {
+  server.resetHandlers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 afterAll(() => server.close());
 
-/** Raw multipart bodies, the form fields stay readable in them. */
-let uploads: string[] = [];
-let uploadResponse: object = { code: 200, data: { variants: variants(2) } };
-
-const chooser = () =>
-  screen.getByLabelText<HTMLInputElement>(
-    'Wybierz zdjęcie urządzenia Telefon Ani',
+const openSettings = async ({
+  uploadError = undefined as string | undefined,
+  slow = false,
+} = {}) => {
+  /** Raw multipart bodies, the form fields stay readable in them. */
+  const upload = { error: uploadError, bodies: [] as string[] };
+  server.use(
+    http.post('/api/device-photo/', async ({ request }) => {
+      upload.bodies.push(await request.text());
+      if (slow) await delay('infinite');
+      return upload.error
+        ? failure(upload.error, 400)
+        : HttpResponse.json({
+            code: 200,
+            data: { variants: variants('d', 2) },
+          });
+    }),
+    ...settingsBackend(
+      settings({
+        devices: [device({ id: 'device-1', customName: 'Telefon Ani' })],
+      }),
+    ).handlers,
   );
+  render(<Main />);
+  await screen.findByRole('button', { name: 'Dodaj zdjęcie' });
+  return upload;
+};
 
-const png = () =>
-  new File([new Uint8Array(PNG)], 'phone.png', { type: 'image/png' });
+/** The device picture is decorative: an image with an empty name. */
+const photo = () => screen.queryByRole('presentation', { hidden: true });
+const choose = (content: BlobPart = new Uint8Array(PNG)) =>
+  userEvent.upload(
+    screen.getByLabelText('Wybierz zdjęcie urządzenia Telefon Ani'),
+    new File([content], 'phone.png', { type: 'image/png' }),
+  );
+const confirmCrop = async () =>
+  userEvent.click(await screen.findByRole('button', { name: 'Zatwierdź' }));
 
 describe('device photo in settings', () => {
-  beforeEach(() => {
-    stubImageCanvas();
-    uploads = [];
-    uploadResponse = { code: 200, data: { variants: variants(2) } };
-    URL.createObjectURL = () => 'blob:preview';
-    URL.revokeObjectURL = () => {};
-    server.use(
-      http.get('/api/settings/', () =>
-        HttpResponse.json({ code: 200, data: settings() }),
-      ),
-      http.get('/api/avatar/', () =>
-        HttpResponse.json({ code: 200, data: null }),
-      ),
-      http.post('/api/device-photo/', async ({ request }) => {
-        uploads.push(await request.text());
-        return HttpResponse.json(uploadResponse);
-      }),
-    );
-  });
-
-  const photo = () => screen.queryByRole('presentation', { hidden: true });
-
   it('offers to add a photo for a device without one', async () => {
-    render(<Main />);
+    await openSettings();
 
-    expect(
-      await screen.findByRole('button', { name: 'Dodaj zdjęcie' }),
-    ).toBeVisible();
     expect(photo()).toBeNull();
   });
 
-  it('shows the uploaded photo and sends it with the device id', async () => {
-    render(<Main />);
-    await screen.findByText('Wygląd');
-    await screen.findByLabelText('Wybierz zdjęcie urządzenia Telefon Ani');
+  it('shows the uploaded photo and offers to change it', async () => {
+    const upload = await openSettings();
 
-    await userEvent.upload(chooser(), png());
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Zatwierdź' }),
-    );
+    await choose();
+    await confirmCrop();
 
     await waitFor(() =>
       expect(photo()).toHaveAttribute('src', expect.stringContaining('v=2')),
@@ -109,42 +96,73 @@ describe('device photo in settings', () => {
     expect(photo()).toHaveAttribute('srcset', expect.stringContaining('32w'));
     expect(
       await screen.findByRole('button', { name: 'Zmień zdjęcie urządzenia' }),
-    ).toBeVisible();
-    expect(uploads).toHaveLength(1);
-    expect(uploads[0]).toMatch(/name="deviceId"\r\n\r\ndevice-1\r\n/);
+    ).toBeEnabled();
+    expect(upload.bodies).toHaveLength(1);
+    expect(upload.bodies[0]).toMatch(/name="deviceId"\r\n\r\ndevice-1\r\n/);
   });
 
-  it('rejects a file that is not an image without calling the server', async () => {
-    render(<Main />);
-    await screen.findByLabelText('Wybierz zdjęcie urządzenia Telefon Ani');
+  it('previews the photo and locks the button while uploading', async () => {
+    await openSettings({ slow: true });
 
-    await userEvent.upload(
-      chooser(),
-      new File(['hello'], 'notes.png', { type: 'image/png' }),
-    );
+    await choose();
+    await confirmCrop();
 
     expect(
-      await screen.findByText('File must be a JPEG, PNG, WebP or GIF image'),
-    ).toBeVisible();
-    expect(uploads).toHaveLength(0);
+      await screen.findByRole('button', { name: 'Przesyłanie…' }),
+    ).toBeDisabled();
+    expect(photo()).toHaveAttribute('src', 'blob:preview');
+  });
+
+  it('uploads nothing when the crop is cancelled', async () => {
+    const upload = await openSettings();
+    await choose();
+    await screen.findByRole('dialog', { name: 'Przytnij zdjęcie' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Anuluj' }));
+
+    expect(upload.bodies).toHaveLength(0);
     expect(photo()).toBeNull();
   });
 
-  it('keeps the old picture and reports an error when the upload fails', async () => {
-    uploadResponse = {
-      code: 400,
-      type: 'bad-request',
-      message: 'Broken image',
-    };
-    render(<Main />);
-    await screen.findByLabelText('Wybierz zdjęcie urządzenia Telefon Ani');
+  it('rejects a file that is not an image', async () => {
+    const upload = await openSettings();
 
-    await userEvent.upload(chooser(), png());
+    await choose('hello');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('DEVICE_PHOTO_INVALID_FILE');
+    expect(alert).toHaveTextContent(
+      'File must be a JPEG, PNG, WebP or GIF image',
+    );
+    expect(upload.bodies).toHaveLength(0);
+  });
+
+  it('removes the preview and reports a failed upload', async () => {
+    await openSettings({ uploadError: 'Broken image' });
+
+    await choose();
+    await confirmCrop();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('DEVICE_PHOTO_UPLOAD_FAILED');
+    expect(alert).toHaveTextContent('Broken image');
+    expect(photo()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Dodaj zdjęcie' })).toBeEnabled();
+  });
+
+  it('uploads the photo again on retry', async () => {
+    const upload = await openSettings({ uploadError: 'boom' });
+    await choose();
+    await confirmCrop();
+    await screen.findByRole('alert');
+    upload.error = undefined;
+
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Zatwierdź' }),
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     );
 
-    expect(await screen.findByText('Broken image')).toBeVisible();
-    expect(photo()).toBeNull();
+    await waitFor(() =>
+      expect(photo()).toHaveAttribute('src', expect.stringContaining('v=2')),
+    );
   });
 });

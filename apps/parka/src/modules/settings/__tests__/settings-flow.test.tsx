@@ -1,100 +1,146 @@
-import type { ReactNode } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { Provider, useContext } from '../presentation/context';
-
-const SETTINGS = {
-  profile: { name: 'Ada' },
-  notifications: {
-    push: false,
-    email: true,
-    limitWarnings: true,
-    receiptConfirmations: true,
-    limitAlerts: true,
-  },
-  devices: [
-    { id: 'device-1', name: 'Safari on iOS', type: 'mobile', avatar: null },
-  ],
-};
+import { Main } from '../presentation/main';
+import { device, settings, settingsBackend } from './settings-backend';
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  delete document.documentElement.dataset.theme;
+});
 afterAll(() => server.close());
 
-const stubApi = (putResponse: object) =>
-  server.use(
-    http.get('/api/settings/', () =>
-      HttpResponse.json({ code: 200, data: SETTINGS }),
-    ),
-    http.put('/api/settings/', () => HttpResponse.json(putResponse)),
+const openSettings = () => {
+  const backend = settingsBackend(
+    settings({ devices: [device({ id: 'device-1' })] }),
   );
-
-const setup = async () => {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <Provider>{children}</Provider>
-  );
-  const view = renderHook(
-    () => {
-      const ctx = useContext();
-      return { ctx, settings: ctx.useSettings(), notice: ctx.useNotice() };
-    },
-    { wrapper },
-  );
-  act(() => view.result.current.ctx.load());
-  await waitFor(() => expect(view.result.current.settings).not.toBeNull());
-  return view;
+  server.use(...backend.handlers);
+  return { backend, view: render(<Main />) };
 };
 
-describe('settings', () => {
-  it('loads the profile on mount', async () => {
-    stubApi({ code: 200, data: SETTINGS });
-    const view = await setup();
+const loaded = () => screen.findByRole('heading', { name: 'Urządzenia' });
+const tab = (name: string) => screen.getByRole('tab', { name });
+const pickRocket = () =>
+  userEvent.click(screen.getByRole('radio', { name: 'Rakieta' }));
+const rocket = () => screen.getByRole('radio', { name: 'Rakieta' });
 
-    expect(view.result.current.settings?.profile.name).toBe('Ada');
+describe('settings view', () => {
+  it('shows the sections once the settings arrive', async () => {
+    openSettings();
+
+    await loaded();
+
+    for (const name of [
+      'Wygląd',
+      'Bezpieczeństwo i prywatność',
+      'Powiadomienia',
+    ])
+      expect(screen.getByRole('heading', { name })).toBeVisible();
   });
 
-  it('toggles a notification and confirms with a toast', async () => {
-    stubApi({
-      code: 200,
-      data: {
-        ...SETTINGS,
-        notifications: { ...SETTINGS.notifications, push: true },
-      },
-    });
-    const view = await setup();
+  it.each([
+    ['RODO — Twoje dane', '/app/privacy/'],
+    ['AI — jak to działa', '/app/ai-info/'],
+    ['Raport miesięczny', '/app/reports/'],
+    ['Eksport danych', '/app/data-export/'],
+    ['Tokeny MCP', '/app/access-tokens/'],
+  ])('leads to "%s"', async (name, path) => {
+    openSettings();
+    await loaded();
 
-    act(() =>
-      view.result.current.ctx.update({
-        ...view.result.current.settings!,
-        notifications: {
-          ...view.result.current.settings!.notifications,
-          push: true,
-        },
-      }),
-    );
+    const link = screen.getByRole('link', { name });
 
-    expect(view.result.current.settings?.notifications.push).toBe(true);
-    await waitFor(() =>
-      expect(view.result.current.notice?.tone).toBe('success'),
-    );
+    expect(link).toHaveAttribute('href', expect.stringContaining(path));
   });
 
-  it('reverts the change and reports an error when saving fails', async () => {
-    stubApi({ code: 500, message: 'boom' });
-    const view = await setup();
+  it('starts with the light theme', async () => {
+    openSettings();
 
-    act(() =>
-      view.result.current.ctx.update({
-        ...view.result.current.settings!,
-        profile: { name: 'Bob' },
-      }),
+    await loaded();
+
+    expect(tab('Jasny')).toHaveAttribute('aria-selected', 'true');
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+  });
+
+  it('switches to the dark theme and keeps it on the next visit', async () => {
+    const { view } = openSettings();
+    await loaded();
+
+    await userEvent.click(tab('Ciemny'));
+    view.unmount();
+    render(<Main />);
+    await loaded();
+
+    expect(tab('Ciemny')).toHaveAttribute('aria-selected', 'true');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+  });
+
+  it('moves between themes with the arrow keys', async () => {
+    openSettings();
+    await loaded();
+    tab('Jasny').focus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+
+    expect(tab('Ciemny')).toHaveFocus();
+    expect(tab('Ciemny')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('saves a change without any message', async () => {
+    const { view } = openSettings();
+    await loaded();
+
+    await pickRocket();
+    view.unmount();
+    render(<Main />);
+    await loaded();
+
+    expect(rocket()).toBeChecked();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('rolls the change back and explains when saving fails', async () => {
+    const { backend } = openSettings();
+    await loaded();
+    backend.failing.save = 'Baza nie odpowiada';
+
+    await pickRocket();
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nie udało się zapisać ustawień');
+    expect(alert).toHaveTextContent('SETTINGS_UPDATE_FAILED');
+    expect(alert).toHaveTextContent('Baza nie odpowiada');
+    expect(rocket()).not.toBeChecked();
+  });
+
+  it('saves the change on retry', async () => {
+    const { backend } = openSettings();
+    await loaded();
+    backend.failing.save = 'boom';
+    await pickRocket();
+    await screen.findByRole('alert');
+    backend.failing.save = undefined;
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     );
 
-    await waitFor(() => expect(view.result.current.notice?.tone).toBe('error'));
-    expect(view.result.current.settings?.profile.name).toBe('Ada');
+    await waitFor(() => expect(rocket()).toBeChecked());
+  });
+
+  it('dismisses the failure message', async () => {
+    const { backend } = openSettings();
+    await loaded();
+    backend.failing.save = 'boom';
+    await pickRocket();
+    await screen.findByRole('alert');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
