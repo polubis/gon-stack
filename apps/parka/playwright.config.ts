@@ -7,7 +7,7 @@ const deviceUse = base.projects![0]!.use;
 // backend.spec.ts and rest-endpoints.spec.ts drive the real Supabase backend.
 // They run in their own project after the fast batch so their page loads do not
 // compete with the other specs. Both projects inherit the worker count from
-// `@repo/vibe-test`; five runs of this project on every core stayed green.
+// `@repo/vibe-test`.
 const REAL_BACKEND_SPECS = [
   '**/__e2e__/backend.spec.ts',
   '**/__e2e__/accounts.spec.ts',
@@ -28,6 +28,12 @@ const REAL_BACKEND_SPECS = [
   '**/server/__e2e__/token-clock-skew.spec.ts',
 ];
 
+// One worker per core shares those cores with wrangler and Supabase, and the
+// long journeys here (two accounts, dozens of page loads) then need the whole
+// default 30 s with no extra load at all, so they failed on any busier machine.
+// Requests stay fast meanwhile: the budget is what runs out, not the server.
+const REAL_BACKEND_TIMEOUT_MS = 90_000;
+
 export default defineConfig({
   ...base,
   retries: 2,
@@ -41,6 +47,7 @@ export default defineConfig({
       name: 'chromium-real-backend',
       use: deviceUse,
       testMatch: REAL_BACKEND_SPECS,
+      timeout: REAL_BACKEND_TIMEOUT_MS,
       dependencies: ['chromium'],
     },
   ],
