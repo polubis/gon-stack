@@ -118,7 +118,6 @@ const FinanceView = () => {
   const recurring = ctx.useRecurring();
   const expenses = ctx.useAllExpenses();
   const notice = ctx.useNotice();
-  const avatar = ctx.useAvatar();
 
   useShortcut('n', () => navigateTo(APP_ROUTER.newExpense()));
   useShortcut('c', () =>
@@ -255,7 +254,7 @@ const FinanceView = () => {
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={loading && ready} />
-      <Header avatar={avatar} />
+      <Header />
       <main
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"

@@ -38,7 +38,7 @@ export const stubApi = (more: ReturnType<typeof expense>[] = []) =>
 export const asked = (calls: ReturnType<typeof stubApi>) =>
   calls
     .map(({ url }) => url)
-    .filter((url) => !/\/api\/(avatar|notifications)/.test(url));
+    .filter((url) => !/\/api\/notifications/.test(url));
 
 export const next = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: 'Następny okres' });

@@ -38,8 +38,7 @@ const stubApi = () =>
   );
 
 const reads = (calls: ReturnType<typeof stubApi>) =>
-  calls.filter(({ method, url }) => method === 'GET' && !url.includes('avatar'))
-    .length;
+  calls.filter(({ method }) => method === 'GET').length;
 
 const setup = async () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
