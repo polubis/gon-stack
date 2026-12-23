@@ -64,7 +64,7 @@ overrides:
   sharp: 0.35.5
   undici@<7.30.1: 7.30.1
   fast-uri@<3.1.9: 3.1.9
-  postcss-selector-parser@<6.1.5: 6.1.5
+  postcss-selector-parser@<6.1.6: 6.1.6
   minimatch@>=10.0.0 <11.0.10: 11.0.10
   ws@>=8.0.0 <8.23.0: 8.23.0
   cross-spawn@<7.1.0: 7.1.2
@@ -72,6 +72,9 @@ overrides:
   semver@>=7.0.0 <7.8.6: 7.8.6
   semver@>=6.0.0 <6.3.2: 6.3.2
   parse5@>=8.0.0 <8.1.1: 8.1.1
+  # domutils <4.1.0 is vulnerable and has no patched 3.x; latest svgo (via astro)
+  # still pins css-select ^6 (domutils ^3). css-select 7 uses domutils 4
+  css-select@>=6.0.0 <7.0.0: 7.0.0
 
 # Security exception (VYB-945): picomatch ReDoS GHSA-fc5q-39xc-vjpf has no patched
 # release (<=4.0.7 is latest). Dev-tooling only (lint-staged, astro). Recheck by 2026-12-17,
