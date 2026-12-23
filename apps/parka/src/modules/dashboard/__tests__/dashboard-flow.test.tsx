@@ -198,6 +198,35 @@ describe('dashboard', () => {
     expect(popup.getAllByText(/^Zadanie long-\d$/)).toHaveLength(7);
   });
 
+  it('marks only the days of the week with every task done', async () => {
+    stubApi({
+      time: {
+        data: {
+          ...TIME,
+          tasks: [
+            task('a', TODAY, true, null),
+            task('b', TODAY, false, null),
+            task('c', addDays(TODAY, 1), true, null),
+            task('d', addDays(TODAY, 1), true, null),
+          ],
+        },
+      },
+    });
+
+    render(<Main />);
+
+    const week = await within(section('Czas')).findByRole('list', {
+      name: 'Zadania w najbliższym tygodniu',
+    });
+    const [today, tomorrow, free] = within(week).getAllByRole('listitem');
+    const mark = { name: 'Wszystkie zadania zrobione' };
+    expect(today).toHaveTextContent('zrobione 1 z 2');
+    expect(within(today).queryByRole('img', mark)).toBeNull();
+    expect(tomorrow).toHaveTextContent('zrobione 2 z 2');
+    expect(within(tomorrow).getByRole('img', mark)).toBeTruthy();
+    expect(within(free).queryByRole('img', mark)).toBeNull();
+  });
+
   it('titles itself a summary and sums up every module', async () => {
     stubApi();
 

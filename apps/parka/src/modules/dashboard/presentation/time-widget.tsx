@@ -1,4 +1,10 @@
-import { CalendarCheck, CalendarPlus, CircleCheck, Clock } from 'lucide-react';
+import {
+  CalendarCheck,
+  CalendarPlus,
+  Check,
+  CircleCheck,
+  Clock,
+} from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { Button } from '@/shared/ui/controls';
@@ -77,59 +83,67 @@ const TodayList = ({ data }: { data: TimeSnapshot }) =>
     </ul>
   );
 
-/** Next seven days: bar of planned tasks, filled part done. */
-const WeekStrip = ({ data }: { data: TimeSnapshot }) => {
-  const top = Math.max(1, ...data.week.map((d) => d.total));
-  return (
-    <ol
-      aria-label="Zadania w najbliższym tygodniu"
-      className="grid grid-cols-7 gap-1.5 border-t border-line pt-4"
+/**
+ * Same two colors as the finance chart: full height ghost, solid done share.
+ * Day with all tasks done gets a check on top.
+ */
+const DayBar = ({ done, total }: { done: number; total: number }) => (
+  <span className="relative flex h-10 w-2">
+    <span
+      aria-hidden="true"
+      className="flex size-full items-end overflow-hidden rounded-full bg-brand/25"
     >
-      {data.week.map((d, i) => (
-        <li
-          key={d.day}
+      <span
+        className={cn('w-full rounded-full bg-brand', done > 0 && 'min-h-0.5')}
+        style={{ height: `${shareOf(done, total)}%` }}
+      />
+    </span>
+    {total > 0 && done === total ? (
+      <span
+        role="img"
+        aria-label="Wszystkie zadania zrobione"
+        className="absolute -top-1 left-1/2 grid size-4 -translate-x-1/2 place-items-center rounded-full bg-brand text-on-brand"
+      >
+        <Check className="size-3" aria-hidden="true" />
+      </span>
+    ) : null}
+  </span>
+);
+
+/** Next seven days: done share of the tasks planned for each. */
+const WeekStrip = ({ data }: { data: TimeSnapshot }) => (
+  <ol
+    aria-label="Zadania w najbliższym tygodniu"
+    className="grid grid-cols-7 gap-1.5 border-t border-line pt-4"
+  >
+    {data.week.map((d, i) => (
+      <li
+        key={d.day}
+        className={cn(
+          'flex h-25 flex-col items-center justify-center gap-1 rounded-2xl',
+          i === 0 && 'bg-brand-soft',
+        )}
+      >
+        <span className="sr-only">
+          {`${weekdayShort(d.day)} ${dayNumber(d.day)}: zrobione ${d.done} z ${d.total}`}
+        </span>
+        <span aria-hidden="true" className="text-micro uppercase text-ink-soft">
+          {weekdayShort(d.day)}
+        </span>
+        <DayBar done={d.done} total={d.total} />
+        <span
+          aria-hidden="true"
           className={cn(
-            'flex h-25 flex-col items-center justify-center gap-1 rounded-2xl',
-            i === 0 && 'bg-brand-soft',
+            'text-xs tabular-nums',
+            i === 0 ? 'font-semibold' : 'text-ink-soft',
           )}
         >
-          <span className="sr-only">
-            {`${weekdayShort(d.day)} ${dayNumber(d.day)}: zrobione ${d.done} z ${d.total}`}
-          </span>
-          <span
-            aria-hidden="true"
-            className="text-micro uppercase text-ink-soft"
-          >
-            {weekdayShort(d.day)}
-          </span>
-          <span
-            aria-hidden="true"
-            className="relative flex h-10 w-2 items-end overflow-hidden rounded-full bg-track"
-          >
-            <span
-              className="w-full rounded-full bg-brand/30"
-              style={{ height: `${shareOf(d.total, top)}%` }}
-            >
-              <span
-                className="block w-full rounded-full bg-brand"
-                style={{ height: `${shareOf(d.done, d.total)}%` }}
-              />
-            </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'text-xs tabular-nums',
-              i === 0 ? 'font-semibold' : 'text-ink-soft',
-            )}
-          >
-            {dayNumber(d.day)}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-};
+          {dayNumber(d.day)}
+        </span>
+      </li>
+    ))}
+  </ol>
+);
 
 const Ready = ({ data }: { data: TimeSnapshot }) => {
   const pct = shareOf(data.todayDone, data.todayTotal);

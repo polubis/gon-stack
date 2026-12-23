@@ -3,6 +3,7 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { signInAsTestUser } from '@/__e2e__/session';
+import { todayDay } from '@/shared/period/period';
 import { API_ROUTER, APP_ROUTER } from '@/shared/router/routes';
 
 const json = (body: unknown) => ({
@@ -154,6 +155,37 @@ const commands = {
       unread: 0,
     });
   },
+  'i have every task of today done': async ({ page }) => {
+    await signInAsTestUser(page);
+    await stub(page, pathOf(API_ROUTER.time({ to: '' })), {
+      code: 200,
+      data: {
+        categories: [],
+        priorities: [],
+        statuses: [],
+        tasks: [
+          {
+            id: 't-1',
+            key: null,
+            title: 'Trening',
+            categoryId: 'tc-1',
+            day: todayDay(),
+            at: null,
+            done: true,
+          },
+        ],
+        backlog: [],
+      },
+    });
+  },
+  'the week marks only today as all done': async ({ getByE2e }) => {
+    const days = getByE2e('dashboard:time')
+      .getByRole('list', { name: 'Zadania w najbliższym tygodniu' })
+      .getByRole('listitem');
+    const mark = { name: 'Wszystkie zadania zrobione' };
+    await expect(days.first().getByRole('img', mark)).toBeVisible();
+    await expect(days.getByRole('img', mark)).toHaveCount(1);
+  },
   'i open the dashboard': async ({ page }) => {
     await page.goto(APP_ROUTER.dashboard());
   },
@@ -192,6 +224,17 @@ test.describe('empty dashboard', () => {
       ['the empty task action opens the new task form in time'],
       ['i open the dashboard'],
       ['the empty topic action opens the new topic form in knowledge'],
+    );
+  });
+});
+
+test.describe('week of tasks', () => {
+  test('a day with every task done is marked', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have every task of today done'],
+      ['i open the dashboard'],
+      ['the week marks only today as all done'],
+      ['the dashboard has no a11y violations'],
     );
   });
 });
