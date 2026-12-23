@@ -247,7 +247,7 @@ export const usePagination: UsePagination = <TItem, TCursor = string>(
   useEffect(() => {
     if (!enabled) return;
 
-    fetchFirstPage();
+    void fetchFirstPage();
 
     return () => {
       abortController.current?.abort();

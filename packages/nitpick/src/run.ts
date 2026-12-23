@@ -31,7 +31,7 @@ const listFiles = async (dir: string): Promise<string[]> => {
     entries.map((entry) =>
       entry.isDirectory()
         ? listFiles(join(dir, entry.name))
-        : [join(dir, entry.name)],
+        : Promise.resolve([join(dir, entry.name)]),
     ),
   );
   return nested.flat();

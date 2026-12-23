@@ -18,28 +18,36 @@ describe('static after reveal', () => {
 
   it('keeps entrance animations while the screen has no data', () => {
     render(<Screen ready={false} />);
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
 
     expect(screen.getByRole('main')).not.toHaveAttribute('data-static');
   });
 
   it('keeps entrance animations during the first reveal', () => {
     render(<Screen ready />);
-    act(() => vi.advanceTimersByTime(500));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
 
     expect(screen.getByRole('main')).not.toHaveAttribute('data-static');
   });
 
   it('turns entrance animations off once the first reveal is over', () => {
     render(<Screen ready />);
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
 
     expect(screen.getByRole('main')).toHaveAttribute('data-static');
   });
 
   it('stays static when data reloads later', () => {
     const { rerender } = render(<Screen ready />);
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     rerender(<Screen ready={false} />);
     rerender(<Screen ready />);
 

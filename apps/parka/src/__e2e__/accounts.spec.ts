@@ -185,7 +185,7 @@ const mentions = (value: unknown, seed: Seed): string[] =>
 /** The signed-in account holds exactly what `seed` stored, nothing more. */
 const expectHolds = async (page: Page, seed: Seed): Promise<void> => {
   const expenses = await expensesOf(page);
-  expect(expenses.map((e) => e.id).sort()).toEqual(
+  expect(expenses.map((e) => e.id).sort((a, b) => a.localeCompare(b))).toEqual(
     [seed.expenseId, ...seed.chargeIds].sort(),
   );
   expect(expenses.find((e) => e.id === seed.expenseId)).toMatchObject({

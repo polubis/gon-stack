@@ -48,7 +48,9 @@ describe('guarded screen', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Panel' })).toBeNull();
 
-    act(() => vi.advanceTimersByTime(300));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
 
     expect(screen.getByRole('heading', { name: 'Panel' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
@@ -58,7 +60,9 @@ describe('guarded screen', () => {
     state.auth = { status: 'unauthenticated' };
     render(<Guarded />);
 
-    act(() => vi.advanceTimersByTime(300));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
 
     expect(
       screen.getByRole('heading', { name: 'Ta strona jest chroniona' }),

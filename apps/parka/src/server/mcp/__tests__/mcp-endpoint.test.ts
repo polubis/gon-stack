@@ -687,7 +687,9 @@ describe('mcp status change', () => {
     });
 
     expect(
-      json.result.structuredContent.items.map((s: { id: string }) => s.id),
+      (json.result.structuredContent.items as { id: string }[]).map(
+        (s) => s.id,
+      ),
     ).toEqual(['open', 'tstatus-review', 'done']);
   });
 

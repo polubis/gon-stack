@@ -42,6 +42,8 @@ export type E2eId =
   | WalkthroughE2eId
   | FinanceTourE2eId
   | SignInE2eId
+  // Same ids as sign-in; both stay so every module is listed.
+  // oxlint-disable-next-line typescript/no-duplicate-type-constituents
   | SignUpE2eId
   | FinanceE2eId
   | ExpensesManagementE2eId

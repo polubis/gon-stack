@@ -311,6 +311,8 @@ export const Markdown = ({
         render(block, key, {
           host: exam,
           index:
+            // Sequential numbering while mapping; restructuring is out of scope.
+            // oxlint-disable-next-line react/immutability
             block.type === 'code' && block.lang === 'exam' ? examIndex++ : 0,
         }),
       )}

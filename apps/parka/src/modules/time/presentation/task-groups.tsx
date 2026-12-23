@@ -67,6 +67,8 @@ export const TaskGroups = ({
                   task={item}
                   phase={phase}
                   now={item.id === nowId}
+                  // Sequential numbering while mapping; restructuring is out of scope.
+                  // oxlint-disable-next-line react/immutability
                   step={step === undefined ? undefined : step++}
                 />
               ))}

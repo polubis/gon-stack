@@ -20,10 +20,14 @@ const icon = () =>
 const hold = (target: HTMLElement, ms: number) => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   fireEvent.pointerDown(target, { button: 0 });
-  act(() => vi.advanceTimersByTime(ms));
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
   fireEvent.pointerUp(target);
   fireEvent.click(target, { detail: 1 });
-  act(() => vi.advanceTimersByTime(2000));
+  act(() => {
+    vi.advanceTimersByTime(2000);
+  });
   vi.useRealTimers();
 };
 
@@ -63,7 +67,9 @@ describe('finishing a task from its row icon', () => {
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.keyDown(target, { key: 'Enter' });
-    act(() => vi.advanceTimersByTime(1600));
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
     fireEvent.keyUp(target, { key: 'Enter' });
     vi.useRealTimers();
 
