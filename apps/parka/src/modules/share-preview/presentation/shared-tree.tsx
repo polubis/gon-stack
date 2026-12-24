@@ -1,16 +1,49 @@
-import { ChevronRight, FolderTree, Inbox, Play } from 'lucide-react';
+import {
+  ChevronRight,
+  CircleCheck,
+  FolderTree,
+  Inbox,
+  Play,
+} from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { reelViewerModal } from '@/modules/knowledge/presentation/modal-ids';
 import { openModal } from '@/shared/router/modal-stack';
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { lessonsOf } from '../domain/lessons';
+import { countDone } from '../domain/progress';
 import type {
   SharedCatalog,
   SharedTopic,
   SharedTree as Tree,
 } from '../domain/models';
 import type { TopicId } from '@/modules/knowledge/domain/models';
+import { useContext } from './context';
+
+/** "3 rolek", or how many of them this visitor finished once any is. */
+const ReelCount = ({ topic }: { topic: SharedTopic }) => {
+  const { progress } = useContext();
+  const total = topic.reels.length;
+  const done = countDone(topic.reels, progress.done);
+  if (done === 0)
+    return (
+      <span className="shrink-0 text-xs text-ink-soft">{total} rolek</span>
+    );
+  return (
+    <span
+      data-e2e={`share-preview:topic-progress:${topic.id}`}
+      className={cn(
+        'flex shrink-0 items-center gap-1 text-xs',
+        done === total ? 'font-semibold text-brand' : 'text-ink-soft',
+      )}
+    >
+      {done === total ? (
+        <CircleCheck className="size-4" aria-hidden="true" />
+      ) : null}
+      {done} z {total} rolek
+    </span>
+  );
+};
 
 const Topic = ({ topic }: { topic: SharedTopic }) => (
   <li data-e2e={`share-preview:topic:${topic.id}`}>
@@ -32,9 +65,7 @@ const Topic = ({ topic }: { topic: SharedTopic }) => (
           </span>
         ) : null}
       </span>
-      <span className="shrink-0 text-xs text-ink-soft">
-        {topic.reels.length} rolek
-      </span>
+      <ReelCount topic={topic} />
       <ChevronRight
         className="size-4 shrink-0 text-ink-soft"
         aria-hidden="true"
@@ -66,7 +97,7 @@ const Catalog = ({ catalog }: { catalog: SharedCatalog }) => (
   </section>
 );
 
-/** Catalogs and lessons exactly as the owner shared them; a lesson opens in the reel player. Read only. */
+/** Catalogs and lessons exactly as the owner shared them; a lesson opens in the reel player. Content is read only. */
 export const SharedTree = ({
   tree,
   className,

@@ -435,6 +435,42 @@ export type Database = {
           },
         ];
       };
+      knowledge_share_progress: {
+        Row: {
+          completed_at: string;
+          id: string;
+          reel_id: string;
+          reel_owner: string;
+          session_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          completed_at?: string;
+          id?: string;
+          reel_id: string;
+          reel_owner: string;
+          session_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          completed_at?: string;
+          id?: string;
+          reel_id?: string;
+          reel_owner?: string;
+          session_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'knowledge_share_progress_reel_owner_reel_id_fkey';
+            columns: ['reel_owner', 'reel_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_reels';
+            referencedColumns: ['user_id', 'id'];
+          },
+        ];
+      };
       knowledge_shares: {
         Row: {
           created_at: string;
@@ -1519,6 +1555,20 @@ export type Database = {
       };
       knowledge_share_open: {
         Args: { p_password?: string; p_slug: string };
+        Returns: Json;
+      };
+      knowledge_share_progress_read: {
+        Args: { p_reels: string[]; p_session: string };
+        Returns: Json;
+      };
+      knowledge_share_progress_set: {
+        Args: {
+          p_done: boolean;
+          p_password: string;
+          p_reel: string;
+          p_session: string;
+          p_slug: string;
+        };
         Returns: Json;
       };
       knowledge_share_save: {

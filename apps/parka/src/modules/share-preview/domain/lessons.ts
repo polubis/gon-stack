@@ -15,9 +15,12 @@ export const lessonsOf = (tree: SharedTree): SharedLesson[] =>
 
 /**
  * Reels of every shared lesson in the shape the app's reel player reads.
- * Pictures and clips stay private, progress is not kept: a visitor only reads.
+ * Pictures and clips stay private; `done` are the reels this visitor finished.
  */
-export const reelsOf = (tree: SharedTree): Record<TopicId, Reel[]> =>
+export const reelsOf = (
+  tree: SharedTree,
+  done: ReadonlySet<ReelId> = new Set(),
+): Record<TopicId, Reel[]> =>
   Object.fromEntries(
     tree.catalogs.flatMap((catalog) =>
       catalog.topics.map((topic) => [
@@ -28,7 +31,7 @@ export const reelsOf = (tree: SharedTree): Record<TopicId, Reel[]> =>
           body: reel.body,
           position,
           media: null,
-          done: false,
+          done: done.has(reel.id as ReelId),
         })),
       ]),
     ),

@@ -14,20 +14,37 @@ export const examAccessOutcome = () =>
 
 type AccessFailure = z.infer<ReturnType<typeof examAccessOutcome>>;
 
+const WORDING = {
+  exam: {
+    invalid: 'Invalid exam result',
+    notFound: 'This exam does not exist',
+    rateLimited: 'Too many results saved. Try again later',
+  },
+  progress: {
+    invalid: 'Invalid progress request',
+    notFound: 'This reel does not exist',
+    rateLimited: 'Too many reels marked. Try again later',
+  },
+};
+
 /** Same codes and messages as the anonymous share read, so clients treat both alike. */
-export const accessFailure = (result: AccessFailure) => {
+export const accessFailure = (
+  result: AccessFailure,
+  subject: keyof typeof WORDING = 'exam',
+) => {
+  const wording = WORDING[subject];
   switch (result.outcome) {
     case 'invalid':
       return {
         code: 400 as const,
         type: 'bad-request' as const,
-        message: 'Invalid exam result',
+        message: wording.invalid,
       };
     case 'not_found':
       return {
         code: 404 as const,
         type: 'not-found' as const,
-        message: 'This exam does not exist',
+        message: wording.notFound,
       };
     case 'password_required':
       return {
@@ -58,7 +75,7 @@ export const accessFailure = (result: AccessFailure) => {
       return {
         code: 429 as const,
         type: 'too-many-requests' as const,
-        message: 'Too many results saved. Try again later',
+        message: wording.rateLimited,
       };
   }
 };
