@@ -4,7 +4,7 @@ import type { KnowledgeSummary as SummaryStats } from '../domain/learning';
 
 /**
  * Summary card on the obsidian hero: progress of the picked catalog in reels,
- * the same measure as its bar in the statistics, so partly read topics count.
+ * so partly read topics count.
  */
 export const Summary = ({ summary }: { summary: SummaryStats }) => {
   const { reels, doneReels } = summary;
