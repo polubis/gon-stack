@@ -143,7 +143,7 @@ describe('upload task attachment latency', () => {
   });
 
   it('says conflict when the task is full', async () => {
-    results['time_task_attachments.select'] = ok(null, 5);
+    results['time_task_attachments.select'] = ok(null, 15);
 
     const call = send();
     await elapsedMs(call);

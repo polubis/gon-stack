@@ -42,7 +42,7 @@ describe('task attachments', () => {
     const link = await details.findByRole('link', { name: 'umowa.pdf' });
     expect(link).toHaveAttribute('href', '/api/time/attachments/a-1/');
     expect(details.getByText('2 KB')).toBeVisible();
-    expect(details.getByText('Załączniki (1/5)')).toBeVisible();
+    expect(details.getByText('Załączniki (1/15)')).toBeVisible();
   });
 
   it('says there are no files yet', async () => {
@@ -114,18 +114,35 @@ describe('task attachments', () => {
     expect(backend.writes()).toHaveLength(0);
   });
 
-  it('blocks adding once the task has 5 files', async () => {
-    const user = userEvent.setup();
+  const seedFiles = (count: number) => {
     backend.seed([task()]);
-    backend.state.attachments['t-1'] = Array.from({ length: 5 }, (_, i) => ({
-      ...FILE,
-      id: `a-${i}`,
-      name: `plik-${i}.pdf`,
-    }));
+    backend.state.attachments['t-1'] = Array.from(
+      { length: count },
+      (_, i) => ({
+        ...FILE,
+        id: `a-${i}`,
+        name: `plik-${i}.pdf`,
+      }),
+    );
+  };
+
+  it('still takes the 15th file', async () => {
+    const user = userEvent.setup();
+    seedFiles(14);
 
     const details = await openDetails(user);
 
-    expect(await details.findByText('Załączniki (5/5)')).toBeVisible();
+    expect(await details.findByText('Załączniki (14/15)')).toBeVisible();
+    expect(details.getByRole('button', { name: 'Dodaj plik' })).toBeEnabled();
+  });
+
+  it('blocks adding once the task has 15 files', async () => {
+    const user = userEvent.setup();
+    seedFiles(15);
+
+    const details = await openDetails(user);
+
+    expect(await details.findByText('Załączniki (15/15)')).toBeVisible();
     expect(details.getByRole('button', { name: 'Dodaj plik' })).toBeDisabled();
   });
 

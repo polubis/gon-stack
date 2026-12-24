@@ -96,7 +96,7 @@ export const setupTimeBackend = () => {
     attachments: {} as Record<string, Json[]>,
     failAttachmentReads: false,
     failAttachmentWrites: false,
-    /** Comments per task id and who owns the account. */
+    /** Comments per task id (newest first) and who owns the account. */
     comments: {} as Record<string, Json[]>,
     owner: { name: 'Anna Kowalska', avatarUrl: null } as Json,
     /** History entries per task id (newest first), read only like the server. */
@@ -232,7 +232,7 @@ export const setupTimeBackend = () => {
         editedAt: null,
         bot: null,
       };
-      state.comments[id] = [...(state.comments[id] ?? []), saved];
+      state.comments[id] = [saved, ...(state.comments[id] ?? [])];
       return HttpResponse.json({ code: 201, data: saved });
     }),
     http.put('/api/time/comments/:id/', async ({ request, params }) => {
