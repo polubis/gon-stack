@@ -1,6 +1,7 @@
 import { createBus } from './bus';
 import { open, retry, submitPassword } from './handlers/open';
 import { dismissNotice, loadProgress, setProgress } from './handlers/progress';
+import { loadRatings, rate } from './handlers/rating';
 import type { Store } from './store';
 
 export const createRegistry = (store: Store) => {
@@ -12,6 +13,8 @@ export const createRegistry = (store: Store) => {
     submitPassword(store, bus),
     loadProgress(store, bus),
     setProgress(store, bus),
+    loadRatings(store, bus),
+    rate(store, bus),
     dismissNotice(store, bus),
   );
 

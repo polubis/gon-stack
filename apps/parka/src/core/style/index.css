@@ -192,6 +192,13 @@
   --device-8: #e0f2fe;
   --on-device-8: #0369a1;
 
+  /* Rating reactions, >= 3:1 on the card. */
+  --rate-perfect: #e11d48;
+  --rate-good: #b45309;
+  --rate-decent: #047857;
+  --rate-bad: #1d4ed8;
+  --rate-ugly: #7e22ce;
+
   --shadow-card-value:
     inset 0 0 0 0.0625rem rgb(255 255 255 / 0.7),
     0 0.0625rem 0.125rem rgb(24 20 50 / 0.04),
@@ -308,6 +315,12 @@
   --device-8: #0c3350;
   --on-device-8: #7dd3fc;
 
+  --rate-perfect: #fb7185;
+  --rate-good: #fbbf24;
+  --rate-decent: #34d399;
+  --rate-bad: #60a5fa;
+  --rate-ugly: #c084fc;
+
   --shadow-card-value: inset 0 0 0 0.0625rem rgb(255 255 255 / 0.05);
   --shadow-popover-value:
     0 1.5rem 3rem -0.75rem rgb(0 0 0 / 0.7), 0 0.25rem 0.75rem rgb(0 0 0 / 0.4);
@@ -394,6 +407,11 @@
   --color-on-device-7: var(--on-device-7);
   --color-device-8: var(--device-8);
   --color-on-device-8: var(--on-device-8);
+  --color-rate-perfect: var(--rate-perfect);
+  --color-rate-good: var(--rate-good);
+  --color-rate-decent: var(--rate-decent);
+  --color-rate-bad: var(--rate-bad);
+  --color-rate-ugly: var(--rate-ugly);
 
   --shadow-card: var(--shadow-card-value);
   --shadow-popover: var(--shadow-popover-value);
@@ -622,6 +640,80 @@
       transform: none;
     }
   }
+  /*
+   * Rating of a shared reel, timings ported from 4markdown: overshoot on
+   * purpose. Use with `motion-safe:`.
+   */
+  --animate-rate-burst: rate-burst 0.6s ease-out both;
+  @keyframes rate-burst {
+    0% {
+      opacity: 0;
+      transform: translateX(0) scaleX(0.2);
+    }
+    60% {
+      opacity: 1;
+      transform: translateX(0.75rem) scaleX(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(1.25rem) scaleX(0.6);
+    }
+  }
+  --animate-rate-jump: rate-jump 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  @keyframes rate-jump {
+    0% {
+      transform: translateY(0) scale(1);
+    }
+    25% {
+      transform: translateY(-0.375rem) scale(1.18);
+    }
+    45% {
+      transform: translateY(0) scale(0.92);
+    }
+    65% {
+      transform: translateY(-0.1875rem) scale(1.08);
+    }
+    85% {
+      transform: translateY(0) scale(0.97);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+    }
+  }
+  --animate-rate-attract-jump: rate-attract-jump 3.4s
+    cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  @keyframes rate-attract-jump {
+    0%,
+    50%,
+    80%,
+    100% {
+      transform: translateY(0) scale(1);
+    }
+    60% {
+      transform: translateY(-0.3125rem) scale(1.15);
+    }
+    70% {
+      transform: translateY(0) scale(0.94);
+    }
+    78% {
+      transform: translateY(-0.125rem) scale(1.04);
+    }
+  }
+  --animate-rate-panel-in: rate-panel-in 0.15s ease-out;
+  @keyframes rate-panel-in {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  --animate-rate-panel-out: rate-panel-out 0.15s ease-in both;
+  @keyframes rate-panel-out {
+    to {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+
   --animate-lesson-next: lesson-next 0.35s var(--ease-enter) both;
   @keyframes lesson-next {
     from {

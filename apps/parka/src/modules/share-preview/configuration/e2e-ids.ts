@@ -15,6 +15,10 @@ export const SHARE_PREVIEW_E2E_IDS = [
   'share-preview:progress',
   'share-preview:progress-error',
   'share-preview:toast',
+  'share-preview:rate',
+  'share-preview:rate-panel',
+  'share-preview:rate-submit',
+  'share-preview:rate-burst',
 ] as const;
 
 export type SharePreviewE2eId =
@@ -22,4 +26,5 @@ export type SharePreviewE2eId =
   | `share-preview:catalog:${string}`
   | `share-preview:topic:${string}`
   | `share-preview:topic-progress:${string}`
-  | `share-preview:open:${string}`;
+  | `share-preview:open:${string}`
+  | `share-preview:rate-option:${string}`;

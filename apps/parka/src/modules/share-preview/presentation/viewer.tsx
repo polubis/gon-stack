@@ -9,18 +9,19 @@ import { useModalStack } from '@/shared/router/modal-stack';
 import { lessonsOf, reelsOf } from '../domain/lessons';
 import type { SharedTree } from '../domain/models';
 import { useContext } from './context';
+import { RateButton } from './rate-button';
 
 /** Everything is already in the tree: nothing to load. */
 const loaded = () => undefined;
 
 /**
- * The same full-screen reels as in the app: swipe between reels, mark them
- * finished, past the ends on to the neighbouring lessons. Lives in the URL stack, so Back
+ * The same full-screen reels as in the app: swipe between reels, rate them, mark
+ * them finished, past the ends on to the neighbouring lessons. Lives in the URL stack, so Back
  * closes it and a reload restores it. A lesson that is not in the link opens nothing.
  */
 export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
   const stack = useModalStack();
-  const { slug, password, progress, setProgress } = useContext();
+  const { slug, password, progress, setProgress, ratings, rate } = useContext();
   const lessons = useMemo(() => lessonsOf(tree), [tree]);
   const source: ReelSource = useMemo(() => {
     // Until the marks are read there are no reels: the player resumes at the
@@ -34,8 +35,16 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
       error: null,
       share: { slug: slug ?? undefined, password: password ?? undefined },
       setProgress: loading ? undefined : setProgress,
+      action: (reel) =>
+        reel ? (
+          <RateButton
+            reelId={reel.id}
+            rating={ratings[reel.id]}
+            onRate={(category) => rate(reel.id, category)}
+          />
+        ) : null,
     };
-  }, [tree, lessons, slug, password, progress, setProgress]);
+  }, [tree, lessons, slug, password, progress, setProgress, ratings, rate]);
 
   const modal = stack.find((id) => {
     const topic = viewedTopicOf(id);

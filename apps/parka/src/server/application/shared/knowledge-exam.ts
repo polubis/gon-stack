@@ -25,6 +25,11 @@ const WORDING = {
     notFound: 'This reel does not exist',
     rateLimited: 'Too many reels marked. Try again later',
   },
+  rating: {
+    invalid: 'Invalid rating request',
+    notFound: 'This reel does not exist',
+    rateLimited: 'Too many ratings. Try again later',
+  },
 };
 
 /** Same codes and messages as the anonymous share read, so clients treat both alike. */

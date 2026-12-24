@@ -45,6 +45,9 @@ let answer: (body: Json) => Json = () => ({ code: 200, data: tree });
 let delayMs = 0;
 
 const server = setupServer(
+  http.post('/api/share/rating/', () =>
+    HttpResponse.json({ code: 200, data: { ratings: {} } }),
+  ),
   http.post('/api/share/progress/', () =>
     HttpResponse.json({ code: 200, data: { done: [], savedTo: 'device' } }),
   ),

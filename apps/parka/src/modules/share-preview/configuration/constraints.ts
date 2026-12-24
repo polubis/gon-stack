@@ -7,4 +7,6 @@ export const ERROR_CODES = {
   exhausted: 'SHARE_EXHAUSTED',
   progressLoad: 'SHARE_PROGRESS_LOAD',
   progressSave: 'SHARE_PROGRESS_SAVE',
+  ratingLoad: 'SHARE_RATING_LOAD',
+  ratingSave: 'SHARE_RATING_SAVE',
 } as const;
