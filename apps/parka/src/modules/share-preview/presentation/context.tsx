@@ -27,6 +27,8 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     retry: facade.retry,
     reloadProgress: facade.reloadProgress,
     setProgress: facade.setProgress,
+    ratings: facade.useRatings(),
+    rate: facade.rate,
     dismissNotice: facade.dismissNotice,
     submitPassword: facade.submitPassword,
   };

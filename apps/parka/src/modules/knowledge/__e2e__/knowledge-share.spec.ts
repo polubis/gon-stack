@@ -320,9 +320,13 @@ test.describe('knowledge sharing: editing a link and reading it as reels', () =>
       view.getByRole('heading', { level: 1, name: 'Po edycji' }),
     ).toBeVisible();
     await expect(getByE2e('knowledge:reel-viewer', view)).toHaveCount(0);
-    // Nothing of the owner API: the link itself and the visitor's own marks.
+    // Nothing of the owner API: the link, the visitor's own marks and ratings.
     expect(new Set(apiCalls)).toEqual(
-      new Set([API_ROUTER.shareOpen(), API_ROUTER.shareProgress()]),
+      new Set([
+        API_ROUTER.shareOpen(),
+        API_ROUTER.shareProgress(),
+        API_ROUTER.shareRating(),
+      ]),
     );
     await visitor.context.close();
   });

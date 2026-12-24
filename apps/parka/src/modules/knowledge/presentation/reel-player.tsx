@@ -4,6 +4,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
@@ -115,6 +116,8 @@ export type ReelSource = {
   resetLesson?: (id: TopicId) => void;
   /** Shows a toast. Missing = no copy button. */
   notify?: ReturnType<typeof useContext>['notify'];
+  /** Extra header button for the reel on screen. Missing = none. */
+  action?: (reel: Reel | undefined) => ReactNode;
   /** Share link the reels are read through, so an exam saves for its visitor. Missing = own reels. */
   share?: { slug?: string; password?: string };
 };
@@ -137,6 +140,7 @@ export const ReelPlayer = ({
     resetLesson,
     notify,
     share,
+    action,
   },
 }: {
   modal: string;
@@ -380,6 +384,7 @@ export const ReelPlayer = ({
                   <RotateCcw className="size-5" aria-hidden="true" />
                 </button>
               ) : null}
+              {action?.(reel)}
               {setProgress && !complete ? (
                 <button
                   type="button"

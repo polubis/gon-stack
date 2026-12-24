@@ -471,6 +471,45 @@ export type Database = {
           },
         ];
       };
+      knowledge_share_ratings: {
+        Row: {
+          category: string;
+          id: string;
+          rated_at: string;
+          reel_id: string;
+          reel_owner: string;
+          session_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          id?: string;
+          rated_at?: string;
+          reel_id: string;
+          reel_owner: string;
+          session_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          category?: string;
+          id?: string;
+          rated_at?: string;
+          reel_id?: string;
+          reel_owner?: string;
+          session_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'knowledge_share_ratings_reel_owner_reel_id_fkey';
+            columns: ['reel_owner', 'reel_id'];
+            isOneToOne: false;
+            referencedRelation: 'knowledge_reels';
+            referencedColumns: ['user_id', 'id'];
+          },
+        ];
+      };
       knowledge_shares: {
         Row: {
           created_at: string;
@@ -1564,6 +1603,20 @@ export type Database = {
       knowledge_share_progress_set: {
         Args: {
           p_done: boolean;
+          p_password: string;
+          p_reel: string;
+          p_session: string;
+          p_slug: string;
+        };
+        Returns: Json;
+      };
+      knowledge_share_rating_read: {
+        Args: { p_reels: string[]; p_session: string };
+        Returns: Json;
+      };
+      knowledge_share_rating_set: {
+        Args: {
+          p_category: string;
           p_password: string;
           p_reel: string;
           p_session: string;

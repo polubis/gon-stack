@@ -50,6 +50,9 @@ const server = setupServer(
   http.post('/api/share/open/', () =>
     HttpResponse.json({ code: 200, data: tree }),
   ),
+  http.post('/api/share/rating/', () =>
+    HttpResponse.json({ code: 200, data: { ratings: {} } }),
+  ),
   http.post('/api/share/progress/', () =>
     readFails
       ? HttpResponse.error()

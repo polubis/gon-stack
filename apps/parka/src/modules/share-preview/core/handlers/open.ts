@@ -12,7 +12,9 @@ const read = (store: Store, bus: Bus, password?: string) =>
         catchError(() => of<View>({ status: 'failed' })),
         tap((view) => {
           store.$view.set(view);
-          if (view.status === 'ready') bus.emit('[TRIGGER]_LOAD_PROGRESS');
+          if (view.status !== 'ready') return;
+          bus.emit('[TRIGGER]_LOAD_PROGRESS');
+          bus.emit('[TRIGGER]_LOAD_RATINGS');
         }),
       )
     : EMPTY;

@@ -218,6 +218,7 @@ export const API_ROUTER = {
   shareOpen: route('/api/share/open/'),
   /** Finished reels of a share link: POST reads, PUT marks (account or device session). */
   shareProgress: route('/api/share/progress/'),
+  shareRating: route('/api/share/rating/'),
   settings: route('/api/settings/'),
   mcpTokens: route('/api/mcp-tokens/'),
   mcpTokenById: routeById('/api/mcp-tokens/'),

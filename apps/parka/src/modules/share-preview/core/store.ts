@@ -1,6 +1,7 @@
 import { atom } from '@repo/react-kit/supa-store';
 import type { Notice } from '../domain/notice';
 import { emptyProgress, type Progress } from '../domain/progress';
+import type { Ratings } from '../domain/rating';
 import type { View } from '../domain/view';
 
 /** `slug` is the address of the link; `null` = the URL holds none that could be one. */
@@ -17,9 +18,12 @@ export const createStore = (slug: string | null) => {
   /** Finished reels of the visitor, read after the tree. */
   const $progress = atom<Progress>(emptyProgress());
 
+  /** Ratings the visitor gave, read after the tree. */
+  const $ratings = atom<Ratings>({});
+
   const $notice = atom<Notice | null>(null);
 
-  return { slug, $view, $opened, $password, $progress, $notice };
+  return { slug, $view, $opened, $password, $progress, $ratings, $notice };
 };
 
 export type Store = ReturnType<typeof createStore>;
