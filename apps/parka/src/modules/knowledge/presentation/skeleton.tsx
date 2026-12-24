@@ -70,12 +70,10 @@ export const InsightsSkeleton = () => (
       <Skeleton className="h-9 w-28" />
       <DonutSkeleton />
     </Card>
-    {range(3).map((i) => (
-      <Card key={i} className="space-y-4 xl:col-span-6">
-        <Skeleton className="h-9 w-28" />
-        <Skeleton className={cn('w-full', FOLD_BOX)} />
-      </Card>
-    ))}
+    <Card className="space-y-4 xl:col-span-6">
+      <Skeleton className="h-9 w-28" />
+      <Skeleton className={cn('w-full', FOLD_BOX)} />
+    </Card>
     <Card className="space-y-4 xl:col-span-12">
       <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
         <Skeleton className="h-6 w-40" />
@@ -89,9 +87,9 @@ export const InsightsSkeleton = () => (
         <Skeleton className="mt-1 h-4 w-full" />
       </div>
     </Card>
-    <Card className="space-y-2 xl:col-span-6">
+    <Card className="space-y-2 xl:col-span-12">
       <Skeleton className="h-9 w-28" />
-      <Skeleton className="h-37 w-full" />
+      <Skeleton className="h-28 w-full" />
     </Card>
   </div>
 );

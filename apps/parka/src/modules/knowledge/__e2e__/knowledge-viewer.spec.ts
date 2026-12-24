@@ -74,12 +74,11 @@ const commands = {
     await expect(topicRow(getByE2ePrefix, FIRST)).toBeVisible();
   },
 
-  'i see the statistics of the library': async ({ getByE2e }) => {
+  'i see the statistics of the catalog': async ({ getByE2e }) => {
     await expect(getByE2e('knowledge:stats')).toBeVisible();
     await expect(getByE2e('knowledge:stats-status')).toBeVisible();
-    await expect(getByE2e('knowledge:stats-catalogs')).toBeVisible();
     await expect(getByE2e('knowledge:stats-activity')).toBeVisible();
-    await expect(getByE2e('knowledge:stats-reels')).toContainText('0 z');
+    await expect(getByE2e('knowledge:stats-details')).toBeVisible();
   },
 
   'the topics footer stays inside the card corners on a phone': async ({
@@ -271,7 +270,7 @@ test.describe('knowledge viewer', () => {
     await interpreter(commands, e2e)(
       ['i register and load the demo course'],
       ['i see the summary and the lessons'],
-      ['i see the statistics of the library'],
+      ['i see the statistics of the catalog'],
       ['the topics footer stays inside the card corners on a phone'],
       ['i open the first lesson'],
       ['i swipe left and right between reels'],

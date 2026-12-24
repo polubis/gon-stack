@@ -1,35 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  Catalog,
-  CatalogId,
-  Category,
-  CategoryId,
-  Tag,
-  TagId,
-  Topic,
-  TopicId,
-} from '../domain/models';
+import type { CatalogId, Tag, TagId, Topic, TopicId } from '../domain/models';
 import { knowledgeStats } from '../domain/stats';
 
-const catalogs: Catalog[] = [
-  {
-    id: 'k-a' as CatalogId,
-    categoryId: 'c-1' as CategoryId,
-    name: 'A',
-    description: '',
-    position: 0,
-  },
-  {
-    id: 'k-b' as CatalogId,
-    categoryId: null,
-    name: 'B',
-    description: '',
-    position: 1,
-  },
-];
-const categories: Category[] = [
-  { id: 'c-1' as CategoryId, name: 'Języki', color: '#2563eb', position: 0 },
-];
 const tags: Tag[] = [
   { id: 'g-1' as TagId, name: 'Gramatyka' },
   { id: 'g-2' as TagId, name: 'Słówka' },
@@ -51,7 +23,7 @@ const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
 });
 
 const stats = (topics: Topic[]) =>
-  knowledgeStats({ topics, catalogs, categories, tags, today: '2026-10-20' });
+  knowledgeStats({ topics, tags, today: '2026-10-20' });
 
 describe('knowledge statistics', () => {
   it('splits topics into done, started and untouched', () => {
@@ -65,48 +37,14 @@ describe('knowledge statistics', () => {
     expect([result.done, result.started, result.untouched]).toEqual([1, 1, 2]);
   });
 
-  it('counts finished reels, their share and reels per topic', () => {
-    const result = stats([
-      topic('a', { doneCount: 3 }),
-      topic('b', { reelCount: 2 }),
-    ]);
+  it('counts reels and reels per topic', () => {
+    const result = stats([topic('a'), topic('b', { reelCount: 2 })]);
 
-    expect(result).toMatchObject({
-      reels: 6,
-      doneReels: 3,
-      completion: 50,
-      perTopic: 3,
-    });
+    expect(result).toMatchObject({ reels: 6, perTopic: 3 });
   });
 
-  it('gives an empty library zeros', () => {
-    expect(stats([])).toMatchObject({
-      topics: 0,
-      completion: 0,
-      perTopic: 0,
-      byCategory: [],
-    });
-  });
-
-  it('groups topics by category, uncategorised last when smaller', () => {
-    const result = stats([
-      topic('a'),
-      topic('b'),
-      topic('c', { catalogId: 'k-b' as CatalogId }),
-    ]);
-
-    expect(result.byCategory.map((c) => [c.name, c.count])).toEqual([
-      ['Języki', 2],
-      ['Bez kategorii', 1],
-    ]);
-  });
-
-  it('shows progress per catalog and skips empty ones', () => {
-    const result = stats([topic('a', { doneCount: 2 })]);
-
-    expect(result.byCatalog).toEqual([
-      { id: 'k-a', name: 'A', topics: 1, reels: 4, doneReels: 2 },
-    ]);
+  it('gives an empty catalog zeros', () => {
+    expect(stats([])).toMatchObject({ topics: 0, perTopic: 0, byTag: [] });
   });
 
   it('ranks tags by topics, dropping unused ones', () => {
@@ -153,8 +91,6 @@ describe('knowledge statistics', () => {
   it('crosses the year when charting', () => {
     const result = knowledgeStats({
       topics: [],
-      catalogs,
-      categories,
       tags,
       today: '2026-02-10',
     });
