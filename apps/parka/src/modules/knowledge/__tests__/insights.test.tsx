@@ -1,12 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
 import { renderKnowledge } from './render-knowledge';
-import {
-  catalog,
-  category,
-  setupKnowledgeBackend,
-  topic,
-} from './knowledge-backend';
+import { catalog, setupKnowledgeBackend, topic } from './knowledge-backend';
 
 const backend = setupKnowledgeBackend();
 
@@ -18,16 +14,24 @@ const card = async (name: string) =>
   );
 
 const seed = () => {
-  backend.state.categories = [category()];
   backend.state.catalogs = [
     catalog(),
     catalog({ id: 'k-sql', categoryId: null, name: 'SQL', position: 1 }),
   ];
-  backend.state.tags = [{ id: 'g-1', name: 'Gramatyka' }];
+  backend.state.tags = [
+    { id: 'g-1', name: 'Gramatyka' },
+    { id: 'g-2', name: 'Bazy' },
+  ];
   backend.state.topics = [
     topic({ id: 't-1', title: 'Phrasal verbs', doneCount: 4, tagIds: ['g-1'] }),
     topic({ id: 't-2', title: 'Idiomy', position: 1, doneCount: 1 }),
-    topic({ id: 't-3', title: 'Joiny', catalogId: 'k-sql', studyDay: null }),
+    topic({
+      id: 't-3',
+      title: 'Joiny',
+      catalogId: 'k-sql',
+      studyDay: null,
+      tagIds: ['g-2'],
+    }),
   ];
 };
 
@@ -53,53 +57,48 @@ describe('knowledge statistics', () => {
     );
   });
 
-  it('splits topics by status across the library', async () => {
+  it('counts only the topics of the picked catalog', async () => {
     seed();
     renderKnowledge();
 
     const status = await card('Status');
-
     expect(status.getByText('Ukończone').parentElement).toHaveTextContent('1');
     expect(status.getByText('Rozpoczęte').parentElement).toHaveTextContent('1');
-    expect(status.getByText('Nieruszone').parentElement).toHaveTextContent('1');
-  });
-
-  it('groups topics by category, with the uncategorised ones named', async () => {
-    seed();
-    renderKnowledge();
-
-    const categories = await card('Kategorie');
-
-    expect(categories.getByText('Języki')).toBeVisible();
-    expect(categories.getByText('Bez kategorii')).toBeVisible();
-  });
-
-  it('shows finished reels of each catalog as a progress bar', async () => {
-    seed();
-    renderKnowledge();
-
-    await card('Katalogi');
-
-    expect(
-      screen.getByRole('progressbar', {
-        name: 'Katalog Angielski: ukończone rolki 5 z 8',
-      }),
-    ).toHaveAttribute('aria-valuenow', '63');
-  });
-
-  it('ranks tags and charts topics over months', async () => {
-    seed();
-    renderKnowledge();
+    expect(status.getByText('Nieruszone').parentElement).toHaveTextContent('0');
 
     const tags = await card('Tagi');
     expect(
       tags.getByRole('progressbar', { name: 'Tag Gramatyka: tematy 1' }),
     ).toBeVisible();
+    expect(tags.queryByText('Bazy')).toBeNull();
     expect(
-      await screen.findByRole('img', {
-        name: 'październik 2026: ukończone 1 z 3',
-      }),
+      screen.getByRole('img', { name: 'październik 2026: ukończone 1 z 2' }),
     ).toBeVisible();
+  });
+
+  it('follows the picked catalog', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge('?catalog=k-sql');
+
+    const status = await card('Status');
+    expect(status.getByText('Nieruszone').parentElement).toHaveTextContent('1');
+    expect((await card('Tagi')).getByText('Bazy')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Następny katalog' }));
+
+    expect((await card('Tagi')).getByText('Gramatyka')).toBeVisible();
+    expect(screen.queryByText('Bazy')).toBeNull();
+  });
+
+  it('leaves out the cards that compare catalogs', async () => {
+    seed();
+    renderKnowledge();
+
+    await card('Status');
+
+    expect(screen.queryByRole('heading', { name: 'Katalogi' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Kategorie' })).toBeNull();
   });
 
   it('offers an empty state for tags when none are used', async () => {

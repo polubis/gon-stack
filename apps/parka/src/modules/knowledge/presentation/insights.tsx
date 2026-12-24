@@ -17,9 +17,6 @@ import { useContext } from './context';
 /** Tags the card lists: the most used ones. */
 const TOP_TAGS = 5;
 
-/** Legend/list rows that surely overflow the folded box. */
-const FOLD_ROWS = 6;
-
 const decimal = (value: number): string =>
   value.toLocaleString('pl-PL', { maximumFractionDigits: 1 });
 
@@ -42,63 +39,6 @@ const StatusCard = ({ stats }: { stats: KnowledgeStats }) => (
         },
       ]}
     />
-  </Card>
-);
-
-const CategoriesCard = ({ stats }: { stats: KnowledgeStats }) => (
-  <Card
-    data-e2e="knowledge:stats-categories"
-    className="space-y-4 xl:col-span-6"
-  >
-    <CardTitle>Kategorie</CardTitle>
-    <FoldedBox
-      modal="stats-categories"
-      title="Kategorie"
-      overflowing={stats.byCategory.length > FOLD_ROWS}
-    >
-      <Donut
-        caption="Podział tematów wg kategorii"
-        format={(value) => String(value)}
-        slices={stats.byCategory.map((c) => ({
-          label: c.name,
-          value: c.count,
-          color: c.color ?? 'var(--track-strong)',
-        }))}
-      />
-    </FoldedBox>
-  </Card>
-);
-
-const CatalogsCard = ({ stats }: { stats: KnowledgeStats }) => (
-  <Card data-e2e="knowledge:stats-catalogs" className="space-y-4 xl:col-span-6">
-    <CardTitle>Katalogi</CardTitle>
-    <FoldedBox
-      modal="stats-catalogs"
-      title="Katalogi"
-      overflowing={stats.byCatalog.length > FOLD_ROWS}
-    >
-      <ul className="space-y-4">
-        {stats.byCatalog.map((entry) => (
-          <li key={entry.id} className="space-y-1.5">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <span
-                className="min-w-0 truncate text-ink-soft"
-                title={entry.name}
-              >
-                {entry.name}
-              </span>
-              <span className="shrink-0 font-medium tabular-nums">
-                {entry.doneReels} z {entry.reels}
-              </span>
-            </div>
-            <ProgressBar
-              pct={percentOf(entry.doneReels, entry.reels)}
-              label={`Katalog ${entry.name}: ukończone rolki ${entry.doneReels} z ${entry.reels}`}
-            />
-          </li>
-        ))}
-      </ul>
-    </FoldedBox>
   </Card>
 );
 
@@ -164,14 +104,9 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
 );
 
 const DetailsCard = ({ stats }: { stats: KnowledgeStats }) => (
-  <Card data-e2e="knowledge:stats-details" className="space-y-2 xl:col-span-6">
+  <Card data-e2e="knowledge:stats-details" className="space-y-2 xl:col-span-12">
     <CardTitle>Szczegóły</CardTitle>
     <dl className="divide-y divide-line">
-      <StatRow label="Ukończone rolki">
-        <span data-e2e="knowledge:stats-reels">
-          {stats.doneReels} z {stats.reels} ({stats.completion}%)
-        </span>
-      </StatRow>
       <StatRow label="Rolek na temat">{decimal(stats.perTopic)}</StatRow>
       <StatRow label="Zaplanowane">{stats.planned}</StatRow>
       <StatRow label="W backlogu">
@@ -182,15 +117,20 @@ const DetailsCard = ({ stats }: { stats: KnowledgeStats }) => (
 );
 
 /**
- * Statistics cards of the whole library (the filters apply), below the topics:
- * the cards of one grid, laid out like the time module's.
+ * Statistics cards of the picked catalog (the filters apply), below the
+ * topics: the cards of one grid, laid out like the time module's. Reel
+ * progress is not repeated here, the summary card shows it.
  */
 export const Insights = () => {
-  const { allTopics, catalogs, categories, tags, today } = useContext();
+  const { allTopics, catalog, tags, today } = useContext();
   const stats = useMemo(
     () =>
-      knowledgeStats({ topics: allTopics, catalogs, categories, tags, today }),
-    [allTopics, catalogs, categories, tags, today],
+      knowledgeStats({
+        topics: allTopics.filter((t) => t.catalogId === catalog?.id),
+        tags,
+        today,
+      }),
+    [allTopics, catalog, tags, today],
   );
   if (stats.topics === 0) return null;
   return (
@@ -199,8 +139,6 @@ export const Insights = () => {
       className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
     >
       <StatusCard stats={stats} />
-      <CategoriesCard stats={stats} />
-      <CatalogsCard stats={stats} />
       <TagsCard stats={stats} />
       <ActivityCard stats={stats} />
       <DetailsCard stats={stats} />
