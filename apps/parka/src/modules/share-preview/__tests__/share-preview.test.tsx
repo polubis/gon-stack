@@ -45,6 +45,9 @@ let answer: (body: Json) => Json = () => ({ code: 200, data: tree });
 let delayMs = 0;
 
 const server = setupServer(
+  http.post('/api/share/progress/', () =>
+    HttpResponse.json({ code: 200, data: { done: [], savedTo: 'device' } }),
+  ),
   http.post('/api/share/open/', async ({ request }) => {
     const body = (await request.json()) as Json;
     calls.push({ body, credentials: request.credentials });

@@ -216,6 +216,8 @@ export const API_ROUTER = {
   knowledgeShareById: routeById('/api/knowledge/shares/'),
   /** Anonymous read of a shared tree (no session). */
   shareOpen: route('/api/share/open/'),
+  /** Finished reels of a share link: POST reads, PUT marks (account or device session). */
+  shareProgress: route('/api/share/progress/'),
   settings: route('/api/settings/'),
   mcpTokens: route('/api/mcp-tokens/'),
   mcpTokenById: routeById('/api/mcp-tokens/'),

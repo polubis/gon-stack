@@ -12,10 +12,14 @@ export const SHARE_PREVIEW_E2E_IDS = [
   'share-preview:expires',
   'share-preview:empty',
   'share-preview:start',
+  'share-preview:progress',
+  'share-preview:progress-error',
+  'share-preview:toast',
 ] as const;
 
 export type SharePreviewE2eId =
   | (typeof SHARE_PREVIEW_E2E_IDS)[number]
   | `share-preview:catalog:${string}`
   | `share-preview:topic:${string}`
+  | `share-preview:topic-progress:${string}`
   | `share-preview:open:${string}`;

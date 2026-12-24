@@ -14,25 +14,28 @@ import { useContext } from './context';
 const loaded = () => undefined;
 
 /**
- * The same full-screen reels as in the app, read only: swipe between reels,
- * past the ends on to the neighbouring lessons. Lives in the URL stack, so Back
+ * The same full-screen reels as in the app: swipe between reels, mark them
+ * finished, past the ends on to the neighbouring lessons. Lives in the URL stack, so Back
  * closes it and a reload restores it. A lesson that is not in the link opens nothing.
  */
 export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
   const stack = useModalStack();
-  const { slug, password } = useContext();
+  const { slug, password, progress, setProgress } = useContext();
   const lessons = useMemo(() => lessonsOf(tree), [tree]);
   const source: ReelSource = useMemo(() => {
-    const reels = reelsOf(tree);
+    // Until the marks are read there are no reels: the player resumes at the
+    // first unfinished one, and it decides that once.
+    const loading = progress.status === 'loading';
     return {
-      reels,
+      reels: loading ? {} : reelsOf(tree, progress.done),
       order: (keep) =>
         lessons.filter((lesson) => lesson.reelCount > 0 || lesson.id === keep),
       load: loaded,
       error: null,
       share: { slug: slug ?? undefined, password: password ?? undefined },
+      setProgress: loading ? undefined : setProgress,
     };
-  }, [tree, lessons, slug, password]);
+  }, [tree, lessons, slug, password, progress, setProgress]);
 
   const modal = stack.find((id) => {
     const topic = viewedTopicOf(id);

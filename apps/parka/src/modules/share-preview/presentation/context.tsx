@@ -22,7 +22,12 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     view: facade.useView(),
     slug: facade.slug,
     password: facade.usePassword(),
+    progress: facade.useProgress(),
+    notice: facade.useNotice(),
     retry: facade.retry,
+    reloadProgress: facade.reloadProgress,
+    setProgress: facade.setProgress,
+    dismissNotice: facade.dismissNotice,
     submitPassword: facade.submitPassword,
   };
 });

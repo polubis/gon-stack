@@ -283,7 +283,7 @@ test.describe('knowledge sharing: editing a link and reading it as reels', () =>
       `/share/${slug}/`,
     );
 
-    // The visitor reads it as reels, read only.
+    // The visitor reads it as reels.
     const visitor = await stranger(browser, baseURL);
     const view = visitor.page;
     const apiCalls: string[] = [];
@@ -320,7 +320,10 @@ test.describe('knowledge sharing: editing a link and reading it as reels', () =>
       view.getByRole('heading', { level: 1, name: 'Po edycji' }),
     ).toBeVisible();
     await expect(getByE2e('knowledge:reel-viewer', view)).toHaveCount(0);
-    expect(new Set(apiCalls)).toEqual(new Set([API_ROUTER.shareOpen()]));
+    // Nothing of the owner API: the link itself and the visitor's own marks.
+    expect(new Set(apiCalls)).toEqual(
+      new Set([API_ROUTER.shareOpen(), API_ROUTER.shareProgress()]),
+    );
     await visitor.context.close();
   });
 });

@@ -5,10 +5,12 @@ import { Button, Field } from '@/shared/ui/controls';
 import { ErrorState } from '@/shared/ui/error-state';
 import { PasswordInput } from '@/shared/ui/password-input';
 import { Skeleton } from '@/shared/ui/skeleton';
+import { Toast } from '@/shared/ui/toast';
 import { ERROR_CODES } from '../configuration/constraints';
 import type { SharedTree as Tree } from '../domain/models';
 import type { View } from '../domain/view';
 import { Provider, useContext } from './context';
+import { ProgressSummary } from './progress-summary';
 import { SharedTree } from './shared-tree';
 import { SharedViewer } from './viewer';
 
@@ -173,6 +175,7 @@ const Ready = ({ tree }: { tree: Tree }) => (
         ) : null}
       </div>
     </header>
+    <ProgressSummary tree={tree} />
     <SharedTree tree={tree} />
     <SharedViewer tree={tree} />
   </>
@@ -208,7 +211,7 @@ const failure = (view: View) => {
 };
 
 const Screen = () => {
-  const { view, retry, submitPassword } = useContext();
+  const { view, retry, submitPassword, notice, dismissNotice } = useContext();
 
   return (
     <Frame>
@@ -233,6 +236,14 @@ const Screen = () => {
           onRetry={retry}
           backHref={HOME}
           backLabel="Strona główna"
+        />
+      ) : null}
+      {notice ? (
+        <Toast
+          key={notice.id}
+          data-e2e="share-preview:toast"
+          notice={notice}
+          onClose={dismissNotice}
         />
       ) : null}
     </Frame>
