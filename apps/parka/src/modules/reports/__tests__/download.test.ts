@@ -1,65 +1,50 @@
 import { screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { captureDownloads } from '@/__tests__/capture-downloads';
 import { downloadBlob } from '../presentation/download';
-
-const createUrl = vi.fn((_blob: Blob) => 'blob:report');
-const revokeUrl = vi.fn();
-let saved: { name: string; href: string } | null;
-
-beforeEach(() => {
-  saved = null;
-  vi.stubGlobal('URL', {
-    createObjectURL: createUrl,
-    revokeObjectURL: revokeUrl,
-  });
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    saved = { name: this.download, href: this.href };
-  });
-});
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-  createUrl.mockClear();
-  revokeUrl.mockClear();
 });
 
-describe('reports download', () => {
-  it('saves the content under the given name', () => {
-    downloadBlob('report.csv', 'text/csv', 'a;b');
-
-    expect(saved).toEqual({ name: 'report.csv', href: 'blob:report' });
-  });
-
+describe('report file saving', () => {
   it.each([
     ['report.csv', 'text/csv', 'a;b'],
-    ['report.json', 'application/json', '{"a":1}'],
+    ['report.json', 'application/json', '{"a":"zażółć"}'],
     ['empty.txt', 'text/plain', ''],
-  ])('keeps the type and text of %s', async (name, type, content) => {
+  ])('saves %s with its type and text', async (name, type, content) => {
+    const downloads = captureDownloads();
+
     downloadBlob(name, type, content);
 
-    const blob = createUrl.mock.calls[0]?.[0] as Blob;
-    expect(blob.type).toBe(type);
-    expect(await blob.text()).toBe(content);
+    expect(downloads.saved).toHaveLength(1);
+    const [file] = downloads.saved;
+    expect([file.name, file.blob.type, await file.blob.text()]).toEqual([
+      name,
+      type,
+      content,
+    ]);
   });
 
-  it('frees the link and leaves no anchor behind', () => {
+  it('frees the object URL and leaves no link on the page', () => {
+    const downloads = captureDownloads();
+
     downloadBlob('report.csv', 'text/csv', 'a;b');
 
-    expect(revokeUrl).toHaveBeenCalledWith('blob:report');
+    expect(downloads.pending()).toEqual([]);
     expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('saves every call as its own file', () => {
+    const downloads = captureDownloads();
+
     downloadBlob('a.csv', 'text/csv', '1');
-    const first = saved;
     downloadBlob('b.csv', 'text/csv', '2');
 
-    expect(first?.name).toBe('a.csv');
-    expect(saved?.name).toBe('b.csv');
-    expect(createUrl).toHaveBeenCalledTimes(2);
-    expect(revokeUrl).toHaveBeenCalledTimes(2);
+    expect(downloads.saved.map((file) => file.name)).toEqual([
+      'a.csv',
+      'b.csv',
+    ]);
   });
 });
