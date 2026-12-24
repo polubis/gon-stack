@@ -6,106 +6,90 @@ import {
   fetchExpenses,
   fetchRecurring,
 } from '../integration/repository';
-
-const failure = (code: number, message: string) =>
-  HttpResponse.json({ code, message });
+import { category, expense, recurring } from './reports-backend';
 
 const server = setupServer();
 const signal = () => new AbortController().signal;
+const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-describe('reports repository', () => {
+const answer = (path: string, data: unknown[]) =>
+  server.use(http.get(path, () => HttpResponse.json({ code: 200, data })));
+
+describe('report data loading', () => {
   it('loads expenses with the categories they touch', async () => {
-    server.use(
-      http.get('/api/expenses/', () =>
-        HttpResponse.json({
-          code: 200,
-          data: [
-            {
-              id: 'e-1',
-              merchant: 'Shop',
-              date: '2025-04-09T12:00:00.000Z',
-              amount: 12.5,
-              categoryId: null,
-              isBill: false,
-              items: [{ categoryId: 'c-1' }, { categoryId: 'c-2' }],
-            },
-          ],
-        }),
-      ),
-    );
+    answer('/api/expenses/', [
+      expense('e-1', 'Shop', 12.5, {
+        categoryId: null,
+        items: [{ categoryId: 'c-1' }, { categoryId: 'c-2' }],
+      }),
+    ]);
 
-    const [expense] = await fetchExpenses(signal());
+    const [loaded] = await fetchExpenses(signal());
 
-    expect(expense).toMatchObject({
+    expect(loaded).toMatchObject({
       id: 'e-1',
       categoryId: null,
       categoryIds: ['c-1', 'c-2'],
     });
   });
 
-  it('asks for expenses in the time zone of the browser', async () => {
-    let tz: string | null = null;
-    server.use(
-      http.get('/api/expenses/', ({ request }) => {
-        tz = new URL(request.url).searchParams.get('tz');
-        return HttpResponse.json({ code: 200, data: [] });
-      }),
-    );
+  it('loads categories by id and name', async () => {
+    answer('/api/categories/', [category('c-1', 'Food')]);
 
-    await fetchExpenses(signal());
-
-    expect(tz).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
-  });
-
-  it('fails the expenses load with the server message', async () => {
-    server.use(http.get('/api/expenses/', () => failure(500, 'Awaria')));
-
-    await expect(fetchExpenses(signal())).rejects.toThrow('Awaria');
-  });
-
-  it('loads categories reduced to id and name', async () => {
-    server.use(
-      http.get('/api/categories/', () =>
-        HttpResponse.json({
-          code: 200,
-          data: [{ id: 'c-1', name: 'Food', icon: 'cart', color: '#0a0' }],
-        }),
-      ),
-    );
-
-    expect(await fetchCategories(signal())).toEqual([
+    await expect(fetchCategories(signal())).resolves.toEqual([
       { id: 'c-1', name: 'Food' },
     ]);
   });
 
-  it('fails the categories load with the server message', async () => {
-    server.use(http.get('/api/categories/', () => failure(401, 'Sesja')));
+  it('loads recurring payments with their state', async () => {
+    answer('/api/recurring/', [recurring('r-1')]);
 
-    await expect(fetchCategories(signal())).rejects.toThrow('Sesja');
-  });
-
-  it('loads recurring rules reduced to id and active flag', async () => {
-    server.use(
-      http.get('/api/recurring/', () =>
-        HttpResponse.json({
-          code: 200,
-          data: [{ id: 'r-1', active: true, name: 'Rent' }],
-        }),
-      ),
-    );
-
-    expect(await fetchRecurring(signal())).toEqual([
+    await expect(fetchRecurring(signal())).resolves.toEqual([
       { id: 'r-1', active: true },
     ]);
   });
 
-  it('fails the recurring load with the server message', async () => {
-    server.use(http.get('/api/recurring/', () => failure(500, 'Awaria')));
+  it.each([
+    ['expenses', '/api/expenses/', fetchExpenses],
+    ['recurring payments', '/api/recurring/', fetchRecurring],
+  ])('asks for %s in the browser time zone', async (_, path, load) => {
+    let zone: string | null = null;
+    server.use(
+      http.get(path, ({ request }) => {
+        zone = new URL(request.url).searchParams.get('tz');
+        return HttpResponse.json({ code: 200, data: [] });
+      }),
+    );
 
-    await expect(fetchRecurring(signal())).rejects.toThrow('Awaria');
+    await load(signal());
+
+    expect(zone).toBe(browserZone);
+  });
+
+  it.each([
+    ['expenses', '/api/expenses/', fetchExpenses],
+    ['categories', '/api/categories/', fetchCategories],
+    ['recurring payments', '/api/recurring/', fetchRecurring],
+  ])('fails loading %s with the server message', async (_, path, load) => {
+    server.use(
+      http.get(path, () =>
+        HttpResponse.json({ code: 401, message: 'Sesja wygasła' }),
+      ),
+    );
+
+    await expect(load(signal())).rejects.toThrow('Sesja wygasła');
+  });
+
+  it('gives up when the screen is left', async () => {
+    answer('/api/expenses/', []);
+    const controller = new AbortController();
+
+    controller.abort();
+
+    await expect(fetchExpenses(controller.signal)).rejects.toThrow(/abort/i);
   });
 });

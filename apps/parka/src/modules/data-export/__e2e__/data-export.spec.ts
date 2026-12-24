@@ -1,9 +1,12 @@
-import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Download } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
 import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
 import { APP_ROUTER } from '@/shared/router/routes';
+
+let saved: Download;
 
 const commands = {
   'i open the data export with one expense': async ({ page }) => {
@@ -48,6 +51,22 @@ const commands = {
       expect(box!.height).toBeGreaterThanOrEqual(24);
     }
   },
+  'i export the file': async ({ page, getByE2e }) => {
+    const download = page.waitForEvent('download');
+    await getByE2e('data-export:run').click();
+    saved = await download;
+  },
+  'the saved file holds the expense and the page confirms it': async ({
+    getByE2e,
+  }) => {
+    expect(saved.suggestedFilename()).toBe('parka-dane.csv');
+    expect(await readFile(await saved.path(), 'utf8')).toContain(
+      'Lidl;Jedzenie;20.00;Karta',
+    );
+    await expect(getByE2e('data-export:done')).toHaveText(
+      'Plik został pobrany.',
+    );
+  },
 } satisfies CommandRegistry<Ctx>;
 
 test.describe('data export', () => {
@@ -59,6 +78,14 @@ test.describe('data export', () => {
       ['i pick the pdf format'],
       ['the picked format card is highlighted and the other is not'],
       ['every format control is at least 24 by 24 pixels'],
+    );
+  });
+
+  test('a user takes their expenses home as CSV', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i open the data export with one expense'],
+      ['i export the file'],
+      ['the saved file holds the expense and the page confirms it'],
     );
   });
 });

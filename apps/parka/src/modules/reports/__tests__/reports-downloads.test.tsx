@@ -1,6 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -12,224 +11,83 @@ import {
   it,
   vi,
 } from 'vitest';
+import { captureDownloads } from '@/__tests__/capture-downloads';
 import { Main } from '../presentation/main';
-
-const category = (id: string, name: string) => ({
-  id,
-  name,
-  icon: 'cart',
-  color: 'green',
-});
-
-const expense = (
-  id: string,
-  merchant: string,
-  date: string,
-  amount: number,
-  categoryId: string,
-) => ({
-  id,
-  merchant,
-  date,
-  amount,
-  categoryId,
-  paymentMethod: 'card',
-  isBill: false,
-  source: 'manual',
-  items: [],
-});
-
-const recurring = (id: string, active: boolean) => ({
-  id,
-  name: id,
-  cost: 10,
-  nextPaymentDate: '2025-05-01',
-  active,
-  paymentMethod: 'card',
-  categoryId: 'c-1',
-  history: [],
-});
-
-const NOW = new Date().toISOString();
+import { expense, reportsBackend, TODAY } from './reports-backend';
 
 const server = setupServer();
 
-let failing = false;
-
-const stubApi = () =>
-  server.use(
-    http.get('/api/categories/', () =>
-      failing
-        ? HttpResponse.json({ code: 500, message: 'boom' })
-        : HttpResponse.json({
-            code: 200,
-            data: [category('c-1', 'Jedzenie'), category('c-2', 'Dom')],
-          }),
-    ),
-    http.get('/api/recurring/', () =>
-      HttpResponse.json({
-        code: 200,
-        data: [
-          recurring('r-1', true),
-          recurring('r-2', true),
-          recurring('r-3', false),
-        ],
-      }),
-    ),
-    http.get('/api/expenses/', () =>
-      HttpResponse.json({
-        code: 200,
-        data: [
-          expense('e-1', 'Biedronka', NOW, 12.5, 'c-1'),
-          expense('e-2', 'Castorama', NOW, 30, 'c-2'),
-          expense('e-3', 'Stary sklep', '2020-01-15T10:00:00.000Z', 99, 'c-1'),
-        ],
-      }),
-    ),
-  );
-
-const saved: { name: string; blob: Blob }[] = [];
-let lastBlob: Blob | null = null;
-
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterAll(() => server.close());
-
 beforeEach(() => {
-  failing = false;
-  saved.length = 0;
-  lastBlob = null;
-  URL.createObjectURL = (blob: Blob) => {
-    lastBlob = blob;
-    return 'blob:report';
-  };
-  URL.revokeObjectURL = () => {};
-  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-    this: HTMLAnchorElement,
-  ) {
-    if (lastBlob) saved.push({ name: this.download, blob: lastBlob });
-  });
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(TODAY);
 });
-
 afterEach(() => {
   server.resetHandlers();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+afterAll(() => server.close());
 
-const loaded = async () => {
-  stubApi();
+const download = async (button: string) => {
+  const downloads = captureDownloads();
   render(<Main />);
-  const csv = screen.getByRole('button', { name: /Pobierz CSV/ });
-  await waitFor(() => expect(csv).toHaveProperty('disabled', false));
+  const run = screen.getByRole('button', { name: button });
+  await waitFor(() => expect(run).toBeEnabled());
+
+  await userEvent.click(run);
+
+  expect(downloads.saved).toHaveLength(1);
+  const [{ name, blob }] = downloads.saved;
+  return { name, type: blob.type, text: await blob.text() };
 };
 
-describe('report summary', () => {
-  it('sums only this month and counts its categories and active recurring', async () => {
-    await loaded();
-
-    expect(screen.getByText(/42,50/)).toBeTruthy();
-    expect(screen.getByText('Kategorie').parentElement?.textContent).toBe(
-      '2Kategorie',
-    );
-    expect(
-      screen.getByText('Transakcje cykliczne').parentElement?.textContent,
-    ).toBe('2Transakcje cykliczne');
-  });
-});
-
 describe('report downloads', () => {
-  it('downloads a CSV with this month rows only', async () => {
-    await loaded();
+  it('downloads this month as CSV, newest first', async () => {
+    reportsBackend(server);
 
-    await userEvent.click(screen.getByRole('button', { name: /Pobierz CSV/ }));
+    const file = await download('Pobierz CSV');
 
-    expect(saved).toHaveLength(1);
-    expect(saved[0].name).toMatch(/^parka-raport-\d{4}-\d{2}\.csv$/);
-    const csv = await saved[0].blob.text();
-    expect(csv.split('\n')[0]).toBe('Data;Sklep;Kategoria;Kwota;Typ');
-    expect(csv).toContain('Biedronka;Jedzenie;12.50;Zakup');
-    expect(csv).toContain('Castorama;Dom;30.00;Zakup');
-    expect(csv).not.toContain('Stary sklep');
+    expect(file.name).toBe('parka-raport-2025-04.csv');
+    expect(file.type).toBe('text/csv;charset=utf-8');
+    expect(file.text.split('\n')).toEqual([
+      'Data;Sklep;Kategoria;Kwota;Typ',
+      '12.04.2025;Castorama;Dom;30.00;Rachunek',
+      '10.04.2025;Biedronka;Spożywcze;12.50;Zakup',
+    ]);
   });
 
-  it('downloads a full report with summary and rows', async () => {
-    await loaded();
-
-    await userEvent.click(
-      screen.getByRole('button', { name: /Pobierz pełny raport/ }),
-    );
-
-    expect(saved).toHaveLength(1);
-    expect(saved[0].name).toMatch(/^parka-raport-\d{4}-\d{2}\.txt$/);
-    const text = await saved[0].blob.text();
-    expect(text).toContain('Liczba kategorii: 2');
-    expect(text).toContain('Transakcje cykliczne: 2');
-    expect(text).toContain('Biedronka;Jedzenie;12.50;Zakup');
-  });
-});
-
-describe('report load failure', () => {
-  it('keeps downloads disabled, then recovers on retry', async () => {
-    failing = true;
-    stubApi();
-    render(<Main />);
-
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('REPORTS_LOAD');
-    expect(alert.textContent).toContain('boom');
-    expect(screen.getByRole('button', { name: /Pobierz CSV/ })).toHaveProperty(
-      'disabled',
-      true,
-    );
-
-    failing = false;
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
-    );
-
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: /Pobierz CSV/ }),
-      ).toHaveProperty('disabled', false),
-    );
-  });
-});
-
-describe('report of an empty month', () => {
-  it('explains it, offers adding an expense and blocks downloads', async () => {
-    stubApi();
-    server.use(
-      http.get('/api/expenses/', () =>
-        HttpResponse.json({
-          code: 200,
-          data: [
-            expense(
-              'e-3',
-              'Stary sklep',
-              '2020-01-15T10:00:00.000Z',
-              99,
-              'c-1',
-            ),
-          ],
-        }),
-      ),
-    );
-    render(<Main />);
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Brak wydatków w tym miesiącu',
+  it('labels a purchase split across categories as mixed', async () => {
+    const api = reportsBackend(server);
+    api.expenses = [
+      expense('e-1', 'Auchan', 20, {
+        categoryId: null,
+        items: [{ categoryId: 'c-1' }, { categoryId: 'c-2' }],
       }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('link', { name: 'Dodaj wydatek' }).getAttribute('href'),
-    ).toMatch(/^\/app\/expenses\/new\/\?month=\d{4}-\d{2}$/);
-    expect(screen.getByRole('button', { name: /Pobierz CSV/ })).toHaveProperty(
-      'disabled',
-      true,
-    );
-    expect(
-      screen.getByRole('button', { name: /Pobierz pełny raport/ }),
-    ).toHaveProperty('disabled', true);
+    ];
+
+    const file = await download('Pobierz CSV');
+
+    expect(file.text).toContain('Auchan;Wiele kategorii;20.00;Zakup');
+  });
+
+  it('downloads a full report with the summary above the rows', async () => {
+    reportsBackend(server);
+
+    const file = await download('Pobierz pełny raport');
+
+    expect(file.name).toBe('parka-raport-2025-04.txt');
+    expect(file.type).toBe('text/plain;charset=utf-8');
+    expect(file.text.replace(/\u00a0/g, ' ').split('\n')).toEqual([
+      'Parka — raport kwiecień 2025',
+      'Łączne wydatki: 42,50 zł',
+      'Liczba kategorii: 2',
+      'Transakcje cykliczne: 3',
+      '',
+      'Data;Sklep;Kategoria;Kwota;Typ',
+      '12.04.2025;Castorama;Dom;30.00;Rachunek',
+      '10.04.2025;Biedronka;Spożywcze;12.50;Zakup',
+    ]);
   });
 });

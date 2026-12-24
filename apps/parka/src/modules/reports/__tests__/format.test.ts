@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   currentMonth,
   dateLabel,
@@ -10,7 +10,11 @@ import {
 
 const normalize = (text: string) => text.replace(/\s/g, ' ');
 
-describe('reports format', () => {
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('report formatting', () => {
   it('accepts a well formed month', () => {
     expect(toMonth('2025-04')).toBe('2025-04');
   });
@@ -22,32 +26,35 @@ describe('reports format', () => {
     },
   );
 
-  it('shows money in zloty with two decimals', () => {
-    expect(normalize(money(12345.5))).toBe('12 345,50 zł');
+  it.each([
+    [12345.5, '12 345,50 zł'],
+    [0, '0,00 zł'],
+    [-10, '-10,00 zł'],
+    [0.005, '0,01 zł'],
+  ])('shows %s as "%s"', (value, label) => {
+    expect(normalize(money(value))).toBe(label);
   });
 
-  it('shows zero and negative money', () => {
-    expect(normalize(money(0))).toBe('0,00 zł');
-    expect(normalize(money(-10))).toContain('10,00 zł');
-  });
-
-  it('names a month in Polish', () => {
-    expect(monthLabel(toMonth('2025-04'))).toBe('kwiecień 2025');
-  });
-
-  it('names the last month of a year', () => {
-    expect(monthLabel(toMonth('2025-12'))).toBe('grudzień 2025');
+  it.each([
+    ['2025-01', 'styczeń 2025'],
+    ['2025-04', 'kwiecień 2025'],
+    ['2025-12', 'grudzień 2025'],
+  ])('names %s as "%s"', (month, label) => {
+    expect(monthLabel(toMonth(month))).toBe(label);
   });
 
   it('shows a date as day.month.year', () => {
     expect(dateLabel('2025-04-09T12:00:00.000Z')).toBe('09.04.2025');
   });
 
-  it('finds the month of an instant at midday', () => {
+  it('puts an instant into its month', () => {
     expect(monthOf('2025-04-15T12:00:00.000Z')).toBe('2025-04');
   });
 
-  it('tells today as a valid month', () => {
-    expect(currentMonth()).toMatch(/^\d{4}-\d{2}$/);
+  it('takes the current month from today', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2025-11-15T12:00:00.000Z'));
+
+    expect(currentMonth()).toBe('2025-11');
   });
 });

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { http } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -11,205 +11,255 @@ import {
   it,
   vi,
 } from 'vitest';
+import { captureDownloads } from '@/__tests__/capture-downloads';
 import { Main } from '../presentation/main';
-
-const EXPENSE = {
-  id: 'e-1',
-  merchant: 'Shop',
-  date: '2025-04-02T10:00:00Z',
-  amount: 10,
-  categoryId: 'c-1',
-  paymentMethod: 'card',
-  isBill: false,
-  source: 'manual',
-  items: [],
-};
+import { expense, exportBackend } from './data-export-backend';
 
 const server = setupServer();
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 afterAll(() => server.close());
 
-const stubApi = (ok: boolean, expenses: unknown[] = [EXPENSE]) =>
-  server.use(
-    http.get('/api/categories/', () =>
-      HttpResponse.json(
-        ok ? { code: 200, data: [] } : { code: 500, message: 'boom' },
-      ),
-    ),
-    http.get('/api/expenses/', () =>
-      HttpResponse.json(
-        ok ? { code: 200, data: expenses } : { code: 500, message: 'boom' },
-      ),
-    ),
-  );
+const skeleton = () =>
+  screen.queryByRole('status', { name: 'Wczytywanie danych do eksportu' });
+const exportButton = () => screen.queryByRole('button', { name: 'Eksportuj' });
+const radio = (name: RegExp) => screen.getByRole('radio', { name });
+
+const open = async () => {
+  render(<Main />);
+  return screen.findByRole('button', { name: 'Eksportuj' });
+};
 
 describe('data export page', () => {
-  it('describes each format and counts the expenses to export', async () => {
-    stubApi(true);
+  it('shows a placeholder until data arrives', async () => {
+    exportBackend(server);
+
     render(<Main />);
 
-    expect(await screen.findByText(/Format \(1 wydatek\)/)).toBeTruthy();
-    expect(
-      screen.getByRole('radio', { name: /csv.*arkusza kalkulacyjnego/i }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole('radio', { name: /pdf.*druku i archiwum/i }),
-    ).toBeTruthy();
+    expect(skeleton()).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(exportButton()).toBeNull();
+    await screen.findByRole('radio', { name: /csv/i });
+    expect(skeleton()).toBeNull();
   });
 
-  it('enables export once data loaded and confirms the download', async () => {
-    stubApi(true);
-    URL.createObjectURL = vi.fn(() => 'blob:x');
-    URL.revokeObjectURL = vi.fn();
+  it('leads back to privacy', () => {
+    exportBackend(server);
+
     render(<Main />);
-    const run = await screen.findByRole('button', { name: 'Eksportuj' });
 
-    await userEvent.click(run);
-
-    expect(await screen.findByText(/Plik został pobrany/)).toBeTruthy();
+    screen.getByRole('heading', { name: 'Eksport danych' });
+    expect(screen.getByRole('link', { name: 'Wróć' })).toHaveAttribute(
+      'href',
+      '/app/privacy/',
+    );
   });
 
-  it('shows a retryable error toast when the file cannot be created', async () => {
-    stubApi(true);
-    URL.createObjectURL = vi.fn(() => {
-      throw new Error('disk full');
-    });
-    URL.revokeObjectURL = vi.fn();
-    render(<Main />);
+  it('describes each format and picks CSV first', async () => {
+    exportBackend(server);
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Eksportuj' }),
+    await open();
+
+    expect(radio(/csv.*arkusza kalkulacyjnego/i)).toBeChecked();
+    expect(radio(/pdf.*druku i archiwum/i)).not.toBeChecked();
+  });
+
+  it.each([
+    [1, 'Format (1 wydatek)'],
+    [5, 'Format (5 wydatków)'],
+  ])('counts %i expenses to export', async (count, legend) => {
+    const api = exportBackend(server);
+    api.expenses = Array.from({ length: count }, (_, i) =>
+      expense(`e-${i}`, 'Shop'),
     );
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('DATA_EXPORT_DOWNLOAD')).toBeTruthy();
-    expect(screen.queryByText(/Plik został pobrany/)).toBeNull();
+    await open();
 
-    URL.createObjectURL = vi.fn(() => 'blob:x');
+    screen.getByRole('group', { name: legend });
+  });
+
+  it('lets the format be picked with the keyboard', async () => {
+    exportBackend(server);
+    await open();
+
+    await userEvent.tab();
+    await userEvent.tab();
+    expect(radio(/csv/i)).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(radio(/pdf/i)).toBeChecked();
+  });
+
+  it('offers adding an expense when there is nothing to export', async () => {
+    const api = exportBackend(server);
+    api.expenses = [];
+
+    render(<Main />);
+
+    await screen.findByRole('heading', { name: 'Brak danych do eksportu' });
+    expect(screen.getByRole('link', { name: 'Dodaj wydatek' })).toHaveAttribute(
+      'href',
+      '/app/',
+    );
+    expect(exportButton()).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+  });
+});
+
+describe('data export load failure', () => {
+  it('shows the server reason with a code and no export controls', async () => {
+    const api = exportBackend(server);
+    api.failure = 'boom';
+
+    render(<Main />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Nie udało się wczytać danych do eksportu');
+    expect(alert).toHaveTextContent('DATA_EXPORT_LOAD');
+    expect(alert).toHaveTextContent('boom');
+    expect(exportButton()).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText('Brak danych do eksportu')).toBeNull();
+  });
+
+  it('recovers on retry', async () => {
+    const api = exportBackend(server);
+    api.failure = 'boom';
+    render(<Main />);
+    await screen.findByRole('alert');
+
+    api.failure = null;
     await userEvent.click(
       screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     );
 
-    expect(await screen.findByText(/Plik został pobrany/)).toBeTruthy();
+    await screen.findByRole('button', { name: 'Eksportuj' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows a retryable error when data cannot be loaded', async () => {
-    stubApi(false);
-    render(<Main />);
-
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('DATA_EXPORT_LOAD')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Eksportuj' })).toBeNull();
-    expect(screen.queryByRole('radio')).toBeNull();
-  });
-
-  it('shows an empty state and blocks export when there are no expenses', async () => {
-    stubApi(true, []);
-    render(<Main />);
-
-    expect(await screen.findByText('Brak danych do eksportu')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Eksportuj' })).toBeNull();
-    expect(screen.queryByRole('radio')).toBeNull();
-  });
-
-  it('recovers after retrying a failed load', async () => {
-    stubApi(false);
+  it('announces that a retry is loading', async () => {
+    const api = exportBackend(server);
+    api.failure = 'boom';
     render(<Main />);
     await screen.findByRole('alert');
 
-    stubApi(true);
+    api.failure = null;
+    server.use(http.get('/api/expenses/', () => new Promise<never>(() => {})));
     await userEvent.click(
-      screen.getByRole('button', { name: /ponów|spróbuj/i }),
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     );
 
-    expect(
-      await screen.findByRole('button', { name: 'Eksportuj' }),
-    ).toBeTruthy();
+    await screen.findByText('Ładowanie danych');
+  });
+});
+
+describe('exporting the file', () => {
+  it('saves a CSV of every expense and confirms it', async () => {
+    const api = exportBackend(server);
+    api.expenses = [
+      expense('e-1', 'Shop', { amount: 12.5 }),
+      expense('e-2', 'Market', { categoryId: null, paymentMethod: 'cash' }),
+    ];
+    const downloads = captureDownloads();
+    const run = await open();
+
+    await userEvent.click(run);
+
+    await screen.findByText('Plik został pobrany.');
+    const [file] = downloads.saved;
+    expect(file.name).toBe('parka-dane.csv');
+    expect((await file.blob.text()).split('\n')).toEqual([
+      'Data;Sklep;Kategoria;Kwota;Metoda płatności',
+      '02.04.2025;Shop;Spożywcze;12.50;card',
+      '02.04.2025;Market;Wiele kategorii;10.00;cash',
+    ]);
+  });
+
+  it('saves the PDF placeholder when PDF is picked', async () => {
+    exportBackend(server);
+    const downloads = captureDownloads();
+    const run = await open();
+
+    await userEvent.click(radio(/pdf/i));
+    await userEvent.click(run);
+
+    const [file] = downloads.saved;
+    expect(file.name).toBe('parka-dane.txt');
+    expect(file.blob.type).toBe('text/plain;charset=utf-8');
+    expect(await file.blob.text()).toContain('Shop');
+  });
+
+  it('announces the confirmation in a region that was already there', async () => {
+    exportBackend(server);
+    captureDownloads();
+    const run = await open();
+    const regions = screen.getAllByRole('status');
+    expect(screen.queryByText('Plik został pobrany.')).toBeNull();
+
+    await userEvent.click(run);
+
+    expect(regions).toContain(screen.getByText('Plik został pobrany.'));
+  });
+
+  it('drops the confirmation after switching the format', async () => {
+    exportBackend(server);
+    captureDownloads();
+    await userEvent.click(await open());
+
+    await userEvent.click(radio(/pdf/i));
+
+    expect(screen.queryByText('Plik został pobrany.')).toBeNull();
+  });
+});
+
+describe('export that cannot be saved', () => {
+  const failToSave = async (reason = 'disk full') => {
+    exportBackend(server);
+    const downloads = captureDownloads();
+    downloads.breakWith(new Error(reason));
+    await userEvent.click(await open());
+    return downloads;
+  };
+
+  it('shows the reason with a code and no confirmation', async () => {
+    await failToSave();
+
+    const toast = screen.getByRole('alert');
+    expect(toast).toHaveTextContent('Nie udało się pobrać pliku');
+    expect(toast).toHaveTextContent('DATA_EXPORT_DOWNLOAD');
+    expect(toast).toHaveTextContent('disk full');
+    expect(screen.queryByText('Plik został pobrany.')).toBeNull();
+  });
+
+  it('suggests trying again when there is no reason', async () => {
+    await failToSave('');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Spróbuj ponownie.');
+  });
+
+  it('saves the file on retry from the toast', async () => {
+    const downloads = await failToSave();
+
+    downloads.breakWith(null);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    );
+
+    expect(downloads.saved).toHaveLength(1);
     expect(screen.queryByRole('alert')).toBeNull();
+    screen.getByText('Plik został pobrany.');
   });
 
-  it('shows the server message when loading fails', async () => {
-    stubApi(false);
-    render(<Main />);
+  it('can be dismissed', async () => {
+    await failToSave();
 
-    expect(await screen.findByText('boom')).toBeTruthy();
-  });
+    await userEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
 
-  it('downloads the chosen format with the loaded expenses', async () => {
-    stubApi(true);
-    const blobs: Blob[] = [];
-    URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
-      blobs.push(b as Blob);
-      return 'blob:x';
-    });
-    URL.revokeObjectURL = vi.fn();
-    render(<Main />);
-    const run = await screen.findByRole('button', { name: 'Eksportuj' });
-
-    await userEvent.click(screen.getByRole('radio', { name: /pdf/i }));
-    await userEvent.click(run);
-
-    await screen.findByText(/Plik został pobrany/);
-    expect(blobs).toHaveLength(1);
-    expect(await blobs[0].text()).toContain('Shop');
-    expect(blobs[0].type).toContain('text/plain');
-  });
-
-  it('hides the confirmation after switching the format', async () => {
-    stubApi(true);
-    URL.createObjectURL = vi.fn(() => 'blob:x');
-    URL.revokeObjectURL = vi.fn();
-    render(<Main />);
-    const run = await screen.findByRole('button', { name: 'Eksportuj' });
-    await userEvent.click(run);
-    await screen.findByText(/Plik został pobrany/);
-
-    await userEvent.click(screen.getByRole('radio', { name: /pdf/i }));
-
-    expect(screen.queryByText(/Plik został pobrany/)).toBeNull();
-  });
-
-  it('offers csv selected by default', async () => {
-    stubApi(true);
-    render(<Main />);
-
-    expect(
-      ((await screen.findByRole('radio', { name: /csv/i })) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
-  });
-
-  it('shows a loading placeholder instead of formats and export button until data arrives', async () => {
-    stubApi(true);
-    render(<Main />);
-
-    expect(
-      screen.getByRole('status', { name: 'Wczytywanie danych do eksportu' }),
-    ).toBeTruthy();
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Eksportuj' })).toBeNull();
-
-    expect(await screen.findByRole('radio', { name: /csv/i })).toBeTruthy();
-    expect(
-      screen.queryByRole('status', { name: 'Wczytywanie danych do eksportu' }),
-    ).toBeNull();
-  });
-
-  it('keeps an empty confirmation slot until the file is downloaded', async () => {
-    stubApi(true);
-    URL.createObjectURL = vi.fn(() => 'blob:x');
-    URL.revokeObjectURL = vi.fn();
-    render(<Main />);
-    const run = await screen.findByRole('button', { name: 'Eksportuj' });
-
-    const slot = () => screen.getAllByRole('status').at(-1);
-    expect(slot()?.textContent).toBe('');
-
-    await userEvent.click(run);
-
-    expect(slot()?.textContent).toContain('Plik został pobrany');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
