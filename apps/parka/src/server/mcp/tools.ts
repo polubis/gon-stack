@@ -1,6 +1,7 @@
 import z from 'zod';
 import type { DataDomain } from '@schemas/data-changes';
 import {
+  ATTACHMENT_MAX_COUNT,
   ATTACHMENT_MIME_TYPES,
   attachmentRejection,
 } from '@/shared/attachments/rules';
@@ -509,8 +510,7 @@ const CORE_TOOLS: readonly RegisteredTool[] = [
   defineTool({
     name: 'list_task_attachments',
     title: 'List task attachments',
-    description:
-      'Lists the files attached to a task (name, stored size, type, status). A task has at most 5.',
+    description: `Lists the files attached to a task (name, stored size, type, status). A task has at most ${ATTACHMENT_MAX_COUNT}.`,
     input: z.strictObject({ taskId: id() }),
     output: z.object({ items: z.array(attachment()) }),
     annotations: READ_ONLY,
@@ -523,7 +523,7 @@ const CORE_TOOLS: readonly RegisteredTool[] = [
   defineTool({
     name: 'request_attachment_upload',
     title: 'Get a one-time URL to attach a file',
-    description: `The only way to attach a file (screenshot, video, log, anything). Returns a one-time upload URL bound to this task, name and type; it expires in 5 minutes and works once. Then send the raw bytes without any Authorization header and without reading any config: curl -sS -X POST -H "Content-Type: <mimeType>" --data-binary @<file> "<uploadUrl>" (the answer is the attachment JSON). Treat the URL like a secret: do not log or paste it. A used, expired, wrong-type or oversized upload spends the URL: request a new one. Allowed: ${ATTACHMENT_MIME_TYPES.join(', ')}. A stored file is at most 5 MB (a video: 20 MB, kept as it is) and a task takes 5 files. Photos are re-encoded as lossy WebP (quality 75, same pixel size) first, so the limit applies after the reduction; an animated GIF is kept as it is.`,
+    description: `The only way to attach a file (screenshot, video, log, anything). Returns a one-time upload URL bound to this task, name and type; it expires in 5 minutes and works once. Then send the raw bytes without any Authorization header and without reading any config: curl -sS -X POST -H "Content-Type: <mimeType>" --data-binary @<file> "<uploadUrl>" (the answer is the attachment JSON). Treat the URL like a secret: do not log or paste it. A used, expired, wrong-type or oversized upload spends the URL: request a new one. Allowed: ${ATTACHMENT_MIME_TYPES.join(', ')}. A stored file is at most 5 MB (a video: 20 MB, kept as it is) and a task takes ${ATTACHMENT_MAX_COUNT} files. Photos are re-encoded as lossy WebP (quality 75, same pixel size) first, so the limit applies after the reduction; an animated GIF is kept as it is.`,
     input: z.strictObject({
       taskId: id(),
       name: z.string().trim().min(1).max(200),
@@ -575,7 +575,7 @@ const CORE_TOOLS: readonly RegisteredTool[] = [
     name: 'list_task_comments',
     title: 'List task comments',
     description:
-      'Lists the comments under a task, oldest first. Each says who wrote it: the account owner or a bot (the name and short id of its token).',
+      'Lists the comments under a task, newest first. Each says who wrote it: the account owner or a bot (the name and short id of its token).',
     input: z.strictObject({ taskId: id() }),
     output: z.object({ items: z.array(comment()) }),
     annotations: READ_ONLY,

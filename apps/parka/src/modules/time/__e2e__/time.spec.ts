@@ -704,7 +704,7 @@ const commands = {
       buffer: Buffer.from('MZ'),
     });
     await expect(getByE2e('time:toast')).toContainText('virus.exe');
-    await expect(getByE2e('time:attachments')).toContainText('(1/5)');
+    await expect(getByE2e('time:attachments')).toContainText('(1/15)');
   },
 
   'i delete the attachment after confirming and it stays gone': async ({
@@ -1109,6 +1109,9 @@ const commands = {
     await taskInfo(getByE2ePrefix, 'Zadanie z komentarzem E2E').click();
     const comments = getByE2e('time:comments');
     await expect(comments).toContainText('Komentarz bota E2E');
+    await expect(
+      getByE2ePrefix('time:comment:', comments).first(),
+    ).toContainText('Komentarz bota E2E');
     await expect(comments).toContainText('Bot po zmianie');
     await expect(comments).toContainText('Bot MCP');
     await expect(comments).not.toContainText(token);

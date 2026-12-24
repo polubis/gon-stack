@@ -30,8 +30,8 @@ export const listTaskComments = privateProcedure({
         .select(TASK_COMMENT_COLUMNS)
         .eq('user_id', user.id)
         .eq('task_id', input.id)
-        .order('created_at')
-        .order('id'),
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false }),
       db.auth.getUser(),
       db.from('profile_avatars').select('updated_at').maybeSingle(),
     ]);

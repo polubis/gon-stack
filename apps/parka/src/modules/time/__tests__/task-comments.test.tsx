@@ -117,6 +117,26 @@ describe('task comments', () => {
     expect(backend.writes()[0]?.body).toEqual({ body: 'Pierwsza notatka' });
   });
 
+  it('puts a new comment above the older ones', async () => {
+    const user = userEvent.setup();
+    backend.seed([task()]);
+    backend.state.comments['t-1'] = [BOT, OWN];
+    const details = await openDetails(user);
+
+    await user.type(await startComposing(user, details), 'Najnowsza notatka');
+    await user.click(details.getByRole('button', { name: 'Dodaj' }));
+    await details.findByText('Najnowsza notatka');
+
+    // The preview keeps the two newest; the oldest folds away.
+    const texts = within(details.getByRole('region', { name: 'Komentarze' }))
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(texts).toEqual([
+      expect.stringContaining('Najnowsza notatka'),
+      expect.stringContaining('Raport gotowy'),
+    ]);
+  });
+
   it('does not let a blank comment be sent', async () => {
     const user = userEvent.setup();
     backend.seed([task()]);

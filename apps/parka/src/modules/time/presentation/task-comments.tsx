@@ -225,7 +225,7 @@ const Item = ({
   );
 };
 
-/** Optional notes under a task: list, add, edit and delete (after a confirmation). */
+/** Optional notes under a task, newest first: list, add, edit and delete (after a confirmation). */
 export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
   const { notify } = useContext();
   const stack = useModalStack();
@@ -268,9 +268,7 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
   const add = async (body: string) => {
     const tempId = `${PENDING}${++counter.current}`;
     setComposing(false);
-    setExpanded(true);
     patch((current) => [
-      ...current,
       {
         id: tempId,
         body,
@@ -278,6 +276,7 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
         editedAt: null,
         bot: null,
       },
+      ...current,
     ]);
     try {
       const saved = await postComment(taskId, body);
@@ -407,6 +406,15 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
         </div>
       ) : (
         <>
+          {composing ? (
+            <Editor
+              initial=""
+              label="Nowy komentarz"
+              submitLabel="Dodaj"
+              onSubmit={(body) => void add(body)}
+              onCancel={() => setComposing(false)}
+            />
+          ) : null}
           {loaded.items.length === 0 && !composing ? (
             <EmptyState
               data-e2e="time:comments-empty"
@@ -442,15 +450,6 @@ export const TaskComments = ({ taskId }: { taskId: TaskId }) => {
               onClick={() => setExpanded(true)}
             />
           )}
-          {composing ? (
-            <Editor
-              initial=""
-              label="Nowy komentarz"
-              submitLabel="Dodaj"
-              onSubmit={(body) => void add(body)}
-              onCancel={() => setComposing(false)}
-            />
-          ) : null}
         </>
       )}
 

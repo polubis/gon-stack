@@ -1,5 +1,5 @@
 /** Files a task can carry. Mirrored by the `task-attachments` bucket limits. */
-export const ATTACHMENT_MAX_COUNT = 5;
+export const ATTACHMENT_MAX_COUNT = 15;
 
 /** What a stored file may weigh; images are measured after the size reduction. */
 export const ATTACHMENT_MAX_BYTES = 5 * 1024 * 1024;
