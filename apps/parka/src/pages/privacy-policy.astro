@@ -34,6 +34,29 @@ const imageUrl = `${domain}/og.svg`;
       Adres e-mail, dane paragonów, kategorie, limity i cele oszczędnościowe. Zdjęcia
       paragonów są analizowane przez AI wyłącznie w celu ekstrakcji pozycji i kategorii.
     </p>
+    <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Udostępnione materiały i identyfikator urządzenia</h2>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Po otwarciu linku do udostępnionych materiałów albo egzaminu w rolce przeglądarka
+      tworzy losowy identyfikator urządzenia i przechowuje go w pamięci lokalnej
+      (localStorage, klucz „parka:exam-session”), niezależnie od wyboru dotyczącego
+      plików cookie. Identyfikator nie jest wyliczany z cech urządzenia i sam nie zawiera
+      imienia ani adresu e-mail.
+    </p>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Na serwerze identyfikator jest zapisywany razem z oznaczeniami ukończonych rolek i
+      ocenami rolek z udostępnionych linków oraz z wynikami egzaminów (liczba punktów,
+      numer podejścia, czas rozwiązywania, przekroczenie limitu czasu, data). Służy do
+      pokazania postępu i ocen, liczenia podejść do egzaminu i ograniczania nadużyć. U
+      osoby zalogowanej zapis zawiera też identyfikator konta; ocena wystawiona przed
+      zalogowaniem przechodzi na konto, gdy zmienisz ją po zalogowaniu. Autor materiałów
+      ma dostęp do zapisów dotyczących jego materiałów, w tym do obu identyfikatorów.
+    </p>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Zapisy na serwerze nie mają terminu automatycznego usunięcia. Są usuwane razem z
+      materiałem lub kontem autora, a zapisy powiązane z Twoim kontem także razem z tym
+      kontem. Oznaczenie ukończonej rolki możesz cofnąć. Wyczyszczenie danych
+      przeglądarki usuwa identyfikator z urządzenia, ale nie zapisy na serwerze.
+    </p>
     <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Twoje prawa (RODO / GDPR)</h2>
     <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
       Masz prawo dostępu, sprostowania, przenoszenia i usunięcia danych. Eksport danych
