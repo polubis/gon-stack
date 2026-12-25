@@ -2,6 +2,7 @@ import {
   categoryLabel,
   MIXED_CATEGORY_LABEL,
 } from '@/shared/i18n/category-label';
+import { toCsv } from '@/shared/csv/csv';
 import type { Category, Expense, ExportFile, Format } from '../domain/models';
 
 const plDate = new Intl.DateTimeFormat('pl-PL', {
@@ -38,7 +39,7 @@ export const toFile = (format: Format, rows: string[][]): ExportFile => {
       return {
         name: 'parka-dane.csv',
         type: 'text/csv;charset=utf-8',
-        content: rows.map((r) => r.join(';')).join('\n'),
+        content: toCsv(rows),
       };
     case 'pdf':
       return {

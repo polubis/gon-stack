@@ -180,6 +180,18 @@ describe('exporting the file', () => {
     ]);
   });
 
+  it('keeps a hostile shop name in one harmless cell', async () => {
+    const api = exportBackend(server);
+    api.expenses = [expense('e-1', '=1+1;"x"\nnext')];
+    const downloads = captureDownloads();
+
+    await userEvent.click(await open());
+
+    await screen.findByText('Plik został pobrany.');
+    const [file] = downloads.saved;
+    expect(await file.blob.text()).toContain(';"\'=1+1;""x""\nnext";');
+  });
+
   it('saves the PDF placeholder when PDF is picked', async () => {
     exportBackend(server);
     const downloads = captureDownloads();
