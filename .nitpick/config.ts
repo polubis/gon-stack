@@ -185,12 +185,15 @@ Cyclic worker. Run = ONE task from Parka MCP. Loop is external (\`/loop\`, cron)
 
 ## Statuses
 
-Never hard-code status names. At run start read the allowed statuses from Parka MCP (status enum in \`set_task_status\` / \`update_task\` schema, statuses seen on \`list_tasks\` / \`get_task\`). Map by meaning:
+Never hard-code status names. At run start read the allowed statuses from Parka MCP (\`list_statuses\`, else status enum in \`set_task_status\` / \`update_task\` schema, statuses seen on \`list_tasks\` / \`get_task\`). Map by meaning:
 
 - **todo** — not started, ready to pick (the pick filter)
 - **started** — work running
-- **finished** — work shipped
+- **review** — PR open, not merged. Where a successful run ends
+- **finished** — PR merged into \`main\`. Set by whoever merges
 - **blocked** — stuck. Dedicated blocked status exists → use it. Else back to **todo** plus \`BLOCKED:\` comment
+
+Unmerged PR is never **finished**, whatever checks and evidence say. No **review** status → keep **started**, comment \`REVIEW: <PR link>, waits for merge\`.
 
 Several statuses fit one meaning (custom ones) → pick the closest to the flow order. No status fits → comment the gap, continue with closest, report it.
 
@@ -230,7 +233,7 @@ Task in progress locally = any of: lock file \`.evidences/factory.lock\` exists,
 Cannot finish (failing checks not own, missing access, spec conflict, needs dev decision):
 
 1. Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`.
-2. \`set_task_status\` **blocked** (or back to **todo** when no blocked status). Never leave **started** on stuck task. Never **finished**.
+2. \`set_task_status\` **blocked** (or back to **todo** when no blocked status). Never leave **started** on stuck task. Never **review** or **finished**.
 3. Clean up (step 8). **Error** with same reason.
 
 ### 6. Evidence
@@ -239,14 +242,14 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 
 - **No \`--worktree\`. Never use git worktree.** Need BEFORE code → \`git stash push -m "factory:<task-id>"\` own changes, record BEFORE on untouched tree, pop that exact stash by its \`factory:<task-id>\` ref (find via \`git stash list\`, never by position). Verify tree back as it was, no \`factory:*\` stash left.
 - Upload final proof to task (png/mp4/webm/txt, max 15 files, video max 20 MB). One path for every file, also tiny logs: Parka MCP \`request_attachment_upload(taskId, name, mimeType)\` returns a one-time \`uploadUrl\` (5 min, one use); then \`curl -sS -X POST -H "Content-Type: <mime>" --data-binary @<file> "<uploadUrl>"\`. No Authorization header, never read MCP config or tokens, never print or log the URL. Used, expired, wrong-type or oversized upload spends the URL: request a new one. Never skip a video for size: over limit → shrink, then upload.
-- Task needs proof (UI change, video/screenshot asked) and upload failed → **blocked** + comment, never **finished**.
+- Task needs proof (UI change, video/screenshot asked) and upload failed → **blocked** + comment, never **review**.
 - Comment: what proof shows, limits.
 
 ### 7. Ship
 
 1. Decision entry in \`decisions/\` (${ref('decision-log')}). Commit per ${ref('git')}: rich commit, no artifacts.
 2. Push branch, open PR (\`gh pr create\`): what, why, checks, task id. Hook fail → fix, no \`--no-verify\`.
-3. Comment PR link on task. \`set_task_status\` **finished**.
+3. Comment PR link on task. \`set_task_status\` **review**. **finished** only when \`gh pr view <pr> --json state\` says \`MERGED\`.
 
 ### 8. Clean up — always, success or error
 
@@ -260,7 +263,7 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - One task per run. Never loop, never pick second task.
 - Never worktree. Stash only for evidence BEFORE, always named \`factory:<task-id>\`. Never pop, drop or apply a stash not named \`factory:*\`.
 - Never merge PR. Never push to \`main\`.
-- Never hide failure, never **finished** without PR and evidence.
+- Never hide failure, never **review** without PR and evidence, never **finished** without merged PR.
 - Error = plain message to dev: what, why, task id, state left behind (should be none).
 
 ## Output
