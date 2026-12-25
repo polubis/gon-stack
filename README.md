@@ -143,7 +143,7 @@ Shared packages stay available: use them, swap them or delete them.
 3. **Rich commits.** `type(scope): title`, blank line, `- ` change list. Scope is required, `!` marks a breaking change.
 4. **One decision per session.** A new file in `decisions/YYYYMMDD-HHmmss-<ticket>-<slug>.md` records what changed and why.
 5. **Proof, not claims.** Cheapest sufficient evidence (test, screenshot, video) saved under `.evidences/<KEY>/`, never committed.
-6. **CI gate.** PR CI runs audit, format, lint, types, unit tests, build and e2e for every workspace, on every PR, stacked ones too. Husky runs audit, format and the checks of affected workspaces before commit.
+6. **CI gate.** PR CI runs a repo-wide audit, then format, lint, types, unit tests, build and e2e for what the PR affects (`scripts/affected.mjs`), on every PR, stacked ones too. Husky runs audit, format and the checks of affected workspaces before commit.
 
 ---
 

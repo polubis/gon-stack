@@ -1,8 +1,9 @@
 name: PR CI
 
 # No base branch filter: stacked PRs (base other than main) are checked too.
-# The commit hook checks affected workspaces only and runs no e2e, so this
-# workflow is where every workspace and every e2e suite is verified.
+# Only what the PR affects runs (`scripts/affected.mjs`), e2e included. Jobs
+# always report, so they stay usable as required checks.
+# A retargeted PR keeps its results until the next push or reopen.
 on:
   pull_request:
     types:
@@ -36,6 +37,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -52,8 +56,17 @@ jobs:
       - name: Audit (any vulnerability fails)
         run: pnpm audit:check
 
-      - name: Verify (format, lint, types, tests, build) - all workspaces
-        run: pnpm exec turbo run //#format:check lint check-types test build --ui=stream
+      - name: Test the selection rules
+        run: node --test scripts/affected.test.mjs
+
+      - name: Select affected, check format
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)" --format
+
+      # No filters means everything.
+      - name: Verify (lint, types, tests, build)
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm exec turbo run lint check-types test build ${{ steps.affected.outputs.filters }} --ui=stream
 
   e2e:
     name: e2e
@@ -71,6 +84,9 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
 
       # Node first: the slim image has no `npm`, which `pnpm/action-setup` needs.
       # No pnpm store cache: restoring it needs pnpm before this step.
@@ -86,12 +102,21 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
+      # The container user differs from the owner of the checkout.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Select affected
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)"
+
       - name: Install browser
+        if: steps.affected.outputs.e2e == 'true'
         run: pnpm pw:install
 
-      # Everything but parka, so a new workspace with e2e is picked up by itself.
-      - name: E2E - all workspaces except parka
-        run: pnpm exec turbo run test:e2e --filter=!parka --concurrency=1 --continue --ui=stream
+      - name: E2E - affected workspaces except parka
+        if: steps.affected.outputs.e2e == 'true'
+        run: pnpm exec turbo run test:e2e ${{ steps.affected.outputs.e2e_filters }} --concurrency=1 --continue --ui=stream
 
       - name: Upload Playwright reports
         if: failure()
@@ -111,6 +136,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -124,15 +152,22 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
+      - name: Select affected
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)"
+
       - name: Install browser
+        if: steps.affected.outputs.parka == 'true'
         run: pnpm pw:install
 
       # Real-backend specs need the local stack (migrations, auth, Mailpit).
       - name: Start Supabase
+        if: steps.affected.outputs.parka == 'true'
         working-directory: apps/parka
         run: pnpm exec supabase start -x studio,postgres-meta,logflare,vector,edge-runtime
 
       - name: E2E - parka (stubbed and real backend)
+        if: steps.affected.outputs.parka == 'true'
         run: pnpm exec turbo run test:e2e --filter=parka --ui=stream
 
       - name: Upload Playwright report
