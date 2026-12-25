@@ -1,94 +1,75 @@
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { HttpResponse } from 'msw';
+import { onAuthChange } from '@/shared/auth/integration/auth-channel';
 import type { Credentials } from '../domain/models';
 import { signIn } from '../integration/repository';
-import { onAuthChange } from '@/shared/auth/integration/auth-channel';
+import { ACCOUNT, answerLogin, serveLogin, server } from './login-server';
 
-const credentials = {
-  email: 'ada@example.com',
-  password: 'secret-pass-1',
-} as Credentials;
+const credentials = ACCOUNT as Credentials;
+const wrong = { ...ACCOUNT, password: 'not-mine' } as Credentials;
 
-const server = setupServer();
+/** Resolves `true` when another tab is told about an account change. */
+const otherTabHears = (action: () => Promise<unknown>) =>
+  new Promise<boolean>((resolve) => {
+    const stop = onAuthChange(() => done(true));
+    const done = (heard: boolean) => {
+      stop();
+      resolve(heard);
+    };
+    void action().then(() => setTimeout(() => done(false), 50));
+  });
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const redirect = () =>
-  new HttpResponse(null, { status: 302, headers: { Location: '/app/' } });
-
-describe('sign in repository', () => {
-  it('sends credentials as json', async () => {
-    let body: unknown;
-    let contentType: string | null = null;
-    server.use(
-      http.post('/api/auth/login/', async ({ request }) => {
-        body = await request.json();
-        contentType = request.headers.get('Content-Type');
-        return redirect();
-      }),
-    );
-
-    await signIn(credentials);
-
-    expect(body).toEqual(credentials);
-    expect(contentType).toBe('application/json');
-  });
-
-  it('reports a redirect on success', async () => {
-    server.use(http.post('/api/auth/login/', redirect));
+describe('signing in against the server', () => {
+  it('lets the account owner in', async () => {
+    serveLogin();
 
     await expect(signIn(credentials)).resolves.toEqual({
       status: 'redirected',
     });
   });
 
-  it('tells other tabs when sign in succeeds', async () => {
-    server.use(http.post('/api/auth/login/', redirect));
-    const heard = new Promise<void>((resolve) => {
-      const stop = onAuthChange(() => {
-        stop();
-        resolve();
-      });
+  it('passes on why the server refused', async () => {
+    serveLogin();
+
+    await expect(signIn(wrong)).resolves.toEqual({
+      status: 'rejected',
+      message: 'Invalid login credentials',
     });
-
-    await signIn(credentials);
-
-    await expect(heard).resolves.toBeUndefined();
   });
 
-  it('keeps the rejection message from the server', async () => {
-    server.use(
-      http.post('/api/auth/login/', () =>
-        HttpResponse.json({
-          code: 400,
-          type: 'bad-request',
-          message: 'Wrong password',
-        }),
-      ),
-    );
+  it('gives a generic reason when the server names none', async () => {
+    answerLogin(() => HttpResponse.json({ code: 303, location: '/' }));
 
     await expect(signIn(credentials)).resolves.toEqual({
       status: 'rejected',
-      message: 'Wrong password',
+      message: 'Sign-in failed. Try again.',
     });
   });
 
-  it('fails when the response is not json', async () => {
-    server.use(
-      http.post(
-        '/api/auth/login/',
-        () => new HttpResponse('Bad gateway', { status: 502 }),
-      ),
-    );
+  it('tells other tabs about a successful sign in', async () => {
+    serveLogin();
+
+    await expect(otherTabHears(() => signIn(credentials))).resolves.toBe(true);
+  });
+
+  it('keeps other tabs quiet after a refused sign in', async () => {
+    serveLogin();
+
+    await expect(otherTabHears(() => signIn(wrong))).resolves.toBe(false);
+  });
+
+  it('fails when the answer is not readable', async () => {
+    answerLogin(() => new HttpResponse('Bad gateway', { status: 502 }));
 
     await expect(signIn(credentials)).rejects.toThrow();
   });
 
   it('fails when the network is down', async () => {
-    server.use(http.post('/api/auth/login/', () => HttpResponse.error()));
+    answerLogin(() => HttpResponse.error());
 
     await expect(signIn(credentials)).rejects.toThrow();
   });

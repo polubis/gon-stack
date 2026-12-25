@@ -1,146 +1,126 @@
 import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { UserId } from '../domain/models';
+import { onAuthChange } from '../integration/auth-channel';
 import {
   fetchAccounts,
   fetchAuth,
   logoutAccount,
   switchAccount,
 } from '../integration/repository';
+import {
+  ADA,
+  BOB,
+  breakEndpoint,
+  serveAccounts,
+  server,
+} from './account-server';
 
-const server = setupServer();
+const bob = BOB.id as UserId;
+
+const activeEmail = async () => {
+  const auth = await fetchAuth();
+  return auth.status === 'authenticated' ? auth.user.email : auth.status;
+};
+
+const emails = async () =>
+  (await fetchAccounts()).items.map(({ email }) => email);
+
+/** Counts what another tab hears until it is read. */
+const listenAsOtherTab = () => {
+  let heard = 0;
+  const stop = onAuthChange(() => {
+    heard += 1;
+  });
+  return async () => {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    stop();
+    return heard;
+  };
+};
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const ada = 'user-ada' as UserId;
-
-describe('auth repository', () => {
-  it('maps the signed in user', async () => {
-    server.use(
-      http.get('/api/auth/me/', () =>
-        HttpResponse.json({
-          code: 200,
-          user: {
-            id: 'user-ada',
-            email: 'ada@example.com',
-            displayName: null,
-            avatarUrl: null,
-          },
-        }),
-      ),
-    );
+describe('session of this browser', () => {
+  it('tells who is signed in', async () => {
+    serveAccounts();
 
     await expect(fetchAuth()).resolves.toEqual({
       status: 'authenticated',
-      user: {
-        id: 'user-ada',
-        email: 'ada@example.com',
-        displayName: null,
-        avatarUrl: null,
-      },
+      user: ADA,
     });
   });
 
-  it('treats a rejected session as signed out', async () => {
-    server.use(
-      http.get('/api/auth/me/', () =>
-        HttpResponse.json({ code: 401, message: 'No session' }),
-      ),
-    );
+  it('is signed out without a session', async () => {
+    serveAccounts([]);
 
     await expect(fetchAuth()).resolves.toEqual({ status: 'unauthenticated' });
   });
 
-  it('treats a network failure as signed out', async () => {
+  it('is signed out when the server cannot be reached', async () => {
     server.use(http.get('/api/auth/me/', () => HttpResponse.error()));
 
     await expect(fetchAuth()).resolves.toEqual({ status: 'unauthenticated' });
   });
 
-  it('lists the accounts of this browser', async () => {
-    server.use(
-      http.get('/api/auth/accounts/', () =>
-        HttpResponse.json({
-          code: 200,
-          activeId: 'user-ada',
-          accounts: [
-            { userId: 'user-ada', email: 'ada@example.com', avatarUrl: null },
-          ],
-        }),
-      ),
-    );
+  it('lists every signed-in account and the active one', async () => {
+    serveAccounts();
 
     await expect(fetchAccounts()).resolves.toEqual({
-      activeId: 'user-ada',
-      items: [{ id: 'user-ada', email: 'ada@example.com', avatarUrl: null }],
+      activeId: ADA.id,
+      items: [
+        { id: ADA.id, email: ADA.email, avatarUrl: null },
+        { id: BOB.id, email: BOB.email, avatarUrl: null },
+      ],
     });
   });
 
-  it('fails with the server message when accounts cannot be listed', async () => {
-    server.use(
-      http.get('/api/auth/accounts/', () =>
-        HttpResponse.json({ code: 500, message: 'Boom' }),
-      ),
-    );
+  it('switches the active account and tells other tabs', async () => {
+    serveAccounts();
+    const heard = listenAsOtherTab();
 
-    await expect(fetchAccounts()).rejects.toThrow('Boom');
+    await switchAccount(bob);
+
+    await expect(activeEmail()).resolves.toBe(BOB.email);
+    await expect(heard()).resolves.toBe(1);
   });
 
-  it('sends the chosen account when switching', async () => {
-    let body: unknown;
-    server.use(
-      http.post('/api/auth/switch/', async ({ request }) => {
-        body = await request.json();
-        return HttpResponse.json({ code: 200 });
-      }),
-    );
+  it('keeps the account and stays quiet when switching fails', async () => {
+    serveAccounts([ADA]);
+    const heard = listenAsOtherTab();
 
-    await switchAccount(ada);
+    await expect(switchAccount(bob)).rejects.toThrow('Session expired');
 
-    expect(body).toEqual({ userId: 'user-ada' });
-  });
-
-  it('fails with the server message when switching is refused', async () => {
-    server.use(
-      http.post('/api/auth/switch/', () =>
-        HttpResponse.json({ code: 403, message: 'Not yours' }),
-      ),
-    );
-
-    await expect(switchAccount(ada)).rejects.toThrow('Not yours');
+    await expect(activeEmail()).resolves.toBe(ADA.email);
+    await expect(heard()).resolves.toBe(0);
   });
 
   it.each([
-    ['active', {}],
-    ['all', { all: true }],
-    [ada, { userId: 'user-ada' }],
+    ['the active account', 'active', [BOB.email]],
+    ['a chosen account', bob, [ADA.email]],
+    ['every account', 'all', []],
+  ] as const)('signs out %s', async (_, target, left) => {
+    serveAccounts();
+    const heard = listenAsOtherTab();
+
+    await expect(logoutAccount(target)).resolves.toBe('/sign-in/');
+
+    await expect(emails()).resolves.toEqual(left);
+    await expect(heard()).resolves.toBe(1);
+  });
+
+  it.each([
+    ['listing accounts', 'get', 'accounts', () => fetchAccounts()],
+    ['signing out', 'post', 'logout', () => logoutAccount('active')],
   ] as const)(
-    'signs out %s with the matching request',
-    async (target, expected) => {
-      let body: unknown;
-      server.use(
-        http.post('/api/auth/logout/', async ({ request }) => {
-          body = await request.json();
-          return HttpResponse.json({ code: 200, location: '/sign-in/' });
-        }),
-      );
+    'fails with the server reason when %s breaks',
+    async (_, method, path, call) => {
+      serveAccounts();
+      breakEndpoint(method, path);
 
-      await expect(logoutAccount(target)).resolves.toBe('/sign-in/');
-
-      expect(body).toEqual(expected);
+      await expect(call()).rejects.toThrow('Server is down');
     },
   );
-
-  it('fails with the server message when sign out is refused', async () => {
-    server.use(
-      http.post('/api/auth/logout/', () =>
-        HttpResponse.json({ code: 500, message: 'Try later' }),
-      ),
-    );
-
-    await expect(logoutAccount('active')).rejects.toThrow('Try later');
-  });
 });
