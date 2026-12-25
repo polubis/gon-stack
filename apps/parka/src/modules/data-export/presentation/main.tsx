@@ -15,6 +15,7 @@ import {
   FORMAT_HINTS,
 } from '../configuration/constraints';
 import { toFile, toRows } from './selectors';
+import { expenseCount } from '../domain/format';
 import type { Format } from '../domain/models';
 import { Provider, useContext } from './context';
 import { ExportSkeleton } from './skeleton';
@@ -102,8 +103,7 @@ const DataExportView = () => {
           <>
             <fieldset className="grid gap-2 md:max-w-2xl md:grid-cols-2 md:gap-4">
               <legend className="mb-2 text-sm font-semibold">
-                Format ({expenses.length}{' '}
-                {expenses.length === 1 ? 'wydatek' : 'wydatków'})
+                Format ({expenseCount(expenses.length)})
               </legend>
               {FORMATS.map((f) => (
                 <Card

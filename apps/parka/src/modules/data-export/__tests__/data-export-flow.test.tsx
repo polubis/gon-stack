@@ -71,7 +71,11 @@ describe('data export page', () => {
 
   it.each([
     [1, 'Format (1 wydatek)'],
+    [2, 'Format (2 wydatki)'],
+    [4, 'Format (4 wydatki)'],
     [5, 'Format (5 wydatków)'],
+    [12, 'Format (12 wydatków)'],
+    [22, 'Format (22 wydatki)'],
   ])('counts %i expenses to export', async (count, legend) => {
     const api = exportBackend(server);
     api.expenses = Array.from({ length: count }, (_, i) =>
