@@ -57,7 +57,7 @@ const ReportsView = () => {
       data-e2e="reports:main"
       className="relative flex flex-1 animate-view-enter flex-col motion-reduce:animate-none"
     >
-      <LoadingBanner active={isLoading && !initializing} />
+      <LoadingBanner active={isLoading} />
       <div className="px-gutter-inset">
         <ScreenHeader title="Raport" backHref={APP_ROUTER.settings()} />
       </div>
