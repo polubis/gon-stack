@@ -83,7 +83,10 @@ export const DateInputDemo = () => {
           onSubmit={(e) => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
-            setFormResult(`Submitted date: ${data.get('meetup') || '—'}`);
+            const meetup = data.get('meetup');
+            setFormResult(
+              `Submitted date: ${typeof meetup === 'string' && meetup ? meetup : '—'}`,
+            );
           }}
         >
           <DateInput

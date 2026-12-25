@@ -7,7 +7,7 @@ describe('sharing: creating a link', () => {
   it('starts with nothing picked and refuses to save without a name or a pick', async () => {
     const user = userEvent.setup();
     const list = await openShares(user);
-    const form = await openForm(user, await list);
+    const form = await openForm(user, list);
 
     const picks = form.getAllByRole('checkbox');
     expect(picks.length).toBeGreaterThan(0);

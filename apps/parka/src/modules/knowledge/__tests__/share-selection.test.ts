@@ -23,7 +23,9 @@ const tree: Tree = {
   catalogOf: (t) =>
     Object.entries(STRUCTURE).find(([, topics]) => t in topics)?.[0] ?? '',
   reelsOf: (t) =>
-    Object.values(STRUCTURE).flatMap((topics) => topics[t as 't1'] ?? []),
+    Object.values(STRUCTURE).flatMap(
+      (topics: Partial<Record<string, string[]>>) => topics[t] ?? [],
+    ),
   topicOf: (r) =>
     Object.values(STRUCTURE)
       .flatMap((topics) => Object.entries(topics))

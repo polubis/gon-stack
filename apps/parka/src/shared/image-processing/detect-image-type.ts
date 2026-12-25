@@ -3,7 +3,7 @@ type ImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/gif';
 const startsWith = (bytes: Uint8Array, signature: readonly number[], at = 0) =>
   signature.every((byte, index) => bytes[at + index] === byte);
 
-const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const ascii = (text: string) => Array.from(text, (char) => char.charCodeAt(0));
 
 export const IMAGE_SIGNATURE_BYTES = 12;
 

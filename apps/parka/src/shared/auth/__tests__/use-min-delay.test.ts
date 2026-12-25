@@ -15,10 +15,14 @@ describe('minimum delay', () => {
   it('turns elapsed once the time has passed', () => {
     const { result } = renderHook(() => useMinDelay(500));
 
-    act(() => vi.advanceTimersByTime(499));
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
     expect(result.current).toBe(false);
 
-    act(() => vi.advanceTimersByTime(1));
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(result.current).toBe(true);
   });
 

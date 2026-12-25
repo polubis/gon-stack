@@ -42,11 +42,15 @@ describe('typed text', () => {
     motion(false);
     const { rerender } = render(<Typed text="Alfa" />);
     rerender(<Typed text="Omega" />);
-    act(() => vi.advanceTimersByTime(300));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
 
     expect(screen.getByLabelText('typed')).not.toHaveTextContent('Omega');
 
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
 
     expect(screen.getByLabelText('typed')).toHaveTextContent('Omega');
   });
@@ -55,9 +59,13 @@ describe('typed text', () => {
     motion(false);
     const { rerender } = render(<Typed text="Alfa" />);
     rerender(<Typed text="Omega" />);
-    act(() => vi.advanceTimersByTime(400));
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
     rerender(<Typed text="Sigma" />);
-    act(() => vi.advanceTimersByTime(1000));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
 
     expect(screen.getByLabelText('typed')).toHaveTextContent('Sigma');
   });

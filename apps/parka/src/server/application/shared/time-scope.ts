@@ -201,7 +201,10 @@ export const editTaskSeries = async (
     }),
   );
   // Occurrences already made are tasks of their own, so the rule changes in place.
-  if (scope === 'this') return void (await edited);
+  if (scope === 'this') {
+    await edited;
+    return;
+  }
   const [, row] = await Promise.all([edited, loadRule(db, userId, ruleId)]);
   if (!row) return;
   if (interval !== undefined && interval !== toInterval(row.interval))

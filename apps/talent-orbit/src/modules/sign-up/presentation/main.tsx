@@ -9,6 +9,9 @@ import {
 import { useState, type FormEvent } from 'react';
 import { copy } from './copy';
 
+const textOf = (value: FormDataEntryValue | null) =>
+  typeof value === 'string' ? value : '';
+
 export const Main = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -18,8 +21,8 @@ export const Main = () => {
 
     const form = event.currentTarget;
     const data = new FormData(form);
-    const password = String(data.get('password') ?? '');
-    const confirmPassword = String(data.get('confirmPassword') ?? '');
+    const password = textOf(data.get('password'));
+    const confirmPassword = textOf(data.get('confirmPassword'));
     const agreedToTerms = data.get('agreeToTerms') === 'on';
 
     if (password !== confirmPassword) {

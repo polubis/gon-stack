@@ -255,6 +255,8 @@ describe('duplicating an expense', () => {
     });
     expect(written[0]?.id).not.toBe('e-1');
     expect(written[0]?.date).not.toBe(STORED.date);
-    expect((written[0]?.items as { id: string }[])[0]?.id).not.toBe('i-1');
+    expect(
+      (written[0]?.items as { id: string }[] | undefined)?.[0]?.id,
+    ).not.toBe('i-1');
   });
 });

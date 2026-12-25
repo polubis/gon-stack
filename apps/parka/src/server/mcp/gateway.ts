@@ -21,7 +21,8 @@ export class McpInputError extends Error {}
 export type TaskStatus = string;
 
 export type TaskQuery = {
-  status: TaskStatus | 'all';
+  /** A status, or 'all'. */
+  status: TaskStatus;
   from: string | null;
   to: string | null;
   /** `true` backlog only, `false` scheduled only, `null` both. */

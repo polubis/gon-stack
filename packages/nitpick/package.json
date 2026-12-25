@@ -16,16 +16,17 @@
     "build": "tsc -p tsconfig.build.json && node -e \"require('fs').cpSync('src/rules','dist/rules',{recursive:true,filter:s=>!s.endsWith('.ts')})\"",
     "dev": "tsc -p tsconfig.build.json --watch",
     "check-types": "tsc --noEmit",
-    "lint": "eslint src --max-warnings 0",
+    "lint": "oxlint --type-aware --type-check --deny-warnings src",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=text"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
+    "@repo/oxlint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

@@ -372,7 +372,7 @@ test.describe('knowledge sharing: the API against a stranger', () => {
     expect(shared.status).toBe(200);
     const catalogs = shared.body.data.catalogs as Json[];
     const lessons = catalogs.flatMap((c) => c.topics as Json[]);
-    expect(lessons.map((l) => l.id).sort()).toEqual(
+    expect(lessons.map((l) => l.id).sort((a, b) => a.localeCompare(b))).toEqual(
       [first!.id, second!.id].sort(),
     );
     const ofSecond = lessons.find((l) => l.id === second!.id)!;

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { test } from '@/__e2e__/test';
+import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
 import { APP_ROUTER } from '@/shared/router/routes';
 
@@ -67,10 +67,7 @@ const stubTime = (page: Page) =>
       }),
   );
 
-const openForm = async (
-  page: Page,
-  getByE2e: (id: string) => ReturnType<Page['locator']>,
-) => {
+const openForm = async (page: Page, getByE2e: Ctx['getByE2e']) => {
   await page.addInitScript(fakeSpeech);
   await signInAsTestUser(page);
   await stubTime(page);

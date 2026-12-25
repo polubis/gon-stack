@@ -106,7 +106,7 @@ export const ShareTreePicker = ({
         allTopics.filter((t) => t.catalogId === catalogId).map((t) => t.id),
       catalogOf: (topicId) =>
         allTopics.find((t) => t.id === topicId)?.catalogId ?? '',
-      reelsOf: (topicId) => (reels[topicId] ?? []).map((r) => r.id),
+      reelsOf: (topicId) => (reels[topicId as TopicId] ?? []).map((r) => r.id),
       topicOf: (reelId) =>
         Object.entries(reels).find(([, list]) =>
           list.some((r) => r.id === reelId),
