@@ -22,6 +22,7 @@
     "format:check": "prettier --check --end-of-line auto \"**/*.{ts,tsx,json,yaml,css,js,jsx}\"",
     "ci:verify": "turbo run //#format:check lint check-types test build --ui=stream && turbo run test:e2e --concurrency=1 --ui=stream",
     "ci:verify:dry": "turbo run //#format:check lint check-types test build --cache=local:,remote: --ui=stream && turbo run test:e2e --cache=local:,remote: --concurrency=1 --ui=stream",
+    "precommit:verify": "turbo run //#format:check --ui=stream && turbo run lint check-types test build --affected --ui=stream",
     "ci:e2e": "turbo run test:e2e --concurrency=1",
     "prepare": "node scripts/prepare.mjs",
     "audit:check": "node scripts/audit.mjs",

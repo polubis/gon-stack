@@ -1,9 +1,11 @@
 name: PR CI
 
+# No base branch filter: stacked PRs (base other than main) are checked too.
+# Only what the PR affects runs (`scripts/affected.mjs`), e2e included. Jobs
+# always report, so they stay usable as required checks.
+# A retargeted PR keeps its results until the next push or reopen.
 on:
   pull_request:
-    branches:
-      - main
     types:
       - opened
       - synchronize
@@ -17,22 +19,27 @@ concurrency:
 permissions:
   contents: read
 
+# Public values of the local Supabase stack, same as the apps' `.env.example`.
+env:
+  CI: 'true'
+  PUBLIC_SUPABASE_URL: http://localhost:54321
+  PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+  AUTH_CALLBACK_URL: http://localhost:4321
+  PUBLIC_PARKA_SUPABASE_URL: http://localhost:54321
+  PUBLIC_PARKA_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
+
 jobs:
   verify:
     name: verify
-    timeout-minutes: 15
+    timeout-minutes: 20
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    env:
-      CI: 'true'
-      PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
-      PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      AUTH_CALLBACK_URL: ${{ vars.AUTH_CALLBACK_URL }}
-      PUBLIC_PARKA_SUPABASE_URL: ${{ vars.PUBLIC_PARKA_SUPABASE_URL }}
-      PUBLIC_PARKA_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PUBLIC_PARKA_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -49,6 +56,126 @@ jobs:
       - name: Audit (any vulnerability fails)
         run: pnpm audit:check
 
-      # e2e stays local-only (pnpm test:e2e): CI webServer lacks Supabase fixtures.
-      - name: Verify (format, lint, types, tests) - parka and its deps
-        run: pnpm exec turbo run //#format:check lint check-types test --filter=parka... --filter=// --ui=stream
+      - name: Test the selection rules
+        run: node --test scripts/affected.test.mjs
+
+      - name: Select affected, check format
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)" --format
+
+      # No filters means everything.
+      - name: Verify (lint, types, tests, build)
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm exec turbo run lint check-types test build ${{ steps.affected.outputs.filters }} --ui=stream
+
+  e2e:
+    name: e2e
+    timeout-minutes: 30
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    # Screenshot baselines (`*-chromium-linux.png`) are rendered on Debian 13;
+    # Ubuntu fonts differ by ~1% of pixels, so these suites run in the same OS.
+    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+    steps:
+      - name: Install OS tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git unzip xz-utils zstd fontconfig fonts-dejavu-core
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
+
+      # Node first: the slim image has no `npm`, which `pnpm/action-setup` needs.
+      # No pnpm store cache: restoring it needs pnpm before this step.
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      # The container user differs from the owner of the checkout.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Select affected
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)"
+
+      - name: Install browser
+        if: steps.affected.outputs.e2e == 'true'
+        run: pnpm pw:install
+
+      - name: E2E - affected workspaces except parka
+        if: steps.affected.outputs.e2e == 'true'
+        run: pnpm exec turbo run test:e2e ${{ steps.affected.outputs.e2e_filters }} --concurrency=1 --continue --ui=stream
+
+      - name: Upload Playwright reports
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            */*/playwright-report
+            */*/test-results
+          retention-days: 7
+
+  e2e-parka:
+    name: e2e-parka
+    timeout-minutes: 40
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The merge commit and both parents: the first one is the PR base.
+          fetch-depth: 2
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Select affected
+        id: affected
+        run: node scripts/affected.mjs "$(git rev-parse -q --verify HEAD^2 >/dev/null && git rev-parse HEAD^1)"
+
+      - name: Install browser
+        if: steps.affected.outputs.parka == 'true'
+        run: pnpm pw:install
+
+      # Real-backend specs need the local stack (migrations, auth, Mailpit).
+      - name: Start Supabase
+        if: steps.affected.outputs.parka == 'true'
+        working-directory: apps/parka
+        run: pnpm exec supabase start -x studio,postgres-meta,logflare,vector,edge-runtime
+
+      - name: E2E - parka (stubbed and real backend)
+        if: steps.affected.outputs.parka == 'true'
+        run: pnpm exec turbo run test:e2e --filter=parka --ui=stream
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-parka
+          path: |
+            apps/parka/playwright-report
+            apps/parka/test-results
+          retention-days: 7
