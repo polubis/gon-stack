@@ -160,6 +160,12 @@ describe('report load failure', () => {
     );
 
     await screen.findByText('Ładowanie danych');
-    expect(csvButton()).toBeInTheDocument();
+    screen.getByText('Łączne wydatki');
+    expect(
+      screen.queryByRole('heading', { name: 'Brak wydatków w tym miesiącu' }),
+    ).toBeNull();
+    expect(pageText()).not.toContain('zł');
+    expect(csvButton()).toBeDisabled();
+    expect(fullButton()).toBeDisabled();
   });
 });

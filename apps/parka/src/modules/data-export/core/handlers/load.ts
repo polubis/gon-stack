@@ -6,6 +6,8 @@ import { fetchCategories, fetchExpenses } from '../../integration/repository';
 export const load = (store: Store, { ofType }: Bus) =>
   ofType('[TRIGGER]_LOAD').pipe(
     tap(() => {
+      // A retry after a failed load has no data yet: back to the skeleton.
+      if (store.$error.get() !== null) store.$initializing.set(true);
       store.$isLoading.set(true);
       store.$error.reset();
     }),

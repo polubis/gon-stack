@@ -155,6 +155,11 @@ describe('data export load failure', () => {
     );
 
     await screen.findByText('Ładowanie danych');
+    expect(skeleton()).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Brak danych do eksportu' }),
+    ).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Dodaj wydatek' })).toBeNull();
   });
 });
 
