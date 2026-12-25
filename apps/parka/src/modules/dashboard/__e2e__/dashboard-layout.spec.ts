@@ -66,10 +66,24 @@ const NOTHING = {
   },
 };
 
-/** Answers after `delayMs`, long enough to measure the skeleton first. */
-const stubSlow = async (page: Page, path: string, body: unknown) =>
+/** A gate the test opens itself, once it has measured the skeletons. */
+const createGate = () => {
+  let open = () => {};
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { open: () => open(), opened };
+};
+
+/** Answers only once `gate` opens, however long the page takes to boot. */
+const stubHeld = async (
+  page: Page,
+  gate: Promise<void>,
+  path: string,
+  body: unknown,
+) =>
   page.route(`**${path.split('?')[0]}**`, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await gate;
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -92,19 +106,20 @@ for (const width of WIDTHS) {
 
     test('tiles keep their height when data arrives', async ({ page }) => {
       await signInAsTestUser(page);
-      await stubSlow(
-        page,
-        API_ROUTER.finance({ kind: 'month', from: '' }),
-        FINANCE,
-      );
-      await stubSlow(page, API_ROUTER.time({ to: '' }), NOTHING.time);
-      await stubSlow(page, API_ROUTER.knowledge(), NOTHING.knowledge);
-      await stubSlow(page, API_ROUTER.notifications(), NOTHING.notifications);
+      const data = createGate();
+      for (const [path, body] of [
+        [API_ROUTER.finance({ kind: 'month', from: '' }), FINANCE],
+        [API_ROUTER.time({ to: '' }), NOTHING.time],
+        [API_ROUTER.knowledge(), NOTHING.knowledge],
+        [API_ROUTER.notifications(), NOTHING.notifications],
+      ] as const)
+        await stubHeld(page, data.opened, path, body);
 
       await page.goto(APP_ROUTER.dashboard());
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(4);
       const loading = await heights(page);
 
+      data.open();
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
       const loaded = await heights(page);
 

@@ -36,8 +36,15 @@ const REAL_BACKEND_SPECS = [
 // Requests stay fast meanwhile: the budget is what runs out, not the server.
 const REAL_BACKEND_TIMEOUT_MS = 90_000;
 
+// The first assertion after a `goto` of an `/app/*` page also waits for the app
+// to boot: some 60 chunks, the session check with its 1 s minimum, then the view.
+// That takes about 2 s on an idle machine and passes Playwright's 5 s default on
+// a busy one, where the page still shows the checking screen.
+const EXPECT_TIMEOUT_MS = 15_000;
+
 export default defineConfig({
   ...base,
+  expect: { timeout: EXPECT_TIMEOUT_MS },
   retries: 2,
   use: {
     ...base.use,
