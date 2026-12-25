@@ -1,46 +1,51 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Main } from '../presentation/main';
+import { serveRegister, server } from './register-server';
 
-const navigateTo = vi.hoisted(() => vi.fn());
-
-vi.mock('@/shared/router/navigation', async (importActual) => ({
-  ...(await importActual<typeof import('@/shared/router/navigation')>()),
-  navigateTo,
-}));
-
-const server = setupServer();
+const open = () => {
+  const user = userEvent.setup();
+  render(<Main />);
+  return {
+    user,
+    email: screen.getByLabelText('E-mail'),
+    password: screen.getByLabelText('Hasło'),
+  };
+};
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => {
-  server.resetHandlers();
-  navigateTo.mockClear();
-});
+afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
-const redirect = () =>
-  new HttpResponse(null, { status: 302, headers: { Location: '/app/' } });
+describe('sign up form', () => {
+  it('invites to create an account with nothing filled in or reported', () => {
+    const { email, password } = open();
 
-const rejection = (message?: string) =>
-  HttpResponse.json({ code: 400, type: 'bad-request', message });
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Załóż konto' }),
+    ).toBeVisible();
+    expect(email).toHaveValue('');
+    expect(password).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
 
-const serve = (respond: () => Response | Promise<Response>) =>
-  server.use(http.post('/api/auth/register/', respond));
+  it('tells the password rule up front and ties it to the field', () => {
+    const { password } = open();
 
-describe('sign up view', () => {
-  it('links to the sign in page for existing users', () => {
-    render(<Main />);
+    expect(password).toHaveAccessibleDescription('Min. 6 znaków.');
+  });
+
+  it('asks the password manager for a new password', () => {
+    const { email, password } = open();
+
+    expect(email).toHaveAttribute('autocomplete', 'email');
+    expect(password).toHaveAttribute('autocomplete', 'new-password');
+  });
+
+  it('links existing users to sign in', () => {
+    open();
 
     expect(screen.getByRole('link', { name: 'Zaloguj się' })).toHaveAttribute(
       'href',
@@ -49,181 +54,53 @@ describe('sign up view', () => {
   });
 
   it('keeps social sign up disabled until it ships', () => {
-    render(<Main />);
+    open();
 
     expect(screen.getByRole('button', { name: /Google/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Apple/ })).toBeDisabled();
   });
 
-  it('hides the typed password', () => {
-    render(<Main />);
+  it('hides the password until asked to show it', async () => {
+    const { user, password } = open();
+    await user.type(password, 'secret1');
+    expect(password).toHaveAttribute('type', 'password');
 
-    expect(screen.getByLabelText('Hasło')).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Pokaż hasło' }));
+
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue('secret1');
   });
 
-  it('tells the password rule up front and ties it to the field', () => {
-    render(<Main />);
+  it.each(['E-mail', 'Hasło'])(
+    'offers to clear %s only when it has a value',
+    async (label) => {
+      const { user } = open();
+      const field = screen.getByLabelText(label);
+      const clear = () =>
+        screen.queryByRole('button', { name: `Wyczyść: ${label}` });
+      expect(clear()).not.toBeInTheDocument();
 
-    expect(screen.getByLabelText('Hasło')).toHaveAccessibleDescription(
-      'Min. 6 znaków.',
-    );
-  });
+      await user.type(field, 'value');
+      await user.click(clear()!);
 
-  it('shows no message before anything is submitted', () => {
-    render(<Main />);
+      expect(field).toHaveValue('');
+      expect(field).toHaveFocus();
+      expect(clear()).not.toBeInTheDocument();
+    },
+  );
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  });
+  it('creates the account with the keyboard alone', async () => {
+    serveRegister();
+    const { user, email, password } = open();
 
-  it('locks the button while the request is in flight', async () => {
-    let finish!: () => void;
-    serve(
-      () =>
-        new Promise<Response>((resolve) => {
-          finish = () => resolve(redirect());
-        }),
-    );
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    expect(
-      await screen.findByRole('button', { name: 'Chwila…' }),
-    ).toBeDisabled();
-
-    finish();
-    await waitFor(() => expect(navigateTo).toHaveBeenCalled());
-  });
-
-  it('sends the typed credentials to the server', async () => {
-    let body: unknown;
-    server.use(
-      http.post('/api/auth/register/', async ({ request }) => {
-        body = await request.json();
-        return redirect();
-      }),
-    );
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    await waitFor(() => expect(navigateTo).toHaveBeenCalled());
-    expect(body).toEqual({ email: 'a@b.co', password: 'secret1' });
-  });
-
-  it('shows a default message when the rejection has none', async () => {
-    serve(() => rejection());
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Sign-up failed. Try again.',
-    );
-  });
-
-  it('shows an error when the server answers with garbage', async () => {
-    serve(() => new HttpResponse('<html>oops</html>', { status: 500 }));
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(navigateTo).not.toHaveBeenCalled();
-  });
-
-  it('lets the user retry after a rejection and succeed', async () => {
-    serve(() => rejection('Taken'));
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Taken');
-
-    serve(redirect);
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('drops the confirmation notice when the next attempt is rejected', async () => {
-    serve(() => HttpResponse.json({ code: 200, ok: true }));
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-    expect(await screen.findByRole('status')).toBeInTheDocument();
-
-    serve(() => rejection('Taken'));
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Taken');
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  });
-
-  it('clears a field with its clear button', async () => {
-    const user = userEvent.setup();
-    render(<Main />);
-    const email = screen.getByLabelText('E-mail');
-    await user.type(email, 'a@b.co');
-
-    await user.click(screen.getByRole('button', { name: 'Wyczyść: E-mail' }));
-
-    expect(email).toHaveValue('');
+    await user.tab();
     expect(email).toHaveFocus();
-    expect(
-      screen.queryByRole('button', { name: 'Wyczyść: E-mail' }),
-    ).not.toBeInTheDocument();
-  });
+    await user.keyboard('ada@parka.test');
+    await user.tab();
+    await user.tab();
+    expect(password).toHaveFocus();
+    await user.keyboard('secret1{Enter}');
 
-  it('removes the validation error once the input becomes valid and is sent', async () => {
-    serve(redirect);
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'nope');
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-
-    await user.clear(screen.getByLabelText('E-mail'));
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-
-    await waitFor(() => expect(navigateTo).toHaveBeenCalled());
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('shows the rejection as a titled error and retries from it', async () => {
-    serve(() => rejection('Taken'));
-    const user = userEvent.setup();
-    render(<Main />);
-    await user.type(screen.getByLabelText('E-mail'), 'a@b.co');
-    await user.type(screen.getByLabelText('Hasło'), 'secret1');
-    await user.click(screen.getByRole('button', { name: 'Utwórz konto' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Nie udało się');
-    expect(alert).toHaveTextContent('Taken');
-    expect(alert).toHaveTextContent(/SIGN_UP_REJECTED/);
-
-    serve(redirect);
-    await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
-
-    await waitFor(() => expect(navigateTo).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('status')).toBeVisible();
   });
 });
