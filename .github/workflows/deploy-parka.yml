@@ -46,7 +46,7 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
-      # e2e stays local-only (pnpm test:e2e): CI webServer lacks Supabase fixtures.
+      # e2e runs on the pull request (PR CI), not again before deploy.
       - name: Verify (format, lint, types, tests) - parka and its deps
         run: pnpm exec turbo run //#format:check lint check-types test --filter=parka... --filter=// --ui=stream
 
