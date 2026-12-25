@@ -2,6 +2,7 @@ import {
   categoryLabel,
   MIXED_CATEGORY_LABEL,
 } from '@/shared/i18n/category-label';
+import { toCsv } from '@/shared/csv/csv';
 import type {
   Category,
   Expense,
@@ -32,7 +33,7 @@ export const buildCsv = (
   monthExpenses: Expense[],
   categories: Category[],
 ): string =>
-  [
+  toCsv([
     ['Data', 'Sklep', 'Kategoria', 'Kwota', 'Typ'],
     ...monthExpenses.map((e) => [
       dateLabel(e.date),
@@ -45,9 +46,7 @@ export const buildCsv = (
       e.amount.toFixed(2),
       e.isBill ? 'Rachunek' : 'Zakup',
     ]),
-  ]
-    .map((row) => row.join(';'))
-    .join('\n');
+  ]);
 
 export const buildReport = (
   month: Month,

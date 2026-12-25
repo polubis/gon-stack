@@ -72,6 +72,18 @@ describe('report downloads', () => {
     expect(file.text).toContain('Auchan;Wiele kategorii;20.00;Zakup');
   });
 
+  it.each(['Pobierz CSV', 'Pobierz pełny raport'])(
+    'keeps a hostile shop name in one harmless cell: %s',
+    async (button) => {
+      const api = reportsBackend(server);
+      api.expenses = [expense('e-1', '=1+1;"x"\nnext', 20)];
+
+      const file = await download(button);
+
+      expect(file.text).toContain(';"\'=1+1;""x""\nnext";');
+    },
+  );
+
   it('downloads a full report with the summary above the rows', async () => {
     reportsBackend(server);
 
