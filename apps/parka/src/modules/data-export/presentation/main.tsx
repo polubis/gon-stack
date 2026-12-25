@@ -15,6 +15,7 @@ import {
   FORMAT_HINTS,
 } from '../configuration/constraints';
 import { toFile, toRows } from './selectors';
+import { expenseCount } from '../domain/format';
 import type { Format } from '../domain/models';
 import { Provider, useContext } from './context';
 import { ExportSkeleton } from './skeleton';
@@ -61,7 +62,7 @@ const DataExportView = () => {
       data-e2e="data-export:main"
       className="relative flex flex-1 animate-view-enter flex-col motion-reduce:animate-none"
     >
-      <LoadingBanner active={isLoading && !initializing} />
+      <LoadingBanner active={isLoading} />
       <div className="px-gutter-inset">
         <ScreenHeader title="Eksport danych" backHref={APP_ROUTER.privacy()} />
       </div>
@@ -102,8 +103,7 @@ const DataExportView = () => {
           <>
             <fieldset className="grid gap-2 md:max-w-2xl md:grid-cols-2 md:gap-4">
               <legend className="mb-2 text-sm font-semibold">
-                Format ({expenses.length}{' '}
-                {expenses.length === 1 ? 'wydatek' : 'wydatków'})
+                Format ({expenseCount(expenses.length)})
               </legend>
               {FORMATS.map((f) => (
                 <Card
