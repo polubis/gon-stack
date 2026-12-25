@@ -52,6 +52,18 @@ describe('report screen', () => {
     await waitFor(() => expect(fullButton()).toBeEnabled());
   });
 
+  it('announces the first load once and falls silent when the month arrives', async () => {
+    reportsBackend(server);
+
+    render(<Main />);
+
+    // `getByRole` also fails on a second status, so nothing is announced twice.
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Ładowanie danych');
+    await waitFor(() => expect(status).toBeEmptyDOMElement());
+    expect(pageText()).toContain('42,50 zł');
+  });
+
   it('names the current month and leads back to settings', async () => {
     reportsBackend(server);
 
