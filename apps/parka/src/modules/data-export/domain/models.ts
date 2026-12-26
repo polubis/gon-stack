@@ -24,5 +24,12 @@ export type Expense = {
 export type ExportFile = {
   name: string;
   type: string;
-  content: string;
+  content: string | Blob;
 };
+
+/** What became of the last export. */
+export type ExportState =
+  | { status: 'idle' }
+  | { status: 'exporting' }
+  | { status: 'done' }
+  | { status: 'failed'; reason: string; format: Format };

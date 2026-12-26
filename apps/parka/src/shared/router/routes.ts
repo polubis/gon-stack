@@ -145,6 +145,9 @@ export const API_ROUTER = {
   >('/api/finance/'),
   expenses: routeWithQuery<'/api/expenses/', { tz?: string }>('/api/expenses/'),
   expenseById: routeById('/api/expenses/'),
+  exportPdf: routeWithQuery<'/api/data-export/pdf/', { tz: string }>(
+    '/api/data-export/pdf/',
+  ),
   scanReceipt: route('/api/receipts/scan/'),
   categories: route('/api/categories/'),
   categoryById: routeById('/api/categories/'),

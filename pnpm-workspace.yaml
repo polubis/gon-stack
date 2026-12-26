@@ -95,6 +95,7 @@ catalog:
   '@mdxeditor/editor': 4.3.2
   '@mdxeditor/gurx': 1.2.4
   '@nanostores/react': 1.1.0
+  '@pdf-lib/fontkit': 1.1.1
   '@playwright/test': 1.64.0
   '@radix-ui/react-accordion': 1.2.21
   '@radix-ui/react-dialog': 1.2.0
@@ -134,6 +135,7 @@ catalog:
   oxlint: 1.99.0
   npm-check-updates: 23.1.0
   openai: 7.31.0
+  pdf-lib: 1.17.1
   postcss: 8.5.29
   prettier: 3.9.9
   prettier-plugin-tailwindcss: 0.8.1

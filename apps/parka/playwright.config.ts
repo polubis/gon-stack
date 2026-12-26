@@ -28,6 +28,7 @@ const REAL_BACKEND_SPECS = [
   '**/server/__e2e__/recurring-scope.spec.ts',
   '**/server/__e2e__/recurring-parallel.spec.ts',
   '**/server/__e2e__/token-clock-skew.spec.ts',
+  '**/server/__e2e__/data-export-pdf.spec.ts',
 ];
 
 // One worker per core shares those cores with wrangler and Supabase, and the

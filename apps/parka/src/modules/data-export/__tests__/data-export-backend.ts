@@ -37,6 +37,8 @@ export const exportBackend = (server: SetupServer) => {
     categories: [category('c-1', 'category.groceries')],
     expenses: [expense('e-1', 'Shop')],
     failure: null as string | null,
+    /** Answer of the PDF endpoint; `null` sends a PDF. */
+    pdfFailure: null as { status: number; message: string } | null,
   };
   const answer = (list: unknown[]) =>
     HttpResponse.json(
@@ -48,6 +50,15 @@ export const exportBackend = (server: SetupServer) => {
   server.use(
     http.get('/api/categories/', () => answer(data.categories)),
     http.get('/api/expenses/', () => answer(data.expenses)),
+    http.get('/api/data-export/pdf/', () => {
+      if (data.pdfFailure) {
+        const { status, message } = data.pdfFailure;
+        return HttpResponse.json({ code: status, message }, { status });
+      }
+      return new HttpResponse('%PDF-1.7 test', {
+        headers: { 'Content-Type': 'application/pdf' },
+      });
+    }),
   );
 
   return data;

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureDownloads } from '@/__tests__/capture-downloads';
-import { download } from '../presentation/download';
+import { download } from '../integration/download';
 
 afterEach(() => {
   vi.restoreAllMocks();

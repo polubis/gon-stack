@@ -4,6 +4,10 @@ import { BadRequest } from '../core/error-handling';
 type ProcedureResponse = { code: number };
 type RedirectResponse = ProcedureResponse & { location: string };
 
+type FileResponse = ProcedureResponse & {
+  file: { name: string; type: string; body: Uint8Array<ArrayBuffer> };
+};
+
 // Responses may carry session cookies: never let a CDN or proxy keep them.
 const NO_STORE = 'private, no-store';
 
@@ -17,6 +21,10 @@ const isRedirectResponse = (
     typeof response.location === 'string'
   );
 };
+
+const isFileResponse = (
+  response: ProcedureResponse,
+): response is FileResponse => response.code === 200 && 'file' in response;
 
 export const astroAdapter =
   <TResponse extends ProcedureResponse>(
@@ -43,6 +51,19 @@ export const astroAdapter =
       return new Response(null, {
         status: response.code,
         headers: { Location: response.location, 'Cache-Control': NO_STORE },
+      });
+    }
+
+    if (isFileResponse(response)) {
+      const { name, type, body } = response.file;
+      return new Response(body, {
+        status: response.code,
+        headers: {
+          'Content-Type': type,
+          'Content-Disposition': `attachment; filename="${name}"`,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': NO_STORE,
+        },
       });
     }
 

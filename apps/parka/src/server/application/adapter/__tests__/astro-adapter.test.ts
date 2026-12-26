@@ -133,3 +133,28 @@ describe('astro procedure adapter', () => {
     expect(await result.json()).toEqual({ code: 302 });
   });
 });
+
+describe('astro adapter file answers', () => {
+  it('sends the bytes as a private attachment', async () => {
+    const { result } = await run(
+      new Request('http://x/api/a/'),
+      {},
+      {
+        code: 200,
+        file: {
+          name: 'a.pdf',
+          type: 'application/pdf',
+          body: new TextEncoder().encode('%PDF'),
+        },
+      },
+    );
+
+    expect(await result.text()).toBe('%PDF');
+    expect(Object.fromEntries(result.headers)).toMatchObject({
+      'content-type': 'application/pdf',
+      'content-disposition': 'attachment; filename="a.pdf"',
+      'cache-control': 'private, no-store',
+      'x-content-type-options': 'nosniff',
+    });
+  });
+});

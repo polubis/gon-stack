@@ -51,6 +51,20 @@ const commands = {
       expect(box!.height).toBeGreaterThanOrEqual(24);
     }
   },
+  'the server answers the pdf export': async ({ page }) => {
+    await page.route('**/api/data-export/pdf/**', (route) =>
+      route.fulfill({ contentType: 'application/pdf', body: '%PDF-1.7 e2e' }),
+    );
+  },
+  'the saved file is the pdf and the page confirms it': async ({
+    getByE2e,
+  }) => {
+    expect(saved.suggestedFilename()).toBe('parka-dane.pdf');
+    expect(await readFile(await saved.path(), 'utf8')).toBe('%PDF-1.7 e2e');
+    await expect(getByE2e('data-export:done')).toHaveText(
+      'Plik został pobrany.',
+    );
+  },
   'i export the file': async ({ page, getByE2e }) => {
     const download = page.waitForEvent('download');
     await getByE2e('data-export:run').click();
@@ -78,6 +92,16 @@ test.describe('data export', () => {
       ['i pick the pdf format'],
       ['the picked format card is highlighted and the other is not'],
       ['every format control is at least 24 by 24 pixels'],
+    );
+  });
+
+  test('a user takes their expenses home as PDF', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i open the data export with one expense'],
+      ['the server answers the pdf export'],
+      ['i pick the pdf format'],
+      ['i export the file'],
+      ['the saved file is the pdf and the page confirms it'],
     );
   });
 
