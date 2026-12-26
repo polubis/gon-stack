@@ -1,6 +1,6 @@
 import type { Registry } from './registry';
 import type { Store } from './store';
-import type { Credentials } from '../domain/models';
+import type { Credentials } from '@/shared/auth/domain/models';
 
 export const createFacade = (store: Store, trigger: Registry['trigger']) => {
   return {

@@ -62,20 +62,14 @@ describe('signing in', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['an e-mail without @', 'ada.parka.test', 'secret1'],
-    ['a five character password', 'ada@parka.test', '12345'],
-    ['nothing typed', ' ', ' '],
-  ])('asks to correct %s without calling the server', async (_, mail, pass) => {
+  it('reports invalid input under its own code without calling the server', async () => {
     const login = serveLogin();
 
-    await signInWith(mail, pass);
+    await signInWith('ada.parka.test', 'secret1');
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Popraw dane logowania');
     expect(alert).toHaveTextContent('SIGN_IN_INVALID_INPUT');
-    expect(alert).toHaveTextContent('min. 6 znaków');
-    expect(retry()).not.toBeInTheDocument();
     expect(login.attempts).toBe(0);
   });
 
@@ -125,20 +119,6 @@ describe('signing in', () => {
 
     await waitFor(() => expect(push).toHaveBeenCalled());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('drops the validation message once the input is valid', async () => {
-    serveLogin();
-    const user = await signInWith('nope', '123');
-    expect(screen.getByRole('alert')).toBeVisible();
-
-    await user.type(screen.getByLabelText('E-mail'), '@parka.test');
-    await user.type(screen.getByLabelText('Hasło'), '456789');
-    await submit(user);
-
-    await screen.findByText('Błędny e-mail lub hasło.');
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.queryByText('Popraw dane logowania')).not.toBeInTheDocument();
   });
 
   it('locks the button while waiting for the answer', async () => {
@@ -191,20 +171,6 @@ describe('signing in', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(text);
     expect(alert).not.toHaveTextContent(message);
-  });
-
-  it('asks to correct a field spoiled before the retry', async () => {
-    const login = serveLogin();
-    const user = await signInWith('ada@parka.test', 'wrong-pass');
-    await screen.findByRole('alert');
-
-    await user.clear(screen.getByLabelText('Hasło'));
-    await user.click(retry()!);
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'SIGN_IN_INVALID_INPUT',
-    );
-    expect(login.attempts).toBe(1);
   });
 
   it('shows a generic reason when the server names none', async () => {

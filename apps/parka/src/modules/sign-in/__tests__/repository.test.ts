@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { HttpResponse } from 'msw';
 import { onAuthChange } from '@/shared/auth/integration/auth-channel';
-import type { Credentials } from '../domain/models';
+import type { Credentials } from '@/shared/auth/domain/models';
 import { signIn } from '../integration/repository';
 import { ACCOUNT, answerLogin, serveLogin, server } from './login-server';
 

@@ -1,4 +1,10 @@
 export const AUTH_E2E_IDS = [
+  'auth:main',
+  'auth:email',
+  'auth:password',
+  'auth:submit',
+  'auth:google',
+  'auth:apple',
   'account-menu:trigger',
   'account-menu:menu',
   'account-menu:name',

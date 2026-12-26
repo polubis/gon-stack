@@ -7,6 +7,5 @@ export const ERROR_CODES = {
 } as const;
 
 export const MESSAGES = {
-  invalidInput: 'Podaj poprawny e-mail i hasło (min. 6 znaków).',
   rejectedFallback: 'Serwer odrzucił żądanie. Spróbuj ponownie.',
 } as const;

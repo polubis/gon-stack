@@ -11,7 +11,7 @@ import { WEEK_CARD_GRID } from '../configuration/constraints';
 import { monthNameLabel, weekdayLabel } from '@/shared/date/date';
 import { clearedFilters, describeFilters } from '../domain/filters';
 import { fullDate } from '../domain/period-title';
-import { pluralTasks } from '../domain/plural';
+import { taskCount } from '@/shared/i18n/plural';
 import { isTimed, nowIndexOf, tasksOn, weekDays } from '../domain/schedule';
 import { AddDayButton } from './add-day-button';
 import type { TimeE2eId } from '../configuration/e2e-ids';
@@ -47,7 +47,7 @@ const useHiddenDay = (day: string) => {
   return {
     count,
     title: `Brak wyników: ${describeFilters(filters, categories, priorities, statuses)}`,
-    description: `Filtry ukrywają: ${pluralTasks(count)}.`,
+    description: `Filtry ukrywają: ${taskCount(count)}.`,
     clear: () => setFilters(clearedFilters(filters)),
   };
 };

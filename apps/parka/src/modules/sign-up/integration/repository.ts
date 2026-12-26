@@ -1,7 +1,8 @@
 import type { Schema } from '@schemas/register-user';
 import { announceAuthChange } from '@/shared/auth/integration/auth-channel';
 import { API_ROUTER } from '@/shared/router/routes';
-import type { Credentials, SignUpResult } from '../domain/models';
+import type { Credentials } from '@/shared/auth/domain/models';
+import type { SignUpResult } from '../domain/models';
 import { toSignUpResult } from './mappers';
 
 /** Nothing else in this module fetches. */

@@ -1,116 +1,43 @@
-import { ClearableInput } from '@/shared/ui/clearable';
-import { PasswordInput } from '@/shared/ui/password-input';
-import { useEffect, useState } from 'react';
-import type { SubmitEvent } from 'react';
-import { Loader2 } from 'lucide-react';
 import { ErrorBoundary } from '@repo/react-kit/error-boundary';
-import { BrandMark } from '@/shared/ui/brand-mark';
-import { Button, Field } from '@/shared/ui/controls';
+import { AuthScreen } from '@/shared/auth/presentation/auth-screen';
 import { ErrorState } from '@/shared/ui/error-state';
-import { FormError } from '@/shared/ui/form-error';
-import { navigateTo } from '@/shared/router/navigation';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { ERROR_CODES } from '../configuration/constraints';
 import { Provider, useContext } from './context';
-import { selectCredentials, selectErrorMessage } from './selectors';
-import { SocialButtons } from './social-buttons';
 
 const SignInView = () => {
   const ctx = useContext();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [invalidInput, setInvalidInput] = useState(false);
-  const pending = ctx.usePending();
-  const submitError = ctx.useError();
-  const redirected = ctx.useRedirected();
-  const error = selectErrorMessage(invalidInput, submitError);
-
-  useEffect(() => {
-    if (redirected) navigateTo(APP_ROUTER.finance());
-  }, [redirected]);
-
-  // Retry is a submit: fields edited into an invalid state get told so.
-  const attempt = () => {
-    const credentials = selectCredentials(email, password);
-    setInvalidInput(credentials === null);
-    if (credentials) ctx.submit(credentials);
-  };
-
-  const submit = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    attempt();
-  };
 
   return (
-    <div
-      data-e2e="auth:main"
-      className="flex w-full flex-1 flex-col justify-center px-gutter py-8 md:items-center md:py-16"
-    >
-      <div className="mx-auto w-full max-w-md animate-view-enter rounded-4xl border border-line bg-card p-6 shadow-popover motion-reduce:animate-none md:p-10 lg:p-12">
-        <BrandMark className="mb-6 size-14" />
-        <h1 className="text-4xl font-semibold leading-none tracking-tight">
-          Witaj ponownie!
-        </h1>
-        <p className="mt-2 text-sm text-ink-soft">
-          Zaloguj się, aby kontynuować.
-        </p>
-
-        <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
-          <Field label="E-mail" required>
-            <ClearableInput
-              type="email"
-              name="email"
-              autoComplete="email"
-              value={email}
-              data-e2e="auth:email"
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="twoj@email.com"
-            />
-          </Field>
-          <Field label="Hasło" required>
-            <PasswordInput
-              name="password"
-              autoComplete="current-password"
-              value={password}
-              data-e2e="auth:password"
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-            />
-          </Field>
-
-          {error ? (
-            <FormError
-              title={error.title}
-              code={error.code}
-              description={error.description}
-              onRetry={error.retryable ? attempt : undefined}
-              backHref={APP_ROUTER.home()}
-            />
-          ) : null}
-
-          <Button
-            type="submit"
-            data-e2e="auth:submit"
-            disabled={pending}
-            aria-busy={pending}
-          >
-            {pending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : null}
-            {pending ? 'Chwila…' : 'Zaloguj się'}
-          </Button>
-        </form>
-
+    <AuthScreen
+      title="Witaj ponownie!"
+      intro="Zaloguj się, aby kontynuować."
+      submitLabel="Zaloguj się"
+      password={{ autoComplete: 'current-password' }}
+      errors={{
+        invalidInput: {
+          title: 'Popraw dane logowania',
+          code: ERROR_CODES.invalidInput,
+        },
+        rejected: {
+          title: 'Nie udało się zalogować',
+          code: ERROR_CODES.rejected,
+        },
+      }}
+      pending={ctx.usePending()}
+      submitError={ctx.useError()}
+      redirected={ctx.useRedirected()}
+      onSubmit={ctx.submit}
+      aside={
         <a
           href={APP_ROUTER.signIn()}
           className="mt-3 block text-center text-sm text-ink-soft underline"
         >
           Nie pamiętasz hasła?
         </a>
-
-        <SocialButtons />
-
-        <p className="mt-6 text-center text-sm text-ink-soft">
+      }
+      footer={
+        <>
           Nie masz konta?{' '}
           <a
             href={APP_ROUTER.signUp()}
@@ -118,9 +45,9 @@ const SignInView = () => {
           >
             Zarejestruj się
           </a>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    />
   );
 };
 

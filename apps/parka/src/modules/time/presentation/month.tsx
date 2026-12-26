@@ -2,7 +2,7 @@ import { cn } from '@repo/react-kit/cn';
 import { openModal } from '@/shared/router/modal-stack';
 import { Card } from '@/shared/ui/layout';
 import { WEEKDAY_SHORT } from '../configuration/constraints';
-import { pluralTasks } from '../domain/plural';
+import { taskCount } from '@/shared/i18n/plural';
 import { fullDate } from '../domain/period-title';
 import { monthGrid, tasksOn } from '../domain/schedule';
 import { AddDayButton } from './add-day-button';
@@ -53,7 +53,7 @@ export const Main = () => {
               style={stagger(Math.floor((index + leadingBlanks) / 7))}
               aria-current={today ? 'date' : undefined}
               data-e2e={`time:month-day:${day}`}
-              aria-label={`${fullDate(day)}, ${marks.length ? pluralTasks(marks.length) : 'brak zadań'}`}
+              aria-label={`${fullDate(day)}, ${marks.length ? taskCount(marks.length) : 'brak zadań'}`}
               className={cn(
                 'flex min-h-14 min-w-0 animate-item-in flex-col items-center gap-1 rounded-lg border p-1 md:min-h-32 md:items-start md:p-2 motion-reduce:animate-none',
                 today
@@ -73,7 +73,7 @@ export const Main = () => {
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  aria-label={`${fullDate(day)}: pokaż ${pluralTasks(marks.length)}`}
+                  aria-label={`${fullDate(day)}: pokaż ${taskCount(marks.length)}`}
                   data-e2e={`time:month-open:${day}`}
                   onClick={() => openModal(periodModal(day, day))}
                   className="flex w-full min-w-0 flex-1 flex-col items-center gap-1 rounded-md text-left font-normal text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:items-stretch"

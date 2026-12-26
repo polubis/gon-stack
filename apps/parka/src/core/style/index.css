@@ -450,6 +450,18 @@
     }
   }
 
+  /* Sweeping bar of `LoadingBanner`; pair with `motion-reduce:animate-none`. */
+  --animate-loading-bar: loading-bar 1.4s cubic-bezier(0.65, 0, 0.35, 1)
+    infinite;
+  @keyframes loading-bar {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+
   /* One soft light sweep across a row; pair with `motion-reduce:hidden`. */
   --animate-shimmer: shimmer 1.8s ease-in-out both;
   @keyframes shimmer {

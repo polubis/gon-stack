@@ -2,7 +2,7 @@ import { cn } from '@repo/react-kit/cn';
 import { addDays } from '@/shared/period/period';
 import { openModal } from '@/shared/router/modal-stack';
 import { Card } from '@/shared/ui/layout';
-import { pluralTasks } from '../domain/plural';
+import { taskCount } from '@/shared/i18n/plural';
 import { monthName } from '../domain/period-title';
 import { countsByMonth } from '../domain/schedule';
 import { useContext } from './context';
@@ -51,7 +51,7 @@ export const Main = () => {
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-label={`${monthName(index)}: pokaż ${pluralTasks(count)}`}
+              aria-label={`${monthName(index)}: pokaż ${taskCount(count)}`}
               data-e2e={`time:year-open:${index}`}
               onClick={() => {
                 const { from, to } = spanOf(anchor, index);
@@ -69,7 +69,7 @@ export const Main = () => {
                   {monthName(index)}
                 </h2>
                 <p className="text-xs tabular-nums text-ink-soft">
-                  {pluralTasks(count)}
+                  {taskCount(count)}
                 </p>
               </div>
               <div
