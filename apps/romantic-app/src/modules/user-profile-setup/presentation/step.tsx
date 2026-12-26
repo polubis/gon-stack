@@ -1,6 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { Button } from '@/libs/ui/button';
 import { Card } from '@/libs/ui/card';
+import { RequiredMark } from '@/libs/ui/required-mark';
 import { Text } from '@/libs/ui/text';
 import { useContext } from './context';
 import { QuestionInput } from './question-input';
@@ -33,7 +34,10 @@ const StepForm = () => {
       {activeStep.questions.map((question) => {
         return (
           <Card key={question.key} className="flex flex-col gap-3">
-            <Text.B2>{question.label}</Text.B2>
+            <Text.B2>
+              {question.label}
+              {question.required ? <RequiredMark /> : null}
+            </Text.B2>
 
             <QuestionInput
               question={question}

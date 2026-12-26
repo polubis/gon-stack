@@ -48,4 +48,13 @@ describe('text questions', () => {
 
     await screen.findByText('Sam');
   });
+
+  it('marks only the required question', async () => {
+    await startSetup(config({ label: 'Basics', questions: [nickname, motto] }));
+    const mark = (label: string) =>
+      screen.getByText(label).querySelector('[aria-hidden="true"]');
+
+    expect(mark('Nickname')).toBeInTheDocument();
+    expect(mark('Your motto')).not.toBeInTheDocument();
+  });
 });

@@ -139,6 +139,7 @@ describe('sharing: editing and deleting a link', () => {
     );
 
     await user.click(form.getByRole('button', { name: 'Zmień' }));
+    expect(form.getByLabelText('Nowe hasło')).toHaveAttribute('aria-required');
     await user.type(form.getByLabelText('Nowe hasło'), 'brand-new-secret');
     await user.click(form.getByRole('button', { name: 'Zapisz' }));
 

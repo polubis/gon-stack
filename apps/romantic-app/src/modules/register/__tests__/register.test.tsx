@@ -59,4 +59,15 @@ describe('create account page', () => {
       '/login',
     );
   });
+
+  it('marks every field as required', () => {
+    open();
+
+    for (const label of ['Email', 'Password', 'Confirm password']) {
+      expect(screen.getByLabelText(label)).toBeRequired();
+      expect(
+        screen.getByText(label).querySelector('[aria-hidden="true"]'),
+      ).toBeInTheDocument();
+    }
+  });
 });

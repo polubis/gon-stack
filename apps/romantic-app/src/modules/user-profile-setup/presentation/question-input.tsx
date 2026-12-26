@@ -43,6 +43,7 @@ export const QuestionInput = ({
           minLength={min}
           maxLength={max}
           placeholder="Your answer"
+          aria-required={required}
           autoComplete="off"
           className="b2"
         />

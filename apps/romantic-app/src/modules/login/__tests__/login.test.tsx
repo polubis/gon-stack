@@ -67,4 +67,15 @@ describe('log in page', () => {
       screen.getByRole('link', { name: 'Create account' }),
     ).toHaveAttribute('href', '/register');
   });
+
+  it('marks every field as required', () => {
+    open();
+
+    for (const label of ['Email', 'Password']) {
+      expect(screen.getByLabelText(label)).toBeRequired();
+      expect(
+        screen.getByText(label).querySelector('[aria-hidden="true"]'),
+      ).toBeInTheDocument();
+    }
+  });
 });

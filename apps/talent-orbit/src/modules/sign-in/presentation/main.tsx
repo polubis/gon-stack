@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Mail, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { copy } from './copy';
+import { RequiredMark } from '@/shared/ui/required-mark';
 
 export const Main = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -31,6 +32,7 @@ export const Main = () => {
               className="mb-2 block text-sm font-semibold text-slate-200"
             >
               {copy.emailLabel}
+              <RequiredMark />
             </label>
             <div className="relative">
               <Mail
@@ -56,6 +58,7 @@ export const Main = () => {
               className="mb-2 block text-sm font-semibold text-slate-200"
             >
               {copy.passwordLabel}
+              <RequiredMark />
             </label>
             <div className="relative">
               <input

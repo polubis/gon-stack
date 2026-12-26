@@ -3,7 +3,13 @@ import { Trash2 } from 'lucide-react';
 import { SHARE_PASSWORD_MIN } from '@schemas/knowledge-shares';
 import { closeModal, openModal } from '@/shared/router/modal-stack';
 import { ClearableInput } from '@/shared/ui/clearable';
-import { Button, Field, Input, Toggle } from '@/shared/ui/controls';
+import {
+  Button,
+  Field,
+  Input,
+  RequiredMark,
+  Toggle,
+} from '@/shared/ui/controls';
 import { ModalFooter } from '@/shared/ui/modal-footer';
 import { NumberInput } from '@/shared/ui/number-input';
 import { PasswordInput } from '@/shared/ui/password-input';
@@ -216,10 +222,12 @@ export const ShareDialog = ({
         ) : (
           <Field
             label={hadPassword ? 'Nowe hasło' : 'Hasło'}
+            // After "Zmień" the save fails without a password.
+            required={mode === 'set'}
             hint={
               hadPassword && mode === 'clear' && password === ''
                 ? 'Hasło zostanie usunięte po zapisaniu. Wpisz nowe, by je zmienić.'
-                : `Opcjonalne, co najmniej ${SHARE_PASSWORD_MIN} znaków. Zapisujemy tylko jego bezpieczny skrót.`
+                : `${mode === 'set' ? 'Co' : 'Opcjonalne, co'} najmniej ${SHARE_PASSWORD_MIN} znaków. Zapisujemy tylko jego bezpieczny skrót.`
             }
           >
             <PasswordInput
@@ -333,8 +341,9 @@ export const ShareDialog = ({
         </div>
 
         <fieldset className="flex min-w-0 flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium text-ink-soft after:ml-0.5 after:text-danger after:content-['*']">
+          <legend className="mb-1 text-sm font-medium text-ink-soft">
             Zawartość
+            <RequiredMark />
           </legend>
           <ShareTreePicker
             selection={selection}

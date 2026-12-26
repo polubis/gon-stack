@@ -1,3 +1,5 @@
+import { RequiredMark } from '@/libs/ui/required-mark';
+
 export const RegisterForm = () => {
   return (
     <form
@@ -13,6 +15,7 @@ export const RegisterForm = () => {
           className="text-xs uppercase tracking-[0.14em] text-text-tertiary"
         >
           Email
+          <RequiredMark />
         </label>
         <input
           id="register-email"
@@ -30,6 +33,7 @@ export const RegisterForm = () => {
           className="text-xs uppercase tracking-[0.14em] text-text-tertiary"
         >
           Password
+          <RequiredMark />
         </label>
         <input
           id="register-password"
@@ -48,6 +52,7 @@ export const RegisterForm = () => {
           className="text-xs uppercase tracking-[0.14em] text-text-tertiary"
         >
           Confirm password
+          <RequiredMark />
         </label>
         <input
           id="register-confirm"
