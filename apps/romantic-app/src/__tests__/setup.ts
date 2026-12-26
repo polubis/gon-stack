@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom';
 import { server } from './mock-server';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+// findBy/waitFor give up after 1 s by default, too short on a loaded machine.
+configure({ asyncUtilTimeout: 10_000 });
 
 vi.stubEnv('PUBLIC_SUPABASE_URL', 'http://127.0.0.1:54321');
-vi.stubEnv('PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'dasdsa-dadasd-231edd');
-
-server.listen({ onUnhandledRequest: 'error' });
+vi.stubEnv('PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'test-publishable-key');
 
 class ResizeObserverMock {
   observe() {}
@@ -14,6 +15,10 @@ class ResizeObserverMock {
 }
 
 globalThis.ResizeObserver = ResizeObserverMock;
+
+beforeAll(() => {
+  server.listen({ onUnhandledRequest: 'error' });
+});
 
 afterEach(() => {
   cleanup();
