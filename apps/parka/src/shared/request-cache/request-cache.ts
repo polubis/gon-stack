@@ -1,8 +1,5 @@
 const TTL_MS = 30_000;
 
-/** Long enough for the parts of one app boot to share a read, short otherwise. */
-export const BOOT_SHARE_MS = 5_000;
-
 type Entry = { at: number; promise: Promise<unknown> };
 
 /**
@@ -10,13 +7,13 @@ type Entry = { at: number; promise: Promise<unknown> };
  * a prefetch and the view that later needs it make a single request.
  * `clear` drops everything, also reads still running (they are not stored).
  */
-export const createRequestCache = (ttlMs = TTL_MS) => {
+export const createRequestCache = () => {
   const entries = new Map<string, Entry>();
   let generation = 0;
 
   const read = <T>(key: string, fetcher: () => Promise<T>): Promise<T> => {
     const hit = entries.get(key);
-    if (hit && Date.now() - hit.at < ttlMs) return hit.promise as Promise<T>;
+    if (hit && Date.now() - hit.at < TTL_MS) return hit.promise as Promise<T>;
 
     const stored = generation;
     const promise = fetcher();
@@ -38,6 +35,29 @@ export const createRequestCache = (ttlMs = TTL_MS) => {
     clear: () => {
       generation += 1;
       entries.clear();
+    },
+  };
+};
+
+/**
+ * Callers asking while a read runs get that same read; nothing is kept once it
+ * settles, so data is never older than the request in flight. `reset` makes the
+ * next caller ask again, e.g. around a write.
+ */
+export const createSharedRead = <T>(fetcher: () => Promise<T>) => {
+  let running: Promise<T> | null = null;
+
+  return {
+    read: (): Promise<T> => {
+      if (running) return running;
+      const promise = fetcher().finally(() => {
+        if (running === promise) running = null;
+      });
+      running = promise;
+      return promise;
+    },
+    reset: (): void => {
+      running = null;
     },
   };
 };

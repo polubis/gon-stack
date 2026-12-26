@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createRequestCache } from '../request-cache';
+import { createRequestCache, createSharedRead } from '../request-cache';
 
 describe('request cache', () => {
   it('reads once for the same key', async () => {
@@ -59,17 +59,42 @@ describe('request cache', () => {
 
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+});
 
-  it('accepts a shorter time to live', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const cache = createRequestCache(1_000);
+describe('shared read', () => {
+  it('shares the read in flight', async () => {
     const fetcher = vi.fn(() => Promise.resolve('a'));
-    await cache.read('k', fetcher);
+    const shared = createSharedRead(fetcher);
 
-    vi.setSystemTime(Date.now() + 2_000);
-    await cache.read('k', fetcher);
-    vi.useRealTimers();
+    const answers = await Promise.all([shared.read(), shared.read()]);
+
+    expect(answers).toEqual(['a', 'a']);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['an answer', () => Promise.resolve('a')],
+    ['a failure', () => Promise.reject(new Error('boom'))],
+  ])('asks again after %s', async (_, answer) => {
+    const fetcher = vi.fn(answer);
+    const shared = createSharedRead(fetcher);
+    await shared.read().catch(() => undefined);
+
+    await shared.read().catch(() => undefined);
 
     expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not join a read started before a reset', async () => {
+    let answer = 'old';
+    const shared = createSharedRead(() => Promise.resolve(answer));
+    const before = shared.read();
+
+    shared.reset();
+    answer = 'new';
+    const after = shared.read();
+
+    expect(await before).toBe('old');
+    expect(await after).toBe('new');
   });
 });

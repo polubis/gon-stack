@@ -3,10 +3,7 @@ import { uploadAvatarSchema, uploadDevicePhotoSchema } from '@schemas/avatar';
 import { getSettingsSchema, updateSettingsSchema } from '@schemas/settings';
 import { subscribePushSchema } from '@schemas/push';
 import { resetAvatarReads } from '@/shared/avatar/integration/fetch-avatar';
-import {
-  BOOT_SHARE_MS,
-  createRequestCache,
-} from '@/shared/request-cache/request-cache';
+import { createSharedRead } from '@/shared/request-cache/request-cache';
 import { API_ROUTER } from '@/shared/router/routes';
 import type { DevicePhoto } from '@/shared/device/domain/models';
 import type { Avatar, Settings } from '../domain/models';
@@ -18,14 +15,23 @@ type UpdateSettingsOut = z.infer<
   ReturnType<typeof updateSettingsSchema>
 >['out'];
 
-const reads = createRequestCache(BOOT_SHARE_MS);
+const requestSettings = async (): Promise<Settings> => {
+  const response = await fetch(API_ROUTER.settings(), {
+    headers: { Accept: 'application/json' },
+  });
+  const json = (await response.json()) as GetSettingsOut;
+  if (json.code !== 200) throw new Error(json.message);
+  return toSettings(json.data);
+};
+
+const shared = createSharedRead(requestSettings);
 
 export const resetSettingsReads = (): void => {
-  reads.clear();
+  shared.reset();
   resetAvatarReads();
 };
 
-/** A write makes remembered reads stale, both before and after it lands. */
+/** A read running across a write may answer old data: never join it. */
 const write = async <T>(run: () => Promise<T>): Promise<T> => {
   resetSettingsReads();
   try {
@@ -36,15 +42,7 @@ const write = async <T>(run: () => Promise<T>): Promise<T> => {
 };
 
 /** Nothing else in this module fetches. Callers booting together share one request. */
-export const fetchSettings = (): Promise<Settings> =>
-  reads.read('settings', async () => {
-    const response = await fetch(API_ROUTER.settings(), {
-      headers: { Accept: 'application/json' },
-    });
-    const json = (await response.json()) as GetSettingsOut;
-    if (json.code !== 200) throw new Error(json.message);
-    return toSettings(json.data);
-  });
+export const fetchSettings = (): Promise<Settings> => shared.read();
 
 export const putSettings = (settings: Settings): Promise<Settings> =>
   write(async () => {

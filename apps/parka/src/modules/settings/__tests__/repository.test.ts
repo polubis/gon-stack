@@ -52,9 +52,18 @@ describe('settings repository', () => {
     );
 
     await Promise.all([fetchSettings(), fetchSettings()]);
-    await fetchSettings();
 
     expect(requests).toBe(1);
+  });
+
+  it('asks the server again once a load is answered', async () => {
+    server.use(...settingsBackend(SETTINGS).handlers);
+    await fetchSettings();
+    server.use(
+      ...settingsBackend(settings({ profile: { name: 'Grace' } })).handlers,
+    );
+
+    expect((await fetchSettings()).profile.name).toBe('Grace');
   });
 
   it('loads the saved values after a save', async () => {
