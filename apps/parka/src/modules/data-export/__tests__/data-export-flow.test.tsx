@@ -201,7 +201,7 @@ describe('exporting the file', () => {
     expect(await file.blob.text()).toContain(';"\'=1+1;""x""\nnext";');
   });
 
-  it('saves the PDF placeholder when PDF is picked', async () => {
+  it('saves the PDF made by the server when PDF is picked', async () => {
     exportBackend(server);
     const downloads = captureDownloads();
     const run = await open();
@@ -209,10 +209,50 @@ describe('exporting the file', () => {
     await userEvent.click(radio(/pdf/i));
     await userEvent.click(run);
 
+    await screen.findByText('Plik został pobrany.');
     const [file] = downloads.saved;
-    expect(file.name).toBe('parka-dane.txt');
-    expect(file.blob.type).toBe('text/plain;charset=utf-8');
-    expect(await file.blob.text()).toContain('Shop');
+    expect(file.name).toBe('parka-dane.pdf');
+    expect(file.blob.type).toBe('application/pdf');
+    expect(await file.blob.text()).toBe('%PDF-1.7 test');
+  });
+
+  it.each([
+    [500, 'Internal Server Error', 'Internal Server Error'],
+    [400, 'Too many rows', 'Pobierz dane w formacie CSV.'],
+  ])(
+    'saves nothing when the server answers %i for a PDF',
+    async (status, message, shown) => {
+      const api = exportBackend(server);
+      api.pdfFailure = { status, message };
+      const downloads = captureDownloads();
+      const run = await open();
+
+      await userEvent.click(radio(/pdf/i));
+      await userEvent.click(run);
+
+      const toast = await screen.findByRole('alert');
+      expect(toast).toHaveTextContent('DATA_EXPORT_DOWNLOAD');
+      expect(toast).toHaveTextContent(shown);
+      expect(downloads.saved).toEqual([]);
+    },
+  );
+
+  it('forgets a PDF still on its way after switching the format', async () => {
+    exportBackend(server);
+    server.use(
+      http.get('/api/data-export/pdf/', () => new Promise<never>(() => {})),
+    );
+    const downloads = captureDownloads();
+    const run = await open();
+    await userEvent.click(radio(/pdf/i));
+    await userEvent.click(run);
+    expect(run).toHaveAttribute('aria-busy', 'true');
+
+    await userEvent.click(radio(/csv/i));
+
+    expect(run).toHaveAttribute('aria-busy', 'false');
+    expect(downloads.saved).toEqual([]);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('announces the confirmation in a region that was already there', async () => {
