@@ -80,7 +80,9 @@ const isPrivacyPolicyPage = url === PRIVACY_POLICY_URL;
         let theme = null;
         try {
           theme = localStorage.getItem('theme');
-        } catch {}
+        } catch {
+          // Storage blocked: fall back to system theme.
+        }
         if (theme !== 'light' && theme !== 'dark') {
           theme = matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'

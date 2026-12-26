@@ -123,7 +123,7 @@ export const diffText = (before: string, after: string): DiffSegment[] => {
   const a = tokens(before);
   const b = tokens(after);
   const lcs: number[][] = Array.from({ length: a.length + 1 }, () =>
-    new Array<number>(b.length + 1).fill(0),
+    Array.from({ length: b.length + 1 }, () => 0),
   );
   for (let i = a.length - 1; i >= 0; i -= 1) {
     for (let j = b.length - 1; j >= 0; j -= 1) {
