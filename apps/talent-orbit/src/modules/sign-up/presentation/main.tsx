@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { copy } from './copy';
+import { RequiredMark } from '@/shared/ui/required-mark';
 
 export const Main = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -84,6 +85,7 @@ export const Main = () => {
               className="mb-2 block text-sm font-semibold text-slate-200"
             >
               {copy.emailLabel}
+              <RequiredMark />
             </label>
             <div className="relative">
               <Mail
@@ -109,6 +111,7 @@ export const Main = () => {
               className="mb-2 block text-sm font-semibold text-slate-200"
             >
               {copy.passwordLabel}
+              <RequiredMark />
             </label>
             <div className="relative">
               <input
@@ -145,6 +148,7 @@ export const Main = () => {
               className="mb-2 block text-sm font-semibold text-slate-200"
             >
               {copy.confirmPasswordLabel}
+              <RequiredMark />
             </label>
             <input
               id="confirm-password"
@@ -164,9 +168,13 @@ export const Main = () => {
               type="checkbox"
               name="agreeToTerms"
               data-e2e="sign-up:agree-to-terms"
+              aria-required="true"
               className="h-4 w-4 rounded border-slate-700 bg-slate-950 text-orange-500 focus:ring-orange-500"
             />
-            {copy.agreeToTerms}
+            <span>
+              {copy.agreeToTerms}
+              <RequiredMark />
+            </span>
           </label>
 
           {formError ? (

@@ -222,6 +222,14 @@ const FieldContext = createContext<{
 /** Id + visible label of the surrounding `Field`, if any. */
 export const useField = () => useContext(FieldContext);
 
+/**
+ * Red asterisk of a required label. Empty `aria-hidden` element with a
+ * pseudo-element: neither the label text nor the accessible name change.
+ */
+export const RequiredMark = () => (
+  <span aria-hidden="true" className="ml-0.5 text-danger after:content-['*']" />
+);
+
 export const Field = ({
   label,
   children,
@@ -241,11 +249,13 @@ export const Field = ({
   action?: React.ReactNode;
 }) => {
   const id = useId();
-  // Pseudo-element, so the asterisk stays out of the label text and accessible name.
-  const mark = required
-    ? "after:ml-0.5 after:text-danger after:content-['*']"
-    : undefined;
   const marked = { 'data-required': required ? '' : undefined };
+  const text = (
+    <>
+      {label}
+      {required ? <RequiredMark /> : null}
+    </>
+  );
   return (
     <FieldContext.Provider
       value={{
@@ -261,9 +271,9 @@ export const Field = ({
             <label
               htmlFor={id}
               {...marked}
-              className={cn('text-sm font-medium text-ink-soft', mark)}
+              className="text-sm font-medium text-ink-soft"
             >
-              {label}
+              {text}
             </label>
             {action}
           </div>
@@ -271,9 +281,9 @@ export const Field = ({
           <label
             htmlFor={id}
             {...marked}
-            className={cn('mb-1 block text-sm font-medium text-ink-soft', mark)}
+            className="mb-1 block text-sm font-medium text-ink-soft"
           >
-            {label}
+            {text}
           </label>
         )}
         {children}
@@ -336,10 +346,20 @@ export const Select = ({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = options.find((option) => option.value === value);
 
+  // `aria-required` is not allowed on a button, so the mobile trigger describes it.
+  const markId = useId();
+  const requiredId = required || field?.required ? markId : undefined;
+
   if (mobile)
     return (
       <>
+        {requiredId ? (
+          <span id={requiredId} hidden>
+            Pole wymagane
+          </span>
+        ) : null}
         <button
+          aria-describedby={requiredId}
           {...props}
           ref={triggerRef}
           type="button"

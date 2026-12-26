@@ -127,4 +127,13 @@ describe('Sign in page', () => {
       screen.getByRole('link', { name: 'Forgot password?' }),
     ).toBeInTheDocument();
   });
+
+  it('marks the email and password as required', () => {
+    render(<Main />);
+
+    for (const label of ['Email', 'Password'])
+      expect(
+        screen.getByText(label).querySelector('[aria-hidden="true"]'),
+      ).toBeInTheDocument();
+  });
 });

@@ -7,6 +7,7 @@ import {
   Shuffle,
 } from 'lucide-react';
 import { copy } from './copy';
+import { RequiredMark } from '@/shared/ui/required-mark';
 
 export const ConfigureMain = () => (
   <main
@@ -89,6 +90,7 @@ export const ConfigureMain = () => (
                 className="mb-2 block text-sm font-semibold text-slate-200"
               >
                 {copy.configure.deadlineLabel}
+                <RequiredMark />
               </label>
               <div className="relative">
                 <Calendar
@@ -100,6 +102,7 @@ export const ConfigureMain = () => (
                   type="text"
                   defaultValue={copy.configure.deadlineDate}
                   data-e2e="exam:configure-deadline-date"
+                  aria-required="true"
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 py-3 pl-10 pr-3 text-sm text-white focus:border-orange-500 focus:outline-none"
                 />
               </div>
@@ -128,6 +131,7 @@ export const ConfigureMain = () => (
                 className="mb-2 block text-sm font-semibold text-slate-200"
               >
                 {copy.configure.closesLabel}
+                <RequiredMark />
               </label>
               <div className="relative">
                 <Calendar
@@ -139,6 +143,7 @@ export const ConfigureMain = () => (
                   type="text"
                   defaultValue={copy.configure.closesDate}
                   data-e2e="exam:configure-closes-date"
+                  aria-required="true"
                   className="w-full rounded-lg border border-slate-700 bg-slate-900 py-3 pl-10 pr-3 text-sm text-white focus:border-orange-500 focus:outline-none"
                 />
               </div>

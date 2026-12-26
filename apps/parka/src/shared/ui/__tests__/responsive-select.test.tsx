@@ -121,3 +121,20 @@ describe('select popover', () => {
     expect(screen.getByText('Panel koloru')).toBeTruthy();
   });
 });
+
+describe('required select on a phone', () => {
+  beforeEach(() => useDevice(true));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('says that the field is required', () => {
+    render(
+      <Field label="Litera" required>
+        <Select options={OPTIONS} value="a" onValueChange={() => {}} />
+      </Field>,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Litera' }),
+    ).toHaveAccessibleDescription('Pole wymagane');
+  });
+});

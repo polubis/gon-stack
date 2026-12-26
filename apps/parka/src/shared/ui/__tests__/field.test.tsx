@@ -45,4 +45,16 @@ describe('Field', () => {
     expect(screen.getByText('Priorytet')).toHaveAttribute('data-required');
     expect(screen.getByRole('button', { name: 'Nowy' })).toBeInTheDocument();
   });
+
+  it('draws the asterisk of a required field out of screen reader reach', () => {
+    render(
+      <Field label="Nazwa" required>
+        <Input />
+      </Field>,
+    );
+
+    expect(
+      screen.getByText('Nazwa').querySelector('[aria-hidden="true"]'),
+    ).toBeInTheDocument();
+  });
 });

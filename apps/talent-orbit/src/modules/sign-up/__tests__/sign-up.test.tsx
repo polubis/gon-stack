@@ -110,4 +110,20 @@ describe('Sign up page', () => {
       '/sign-in/',
     );
   });
+
+  it('marks what is required and leaves the full name optional', () => {
+    render(<Main />);
+    const mark = (label: string) =>
+      screen.getByText(label).querySelector('[aria-hidden="true"]');
+
+    for (const label of [
+      'Email',
+      'Password',
+      'Confirm password',
+      'I agree to the Terms and Privacy Policy',
+    ])
+      expect(mark(label)).toBeInTheDocument();
+    expect(mark('Full name')).not.toBeInTheDocument();
+    expect(terms()).toHaveAttribute('aria-required', 'true');
+  });
 });
