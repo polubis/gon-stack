@@ -149,7 +149,7 @@ const Screen = ({ kind, children }: Props) => {
       {...staticProps}
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
-      <LoadingBanner active={isLoading && !initializing} />
+      <LoadingBanner active={isLoading} />
       <div className="px-gutter-inset">
         <ScreenHeader
           title="Czas"

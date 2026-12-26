@@ -203,3 +203,38 @@ describe('backlog order', () => {
     ]);
   });
 });
+
+describe('backlog after a failed load', () => {
+  const dialog = () => screen.findByRole('dialog', { name: 'Backlog' });
+  const emptyHeading = () => screen.queryByText('Backlog jest pusty');
+
+  it('explains the failure instead of calling the backlog empty', async () => {
+    backend.state.failReads = true;
+
+    renderTime('day', TODAY, '&modal=backlog');
+
+    const open = within(await dialog());
+    expect(
+      await open.findByText('Nie udało się wczytać backlogu'),
+    ).toBeVisible();
+    expect(emptyHeading()).toBeNull();
+  });
+
+  it('shows loading, not the empty backlog, during a retry', async () => {
+    const user = userEvent.setup();
+    backend.state.failReads = true;
+    renderTime('day', TODAY, '&modal=backlog');
+    const open = within(await dialog());
+    const retry = await open.findByRole('button', {
+      name: 'Spróbuj ponownie',
+    });
+    backend.state.failReads = false;
+    backend.state.delayMs = 200;
+
+    await user.click(retry);
+
+    expect(open.queryByRole('alert')).toBeNull();
+    expect(emptyHeading()).toBeNull();
+    expect(await open.findByText('Backlog jest pusty')).toBeVisible();
+  });
+});

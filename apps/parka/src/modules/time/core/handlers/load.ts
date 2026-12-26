@@ -22,6 +22,9 @@ export const load = (store: Store, { ofType }: Bus) => {
   let latest = 0;
   return ofType('[TRIGGER]_LOAD').pipe(
     tap(({ kind, from, to }) => {
+      // A retry after a failed load has no data yet: back to the skeleton.
+      if (store.$error.get() !== null && store.$horizon.get() === null)
+        store.$initializing.set(true);
       store.$error.reset();
       store.$range.set({ kind, from, to });
     }),

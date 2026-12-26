@@ -1,11 +1,13 @@
 import { Inbox, Plus } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
+import { APP_ROUTER } from '@/shared/router/routes';
 import { Button } from '@/shared/ui/controls';
 import { BacklogFiltersNote } from '@/shared/ui/backlog-filters-note';
 import { EmptyState } from '@/shared/ui/empty-state';
+import { ErrorState } from '@/shared/ui/error-state';
 import { useListChanges } from '@/shared/ui/list-changes';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { SKELETON_ROWS } from '../configuration/constraints';
+import { ERROR_CODES, SKELETON_ROWS } from '../configuration/constraints';
 import {
   activeFilterCount,
   applyFilters,
@@ -13,6 +15,7 @@ import {
   NO_FILTERS,
 } from '../domain/filters';
 import { sortByPriority } from '../domain/priority';
+import type { Period } from '@/shared/period/period';
 import { useContext } from './context';
 import { NEW_BACKLOG_MODAL } from './modal-ids';
 import { ModalShell } from './modal-shell';
@@ -21,7 +24,13 @@ import { TaskGroups } from './task-groups';
 const rows = Array.from({ length: SKELETON_ROWS }, (_, i) => i);
 
 /** Tasks without a day; the row menu puts a task on a day. */
-export const BacklogDialog = ({ modal }: { modal: string }) => {
+export const BacklogDialog = ({
+  modal,
+  period,
+}: {
+  modal: string;
+  period: Period;
+}) => {
   const {
     backlog,
     priorities,
@@ -30,6 +39,9 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
     filters,
     setFilters,
     initializing,
+    horizon,
+    error,
+    load,
   } = useContext();
   const visible = applyFilters(backlog, filters);
   const rowsOf = useListChanges(
@@ -45,7 +57,16 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
       description="Zadania bez terminu. Przenieś zadanie na wybrany dzień z menu „Więcej”."
     >
       <div className="flex flex-col gap-3">
-        {initializing ? (
+        {error && horizon === null ? (
+          <ErrorState
+            data-e2e="time:backlog-load-error"
+            title="Nie udało się wczytać backlogu"
+            code={ERROR_CODES.load}
+            description={error}
+            onRetry={() => load(period.kind, period.from, period.to)}
+            backHref={APP_ROUTER.finance()}
+          />
+        ) : initializing ? (
           <ul
             data-e2e="time:backlog-skeleton"
             aria-busy="true"

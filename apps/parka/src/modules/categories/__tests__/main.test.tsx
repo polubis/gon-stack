@@ -106,3 +106,24 @@ describe('categories screen', () => {
     expect(suggestions()).toBeInTheDocument();
   });
 });
+
+describe('category list load failure', () => {
+  it('shows loading, not the empty list, while a failed load is retried', async () => {
+    const api = stubApi();
+    api.fail('GET');
+    const { user } = await openScreen(undefined, api);
+    const retry = await screen.findByRole('button', {
+      name: 'Spróbuj ponownie',
+    });
+    api.recover();
+    const release = api.holdList();
+
+    await user.click(retry);
+
+    expect(screen.getByText('Ładowanie danych')).toBeInTheDocument();
+    expect(screen.queryByText('Nie masz jeszcze kategorii')).toBeNull();
+    expect(screen.queryByText('Sugerowane kategorie')).toBeNull();
+    release();
+    expect(await findRow('Food')).toBeInTheDocument();
+  });
+});
