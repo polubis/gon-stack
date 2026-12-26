@@ -173,4 +173,22 @@ describe('notifications loading and empty states', () => {
     );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('shows loading, not the empty state, while a failed load is retried', async () => {
+    let attempt = 0;
+    stubApi({
+      pages: {
+        first: () => (++attempt === 1 ? failure : new Promise<Page>(() => {})),
+      },
+    });
+    const user = userEvent.setup();
+    render(<Main />);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Spróbuj ponownie' }),
+    );
+
+    expect(screen.getByText('Ładowanie danych')).toBeInTheDocument();
+    expect(screen.queryByText('Brak powiadomień')).toBeNull();
+  });
 });

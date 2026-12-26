@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import userEvent from '@testing-library/user-event';
+import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import {
   item,
@@ -124,5 +125,28 @@ describe('access tokens list', () => {
     expect(
       screen.getByRole('button', { name: 'Spróbuj ponownie' }),
     ).toBeInTheDocument();
+  });
+
+  it('shows loading, not the empty list, while a failed load is retried', async () => {
+    let attempt = 0;
+    server.use(
+      http.get('/api/mcp-tokens/', async () => {
+        if (++attempt > 1) await delay('infinite');
+        return HttpResponse.json({
+          code: 500,
+          type: 'internal-server',
+          message: 'db',
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    render(<Main />);
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Spróbuj ponownie' }),
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Ładowanie danych');
+    expect(screen.queryByText('Nie masz jeszcze tokenów')).toBeNull();
   });
 });

@@ -39,7 +39,7 @@ const NotificationsView = () => {
       data-e2e="notifications:main"
       className="relative flex flex-1 animate-view-enter flex-col motion-reduce:animate-none"
     >
-      <LoadingBanner active={isLoading && !initializing} />
+      <LoadingBanner active={isLoading} />
       <div className="mx-auto w-full max-w-2xl px-gutter-inset">
         <ScreenHeader
           title="Powiadomienia"

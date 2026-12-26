@@ -96,4 +96,22 @@ describe('categories list popup', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
+
+  it('shows loading, not the empty list, while a failed load is retried', async () => {
+    const api = stubApi();
+    api.fail('GET');
+    const { user } = setup(api);
+    const retry = await screen.findByRole('button', {
+      name: 'Spróbuj ponownie',
+    });
+    api.recover();
+    const release = api.holdList();
+
+    await user.click(retry);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Nie masz jeszcze kategorii')).toBeNull();
+    release();
+    expect(await findRow('Food')).toBeInTheDocument();
+  });
 });

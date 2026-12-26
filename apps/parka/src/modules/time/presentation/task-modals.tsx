@@ -144,7 +144,7 @@ export const TaskModals = ({
         />
       );
     if (modal === BACKLOG_MODAL)
-      return <BacklogDialog key={modal} modal={modal} />;
+      return <BacklogDialog key={modal} modal={modal} period={period} />;
     if (modal === FILTERS_MODAL)
       return (
         <FiltersDrawer

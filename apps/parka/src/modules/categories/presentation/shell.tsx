@@ -13,7 +13,6 @@ const Layout = () => {
   const ctx = useContext();
   const error = ctx.useError();
   const notice = ctx.useNotice();
-  const initializing = ctx.useInitializing();
   const isLoading = ctx.useIsLoading();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
@@ -23,7 +22,7 @@ const Layout = () => {
 
   return (
     <div data-e2e="categories:main" className="relative flex flex-1 flex-col">
-      <LoadingBanner active={isLoading && !initializing} />
+      <LoadingBanner active={isLoading} />
       <div
         key={pathname}
         className="flex flex-1 animate-view-enter flex-col motion-reduce:animate-none"
