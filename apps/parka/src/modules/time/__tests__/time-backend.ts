@@ -137,6 +137,24 @@ export const setupTimeBackend = () => {
       : body;
 
   const server = setupServer(
+    // The view headline asks how many devices write to the account. Not a time
+    // call, so it stays out of `calls`.
+    http.get('/api/settings/', () =>
+      HttpResponse.json({
+        code: 200,
+        data: {
+          profile: { name: 'Anna' },
+          notifications: {
+            push: false,
+            email: false,
+            limitWarnings: false,
+            receiptConfirmations: false,
+            limitAlerts: false,
+          },
+          devices: [],
+        },
+      }),
+    ),
     http.get('/api/time/', async ({ request }) => {
       await record(request);
       if (state.delayMs) await delay(state.delayMs);
