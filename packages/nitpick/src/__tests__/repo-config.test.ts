@@ -32,6 +32,18 @@ describe('Repo config works when', () => {
     expect(worker).not.toContain('coord');
   });
 
+  it('numbers the factory steps in order and points only at existing ones', async () => {
+    const factory = String(
+      (await built()).read('.claude', 'agents', 'factory.md'),
+    );
+    const steps = [...factory.matchAll(/^### (\d+)\./gm)].map(([, n]) => +n!);
+    const mentioned = [...factory.matchAll(/\(step (\d+)\)/g)].map(
+      ([, n]) => +n!,
+    );
+    expect(steps).toEqual(steps.map((_, index) => index + 1));
+    expect(steps).toEqual(expect.arrayContaining(mentioned));
+  });
+
   it('rejects a ref typo to a peer agent at compile time', () => {
     config({
       rules: { g: { r: { doc: 'r' } } },
