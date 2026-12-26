@@ -1,5 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { Auth, AuthUser } from '../domain/models';
 
 const state = vi.hoisted(() => ({ auth: { status: 'checking' } as Auth }));
@@ -12,10 +12,7 @@ const { withAuth } = await import('../presentation/with-auth');
 const { ProtectedScreen } = await import('../presentation/protected-screen');
 
 const Page = () => <h1>Panel</h1>;
-const Guarded = withAuth(Page, {
-  fallback: <ProtectedScreen />,
-  minCheckMs: 300,
-});
+const Guarded = withAuth(Page, { fallback: <ProtectedScreen /> });
 
 const SIGNED_IN: Auth = {
   status: 'authenticated',
@@ -26,9 +23,6 @@ const SIGNED_IN: Auth = {
     avatarUrl: null,
   } as AuthUser,
 };
-
-beforeEach(() => vi.useFakeTimers());
-afterEach(() => vi.useRealTimers());
 
 describe('guarded screen', () => {
   it('announces the login check while the server is asked', () => {
@@ -41,14 +35,9 @@ describe('guarded screen', () => {
     expect(screen.queryByRole('heading', { name: 'Panel' })).toBeNull();
   });
 
-  it('keeps the checking screen for the minimum time even when signed in', () => {
+  it('shows the app as soon as the visitor is known to be signed in', () => {
     state.auth = SIGNED_IN;
     render(<Guarded />);
-
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Panel' })).toBeNull();
-
-    act(() => vi.advanceTimersByTime(300));
 
     expect(screen.getByRole('heading', { name: 'Panel' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).toBeNull();
@@ -57,8 +46,6 @@ describe('guarded screen', () => {
   it('shows the sign-in invitation to a signed-out visitor', () => {
     state.auth = { status: 'unauthenticated' };
     render(<Guarded />);
-
-    act(() => vi.advanceTimersByTime(300));
 
     expect(
       screen.getByRole('heading', { name: 'Ta strona jest chroniona' }),

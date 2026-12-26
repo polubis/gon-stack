@@ -59,4 +59,17 @@ describe('request cache', () => {
 
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+
+  it('accepts a shorter time to live', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const cache = createRequestCache(1_000);
+    const fetcher = vi.fn(() => Promise.resolve('a'));
+    await cache.read('k', fetcher);
+
+    vi.setSystemTime(Date.now() + 2_000);
+    await cache.read('k', fetcher);
+    vi.useRealTimers();
+
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
 });

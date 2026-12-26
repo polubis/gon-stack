@@ -22,6 +22,14 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+// Settings and avatar reads are remembered for a moment: never into the next test.
+afterEach(async () => {
+  if (typeof window === 'undefined') return;
+  const { resetSettingsReads } =
+    await import('@/modules/settings/integration/repository');
+  resetSettingsReads();
+});
+
 // Radix Select needs pointer capture, scrolling and resize APIs jsdom lacks.
 if (typeof window !== 'undefined') {
   Element.prototype.hasPointerCapture ??= () => false;
