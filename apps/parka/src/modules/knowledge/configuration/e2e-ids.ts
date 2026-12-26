@@ -105,6 +105,7 @@ export const KNOWLEDGE_E2E_IDS = [
   'knowledge:viewer-next',
   'knowledge:viewer-prev-lesson-cta',
   'knowledge:viewer-next-lesson-cta',
+  'knowledge:viewer-complete-all',
   'knowledge:shares-dialog',
   'knowledge:shares-add',
   'knowledge:shares-empty',
@@ -140,6 +141,7 @@ export type KnowledgeDynamicE2eId =
   | `knowledge:topic-delete:${string}`
   | `knowledge:topic-reset:${string}`
   | `knowledge:topic-move-today:${string}`
+  | `knowledge:topic-complete:${string}`
   | `knowledge:topic-more:${string}`
   | `knowledge:structure-open:${string}`
   | `knowledge:list-edit:${string}`

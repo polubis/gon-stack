@@ -148,6 +148,7 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
       facade.createShare(newTempId<string>(), input),
     loadReels: facade.loadReels,
     setProgress: facade.setProgress,
+    completeTopicProgress: facade.completeTopicProgress,
     resetTopicProgress: facade.resetTopicProgress,
     loadDemo: facade.loadDemo,
     dismissNotice: facade.dismissNotice,

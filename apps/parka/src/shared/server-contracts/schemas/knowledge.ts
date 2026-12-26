@@ -374,6 +374,19 @@ export const setKnowledgeProgressSchema = () =>
     ]),
   });
 
+/** Marks every reel of a topic finished; repeating it is safe. */
+export const completeKnowledgeProgressSchema = () =>
+  z.object({
+    in: z.object({ id: id() }),
+    out: z.union([
+      z.object({
+        code: z.literal(200),
+        data: z.object({ topicId: id() }),
+      }),
+      writeErrors,
+    ]),
+  });
+
 /** Clears the progress of every reel of a topic; repeating it is safe. */
 export const resetKnowledgeProgressSchema = () =>
   z.object({

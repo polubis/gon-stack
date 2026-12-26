@@ -1,10 +1,17 @@
 import { catchError, concatMap, EMPTY, from, mergeMap, tap } from 'rxjs';
 import { errorMessage } from '@/shared/errors/error-message';
-import type { Reel, ReelId, ReelMedia, TopicId } from '../../domain/models';
+import type {
+  Reel,
+  ReelId,
+  ReelMedia,
+  Topic,
+  TopicId,
+} from '../../domain/models';
 import {
   fetchTopic,
   postReel,
   putProgress,
+  putTopicProgress,
   removeTopicProgress,
   putReel,
   removeReel,
@@ -270,6 +277,42 @@ export const setProgress = (store: Store, bus: Bus) =>
           code: 'KNOWLEDGE_PROGRESS_FAILED',
         },
         retry: () => bus.emit('[TRIGGER]_SET_PROGRESS', { reelId, done }),
+      });
+    }),
+  );
+
+/** Every reel of the topic becomes finished; the counter jumps at once. */
+export const completeTopicProgress = (store: Store, bus: Bus) =>
+  bus.ofType('[TRIGGER]_COMPLETE_TOPIC_PROGRESS').pipe(
+    concatMap(({ topicId }) => {
+      const before = findTopic(store, topicId);
+      const open = new Set(
+        reelsOf(store, topicId)
+          .filter((r) => !r.done)
+          .map((r) => r.id),
+      );
+      const mark = (done: boolean, doneCount: (t: Topic) => number) => {
+        if (open.size > 0)
+          setReels(
+            store,
+            topicId,
+            reelsOf(store, topicId).map((r) =>
+              open.has(r.id) ? { ...r, done } : r,
+            ),
+          );
+        patchTopic(store, topicId, (t) => ({ ...t, doneCount: doneCount(t) }));
+      };
+      mark(true, (t) => t.reelCount);
+      return mutate(store, bus, {
+        run: () => putTopicProgress(resolveId(store, topicId)),
+        saved: () => undefined,
+        rollback: () => mark(false, (t) => before?.doneCount ?? t.doneCount),
+        success: 'Oznaczono wszystkie rolki jako przeczytane.',
+        failure: {
+          title: 'Nie udało się zapisać postępu',
+          code: 'KNOWLEDGE_PROGRESS_COMPLETE_FAILED',
+        },
+        retry: () => bus.emit('[TRIGGER]_COMPLETE_TOPIC_PROGRESS', { topicId }),
       });
     }),
   );

@@ -21,6 +21,7 @@ export const ReelViewer = ({
     notice,
     loadReels,
     setProgress,
+    completeTopicProgress,
     notify,
   } = useContext();
 
@@ -30,7 +31,17 @@ export const ReelViewer = ({
       lesson={topic}
       source={{
         reels,
-        order: (keep) => lessonOrder(allTopics, catalogs, categories, keep),
+        order: (keep) =>
+          lessonOrder(allTopics, catalogs, categories, keep).map((t) => ({
+            id: t.id,
+            title: t.title,
+            catalog: {
+              id: t.catalogId,
+              name: catalogs.find((c) => c.id === t.catalogId)?.name ?? '',
+            },
+            reelCount: t.reelCount,
+            doneCount: t.doneCount,
+          })),
         load: loadReels,
         error:
           notice?.tone === 'error' &&
@@ -38,6 +49,7 @@ export const ReelViewer = ({
             ? notice.description
             : null,
         setProgress,
+        completeLesson: completeTopicProgress,
         notify,
         resetLesson: (id) => openModal(resetProgressModal(id)),
       }}

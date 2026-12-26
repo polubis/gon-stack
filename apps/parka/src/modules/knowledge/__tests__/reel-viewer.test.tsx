@@ -177,7 +177,7 @@ describe('reel viewer', () => {
     await expectStatus('Rolka 2 z 3');
   });
 
-  it('ends with a completed lesson and goes down to the next lesson', async () => {
+  it('ends with a completed lesson and goes on to the next lesson', async () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge(VIEWER);
@@ -190,9 +190,7 @@ describe('reel viewer', () => {
       await screen.findByRole('heading', { name: 'Lekcja ukończona' }),
     ).toBeVisible();
 
-    await user.click(
-      screen.getByRole('button', { name: /Następna lekcja: Idioms/ }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Następna lekcja' }));
     expect(await screen.findByText('Idiom')).toBeVisible();
     expect(screen.getByRole('dialog', { name: 'Idioms' })).toBeVisible();
   });
@@ -206,17 +204,15 @@ describe('reel viewer', () => {
     expect(screen.queryByRole('button', { name: /lekcja/i })).toBeNull();
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
     expect(
-      await screen.findByRole('button', { name: /Następna lekcja: Idioms/ }),
+      await screen.findByRole('button', { name: 'Następna lekcja' }),
     ).toBeVisible();
 
-    await user.click(
-      screen.getByRole('button', { name: /Następna lekcja: Idioms/ }),
-    );
+    await user.click(screen.getByRole('button', { name: 'Następna lekcja' }));
     await screen.findByText('Idiom');
     await user.keyboard('{ArrowRight}');
     await user.click(
       await screen.findByRole('button', {
-        name: /Poprzednia lekcja: Phrasal verbs/,
+        name: 'Poprzednia lekcja',
       }),
     );
     expect(
@@ -510,5 +506,64 @@ describe('reel viewer', () => {
     await screen.findByRole('heading', { name: 'Lekcja ukończona' });
 
     expect(screen.getByRole('button', { name: 'Kopiuj rolkę' })).toBeDisabled();
+  });
+
+  it('marks every reel of the lesson read from its last reel', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const markAll = { name: 'Oznacz wszystkie jako przeczytane' };
+    expect(screen.queryByRole('button', markAll)).toBeNull();
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await screen.findByText('Trzecia');
+
+    await user.click(screen.getByRole('button', markAll));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Lekcja ukończona' }),
+    ).toBeVisible();
+    expect(screen.getByText('Phrasal verbs: 3 z 3 rolek.')).toBeVisible();
+    expect(screen.queryByRole('button', markAll)).toBeNull();
+    await waitFor(() =>
+      expect(backend.state.reels.filter((r) => r.done)).toHaveLength(3),
+    );
+  });
+
+  it('takes the marks back when marking all fails on the end screen', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    await screen.findByText('Phrasal verbs: 0 z 3 rolek.');
+    backend.state.failWrites = true;
+
+    await user.click(
+      screen.getByRole('button', { name: 'Oznacz wszystkie jako przeczytane' }),
+    );
+
+    expect(
+      await screen.findByText('KNOWLEDGE_PROGRESS_COMPLETE_FAILED'),
+    ).toBeVisible();
+    expect(screen.getByText('Phrasal verbs: 0 z 3 rolek.')).toBeVisible();
+  });
+
+  it('shows the plan of the catalog and opens a lesson from it', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+
+    const plan = within(
+      await screen.findByRole('region', { name: /^Katalog:/ }),
+    );
+    const rows = plan.getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Ta lekcja');
+    expect(rows[1]).toHaveTextContent('Następna');
+    await user.click(plan.getByRole('button', { name: /Idioms/ }));
+
+    expect(await screen.findByText('Idiom')).toBeVisible();
   });
 });

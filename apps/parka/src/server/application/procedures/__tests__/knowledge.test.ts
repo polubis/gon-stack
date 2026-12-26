@@ -97,6 +97,8 @@ const { getKnowledgeTopic } = await import('../get-knowledge-topic');
 const { createKnowledgeReel } = await import('../create-knowledge-reel');
 const { setKnowledgeProgress } = await import('../set-knowledge-progress');
 const { resetKnowledgeProgress } = await import('../reset-knowledge-progress');
+const { completeKnowledgeProgress } =
+  await import('../complete-knowledge-progress');
 const { listKnowledge } = await import('../list-knowledge');
 const { createKnowledgeDemo } = await import('../create-knowledge-demo');
 
@@ -443,6 +445,30 @@ describe('knowledge progress', () => {
       'reel_id',
       ID,
     ]);
+  });
+
+  it('marks every reel of an own topic finished', async () => {
+    results['knowledge_topics.select'] = ok({ id: ID });
+    results['knowledge_reels.select'] = ok([{ id: REEL }, { id: REEL2 }]);
+
+    const response = await run(completeKnowledgeProgress, { id: ID });
+
+    expect(response).toMatchObject({ code: 200, data: { topicId: ID } });
+    expect(writes['knowledge_reel_progress.upsert']).toEqual([
+      [
+        { user_id: ME, reel_id: REEL },
+        { user_id: ME, reel_id: REEL2 },
+      ],
+    ]);
+  });
+
+  it('writes nothing when completing the topic of someone else', async () => {
+    results['knowledge_topics.select'] = ok(null);
+
+    expect(await run(completeKnowledgeProgress, { id: ID })).toMatchObject({
+      code: 404,
+    });
+    expect(writes['knowledge_reel_progress.upsert']).toBeUndefined();
   });
 
   it('clears the progress of every reel of an own topic', async () => {

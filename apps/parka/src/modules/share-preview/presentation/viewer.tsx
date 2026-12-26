@@ -8,6 +8,7 @@ import {
 import { useModalStack } from '@/shared/router/modal-stack';
 import { lessonsOf, reelsOf } from '../domain/lessons';
 import type { SharedTree } from '../domain/models';
+import { countDone } from '../domain/progress';
 import { useContext } from './context';
 import { RateButton } from './rate-button';
 
@@ -27,14 +28,26 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
     // Until the marks are read there are no reels: the player resumes at the
     // first unfinished one, and it decides that once.
     const loading = progress.status === 'loading';
+    const reels = reelsOf(tree, progress.done);
     return {
-      reels: loading ? {} : reelsOf(tree, progress.done),
+      reels: loading ? {} : reels,
       order: (keep) =>
-        lessons.filter((lesson) => lesson.reelCount > 0 || lesson.id === keep),
+        lessons
+          .filter((lesson) => lesson.reelCount > 0 || lesson.id === keep)
+          .map((lesson) => ({
+            ...lesson,
+            doneCount: countDone(reels[lesson.id] ?? [], progress.done),
+          })),
       load: loaded,
       error: null,
       share: { slug: slug ?? undefined, password: password ?? undefined },
       setProgress: loading ? undefined : setProgress,
+      completeLesson: loading
+        ? undefined
+        : (id) =>
+            reels[id]
+              ?.filter((reel) => !reel.done)
+              .forEach((reel) => setProgress(reel.id, true)),
       action: (reel) =>
         reel ? (
           <RateButton

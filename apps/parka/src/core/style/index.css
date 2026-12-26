@@ -713,29 +713,6 @@
       transform: scale(0.95);
     }
   }
-
-  --animate-lesson-next: lesson-next 0.35s var(--ease-enter) both;
-  @keyframes lesson-next {
-    from {
-      opacity: 0;
-      transform: translateY(-30%);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  --animate-lesson-prev: lesson-prev 0.35s var(--ease-enter) both;
-  @keyframes lesson-prev {
-    from {
-      opacity: 0;
-      transform: translateY(30%);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
 }
 
 /* Folded list box height at 320, 480, 640, 768, 1024, 1280, 1440, 1920 (rem). */
