@@ -304,14 +304,16 @@ export const Markdown = ({
   /** Where the reel lives, so an `exam` block can save its results; none = preview. */
   exam?: ExamHost;
 }) => {
-  let examIndex = 0;
+  const blocks = parse(source);
+  const exams = blocks.filter(
+    (block) => block.type === 'code' && block.lang === 'exam',
+  );
   return (
     <div className="flex flex-col gap-3 break-words text-base leading-relaxed text-ink">
-      {parse(source).map((block, key) =>
+      {blocks.map((block, key) =>
         render(block, key, {
           host: exam,
-          index:
-            block.type === 'code' && block.lang === 'exam' ? examIndex++ : 0,
+          index: Math.max(exams.indexOf(block), 0),
         }),
       )}
     </div>

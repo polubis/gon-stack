@@ -501,14 +501,16 @@ export function store<
   const globalListeners = new Set<Listener>();
 
   const emitActionEvent = (event: ActionEvent<string, unknown[], unknown>) => {
-    for (const listener of [...(listenersByAction.get(event.type) ?? [])]) {
+    for (const listener of Array.from(
+      listenersByAction.get(event.type) ?? [],
+    )) {
       try {
         listener(event);
       } catch (error) {
         console.error(error);
       }
     }
-    for (const listener of [...globalListeners]) {
+    for (const listener of Array.from(globalListeners)) {
       try {
         listener(event);
       } catch (error) {

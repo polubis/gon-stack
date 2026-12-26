@@ -92,7 +92,7 @@ export const toggleCatalog = (
   next.catalogs.add(catalogId);
   for (const topicId of tree.topicsOf(catalogId)) {
     next.topics.delete(topicId);
-    for (const reelId of [...next.reels])
+    for (const reelId of next.reels)
       if (tree.topicOf(reelId) === topicId) next.reels.delete(reelId);
   }
   return next;
@@ -114,7 +114,7 @@ export const toggleTopic = (
     return next;
   }
   next.topics.add(topicId);
-  for (const reelId of [...next.reels])
+  for (const reelId of next.reels)
     if (tree.topicOf(reelId) === topicId) next.reels.delete(reelId);
   return next;
 };

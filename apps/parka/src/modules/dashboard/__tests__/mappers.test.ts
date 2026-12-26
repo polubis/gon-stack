@@ -191,7 +191,7 @@ describe('dashboard time mapper', () => {
 
     expect(week[0]).toEqual({ day: TODAY, total: 2, done: 1 });
     expect(week[2]).toEqual({ day: '2026-10-12', total: 1, done: 0 });
-    expect(week.map((d) => d.day)).toEqual([...week.map((d) => d.day)].sort());
+    expect(week.map((d) => d.day)).toEqual(week.map((d) => d.day).sort());
   });
 });
 

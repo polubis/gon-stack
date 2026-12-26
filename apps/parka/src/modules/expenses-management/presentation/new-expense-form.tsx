@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ExpenseForm } from '@/shared/expense-form/presentation/expense-form';
 import { productsFromDraft } from '@/shared/expense-form/domain/products';
 import type { ExpenseFormValues } from '@/shared/expense-form/domain/models';
@@ -29,11 +29,13 @@ export const NewExpenseForm = ({
     void loadDeviceHints();
   }, []);
 
+  const [openedAt] = useState(() => new Date().toISOString());
+
   // A copy keeps every field but gets today's date and fresh product ids.
   const base: ExpenseFormValues | null = source
     ? {
         merchant: source.merchant,
-        date: new Date().toISOString(),
+        date: openedAt,
         amount: source.amount,
         categoryId: source.categoryId,
         paymentMethod: source.paymentMethod,

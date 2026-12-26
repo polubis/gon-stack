@@ -26,8 +26,8 @@ export const ExtendDialog = ({
   token: AccessToken;
 }) => {
   const ctx = useContext();
-  const current = token.expiresAt ?? new Date().toISOString();
-  const now = new Date();
+  const [now] = useState(() => new Date());
+  const current = token.expiresAt ?? now.toISOString();
   const earliest = today() > localDay(current) ? today() : localDay(current);
   const [day, setDay] = useState(() =>
     localDay(

@@ -18,11 +18,15 @@ try {
   const testimonialsData = await getTestimonialsData();
   testimonials = testimonialsData.testimonials;
   scoreStats = testimonialsData.stats;
-} catch (error) {}
+} catch {
+  // Endpoint down: build page without testimonials.
+}
 
 try {
   articles = await getArticles();
-} catch (error) {}
+} catch {
+  // Endpoint down: build page without articles.
+}
 ---
 
 <MainLayout

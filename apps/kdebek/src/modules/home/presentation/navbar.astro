@@ -187,7 +187,9 @@ const navItems = copy.navbar.navItems.map((item) => ({
       root.dataset.theme = next;
       try {
         localStorage.setItem('theme', next);
-      } catch {}
+      } catch {
+        // Storage blocked: theme lasts until reload.
+      }
       sync();
     });
 
@@ -197,7 +199,9 @@ const navItems = copy.navbar.navItems.map((item) => ({
         let stored: string | null = null;
         try {
           stored = localStorage.getItem('theme');
-        } catch {}
+        } catch {
+          // Storage blocked: follow system theme.
+        }
         if (stored === 'light' || stored === 'dark') return;
         root.dataset.theme = e.matches ? 'dark' : 'light';
         sync();

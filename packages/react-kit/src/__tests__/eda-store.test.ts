@@ -335,7 +335,7 @@ describe('EDA store event notifications', () => {
 
     expect(events).toHaveLength(1);
     expect(events[0]?.patch).toBeUndefined();
-    expect((events[0]?.error as Error).message).toBe('boom');
+    expect((events[0]?.error as Error | undefined)?.message).toBe('boom');
   });
 
   it('when a public event delegates to a private one internally, it emits only the outer dispatch', async () => {
