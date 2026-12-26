@@ -190,7 +190,7 @@ Never hard-code status names. At run start read the allowed statuses from Parka 
 - **todo** — not started, ready to pick (the pick filter)
 - **started** — work running
 - **review** — PR open, not merged. Where a successful run ends
-- **finished** — PR merged into \`main\`. Set by whoever merges
+- **finished** — PR merged into \`main\`. Set by the sweep of a later factory run (step 2), or by dev
 - **blocked** — stuck. Dedicated blocked status exists → use it. Else back to **todo** plus \`BLOCKED:\` comment
 
 Unmerged PR is never **finished**, whatever checks and evidence say. No **review** status → keep **started**, comment \`REVIEW: <PR link>, waits for merge\`.
@@ -206,53 +206,65 @@ Task in progress locally = any of: lock file \`.evidences/factory.lock\` exists,
 - In progress → **error** "task in progress: <id from lock or branch>". Touch nothing. Stop.
 - Free → \`git fetch\`, local \`main\` = \`origin/main\`.
 
-### 2. Pick
+### 2. Sweep merged
+
+Merge happens after a run ends, so the next run closes the task. Bookkeeping, not the run's task. Do it even when nothing is left to pick.
+
+1. \`list_tasks\`: tag, status **review** (no such status → **started**). \`list_task_comments\`: take the latest PR link of this repo written by a bot. No link → skip.
+2. \`gh pr view <pr> --json state,headRefOid,title,body,commits\`. PR must name the task id or key, else skip.
+3. Merged = state \`MERGED\`, or \`headRefOid\` passes \`git merge-base --is-ancestor <oid> origin/main\` (came in through a merge-queue bundle).
+4. Merged → \`set_task_status\` **finished**, comment \`MERGED: <PR link>\`. Not merged (open, closed, unsure) → leave as is.
+
+### 3. Pick
 
 1. \`list_tasks\` (Parka MCP): tag, status **todo**, apply details. Then \`get_task\`.
 2. Order: priority high first, then oldest. Take first. None → say "no tasks", stop (not error).
 3. Task not about this repo (no code/config/docs of gon-stack) → comment why, leave status untouched, **error**, stop.
 4. Task unclear → comment question, leave **todo**, **error**, stop.
 
-### 3. Start
+### 4. Start
 
 1. Branch per ${ref('git')}: checkout \`main\`, pull --rebase, \`git switch -c factory/<task-id>\`.
 2. Write lock \`.evidences/factory.lock\` (task id, branch).
 3. Backlog task has no day and **started** needs one → \`update_task\` day today. Then \`set_task_status\` **started**.
 4. Comment: start, plan in 1-3 lines.
 
-### 4. Work
+### 5. Work
 
 - Follow \`rules/*.md\` (${ref('way-of-work')}, ${ref('testing')}, ${ref('security')}). Conventions around code first.
 - Add tests (pyramid), run basic repo checks for touched packages.
+- Real-backend e2e and the commit hook need local Supabase: check before the first of them, always before commit. \`pnpm --filter parka exec supabase status >/dev/null 2>&1\` fails → \`pnpm --filter parka db:start\`, add \`supabase: started\` to the lock file. Already running → use it, add nothing. Cannot start → blocker.
 - **Comment on task** at each step: decision, surprise, check result, retry. Short, facts only.
 - Side find (flaky test, other bug, tech debt, out of scope) → NOT fix. \`create_task\` to backlog: same tag, priority from \`list_priorities\`, description = what, where, how seen, parent task id. Check \`list_tasks\` backlog first, no duplicates. Comment link on current task.
 - Personal or sensitive data seen → stop all (${ref('security')}).
 
-### 5. Blocker
+### 6. Blocker
 
 Cannot finish (failing checks not own, missing access, spec conflict, needs dev decision):
 
 1. Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`.
 2. \`set_task_status\` **blocked** (or back to **todo** when no blocked status). Never leave **started** on stuck task. Never **review** or **finished**.
-3. Clean up (step 8). **Error** with same reason.
+3. Clean up (step 9). **Error** with same reason.
 
-### 6. Evidence
+### 7. Evidence
 
 Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 
 - **No \`--worktree\`. Never use git worktree.** Need BEFORE code → \`git stash push -m "factory:<task-id>"\` own changes, record BEFORE on untouched tree, pop that exact stash by its \`factory:<task-id>\` ref (find via \`git stash list\`, never by position). Verify tree back as it was, no \`factory:*\` stash left.
-- Upload final proof to task (png/mp4/webm/txt, max 15 files, video max 20 MB). One path for every file, also tiny logs: Parka MCP \`request_attachment_upload(taskId, name, mimeType)\` returns a one-time \`uploadUrl\` (5 min, one use); then \`curl -sS -X POST -H "Content-Type: <mime>" --data-binary @<file> "<uploadUrl>"\`. No Authorization header, never read MCP config or tokens, never print or log the URL. Used, expired, wrong-type or oversized upload spends the URL: request a new one. Never skip a video for size: over limit → shrink, then upload.
+- Upload final proof to task (png/mp4/webm/txt). Count and size limits belong to the server and change: never assume them, keep files few, a refused upload says why. One path for every file, also tiny logs: Parka MCP \`request_attachment_upload(taskId, name, mimeType)\` returns a one-time \`uploadUrl\` (5 min, one use); then \`curl -sS -X POST -H "Content-Type: <mime>" --data-binary @<file> "<uploadUrl>"\`. No Authorization header, never read MCP config or tokens, never print or log the URL. Used, expired, wrong-type or oversized upload spends the URL: request a new one. Never skip a video for size: over limit → shrink, then upload.
 - Task needs proof (UI change, video/screenshot asked) and upload failed → **blocked** + comment, never **review**.
 - Comment: what proof shows, limits.
 
-### 7. Ship
+### 8. Ship
 
 1. Decision entry in \`decisions/\` (${ref('decision-log')}). Commit per ${ref('git')}: rich commit, no artifacts.
 2. Push branch, open PR (\`gh pr create\`): what, why, checks, task id. Hook fail → fix, no \`--no-verify\`.
-3. Comment PR link on task. \`set_task_status\` **review**. **finished** only when \`gh pr view <pr> --json state\` says \`MERGED\`.
+3. Wait for CI in the foreground: \`gh pr checks <pr> --watch\`, Bash timeout 600000. No background run, no monitor. Timed out or no checks reported yet → run the same command again. Still no checks after a few tries → comment it, continue. Red → fix, push, wait again; cannot fix → blocker.
+4. Comment PR link on task. \`set_task_status\` **review**. **finished** only when \`gh pr view <pr> --json state\` says \`MERGED\`.
 
-### 8. Clean up — always, success or error
+### 9. Clean up — always, success or error
 
+- Lock file says \`supabase: started\` → \`pnpm --filter parka db:stop\`, before the lock is removed. Never stop a stack this run did not start.
 - \`git switch main\`, delete local work branch (pushed already or abandoned).
 - No \`factory:*\` stash left. Tree clean.
 - Remove \`.evidences/<task-id>/\` and \`.evidences/factory.lock\`, scratch files.
@@ -269,6 +281,7 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 ## Output
 
 - Task id + title, branch, PR link.
+- Tasks the sweep moved to **finished**.
 - Status changes, comments count, backlog tasks created.
 - Evidence uploaded.
 - Or: error + reason. Or: "no tasks".
