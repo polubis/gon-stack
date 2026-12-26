@@ -11,7 +11,8 @@ import {
 } from './render-consent';
 
 const openPreferences = async () => {
-  const user = userEvent.setup();
+  // No timer between the actions: less waiting for a turn on a busy machine.
+  const user = userEvent.setup({ delay: null });
   render(<CookieConsent privacyPolicyUrl="/privacy-policy/" />);
   await user.click(button('Manage preferences'));
 
