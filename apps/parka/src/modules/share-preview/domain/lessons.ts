@@ -2,13 +2,19 @@ import type { Reel, ReelId, TopicId } from '@/modules/knowledge/domain/models';
 import type { SharedTree } from './models';
 
 /** A shared lesson in the order a visitor studies it: catalogs as served, lessons inside them. */
-export type SharedLesson = { id: TopicId; title: string; reelCount: number };
+export type SharedLesson = {
+  id: TopicId;
+  title: string;
+  catalog: { id: string; name: string };
+  reelCount: number;
+};
 
 export const lessonsOf = (tree: SharedTree): SharedLesson[] =>
   tree.catalogs.flatMap((catalog) =>
     catalog.topics.map((topic) => ({
       id: topic.id as TopicId,
       title: topic.title,
+      catalog: { id: catalog.id, name: catalog.name },
       reelCount: topic.reels.length,
     })),
   );

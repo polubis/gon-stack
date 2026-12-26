@@ -39,6 +39,36 @@ export const neighbourLessons = <T extends { id: TopicId }>(
   };
 };
 
+/** A lesson as the end screen of the player lists it. */
+export type OutlineLesson = {
+  id: TopicId;
+  title: string;
+  catalog: { id: string; name: string };
+  reelCount: number;
+  doneCount: number;
+};
+
+/**
+ * The plan around `id`: the whole catalog of that lesson and, when a neighbour
+ * lesson lives elsewhere, the catalog of the neighbour. `order` is study order.
+ */
+export const lessonsAround = (
+  order: readonly OutlineLesson[],
+  id: TopicId,
+): { id: string; name: string; lessons: OutlineLesson[] }[] => {
+  const { prev, next } = neighbourLessons(order, id);
+  const current = order.find((l) => l.id === id);
+  const shown = new Map(
+    [prev, current, next].flatMap((l) =>
+      l ? [[l.catalog.id, l.catalog] as const] : [],
+    ),
+  );
+  return [...shown.values()].map((catalog) => ({
+    ...catalog,
+    lessons: order.filter((l) => l.catalog.id === catalog.id),
+  }));
+};
+
 /** Where a viewer resumes: the first reel not done yet, the first one when all are. */
 export const resumeIndex = (reels: readonly Reel[]): number => {
   const at = reels.findIndex((r) => !r.done);

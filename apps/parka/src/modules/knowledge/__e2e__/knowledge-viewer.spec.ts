@@ -154,6 +154,29 @@ const commands = {
     await expect(status).toHaveText(/^Rolka 1 z \d+$/);
   },
 
+  'i mark all reels of the lesson read from its last reel': async ({
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    await getByE2e('knowledge:viewer-jump').click();
+    await getByE2ePrefix('knowledge:reel-jump-item:').last().click();
+    await getByE2e('knowledge:viewer-complete-all').click();
+    await expect(getByE2e('knowledge:viewer-complete')).toHaveText(
+      /: (\d+) z \1 rolek\./,
+    );
+    await expect(getByE2e('knowledge:viewer-complete-all')).toBeHidden();
+  },
+
+  'the second lesson stays fully read after a reload': async ({
+    page,
+    getByE2ePrefix,
+  }) => {
+    await page.reload();
+    await expect(
+      topicRow(getByE2ePrefix, SECOND).getByText(/^(\d+)\/\1 rolek$/),
+    ).toBeVisible();
+  },
+
   'i close the viewer': async ({ page, getByE2e }) => {
     await page.keyboard.press('Escape');
     await expect(getByE2e('knowledge:reel-viewer')).toBeHidden();
@@ -277,7 +300,9 @@ test.describe('knowledge viewer', () => {
       ['i mark the reel as read only by the toggle'],
       ['i jump to a reel from the picker and it closes'],
       ['i open the next lesson from the end screen'],
+      ['i mark all reels of the lesson read from its last reel'],
       ['i close the viewer'],
+      ['the second lesson stays fully read after a reload'],
       ['i reset the progress of the first lesson'],
       ['i filter the lessons by a phrase'],
       ['i upload a picture to a reel and see it in the viewer'],

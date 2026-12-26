@@ -297,6 +297,17 @@ export const setupKnowledgeBackend = () => {
         return { code: 200, data: body! };
       }),
     ),
+    http.put('/api/knowledge/topics/:id/progress/', ({ request, params }) =>
+      write(request, () => {
+        state.reels = state.reels.map((r) =>
+          r.topicId === params.id ? { ...r, done: true } : r,
+        );
+        state.topics = state.topics.map((t) =>
+          t.id === params.id ? { ...t, doneCount: t.reelCount } : t,
+        );
+        return { code: 200, data: { topicId: params.id as string } };
+      }),
+    ),
     http.delete('/api/knowledge/topics/:id/progress/', ({ request, params }) =>
       write(request, () => {
         state.reels = state.reels.map((r) =>

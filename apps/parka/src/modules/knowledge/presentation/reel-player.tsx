@@ -8,11 +8,10 @@ import {
 } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Check,
+  CheckCheck,
   Circle,
   CircleCheck,
   Copy,
@@ -31,9 +30,14 @@ import {
 import { Button } from '@/shared/ui/controls';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { Skeleton } from '@/shared/ui/skeleton';
-import { neighbourLessons, resumeIndex } from '../domain/lessons';
+import {
+  neighbourLessons,
+  resumeIndex,
+  type OutlineLesson,
+} from '../domain/lessons';
 import type { Reel, ReelId, TopicId } from '../domain/models';
 import type { useContext } from './context';
+import { LessonEnd } from './lesson-end';
 import { Markdown } from './markdown';
 import { reelPickerModal } from './modal-ids';
 import { ReelMediaView } from './reel-media';
@@ -43,13 +47,11 @@ import { ReelPicker } from './reel-picker';
 const SWIPE_X = 60;
 const AXIS_LOCK = 10;
 
-type Motion = 'next' | 'prev' | 'lesson-next' | 'lesson-prev' | 'none';
+type Motion = 'next' | 'prev' | 'none';
 
 const ENTER: Record<Motion, string> = {
   next: 'animate-reel-next',
   prev: 'animate-reel-prev',
-  'lesson-next': 'animate-lesson-next',
-  'lesson-prev': 'animate-lesson-prev',
   none: '',
 };
 
@@ -105,13 +107,15 @@ export type ReelSource = {
   /** Reels of the lessons read so far. */
   reels: Readonly<Record<TopicId, readonly Reel[]>>;
   /** Lessons in study order; `keep` stays in even when it has no reels. */
-  order: (keep: TopicId) => readonly PlayerLesson[];
+  order: (keep: TopicId) => readonly OutlineLesson[];
   /** Asks for the reels of a lesson (again, on retry). */
   load: (id: TopicId) => void;
   /** Why reading the reels failed; `null` = it did not. */
   error: string | null;
   /** Marks a reel seen/unseen. Missing = read only: no progress is kept. */
   setProgress?: (id: ReelId, done: boolean) => void;
+  /** Marks every reel of a lesson seen. Missing = no such button. */
+  completeLesson?: (id: TopicId) => void;
   /** Asks to reset the progress of a lesson. Missing = no reset button. */
   resetLesson?: (id: TopicId) => void;
   /** Shows a toast. Missing = no copy button. */
@@ -124,8 +128,8 @@ export type ReelSource = {
 
 /**
  * Full-screen reels of one lesson. Swipe (or arrow keys, or the buttons)
- * left/right between reels; past the last reel a "lesson complete" card with
- * buttons to the neighbour lessons. Vertical scroll only scrolls the reel.
+ * left/right between reels; past the last reel a "lesson complete" screen with
+ * buttons to the neighbour lessons and the plan around them. Vertical scroll only scrolls the reel.
  * A reel is done only when the reader marks it (toggle next to copy). Resumes at the first open reel.
  */
 export const ReelPlayer = ({
@@ -137,6 +141,7 @@ export const ReelPlayer = ({
     load,
     error,
     setProgress,
+    completeLesson,
     resetLesson,
     notify,
     share,
@@ -209,13 +214,12 @@ export const ReelPlayer = ({
   };
   const goReel = (delta: 1 | -1) =>
     goTo(index === null ? 0 : index + delta, delta === 1 ? 'next' : 'prev');
-  const goLesson = (
-    target: PlayerLesson | null,
-    how: 'lesson-next' | 'lesson-prev',
-  ) => {
-    if (!target) return;
-    setMotion(how);
+  const goLesson = (target: OutlineLesson) => {
+    const at = (id: TopicId) => lessons.findIndex((l) => l.id === id);
+    setMotion(at(target.id) < at(viewedId) ? 'prev' : 'next');
     setViewedId(target.id);
+    // The pressed button goes away with its screen: keep the keys working.
+    frame.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -309,6 +313,13 @@ export const ReelPlayer = ({
   const copied = reel !== undefined && copiedId === reel.id;
 
   const seen = own?.filter((r) => r.done).length ?? 0;
+  const unread = completeLesson !== undefined && seen < total;
+  const completeAll = () => {
+    completeLesson?.(viewedId);
+    goTo(total, 'next');
+    // The pressed button goes away: keep the keys working.
+    frame.current?.focus();
+  };
 
   return (
     <Dialog.Root
@@ -484,51 +495,18 @@ export const ReelPlayer = ({
                 )}
               >
                 {complete ? (
-                  <div className="my-auto flex flex-col items-center gap-3 text-center">
-                    <CircleCheck
-                      className="size-14 text-brand"
-                      aria-hidden="true"
-                    />
-                    <h2 className="text-xl font-semibold">Lekcja ukończona</h2>
-                    <p className="text-sm text-ink-soft">
-                      {setProgress
-                        ? `${viewed.title}: ${seen} z ${total} rolek.`
-                        : `${viewed.title}: ${total} rolek.`}
-                    </p>
-                    {next ? (
-                      <Button
-                        className="w-auto px-5 py-2.5"
-                        data-e2e="knowledge:viewer-next-lesson-cta"
-                        onClick={() => goLesson(next, 'lesson-next')}
-                      >
-                        <ChevronDown className="size-4" aria-hidden="true" />
-                        Następna lekcja: {next.title}
-                      </Button>
-                    ) : (
-                      <p className="text-sm font-medium">
-                        To była ostatnia lekcja.
-                      </p>
-                    )}
-                    {prev ? (
-                      <Button
-                        variant="ghost"
-                        className="w-auto px-4 py-2"
-                        data-e2e="knowledge:viewer-prev-lesson-cta"
-                        onClick={() => goLesson(prev, 'lesson-prev')}
-                      >
-                        <ChevronUp className="size-4" aria-hidden="true" />
-                        Poprzednia lekcja: {prev.title}
-                      </Button>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      className="w-auto px-4 py-2"
-                      onClick={() => goTo(0, 'prev')}
-                    >
-                      <RotateCcw className="size-4" aria-hidden="true" />
-                      Powtórz lekcję
-                    </Button>
-                  </div>
+                  <LessonEnd
+                    lessons={lessons}
+                    lessonId={viewedId}
+                    title={viewed.title}
+                    total={total}
+                    seen={setProgress ? seen : null}
+                    prev={prev}
+                    next={next}
+                    onGo={goLesson}
+                    onRepeat={() => goTo(0, 'prev')}
+                    onCompleteAll={unread ? completeAll : undefined}
+                  />
                 ) : reel ? (
                   <>
                     {reel.media ? (
@@ -565,8 +543,19 @@ export const ReelPlayer = ({
 
           <nav
             aria-label="Nawigacja po rolkach"
-            className="mx-auto flex w-full max-w-2xl flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
+            className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2"
           >
+            {unread && index === total - 1 ? (
+              <Button
+                variant="ghost"
+                className="py-2.5"
+                data-e2e="knowledge:viewer-complete-all"
+                onClick={completeAll}
+              >
+                <CheckCheck className="size-4" aria-hidden="true" />
+                Oznacz wszystkie jako przeczytane
+              </Button>
+            ) : null}
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"

@@ -1,6 +1,7 @@
 import {
   CalendarCheck,
   CalendarDays,
+  CheckCheck,
   Ellipsis,
   Film,
   Pencil,
@@ -39,7 +40,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
     setOpen,
     openModal: replaceWith,
   } = usePopoverOpen(`topic-menu:${scope}:${topic.id}`);
-  const { today, updateTopic } = useContext();
+  const { today, updateTopic, completeTopicProgress } = useContext();
   const label = `Więcej: ${topic.title}`;
   const items: {
     label: string;
@@ -107,7 +108,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
               .querySelector<HTMLElement>('[role="menuitem"]')
               ?.focus();
           }}
-          className="z-(--z-popover) w-56 animate-pop-in rounded-2xl border border-line bg-card p-2 shadow-popover focus:outline-none motion-reduce:animate-none"
+          className="z-(--z-popover) w-64 animate-pop-in rounded-2xl border border-line bg-card p-2 shadow-popover focus:outline-none motion-reduce:animate-none"
         >
           <div
             role="menu"
@@ -134,6 +135,25 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
                 Przenieś na dzisiaj
               </button>
             )}
+            {topic.doneCount < topic.reelCount ? (
+              <button
+                type="button"
+                role="menuitem"
+                aria-label={`Oznacz jako przeczytane temat: ${topic.title}`}
+                data-e2e={`knowledge:topic-complete:${topic.id}`}
+                onClick={() => {
+                  setOpen(false);
+                  completeTopicProgress(topic.id);
+                }}
+                className={ITEM}
+              >
+                <CheckCheck
+                  className="size-4 text-ink-soft"
+                  aria-hidden="true"
+                />
+                Oznacz jako przeczytane
+              </button>
+            ) : null}
             {items.map(
               ({ label: text, aria, modal, icon: Icon, id, danger }) => (
                 <button

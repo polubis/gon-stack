@@ -109,6 +109,25 @@ describe('knowledge screen', () => {
     ).toBeNull();
   });
 
+  it('marks all reels of a topic read from its menu', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge();
+    const phrasal = await row('Phrasal verbs');
+    const more = { name: 'Więcej: Phrasal verbs' };
+    const markAll = {
+      name: 'Oznacz jako przeczytane temat: Phrasal verbs',
+    };
+
+    await user.click(phrasal.getByRole('button', more));
+    await user.click(await screen.findByRole('menuitem', markAll));
+
+    expect(await phrasal.findByText('4/4 rolek')).toBeVisible();
+    await user.click(phrasal.getByRole('button', more));
+    await screen.findByRole('menuitem', { name: /Edytuj temat/ });
+    expect(screen.queryByRole('menuitem', markAll)).toBeNull();
+  });
+
   it('keeps the progress when the reset is cancelled', async () => {
     const user = userEvent.setup();
     seed();

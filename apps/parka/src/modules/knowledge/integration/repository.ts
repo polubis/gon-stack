@@ -11,6 +11,7 @@ import type {
   getKnowledgeTopicSchema,
   listKnowledgeSchema,
   resetKnowledgeProgressSchema,
+  completeKnowledgeProgressSchema,
   setKnowledgeProgressSchema,
   updateKnowledgeCatalogSchema,
   updateKnowledgeCategorySchema,
@@ -349,6 +350,15 @@ export const putProgress = async (
     json('PUT', { reelId, done: isDone }),
   );
   done((await response.json()) as Out<typeof setKnowledgeProgressSchema>);
+};
+
+/** Marks every reel of a topic finished. */
+export const putTopicProgress = async (topicId: TopicId): Promise<void> => {
+  const response = await send(
+    API_ROUTER.knowledgeTopicProgress(topicId),
+    json('PUT', {}),
+  );
+  done((await response.json()) as Out<typeof completeKnowledgeProgressSchema>);
 };
 
 /** Clears the progress of every reel of a topic. */

@@ -140,6 +140,25 @@ describe('finished reels in a shared link', () => {
     await waitFor(() => expect(done.size).toBe(0));
   });
 
+  it('marks the whole lesson finished from its last reel', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await summary();
+    const player = await openLesson(user);
+    await user.click(
+      await within(player).findByRole('button', { name: 'Następna rolka' }),
+    );
+
+    await user.click(
+      within(player).getByRole('button', {
+        name: 'Oznacz wszystkie jako przeczytane',
+      }),
+    );
+
+    expect(within(player).getByText('Joiny: 2 z 2 rolek.')).toBeVisible();
+    await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
+  });
+
   it('tells a signed-in visitor the progress goes to the account', async () => {
     savedTo = 'account';
     render(<Main />);
