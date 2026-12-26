@@ -137,7 +137,7 @@ Behavior:
 Styling:
 
 - Uses tokens from `src/styles/tokens.css`.
-- Follows conventions from `.eslintrc` and project component patterns.
+- Follows conventions from lint config and project component patterns.
 
 Demo:
 

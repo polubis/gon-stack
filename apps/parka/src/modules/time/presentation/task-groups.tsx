@@ -33,10 +33,11 @@ export const TaskGroups = ({
   'data-e2e': dataE2e,
 }: Props): ReactNode => {
   const { categories } = useContext();
-  let step = firstStep;
+  const groups = groupByCategory(rows, categories);
+  const order = groups.flatMap((group) => group.rows);
   return (
     <ul data-e2e={dataE2e} className={LIST_BLEED[bleed].list}>
-      {groupByCategory(rows, categories).map(({ category, rows: group }) => (
+      {groups.map(({ category, rows: group }) => (
         <li key={category?.id ?? 'none'} className="list-none">
           <section
             aria-label={category?.name ?? 'Bez kategorii'}
@@ -60,14 +61,18 @@ export const TaskGroups = ({
               </span>
             </h3>
             <ul>
-              {group.map(({ key, item, phase }) => (
+              {group.map((row) => (
                 <TaskRow
-                  key={key}
+                  key={row.key}
                   bleed={bleed}
-                  task={item}
-                  phase={phase}
-                  now={item.id === nowId}
-                  step={step === undefined ? undefined : step++}
+                  task={row.item}
+                  phase={row.phase}
+                  now={row.item.id === nowId}
+                  step={
+                    firstStep === undefined
+                      ? undefined
+                      : firstStep + order.indexOf(row)
+                  }
                 />
               ))}
             </ul>

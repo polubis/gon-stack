@@ -49,10 +49,12 @@ const showCookieConsent = COOKIE_CONSENT_PAGES.includes(url);
     <script is:inline>
       try {
         // Mirrors resolveDark in shared/theme/theme.ts (night: 19:00-07:00).
-        var mode = localStorage.getItem('parka:theme'), h = new Date().getHours();
+        const mode = localStorage.getItem('parka:theme'), h = new Date().getHours();
         if (mode === 'dark' || (mode === 'auto' && (h >= 19 || h < 7)))
           document.documentElement.dataset.theme = 'dark';
-      } catch {}
+      } catch {
+        // Storage blocked: keep default theme.
+      }
     </script>
 
     <title>{title}</title>
