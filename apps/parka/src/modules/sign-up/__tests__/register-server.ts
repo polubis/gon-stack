@@ -30,7 +30,7 @@ export const serveRegister = ({
       const { email } = (await request.json()) as { email: string };
       if (held) await gate;
       return email === TAKEN_EMAIL
-        ? rejection('User already registered')
+        ? rejection('Unable to sign up with these details')
         : success();
     }),
   );

@@ -1,5 +1,6 @@
 import { HttpResponse } from 'msw';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { onAuthChange } from '@/shared/auth/integration/auth-channel';
 import type { Credentials } from '../domain/models';
 import { signUp } from '../integration/repository';
 import {
@@ -15,6 +16,17 @@ const credentials = {
   email: 'ada@parka.test',
   password: 'secret1',
 } as Credentials;
+
+/** Resolves `true` when another tab is told about an account change. */
+const otherTabHears = (action: () => Promise<unknown>) =>
+  new Promise<boolean>((resolve) => {
+    const stop = onAuthChange(() => done(true));
+    const done = (heard: boolean) => {
+      stop();
+      resolve(heard);
+    };
+    void action().then(() => setTimeout(() => done(false), 50));
+  });
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -37,6 +49,18 @@ describe('registering against the server', () => {
     });
   });
 
+  it('tells other tabs when the new account is signed in', async () => {
+    serveRegister({ success: redirect });
+
+    await expect(otherTabHears(() => signUp(credentials))).resolves.toBe(true);
+  });
+
+  it('keeps other tabs quiet while the address awaits confirmation', async () => {
+    serveRegister();
+
+    await expect(otherTabHears(() => signUp(credentials))).resolves.toBe(false);
+  });
+
   it('passes on why the server refused', async () => {
     serveRegister();
 
@@ -44,7 +68,7 @@ describe('registering against the server', () => {
       signUp({ ...credentials, email: TAKEN_EMAIL as Credentials['email'] }),
     ).resolves.toEqual({
       status: 'rejected',
-      message: 'User already registered',
+      message: 'Nie można założyć konta na te dane.',
     });
   });
 
@@ -53,7 +77,7 @@ describe('registering against the server', () => {
 
     await expect(signUp(credentials)).resolves.toEqual({
       status: 'rejected',
-      message: 'Sign-up failed. Try again.',
+      message: 'Serwer odrzucił żądanie. Spróbuj ponownie.',
     });
   });
 

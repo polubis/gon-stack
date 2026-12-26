@@ -37,7 +37,7 @@ describe('signing in against the server', () => {
 
     await expect(signIn(wrong)).resolves.toEqual({
       status: 'rejected',
-      message: 'Invalid login credentials',
+      message: 'Błędny e-mail lub hasło.',
     });
   });
 
@@ -46,7 +46,7 @@ describe('signing in against the server', () => {
 
     await expect(signIn(credentials)).resolves.toEqual({
       status: 'rejected',
-      message: 'Sign-in failed. Try again.',
+      message: 'Serwer odrzucił żądanie. Spróbuj ponownie.',
     });
   });
 

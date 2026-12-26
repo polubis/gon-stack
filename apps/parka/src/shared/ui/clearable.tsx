@@ -152,6 +152,7 @@ export const ClearableTextarea = ({
   return (
     <div className="relative">
       <textarea
+        aria-required={field?.required || undefined}
         {...props}
         id={props.id ?? field?.id}
         ref={ref}

@@ -29,16 +29,16 @@ const SignInView = () => {
     if (redirected) navigateTo(APP_ROUTER.finance());
   }, [redirected]);
 
-  const submit = (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // Retry is a submit: fields edited into an invalid state get told so.
+  const attempt = () => {
     const credentials = selectCredentials(email, password);
     setInvalidInput(credentials === null);
     if (credentials) ctx.submit(credentials);
   };
 
-  const retry = () => {
-    const credentials = selectCredentials(email, password);
-    if (credentials) ctx.submit(credentials);
+  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    attempt();
   };
 
   return (
@@ -83,7 +83,7 @@ const SignInView = () => {
               title={error.title}
               code={error.code}
               description={error.description}
-              onRetry={error.retryable ? retry : undefined}
+              onRetry={error.retryable ? attempt : undefined}
               backHref={APP_ROUTER.home()}
             />
           ) : null}
