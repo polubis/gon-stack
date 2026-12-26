@@ -25,7 +25,7 @@ pnpm+turbo monorepo. `apps/*`, `packages/*`. Root: `pnpm dev|build|lint|check-ty
 
 ### Packages
 
-- `react-kit` (`cn`, Context utils), `paker` (state), `uih` (headless UI), `ui` (Next starters), `vibe-test` (e2e), `type-beast` (types), `astro-config`, `eslint-config`, `typescript-config`, `tailwind-config`.
+- `react-kit` (`cn`, Context utils), `paker` (state), `uih` (headless UI), `ui` (Next starters), `vibe-test` (e2e), `type-beast` (types), `astro-config`, `oxlint-config`, `typescript-config`, `tailwind-config`.
 - `nitpick` — generates `.claude/` from `.nitpick/config.ts`. Edit config, `pnpm nitpick:sync`. Never hand-edit `.claude/`.
 - `arch-rules`, `dev-tools` — stale `dist` only.
 

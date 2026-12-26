@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import {
   ArrowRight,
   CalendarPlus,
@@ -134,6 +135,11 @@ const contactBlockIds: ContactBlockId[] = [
   'location',
 ];
 
+const CopyrightYear = () => {
+  const [year] = useState(() => new Date().getFullYear());
+  return year;
+};
+
 export const Footer = () => (
   <footer
     id="kontakt"
@@ -267,7 +273,7 @@ export const Footer = () => (
 
         <div className="flex flex-col items-start gap-4 text-left text-sm text-ink-light lg:flex-row lg:items-center lg:justify-between">
           <p>
-            {copy.footer.copyrightPrefix} {new Date().getFullYear()}{' '}
+            {copy.footer.copyrightPrefix} <CopyrightYear />{' '}
             {copy.footer.copyrightSuffix}
           </p>
           <p className="flex items-start gap-1.5">

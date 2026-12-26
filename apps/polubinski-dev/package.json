@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "lint": "eslint --max-warnings 0",
+    "lint": "oxlint --deny-warnings",
     "dev": "astro dev",
     "build": "astro build",
     "build:e2e": "astro build --mode e2e",
@@ -44,7 +44,7 @@
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@repo/astro-config": "workspace:*",
-    "@repo/eslint-config": "workspace:*",
+    "@repo/oxlint-config": "workspace:*",
     "@repo/vibe-test": "workspace:*",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
@@ -52,9 +52,9 @@
     "@types/node": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
-    "eslint": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
+    "oxlint": "catalog:",
     "sharp": "catalog:",
     "vite-tsconfig-paths": "catalog:",
     "vitest": "catalog:",

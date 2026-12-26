@@ -60,8 +60,6 @@ type TestimonialsData = {
 
 const getTestimonialsData = async (): Promise<TestimonialsData> => {
   // `astro build --mode e2e` only; production builds always hit the endpoint.
-  // MODE is Vite's built-in, not a turbo-managed variable.
-  // eslint-disable-next-line turbo/no-undeclared-env-vars
   if (import.meta.env.MODE === 'e2e') {
     return { testimonials: testimonialFixtures, stats: scoreStatsFixture };
   }
