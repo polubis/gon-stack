@@ -184,16 +184,14 @@ export const ProfileEditModal = () => (
 /** Fills in the name and picture the nav shows, once per app load. */
 export const AccountProfileSync = () => {
   useEffect(() => {
-    const abort = new AbortController();
-    fetchSettings(abort.signal).then(
+    fetchSettings().then(
       ({ profile }) => setProfileSummary({ name: profile.name || null }),
       () => undefined,
     );
-    fetchAvatar(abort.signal).then(
+    fetchAvatar().then(
       (avatar) => setProfileSummary({ avatarUrl: pictureOf(avatar) }),
       () => undefined,
     );
-    return () => abort.abort();
   }, []);
 
   return null;

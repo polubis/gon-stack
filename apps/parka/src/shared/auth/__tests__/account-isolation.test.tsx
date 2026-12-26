@@ -30,10 +30,7 @@ import {
 let pages: ReturnType<typeof stubPageLoads>;
 
 const Page = () => <h1>Panel</h1>;
-const Guarded = withAuth(Page, {
-  fallback: <h1>Wylogowano</h1>,
-  minCheckMs: 0,
-});
+const Guarded = withAuth(Page, { fallback: <h1>Wylogowano</h1> });
 
 const openTab = async (heading = 'Panel') => {
   const tab = render(

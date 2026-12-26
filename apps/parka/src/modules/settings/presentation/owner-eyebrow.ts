@@ -29,7 +29,7 @@ export const setKnownDeviceCount = (count: number): void => {
 const requestOnce = () => {
   if (requested) return;
   requested = true;
-  fetchSettings(new AbortController().signal)
+  fetchSettings()
     .then((settings) => setKnownDeviceCount(settings.devices.length))
     .catch(() => {
       requested = false;

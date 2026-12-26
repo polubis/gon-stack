@@ -37,9 +37,8 @@ const REAL_BACKEND_SPECS = [
 const REAL_BACKEND_TIMEOUT_MS = 90_000;
 
 // The first assertion after a `goto` of an `/app/*` page also waits for the app
-// to boot: some 60 chunks, the session check with its 1 s minimum, then the view.
-// That takes about 2 s on an idle machine and passes Playwright's 5 s default on
-// a busy one, where the page still shows the checking screen.
+// to boot: the chunks, the session check, then the view. That is well under 2 s
+// on an idle machine and can pass Playwright's 5 s default on a busy one.
 const EXPECT_TIMEOUT_MS = 15_000;
 
 export default defineConfig({

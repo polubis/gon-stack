@@ -9,7 +9,7 @@ import {
   putSettings,
 } from '../integration/repository';
 import type { Settings } from '../domain/models';
-import { failure, settings } from './settings-backend';
+import { failure, settings, settingsBackend } from './settings-backend';
 
 const SETTINGS: Settings = settings({
   profile: { name: 'Ada' },
@@ -31,7 +31,7 @@ describe('settings repository', () => {
       ),
     );
 
-    const settings = await fetchSettings(new AbortController().signal);
+    const settings = await fetchSettings();
 
     expect(settings).toEqual(SETTINGS);
   });
@@ -39,21 +39,31 @@ describe('settings repository', () => {
   it('fails the load with the server message', async () => {
     server.use(http.get('/api/settings/', () => failure('Sesja wygasła', 401)));
 
-    await expect(fetchSettings(new AbortController().signal)).rejects.toThrow(
-      'Sesja wygasła',
-    );
+    await expect(fetchSettings()).rejects.toThrow('Sesja wygasła');
   });
 
-  it('stops an aborted load', async () => {
+  it('asks once for callers that load together', async () => {
+    let requests = 0;
     server.use(
-      http.get('/api/settings/', () =>
-        HttpResponse.json({ code: 200, data: SETTINGS }),
-      ),
+      http.get('/api/settings/', () => {
+        requests += 1;
+        return HttpResponse.json({ code: 200, data: SETTINGS });
+      }),
     );
-    const controller = new AbortController();
-    controller.abort();
 
-    await expect(fetchSettings(controller.signal)).rejects.toThrow();
+    await Promise.all([fetchSettings(), fetchSettings()]);
+    await fetchSettings();
+
+    expect(requests).toBe(1);
+  });
+
+  it('loads the saved values after a save', async () => {
+    server.use(...settingsBackend(SETTINGS).handlers);
+    await fetchSettings();
+
+    await putSettings(settings({ profile: { name: 'Ada L.' } }));
+
+    expect((await fetchSettings()).profile.name).toBe('Ada L.');
   });
 
   it('saves settings and returns what the server stored', async () => {

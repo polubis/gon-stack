@@ -44,19 +44,19 @@ const notification = (i: number) =>
         },
       };
 
-const json = (body: unknown, delay = 0) => ({
+const json = (body: unknown) => ({
   status: 200,
   contentType: 'application/json',
   body: JSON.stringify(body),
-  delay,
 });
 
-type Options = { total: number; listDelay?: number };
+/** `held`: the list answers only once it resolves. */
+type Options = { total: number; held?: Promise<void> };
 
 /** In-memory paginated notifications API: list by cursor, mark one, mark all, delete. */
 const installBackend = async (
   page: Page,
-  { total, listDelay = 0 }: Options,
+  { total, held }: Options,
 ): Promise<{ pages: () => number }> => {
   const state = Array.from({ length: total }, (_, i) => notification(i));
   let served = 0;
@@ -67,19 +67,14 @@ const installBackend = async (
       const from = Number(url.searchParams.get('cursor') ?? 0);
       const items = state.slice(from, from + PAGE);
       const next = from + PAGE < state.length ? String(from + PAGE) : null;
-      return new Promise<void>((resolve) =>
-        setTimeout(() => {
-          void route
-            .fulfill(
-              json({
-                code: 200,
-                data: items,
-                nextCursor: next,
-                unread: state.filter((n) => !n.read).length,
-              }),
-            )
-            .then(resolve);
-        }, listDelay),
+      await held;
+      return route.fulfill(
+        json({
+          code: 200,
+          data: items,
+          nextCursor: next,
+          unread: state.filter((n) => !n.read).length,
+        }),
       );
     }
     if (route.request().method() === 'DELETE') {
@@ -106,17 +101,24 @@ const open = async (page: Page, options: Options): Promise<void> => {
   await signInAsTestUser(page);
   await installBackend(page, options);
   await page.goto(APP_ROUTER.notifications());
+  // A held list keeps the network busy until the test lets it answer.
+  if (options.held) return;
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(200);
 };
+
+/** Lets the held list answer; set by the step that opens a loading view. */
+let release = () => {};
 
 const commands = {
   'i open the notifications': async ({ page }) => {
     await open(page, { total: TOTAL });
   },
   'i open the notifications while they load': async ({ page }) => {
-    await open(page, { total: TOTAL, listDelay: 1500 });
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await open(page, { total: TOTAL, held });
   },
+  'the list arrives': async () => release(),
   'i open the notifications of a fresh account': async ({ page }) => {
     await open(page, { total: 0 });
   },
@@ -300,6 +302,7 @@ test.describe('notifications', () => {
     await interpreter(commands, e2e)(
       ['i open the notifications while they load'],
       ['a placeholder shaped like a notification card shows'],
+      ['the list arrives'],
       ['the first page of 20 is listed'],
       ['i scroll to the end of the list'],
       ['the next pages load as i scroll down'],

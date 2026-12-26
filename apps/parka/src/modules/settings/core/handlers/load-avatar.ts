@@ -7,7 +7,7 @@ import { fetchAvatar } from '@/shared/avatar/integration/fetch-avatar';
 export const loadAvatar = (store: Store, { ofType }: Bus) =>
   ofType('[TRIGGER]_LOAD').pipe(
     switchMap(() =>
-      from(fetchAvatar(new AbortController().signal)).pipe(
+      from(fetchAvatar()).pipe(
         tap((avatar) => store.$avatar.set(avatar)),
         catchError(() => EMPTY),
       ),
