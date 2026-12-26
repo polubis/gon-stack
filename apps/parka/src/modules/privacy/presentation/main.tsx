@@ -35,8 +35,9 @@ const PrivacyView = () => (
       <Card as="section" className="space-y-2 lg:col-start-3">
         <h2 className="text-base font-semibold">Polityka prywatności</h2>
         <p className="text-sm text-ink-soft">
-          Opisuje, jakie dane przetwarzamy, w jakim celu i jak długo.
-          Przetwarzanie odbywa się wyłącznie po wyrażeniu zgody na pliki cookie.
+          Opisuje, jakie dane przetwarzamy, w jakim celu i jak długo. Śledzenie
+          i analityka wymagają zgody na pliki cookie. Logowanie, ustawienia i
+          identyfikator urządzenia zapisujemy w przeglądarce bez tej zgody.
         </p>
         <a
           href={APP_ROUTER.privacyPolicy()}

@@ -33,6 +33,7 @@ const imageUrl = `${domain}/og.svg`;
     <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
       Adres e-mail, dane paragonów, kategorie, limity i cele oszczędnościowe. Zdjęcia
       paragonów są analizowane przez AI wyłącznie w celu ekstrakcji pozycji i kategorii.
+      Dane o urządzeniach opisujemy niżej.
     </p>
     <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Udostępnione materiały i identyfikator urządzenia</h2>
     <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
@@ -57,6 +58,34 @@ const imageUrl = `${domain}/og.svg`;
       kontem. Oznaczenie ukończonej rolki możesz cofnąć. Wyczyszczenie danych
       przeglądarki usuwa identyfikator z urządzenia, ale nie zapisy na serwerze.
     </p>
+    <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Rozpoznawanie urządzenia w aplikacji</h2>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Po zalogowaniu, gdy dodajesz wydatek lub zadanie albo używasz dyktowania,
+      przeglądarka tworzy drugi losowy identyfikator urządzenia i przechowuje go w pamięci
+      lokalnej (localStorage, klucz „parka:device-id”), niezależnie od wyboru dotyczącego
+      plików cookie.
+    </p>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Z wydatkiem i zadaniem zapisujemy na serwerze ten identyfikator oraz to, co podaje o
+      sobie przeglądarka: nazwę i typ urządzenia, model, system, przeglądarkę i rozmiar
+      ekranu. Służy to do pokazania, z którego urządzenia pochodzi wpis. Własną nazwę,
+      ikonę i zdjęcie urządzenia zapisujemy na Twoim koncie. Zdjęcie urządzenia można
+      otworzyć bez logowania przez jego bezpośredni adres.
+    </p>
+    <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
+      Te dane nie mają terminu automatycznego usunięcia. Wyczyszczenie danych przeglądarki
+      usuwa identyfikator z urządzenia, ale nie zapisy na serwerze.
+    </p>
+    <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Pozostałe dane zapisywane w przeglądarce</h2>
+    <ul class="list-disc space-y-1 pl-5 text-sm text-ink-soft md:text-base md:leading-relaxed">
+      <li>pliki cookie logowania („parka-acct.*”, „parka-active”), ważne do 400 dni;</li>
+      <li>wybór dotyczący plików cookie („parka:cookie-consent”);</li>
+      <li>motyw i ustawienia dźwięków („parka:theme”, „parka:sounds”), a własne pliki dźwiękowe w bazie przeglądarki „parka-sounds”;</li>
+      <li>ostatnio wpisane wartości formularzy i filtry („parka:form-memory”, „parka:filters:*”);</li>
+      <li>identyfikator ostatnio używanego konta („parka:last-user”);</li>
+      <li>zdjęcie paragonu, tymczasowo przy przejściu do formularza wydatku („parka:receipt-handoff”);</li>
+      <li>po włączeniu powiadomień push: skrypt działający w tle i subskrypcja, której adres i klucze zapisujemy na serwerze.</li>
+    </ul>
     <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Twoje prawa (RODO / GDPR)</h2>
     <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
       Masz prawo dostępu, sprostowania, przenoszenia i usunięcia danych. Eksport danych
@@ -65,6 +94,7 @@ const imageUrl = `${domain}/og.svg`;
     <h2 class="text-lg font-semibold md:mt-2 md:text-xl">Pliki cookie</h2>
     <p class="text-sm text-ink-soft md:text-base md:leading-relaxed">
       Śledzenie i analityka są uruchamiane dopiero po wyrażeniu zgody na pliki cookie.
+      Opisane wyżej pliki cookie logowania i dane w przeglądarce działają bez tej zgody.
     </p>
   </main>
 </MainLayout>

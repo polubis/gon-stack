@@ -6,6 +6,7 @@ import { ErrorState } from '@/shared/ui/error-state';
 import { PasswordInput } from '@/shared/ui/password-input';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Toast } from '@/shared/ui/toast';
+import { APP_ROUTER } from '@/shared/router/routes';
 import { ERROR_CODES } from '../configuration/constraints';
 import type { SharedTree as Tree } from '../domain/models';
 import type { View } from '../domain/view';
@@ -33,6 +34,19 @@ const Frame = ({ children }: { children: React.ReactNode }) => (
       </span>
     </div>
     {children}
+    <footer className="mt-auto text-center text-xs text-ink-soft">
+      {/* New tab: leaving and reopening the link could use up one of its views. */}
+      <a
+        href={APP_ROUTER.privacyPolicy()}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-e2e="share-preview:policy-link"
+        className="font-semibold underline underline-offset-4"
+      >
+        Polityka prywatności
+        <span className="sr-only"> (otwiera się w nowej karcie)</span>
+      </a>
+    </footer>
   </main>
 );
 

@@ -1,5 +1,6 @@
 export const SHARE_PREVIEW_E2E_IDS = [
   'share-preview:main',
+  'share-preview:policy-link',
   'share-preview:skeleton',
   'share-preview:error',
   'share-preview:password-form',

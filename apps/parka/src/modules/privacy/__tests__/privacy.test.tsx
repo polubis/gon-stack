@@ -45,6 +45,17 @@ describe('privacy page', () => {
     expect(link.getAttribute('href')).toBe('/privacy-policy/');
   });
 
+  it('says what is stored without cookie consent', () => {
+    render(<Main />);
+
+    expect(
+      screen.getByText(
+        /identyfikator urządzenia zapisujemy .* bez\s+tej zgody/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/wyłącznie po wyrażeniu zgody/)).toBeNull();
+  });
+
   it('goes back to settings', () => {
     render(<Main />);
 

@@ -76,6 +76,28 @@ const PASSWORD_REQUIRED = {
 };
 
 describe('public preview of a shared link', () => {
+  it('lets the visitor read the privacy policy without leaving the link', async () => {
+    render(<Main />);
+
+    const link = await screen.findByRole('link', {
+      name: /Polityka prywatności/,
+    });
+
+    expect(link).toHaveAttribute('href', '/privacy-policy/');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('keeps the privacy policy reachable when a password is asked for', async () => {
+    answer = () => PASSWORD_REQUIRED;
+    render(<Main />);
+
+    await screen.findByRole('heading', { name: 'Ten link jest chroniony' });
+
+    expect(
+      screen.getByRole('link', { name: /Polityka prywatności/ }),
+    ).toBeVisible();
+  });
+
   it('shows the shared tree without any app chrome', async () => {
     render(<Main />);
 
