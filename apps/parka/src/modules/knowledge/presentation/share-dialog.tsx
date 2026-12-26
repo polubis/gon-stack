@@ -222,7 +222,7 @@ export const ShareDialog = ({
         ) : (
           <Field
             label={hadPassword ? 'Nowe hasło' : 'Hasło'}
-            // After "Zmień" the save fails without a password.
+            // After the password change button, saving without a password fails.
             required={mode === 'set'}
             hint={
               hadPassword && mode === 'clear' && password === ''

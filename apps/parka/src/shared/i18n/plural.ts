@@ -11,6 +11,6 @@ export const plural = (count: number, [one, few, many]: Forms): string => {
 export const countLabel = (count: number, forms: Forms): string =>
   `${count} ${plural(count, forms)}`;
 
-/** `1 zadanie`, `2 zadania`, `5 zadań`, `22 zadania`. */
+/** Task count with the noun in its Polish form for one, few or many. */
 export const taskCount = (count: number): string =>
   countLabel(count, ['zadanie', 'zadania', 'zadań']);
