@@ -216,6 +216,7 @@ const FieldContext = createContext<{
   id: string;
   label: string;
   hintId?: string;
+  required?: boolean;
 } | null>(null);
 
 /** Id + visible label of the surrounding `Field`, if any. */
@@ -231,7 +232,10 @@ export const Field = ({
   label: string;
   children: React.ReactNode;
   hint?: string;
-  /** Marks the field as required: red asterisk after the label. Optional fields get none. */
+  /**
+   * Marks the field as required: red asterisk after the label and
+   * `aria-required` on its control. Optional fields get neither.
+   */
   required?: boolean;
   /** Control shown on the label row, right-aligned (e.g. a "new" link). */
   action?: React.ReactNode;
@@ -244,7 +248,12 @@ export const Field = ({
   const marked = { 'data-required': required ? '' : undefined };
   return (
     <FieldContext.Provider
-      value={{ id, label, hintId: hint ? `${id}-hint` : undefined }}
+      value={{
+        id,
+        label,
+        hintId: hint ? `${id}-hint` : undefined,
+        required,
+      }}
     >
       <div className="block">
         {action ? (
@@ -287,6 +296,8 @@ export const Input = ({ className, id, ...props }: ComponentProps<'input'>) => {
   return (
     <input
       aria-describedby={field?.hintId}
+      // ARIA only: native `required` would add browser bubbles to our own validation.
+      aria-required={field?.required || undefined}
       {...props}
       id={id ?? field?.id}
       className={cn(inputClass, className)}
@@ -397,6 +408,7 @@ export const Select = ({
       disabled={disabled}
     >
       <SelectPrimitive.Trigger
+        aria-required={required || field?.required || undefined}
         {...props}
         id={id ?? field?.id}
         className={cn(

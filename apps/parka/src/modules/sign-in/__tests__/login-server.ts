@@ -25,7 +25,7 @@ export const serveLogin = ({ held = false } = {}) => {
       if (held) await gate;
       return body.email === ACCOUNT.email && body.password === ACCOUNT.password
         ? redirect()
-        : rejection('Invalid login credentials');
+        : rejection('Invalid email or password');
     }),
   );
   return login;

@@ -1,5 +1,6 @@
 import type { Schema } from '@schemas/register-user';
 import type { SignUpResult } from '../domain/models';
+import { authRejectionText } from '@/shared/auth/integration/error-text';
 import { MESSAGES } from '../configuration/constraints';
 
 export const toSignUpResult = (dto: Schema['out']): SignUpResult =>
@@ -7,5 +8,5 @@ export const toSignUpResult = (dto: Schema['out']): SignUpResult =>
     ? { status: 'pending-confirmation' }
     : {
         status: 'rejected',
-        message: 'message' in dto ? dto.message : MESSAGES.rejectedFallback,
+        message: authRejectionText(dto, MESSAGES.rejectedFallback),
       };

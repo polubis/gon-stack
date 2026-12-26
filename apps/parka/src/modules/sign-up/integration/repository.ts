@@ -1,4 +1,5 @@
 import type { Schema } from '@schemas/register-user';
+import { announceAuthChange } from '@/shared/auth/integration/auth-channel';
 import { API_ROUTER } from '@/shared/router/routes';
 import type { Credentials, SignUpResult } from '../domain/models';
 import { toSignUpResult } from './mappers';
@@ -14,8 +15,10 @@ export const signUp = async (
     redirect: 'manual',
   });
 
-  if (res.type === 'opaqueredirect' || res.status === 302)
+  if (res.type === 'opaqueredirect' || res.status === 302) {
+    announceAuthChange();
     return { status: 'redirected' };
+  }
 
   return toSignUpResult((await res.json()) as Schema['out']);
 };

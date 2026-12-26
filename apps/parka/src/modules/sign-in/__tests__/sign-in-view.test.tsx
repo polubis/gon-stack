@@ -43,6 +43,13 @@ describe('sign in form', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('announces both fields as required', () => {
+    const { email, password } = open();
+
+    expect(email).toBeRequired();
+    expect(password).toBeRequired();
+  });
+
   it('lets the browser fill in the saved credentials', () => {
     const { email, password } = open();
 

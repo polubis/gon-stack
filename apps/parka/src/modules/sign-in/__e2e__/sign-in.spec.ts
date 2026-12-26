@@ -18,7 +18,7 @@ const commands = {
           json: {
             code: 400,
             type: 'bad-request',
-            message: 'Invalid login credentials',
+            message: 'Invalid email or password',
           },
         });
       await signInAsTestUser(page);
@@ -40,7 +40,7 @@ const commands = {
   'i am told why i was refused': async ({ page }) => {
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('SIGN_IN_REJECTED');
-    await expect(alert).toContainText('Invalid login credentials');
+    await expect(alert).toContainText('Błędny e-mail lub hasło.');
   },
   'i correct the password and retry': async ({ getByE2e }) => {
     await getByE2e('auth:password').fill(PASSWORD);

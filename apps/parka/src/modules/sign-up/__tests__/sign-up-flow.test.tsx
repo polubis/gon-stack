@@ -115,11 +115,25 @@ describe('creating an account', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Nie udało się założyć konta');
     expect(alert).toHaveTextContent('SIGN_UP_REJECTED');
-    expect(alert).toHaveTextContent('User already registered');
+    expect(alert).toHaveTextContent('Nie można założyć konta na te dane.');
     expect(screen.getByRole('link', { name: 'Wróć' })).toHaveAttribute(
       'href',
       '/',
     );
+  });
+
+  it('asks to correct a field spoiled before the retry', async () => {
+    const register = serveRegister();
+    const user = await signUpWith('taken@parka.test');
+    await screen.findByRole('alert');
+
+    await user.clear(screen.getByLabelText('E-mail'));
+    await user.click(retry()!);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'SIGN_UP_INVALID_INPUT',
+    );
+    expect(register.attempts).toBe(1);
   });
 
   it('retries from the error with another address', async () => {
@@ -188,7 +202,7 @@ describe('creating an account', () => {
     await signUpWith('ada@parka.test');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Sign-up failed. Try again.',
+      'Serwer odrzucił żądanie. Spróbuj ponownie.',
     );
   });
 

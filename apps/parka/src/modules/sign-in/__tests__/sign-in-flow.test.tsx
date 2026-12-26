@@ -84,7 +84,7 @@ describe('signing in', () => {
 
     await signInWith('ada@parka.test', '123456');
 
-    await screen.findByText('Invalid login credentials');
+    await screen.findByText('Błędny e-mail lub hasło.');
     expect(login.attempts).toBe(1);
   });
 
@@ -96,7 +96,7 @@ describe('signing in', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Nie udało się zalogować');
     expect(alert).toHaveTextContent('SIGN_IN_REJECTED');
-    expect(alert).toHaveTextContent('Invalid login credentials');
+    expect(alert).toHaveTextContent('Błędny e-mail lub hasło.');
     expect(screen.getByRole('link', { name: 'Wróć' })).toHaveAttribute(
       'href',
       '/',
@@ -136,7 +136,7 @@ describe('signing in', () => {
     await user.type(screen.getByLabelText('Hasło'), '456789');
     await submit(user);
 
-    await screen.findByText('Invalid login credentials');
+    await screen.findByText('Błędny e-mail lub hasło.');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByText('Popraw dane logowania')).not.toBeInTheDocument();
   });
@@ -169,7 +169,7 @@ describe('signing in', () => {
     answerLogin(() => HttpResponse.error());
     const user = await signInWith('ada@parka.test', 'secret1');
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Failed to fetch',
+      'Brak połączenia z serwerem.',
     );
 
     serveLogin();
@@ -178,13 +178,42 @@ describe('signing in', () => {
     await waitFor(() => expect(push).toHaveBeenCalled());
   });
 
+  it.each([
+    [401, 'Confirm your email before signing in', 'Potwierdź adres e-mail'],
+    [409, 'You can be signed in to 5 accounts at most', 'na 5 kontach'],
+    [429, 'Too many attempts. Try again in a few minutes', 'Zbyt wiele prób'],
+    [500, 'Internal Server Error', 'Serwer odrzucił żądanie.'],
+  ])('explains a %i refusal in Polish', async (code, message, text) => {
+    answerLogin(() => HttpResponse.json({ code, message }));
+
+    await signInWith('ada@parka.test', 'secret1');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(text);
+    expect(alert).not.toHaveTextContent(message);
+  });
+
+  it('asks to correct a field spoiled before the retry', async () => {
+    const login = serveLogin();
+    const user = await signInWith('ada@parka.test', 'wrong-pass');
+    await screen.findByRole('alert');
+
+    await user.clear(screen.getByLabelText('Hasło'));
+    await user.click(retry()!);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'SIGN_IN_INVALID_INPUT',
+    );
+    expect(login.attempts).toBe(1);
+  });
+
   it('shows a generic reason when the server names none', async () => {
     answerLogin(() => HttpResponse.json({ code: 303, location: '/' }));
 
     await signInWith('ada@parka.test', 'secret1');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Sign-in failed. Try again.',
+      'Serwer odrzucił żądanie. Spróbuj ponownie.',
     );
   });
 });

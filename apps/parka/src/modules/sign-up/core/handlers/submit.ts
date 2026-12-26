@@ -2,7 +2,7 @@ import { catchError, EMPTY, exhaustMap, finalize, from, tap } from 'rxjs';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { signUp } from '../../integration/repository';
-import { errorMessage } from '@/shared/errors/error-message';
+import { authFailureText } from '@/shared/auth/integration/error-text';
 
 export const submit = (store: Store, { ofType }: Bus) =>
   ofType('[TRIGGER]_SUBMIT').pipe(
@@ -30,7 +30,7 @@ export const submit = (store: Store, { ofType }: Bus) =>
           }
         }),
         catchError((error: unknown) => {
-          store.$error.set(errorMessage(error));
+          store.$error.set(authFailureText(error));
           return EMPTY;
         }),
         finalize(() => store.$pending.reset()),
