@@ -8,7 +8,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { LIST_BLEED } from '@/shared/ui/list-bleed';
 import { ModalFooter } from '@/shared/ui/modal-footer';
 import { cn } from '@repo/react-kit/cn';
-import { pluralTasks } from '../domain/plural';
+import { taskCount } from '@/shared/i18n/plural';
 import {
   activeFilterCount,
   clearedFilters,
@@ -78,7 +78,7 @@ export const PeriodDialog = ({
       data-e2e="time:period-dialog"
       title={titleOf(from, to)}
       description={
-        narrowed ? `${pluralTasks(shown)} z ${total}` : pluralTasks(total)
+        narrowed ? `${taskCount(shown)} z ${total}` : taskCount(total)
       }
     >
       <div className="flex flex-col gap-3">

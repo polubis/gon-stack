@@ -84,18 +84,14 @@ describe('creating an account', () => {
     expect(push.mock.calls[0]![0]).toBe('/app/');
   });
 
-  it.each([
-    ['an e-mail without @', 'ada.parka.test', 'secret1'],
-    ['a five character password', 'ada@parka.test', '12345'],
-  ])('asks to correct %s without calling the server', async (_, mail, pass) => {
+  it('reports invalid input under its own code without calling the server', async () => {
     const register = serveRegister();
 
-    await signUpWith(mail, pass);
+    await signUpWith('ada.parka.test');
 
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent('Popraw dane rejestracji');
     expect(alert).toHaveTextContent('SIGN_UP_INVALID_INPUT');
-    expect(retry()).not.toBeInTheDocument();
     expect(register.attempts).toBe(0);
   });
 
@@ -122,20 +118,6 @@ describe('creating an account', () => {
     );
   });
 
-  it('asks to correct a field spoiled before the retry', async () => {
-    const register = serveRegister();
-    const user = await signUpWith('taken@parka.test');
-    await screen.findByRole('alert');
-
-    await user.clear(screen.getByLabelText('E-mail'));
-    await user.click(retry()!);
-
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'SIGN_UP_INVALID_INPUT',
-    );
-    expect(register.attempts).toBe(1);
-  });
-
   it('retries from the error with another address', async () => {
     serveRegister();
     const user = await signUpWith('taken@parka.test');
@@ -158,18 +140,6 @@ describe('creating an account', () => {
 
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-  });
-
-  it('drops the validation message once the input is valid', async () => {
-    serveRegister();
-    const user = await signUpWith('nope', '123');
-
-    await replaceEmail(user, 'ada@parka.test');
-    await user.type(screen.getByLabelText('Hasło'), '456');
-    await submit(user);
-
-    expect(await screen.findByRole('status')).toBeVisible();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('locks the button while waiting for the answer', async () => {

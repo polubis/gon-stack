@@ -3,7 +3,6 @@ import {
   ageLabel,
   formatDay,
   formatMoney,
-  taskCount,
   unfinishedSummary,
 } from '../domain/format';
 
@@ -44,20 +43,6 @@ describe('notification age label', () => {
 
   it('uses plural for more days', () => {
     expect(ageLabel(ago(5 * DAY), NOW)).toBe('5 dni temu');
-  });
-});
-
-describe('task count label', () => {
-  it.each([
-    [1, '1 zadanie'],
-    [2, '2 zadania'],
-    [4, '4 zadania'],
-    [5, '5 zadań'],
-    [12, '12 zadań'],
-    [22, '22 zadania'],
-    [0, '0 zadań'],
-  ])('writes %i as "%s"', (count, label) => {
-    expect(taskCount(count)).toBe(label);
   });
 });
 

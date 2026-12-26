@@ -1,7 +1,7 @@
 import { HttpResponse } from 'msw';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { onAuthChange } from '@/shared/auth/integration/auth-channel';
-import type { Credentials } from '../domain/models';
+import type { Credentials } from '@/shared/auth/domain/models';
 import { signUp } from '../integration/repository';
 import {
   TAKEN_EMAIL,

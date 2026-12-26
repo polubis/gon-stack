@@ -12,3 +12,7 @@ export const ACCOUNT_MODAL = 'account';
 export const PROFILE_MODAL = 'profile';
 export const LOGOUT_MODAL = 'logout';
 export const LOGOUT_ALL_MODAL = 'logout-all';
+
+export const MIN_PASSWORD_LENGTH = 6;
+
+export const INVALID_CREDENTIALS_MESSAGE = `Podaj poprawny e-mail i hasło (min. ${MIN_PASSWORD_LENGTH} znaków).`;

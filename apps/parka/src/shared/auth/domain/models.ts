@@ -25,3 +25,8 @@ export type Account = {
 };
 
 export type Accounts = { activeId: UserId | null; items: Account[] };
+
+export type Password = Brand<string, 'Password'>;
+
+/** What the sign-in and sign-up forms submit. */
+export type Credentials = { email: Email; password: Password };

@@ -21,6 +21,7 @@ import {
   type ExamConfig,
 } from '@/shared/knowledge-blocks/exam-parse';
 import type { QuizItem } from '@/shared/knowledge-blocks/quiz-parse';
+import { countLabel, plural } from '@/shared/i18n/plural';
 import { Button } from '@/shared/ui/controls';
 import {
   fetchExamAttempts,
@@ -39,15 +40,8 @@ const clock = (ms: number): string => {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 };
 
-const plural = (n: number, one: string, few: string, many: string): string =>
-  n === 1
-    ? one
-    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
-      ? few
-      : many;
-
 const attemptsText = (n: number) =>
-  `${n} ${plural(n, 'powtórzenie', 'powtórzenia', 'powtórzeń')}`;
+  countLabel(n, ['powtórzenie', 'powtórzenia', 'powtórzeń']);
 
 const CARD = 'flex min-w-0 flex-col gap-3 rounded-2xl border border-line p-3';
 
@@ -537,7 +531,7 @@ const ExamRun = ({
         <legend className="flex max-w-full items-center gap-2 break-words px-1 font-semibold">
           <GraduationCap aria-hidden className="size-5 shrink-0 text-brand" />
           Egzamin: {items.length}{' '}
-          {plural(items.length, 'pytanie', 'pytania', 'pytań')}
+          {plural(items.length, ['pytanie', 'pytania', 'pytań'])}
         </legend>
         <p className="text-sm text-ink-soft">
           Dotknij pytania, aby poznać zasady i zacząć.

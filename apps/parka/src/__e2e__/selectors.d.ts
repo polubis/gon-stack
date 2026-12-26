@@ -1,5 +1,3 @@
-import type { SignInE2eId } from '@/modules/sign-in/configuration/e2e-ids';
-import type { SignUpE2eId } from '@/modules/sign-up/configuration/e2e-ids';
 import type { CategoriesE2eId } from '@/modules/categories/configuration/e2e-ids';
 import type { FinanceE2eId } from '@/modules/finance/configuration/e2e-ids';
 import type { HomeE2eId } from '@/modules/home/configuration/e2e-ids';
@@ -41,8 +39,6 @@ export type E2eId =
   | HomeE2eId
   | WalkthroughE2eId
   | FinanceTourE2eId
-  | SignInE2eId
-  | SignUpE2eId
   | FinanceE2eId
   | ExpensesManagementE2eId
   | ExpenseFormE2eId

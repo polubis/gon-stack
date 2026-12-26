@@ -101,7 +101,7 @@ describe('loading banner', () => {
   it('announces loading while active', () => {
     render(<LoadingBanner active label="Odświeżanie" />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Odświeżanie');
+    expect(screen.getByRole('status').textContent).toBe('Odświeżanie');
   });
 
   it('says nothing when idle', () => {

@@ -1,4 +1,5 @@
 import { instantDayLabel } from '@/shared/date/date';
+import { taskCount } from '@/shared/i18n/plural';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -12,16 +13,6 @@ export const ageLabel = (createdAt: string, now: number): string => {
   if (elapsed < DAY_MS) return `${Math.floor(elapsed / HOUR_MS)} godz. temu`;
   const days = Math.floor(elapsed / DAY_MS);
   return days === 1 ? '1 dzień temu' : `${days} dni temu`;
-};
-
-const TASK_FORMS = new Intl.PluralRules('pl');
-
-/** `1 zadanie`, `2 zadania`, `5 zadań`. */
-export const taskCount = (count: number): string => {
-  const rule = TASK_FORMS.select(count);
-  const form =
-    rule === 'one' ? 'zadanie' : rule === 'many' ? 'zadań' : 'zadania';
-  return `${count} ${form}`;
 };
 
 /** `Dziś: Raport, Bank · Niezrobione łącznie: 5`; total omitted on old rows. */
