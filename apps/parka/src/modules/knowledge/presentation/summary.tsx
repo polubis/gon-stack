@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Ring } from '@/shared/ui/ring';
 import { HeroStat } from '@/shared/ui/stats';
 import type { KnowledgeSummary as SummaryStats } from '../domain/learning';
@@ -6,7 +7,14 @@ import type { KnowledgeSummary as SummaryStats } from '../domain/learning';
  * Summary card on the obsidian hero: progress of the picked catalog in reels,
  * so partly read topics count.
  */
-export const Summary = ({ summary }: { summary: SummaryStats }) => {
+export const Summary = ({
+  summary,
+  footer,
+}: {
+  summary: SummaryStats;
+  /** A note that belongs to the figures, kept inside the card. */
+  footer?: ReactNode;
+}) => {
   const { reels, doneReels } = summary;
   const pct = reels === 0 ? 0 : Math.round((doneReels / reels) * 100);
   return (
@@ -48,6 +56,7 @@ export const Summary = ({ summary }: { summary: SummaryStats }) => {
           </HeroStat>
         ))}
       </dl>
+      {footer}
     </div>
   );
 };

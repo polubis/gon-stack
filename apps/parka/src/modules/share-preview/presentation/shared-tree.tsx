@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import { FilterX, Inbox, Play, SlidersHorizontal } from 'lucide-react';
 import {
   activeFilterCount,
@@ -40,6 +40,7 @@ import { catalogsOf, lessonsOf, topicsOf } from '../domain/lessons';
 import type { SharedTree as Tree } from '../domain/models';
 import { useContext } from './context';
 import { ProgressSummary } from './progress-summary';
+import { ShareHeader } from './share-header';
 import { SharedList } from './shared-list';
 import { useShareFilters } from './use-share-filters';
 
@@ -54,13 +55,7 @@ const decimal = (value: number): string =>
  * catalog picker, filters, progress card, numbered lessons and statistics.
  * Only reading: a lesson opens in the reel player, nothing can be edited.
  */
-export const SharedTree = ({
-  tree,
-  header,
-}: {
-  tree: Tree;
-  header: ReactNode;
-}) => {
+export const SharedTree = ({ tree }: { tree: Tree }) => {
   const { slug, progress } = useContext();
   const [filters, setFilters] = useShareFilters();
   const stack = useModalStack();
@@ -118,7 +113,7 @@ export const SharedTree = ({
   if (catalogs.length === 0)
     return (
       <>
-        {header}
+        <ShareHeader tree={tree} />
         <EmptyState
           data-e2e="share-preview:empty"
           icon={Inbox}
@@ -130,10 +125,7 @@ export const SharedTree = ({
 
   return (
     <>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">{header}</div>
-        <FiltersTrigger count={active} />
-      </div>
+      <ShareHeader tree={tree} action={<FiltersTrigger count={active} />} />
       {picker(false)}
       <div className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start">
         <div className="xl:col-span-5">

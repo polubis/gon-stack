@@ -302,19 +302,19 @@ describe('finished reels in a shared link', () => {
     savedTo = 'account';
     render(<Main />);
 
-    expect(
-      await screen.findByText('Postęp zapisuje się na Twoim koncie.'),
-    ).toBeVisible();
+    expect(await summary()).toHaveTextContent(
+      'Postęp na Twoim koncie. Zobaczysz go po zalogowaniu na innym urządzeniu.',
+    );
+    expect(screen.queryByText(/tylko dla tej przeglądarki/)).toBeNull();
   });
 
   it('tells an anonymous visitor the progress stays with this browser', async () => {
     render(<Main />);
 
-    expect(
-      await screen.findByText(
-        'Postęp zapisuje się anonimowo, dla tej przeglądarki.',
-      ),
-    ).toBeVisible();
+    expect(await summary()).toHaveTextContent(
+      'Postęp tylko dla tej przeglądarki. Na innym urządzeniu go nie zobaczysz.',
+    );
+    expect(screen.queryByText(/na Twoim koncie/)).toBeNull();
   });
 
   it('takes the mark back, explains why and saves on retry', async () => {

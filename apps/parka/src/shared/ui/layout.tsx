@@ -18,9 +18,13 @@ export const ScreenHeader = ({
   backHref,
   action,
   titleClassName,
+  className,
   ...props
 }: ScreenHeaderProps) => (
-  <header {...props} className="flex items-center gap-3 px-4 pb-3 pt-5">
+  <header
+    {...props}
+    className={cn('flex items-center gap-3 px-4 pb-3 pt-5', className)}
+  >
     {backHref ? (
       <a
         href={backHref}

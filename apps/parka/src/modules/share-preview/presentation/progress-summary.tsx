@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-react';
+import { AppWindow, TriangleAlert, UserRoundCheck } from 'lucide-react';
 import type { KnowledgeSummary } from '@/modules/knowledge/domain/learning';
 import { Summary } from '@/modules/knowledge/presentation/summary';
 import { Button } from '@/shared/ui/controls';
@@ -9,9 +9,33 @@ import type { SharedTree } from '../domain/models';
 import type { SavedTo } from '../domain/progress';
 import { useContext } from './context';
 
-const SAVED_TO: Record<SavedTo, string> = {
-  account: 'Postęp zapisuje się na Twoim koncie.',
-  device: 'Postęp zapisuje się anonimowo, dla tej przeglądarki.',
+/**
+ * Account marks follow the sign-in; anonymous ones are keyed by an id kept in
+ * this browser and are not moved to an account later. Both texts are about the
+ * same length, so the card keeps its height whichever is read.
+ */
+const SAVED_TO = {
+  account: {
+    icon: UserRoundCheck,
+    text: 'Postęp na Twoim koncie. Zobaczysz go po zalogowaniu na innym urządzeniu.',
+  },
+  device: {
+    icon: AppWindow,
+    text: 'Postęp tylko dla tej przeglądarki. Na innym urządzeniu go nie zobaczysz.',
+  },
+} satisfies Record<SavedTo, unknown>;
+
+const SavedToNote = ({ savedTo }: { savedTo: SavedTo }) => {
+  const { icon: Icon, text } = SAVED_TO[savedTo];
+  return (
+    <p
+      data-e2e="share-preview:saved-to"
+      className="flex items-start gap-2 border-t border-hero-line pt-4 text-xs text-on-hero-soft"
+    >
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      {text}
+    </p>
+  );
 };
 
 /** How far the visitor is in the picked catalog, as the app shows it, and where that is kept. */
@@ -28,8 +52,19 @@ export const ProgressSummary = ({
 
   if (progress.status === 'loading')
     return (
-      <div role="status" aria-label="Ładowanie postępu">
-        <Skeleton className="h-64 w-full rounded-4xl" />
+      <div
+        role="status"
+        aria-label="Ładowanie postępu"
+        className="relative h-full"
+      >
+        {/* The unseen card gives the skeleton its exact height at any width. */}
+        <div inert aria-hidden="true" className="invisible h-full">
+          <Summary
+            summary={summary}
+            footer={<SavedToNote savedTo="device" />}
+          />
+        </div>
+        <Skeleton className="absolute inset-0 h-full w-full rounded-4xl" />
       </div>
     );
 
@@ -60,14 +95,14 @@ export const ProgressSummary = ({
     <section
       data-e2e="share-preview:progress"
       aria-label="Twój postęp"
-      className="flex h-full flex-col gap-2"
+      className="h-full"
     >
-      <Summary summary={summary} />
-      {progress.savedTo ? (
-        <p className="px-1 text-xs text-ink-soft">
-          {SAVED_TO[progress.savedTo]}
-        </p>
-      ) : null}
+      <Summary
+        summary={summary}
+        footer={
+          progress.savedTo ? <SavedToNote savedTo={progress.savedTo} /> : null
+        }
+      />
     </section>
   );
 };
