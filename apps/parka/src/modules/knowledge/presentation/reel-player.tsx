@@ -58,6 +58,10 @@ const ENTER: Record<Motion, string> = {
 const NAV_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-hover disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
+/**
+ * Colour = read or not, height = where you are. The unread current one keeps a
+ * brand outline, and a minimal width so the outline stays hollow in long lessons.
+ */
 const Segments = ({
   reels,
   index,
@@ -65,18 +69,22 @@ const Segments = ({
   reels: readonly Reel[];
   index: number;
 }) => (
-  <ol aria-hidden="true" className="flex gap-1">
+  <ol
+    aria-hidden="true"
+    className={cn(
+      'flex h-2.5 items-center',
+      reels.length > 20 ? 'gap-0.5' : 'gap-1',
+    )}
+  >
     {reels.map((reel, at) => (
       <li
         key={reel.id}
         data-e2e={`knowledge:viewer-segment:${reel.id}`}
         className={cn(
-          'h-1 flex-1 rounded-full transition-colors motion-reduce:transition-none',
-          at === index
-            ? 'bg-brand'
-            : reel.done || at < index
-              ? 'bg-brand-soft'
-              : 'bg-track-strong',
+          'flex-1 rounded-full transition-[height,background-color,border-color] motion-reduce:transition-none',
+          reel.done ? 'bg-brand' : 'bg-ink-soft/70',
+          at === index ? 'h-2.5 min-w-3' : 'h-1',
+          at === index && !reel.done && 'border-2 border-brand',
         )}
       />
     ))}
@@ -279,13 +287,16 @@ export const ReelPlayer = ({
     if (g.axis === 'x' && Math.abs(dx) >= SWIPE_X) goReel(dx < 0 ? 1 : -1);
   };
 
-  const status = complete
+  const seen = own?.filter((r) => r.done).length ?? 0;
+  const place = complete
     ? 'Lekcja ukończona'
     : index !== null && total > 0
       ? `Rolka ${index + 1} z ${total}`
       : index !== null
         ? 'Brak rolek'
         : '';
+  // The counter under the reel; the header stays short, it has little room.
+  const status = reel && setProgress ? `${place} · przeczytane ${seen}` : place;
 
   const copyReel = async () => {
     if (!reel || !notify) return;
@@ -312,7 +323,6 @@ export const ReelPlayer = ({
   }, [copiedId]);
   const copied = reel !== undefined && copiedId === reel.id;
 
-  const seen = own?.filter((r) => r.done).length ?? 0;
   const unread = completeLesson !== undefined && seen < total;
   const completeAll = () => {
     completeLesson?.(viewedId);
@@ -345,7 +355,9 @@ export const ReelPlayer = ({
             {own && total > 0 ? (
               <Segments reels={own} index={index ?? 0} />
             ) : (
-              <Skeleton className="h-1 w-full rounded-full" />
+              <div className="flex h-2.5 items-center">
+                <Skeleton className="h-1 w-full rounded-full" />
+              </div>
             )}
             <div className="flex items-center gap-1">
               <div className="min-w-0 flex-1">
@@ -356,7 +368,7 @@ export const ReelPlayer = ({
                   {viewed.title}
                 </Dialog.Title>
                 <Dialog.Description className="text-xs text-ink-soft">
-                  <span data-e2e="knowledge:viewer-status">{status}</span>
+                  <span data-e2e="knowledge:viewer-status">{place}</span>
                 </Dialog.Description>
               </div>
               {notify ? (
@@ -478,7 +490,7 @@ export const ReelPlayer = ({
                 key={`${viewedId}:${index}`}
                 role="group"
                 aria-roledescription="slide"
-                aria-label={status}
+                aria-label={place}
                 data-e2e={
                   complete
                     ? 'knowledge:viewer-complete'
@@ -573,7 +585,7 @@ export const ReelPlayer = ({
                 data-e2e="knowledge:viewer-jump"
                 disabled={index === null || total === 0}
                 onClick={() => openModal(picker)}
-                className="min-h-11 rounded-full px-4 text-sm font-medium tabular-nums text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
+                className="min-h-11 min-w-0 text-balance rounded-full px-2 text-sm font-medium tabular-nums text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
                 {status}
               </button>

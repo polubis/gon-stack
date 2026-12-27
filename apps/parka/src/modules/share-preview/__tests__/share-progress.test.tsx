@@ -12,6 +12,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { segments } from '@/modules/knowledge/__tests__/segments';
 import { Main } from '../presentation/main';
 
 const FIRST = '00000000-0000-4000-8000-0000000000f1';
@@ -142,6 +143,33 @@ describe('finished reels in a shared link', () => {
 
     expect(mark).toHaveAttribute('aria-pressed', 'false');
     await waitFor(() => expect(done.size).toBe(0));
+  });
+
+  it('shows read, unread and current reels apart from each other', async () => {
+    done = new Set([FIRST]);
+    const user = userEvent.setup();
+    render(<Main />);
+    await summary();
+    const player = await openLesson(user);
+    await within(player).findByText('Druga');
+    const jump = within(player).getByRole('button', {
+      name: 'Przejdź do rolki (Rolka 2 z 2 · przeczytane 1)',
+    });
+    expect(segments(player)).toEqual(['read', 'current unread, outlined']);
+
+    await user.click(
+      within(player).getByRole('button', { name: 'Rolka przeczytana' }),
+    );
+    expect(segments(player)).toEqual(['read', 'current read']);
+    expect(jump).toHaveTextContent('Rolka 2 z 2 · przeczytane 2');
+
+    await user.click(jump);
+    const picker = within(
+      await screen.findByRole('dialog', { name: 'Przejdź do rolki' }),
+    );
+    expect(picker.getAllByRole('button', { name: /przeczytana/ })).toHaveLength(
+      2,
+    );
   });
 
   it('marks the whole lesson finished from its last reel', async () => {
