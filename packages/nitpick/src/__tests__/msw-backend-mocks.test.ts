@@ -1,26 +1,19 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { mswBackendMocks } from '../rules/msw-backend-mocks.js';
-
-const problemsOf = async (sources: Record<string, string>) => {
-  const reports: string[] = [];
-  await mswBackendMocks.run?.({
-    files: Object.keys(sources),
-    readText: async (file) => sources[file] ?? '',
-    git: {
-      commitMessages: [],
-      stagedAddedFiles: [],
-      stagedFiles: [],
-      lastCommitMessages: async () => [],
-    },
-    report: (problem) => reports.push(problem),
-    meta: { ruleId: 'msw-backend-mocks', projectRoot: '' },
-  });
-  return reports;
-};
+import { run } from '../run.js';
+import {
+  captureOutput,
+  reportsOf,
+  sourcePath,
+  syncedProject,
+} from './support.js';
 
 const FILE = 'apps/x/src/a.test.tsx';
-const problemsIn = (source: string) => problemsOf({ [FILE]: source });
+const problemsIn = (source: string) =>
+  reportsOf(mswBackendMocks, { sources: { [FILE]: source } });
+
+const { errors } = captureOutput();
 
 describe('Msw rule rejects', () => {
   it.each([
@@ -58,19 +51,38 @@ describe('Msw rule accepts', () => {
   });
 });
 
-describe('Msw rule metadata works when', () => {
-  it('scopes to unit tests and skips e2e', () => {
-    expect(mswBackendMocks.include).toContain('apps/*/src/**/*.test.tsx');
-    expect(mswBackendMocks.exclude).toEqual(['**/__e2e__/**']);
-  });
+describe('Msw rule scope works when', () => {
+  const MOCK = 'global.fetch = mock;';
+  const source = `import { mswBackendMocks } from '${sourcePath('rules', 'msw-backend-mocks.ts')}';
+    export default { rules: { g: { 'msw-backend-mocks': mswBackendMocks } } };`;
 
-  it('describes the rule in an instruction file', async () => {
+  it('only unit tests of apps are checked, never e2e or product code', async () => {
+    const root = await syncedProject(source, {
+      'apps/x/src/a.test.ts': MOCK,
+      'apps/x/src/m/__tests__/helper.ts': MOCK,
+      'apps/x/src/m/__e2e__/b.test.ts': MOCK,
+      'apps/x/src/product.ts': MOCK,
+      'packages/p/src/c.test.ts': MOCK,
+    });
+
+    expect(await run(['--check'], root)).toBe(1);
+
+    expect(errors.map((error) => error.split(':')[0])).toEqual([
+      '[msw-backend-mocks] apps/x/src/a.test.ts',
+      '[msw-backend-mocks] apps/x/src/m/__tests__/helper.ts',
+    ]);
+  });
+});
+
+describe('Msw rule guidance works when', () => {
+  it('the instruction file tells to use msw', async () => {
     const { doc } = mswBackendMocks;
     if (typeof doc !== 'object') throw new Error('expected file');
+
     expect(await readFile(doc.file, 'utf8')).toContain('msw');
   });
 
-  it('shows an msw example as the fix', () => {
+  it('the fix shows an msw server', () => {
     expect(mswBackendMocks.fix).toContain('setupServer');
   });
 });

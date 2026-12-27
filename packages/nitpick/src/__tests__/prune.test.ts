@@ -1,52 +1,33 @@
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 import { run } from '../run.js';
+import {
+  captureOutput,
+  project as makeProject,
+  writeFiles,
+} from './support.js';
 
 const SKILL = '---\nname: s\ndescription: d\n---\n\nbody\n';
 
-const init = (root: string) =>
-  execFileSync('git', ['init', '-q'], { cwd: root, stdio: 'ignore' });
-
-const project = async (output = '') => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-prune-'));
-  const files: Record<string, string> = {
-    '.nitpick/config.ts': `export default {
+const project = (output = '') =>
+  makeProject(
+    `export default {
   ${output}
   agents: { a: { doc: 'agent' } },
   skills: { s: { source: './skills/s' } },
   refs: { r: './r.md' },
   rules: { g: { x: { doc: 'do x' } } },
 };`,
-    '.nitpick/r.md': 'ref',
-    '.nitpick/skills/s/SKILL.md': SKILL,
-  };
-  for (const [name, text] of Object.entries(files)) {
-    await mkdir(dirname(join(root, name)), { recursive: true });
-    await writeFile(join(root, name), text);
-  }
-  init(root);
-  return root;
-};
+    { '.nitpick/r.md': 'ref', '.nitpick/skills/s/SKILL.md': SKILL },
+  );
 
-const put = async (root: string, name: string) => {
-  await mkdir(dirname(join(root, name)), { recursive: true });
-  await writeFile(join(root, name), 'x');
-};
+const put = (root: string, name: string) => writeFiles(root, { [name]: 'x' });
 
 const has = (root: string, name: string) => existsSync(join(root, name));
 
-let errors: string[];
-beforeEach(() => {
-  errors = [];
-  vi.spyOn(console, 'error').mockImplementation((message: string) => {
-    errors.push(message);
-  });
-});
-afterEach(() => vi.restoreAllMocks());
+const { errors } = captureOutput();
 
 describe('Stale generated files work when', () => {
   it('sync removes stale rule, agent, reference and skill files', async () => {
@@ -108,14 +89,23 @@ describe('Stale generated files work when', () => {
     expect(await run(['--check'], root)).toBe(0);
   });
 
+  it('sync removes what was generated for units gone from the config', async () => {
+    const root = await makeProject('export default { rules: {} };', {
+      '.ai/agents/a.md': 'agent',
+      '.ai/references/r.md': 'ref',
+      '.ai/rules/g.md': 'rules',
+      '.ai/skills/s/SKILL.md': SKILL,
+    });
+
+    expect(await run(['--sync'], root)).toBe(0);
+
+    for (const name of ['agents', 'references', 'rules', 'skills']) {
+      expect(has(root, `.ai/${name}`)).toBe(false);
+    }
+  });
+
   it('sync works when managed dirs are missing', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'nitpick-prune-'));
-    await mkdir(join(root, '.nitpick'));
-    await writeFile(
-      join(root, '.nitpick', 'config.ts'),
-      'export default { rules: {} };',
-    );
-    init(root);
+    const root = await makeProject('export default { rules: {} };');
 
     expect(await run(['--sync'], root)).toBe(0);
     expect(await run(['--check'], root)).toBe(0);

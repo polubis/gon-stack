@@ -65,6 +65,30 @@ describe('Status line renders when', () => {
     expect(at(19)).toContain(`${RED}95%${RESET}`);
   });
 
+  it('turns yellow at 70% of a limit and red at 90%', () => {
+    const at = (today: number) =>
+      renderStatusLine({
+        session: window(10),
+        usage: usage(today, 0),
+        limits: { daily: 100 },
+      });
+
+    expect(at(69)).toContain(`${GREEN}69%${RESET}`);
+    expect(at(70)).toContain(`${YELLOW}70%${RESET}`);
+    expect(at(90)).toContain(`${RED}90%${RESET}`);
+    expect(at(250)).toContain(`${RED}250%${RESET}`);
+  });
+
+  it('measures each share against its own limit', () => {
+    const text = renderStatusLine({
+      session: window(10),
+      usage: usage(10, 50),
+      limits: { weekly: 200 },
+    });
+
+    expect(plain(text)).toContain('td -/0.0M | wk 25%/0.0M');
+  });
+
   it('colors the context green up to half the window', () => {
     expect(
       renderStatusLine({ session: window(50), usage: null, limits: {} }),

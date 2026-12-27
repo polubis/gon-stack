@@ -1,11 +1,8 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { config } from '../config.js';
-import type { Config } from '../config.js';
-import { buildDocs } from '../docs.js';
+import type { Config, Plugin } from '../config.js';
 import { statusLine } from '../plugins/statusline.js';
+import { buildIn } from './support.js';
 
 const rules = { g: { r: { doc: 'do r' } } };
 
@@ -13,18 +10,16 @@ const commandOf = (plugin: { settings: object }): string =>
   (plugin.settings as { statusLine: { command: string } }).statusLine.command;
 
 const built = async (value: Config) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-plugin-'));
-  const docs = buildDocs(value, join(root, '.nitpick'), root);
+  const docs = await buildIn(value);
   return {
     ...docs,
-    text: (name: string) =>
-      String(docs.files.get(join(root, '.claude', name)) ?? ''),
+    text: (name: string) => String(docs.read('.claude', name) ?? ''),
   };
 };
 
 describe('Plugins work when', () => {
   it('writes plugin settings to its own settings file', async () => {
-    const { problems, files } = await built({
+    const { problems, text } = await built({
       output: [{ path: '.claude', root: 'CLAUDE.md' }],
       plugins: [
         {
@@ -38,10 +33,7 @@ describe('Plugins work when', () => {
       rules,
     });
     expect(problems).toEqual([]);
-    const local = [...files].find(([file]) =>
-      file.endsWith('settings.local.json'),
-    );
-    expect(JSON.parse(local?.[1] as string)).toEqual({
+    expect(JSON.parse(text('settings.local.json'))).toEqual({
       statusLine: { type: 'command', command: 'echo hi' },
     });
   });
@@ -106,6 +98,19 @@ describe('Plugins work when', () => {
     ]);
   });
 
+  it('names the plugin that sets a key another plugin already set', async () => {
+    const { problems } = await built({
+      output: [{ path: '.claude', root: 'CLAUDE.md' }],
+      plugins: [
+        { id: 'one', settings: { env: { A: '1' } } },
+        { id: 'two', settings: { env: { B: '2' } } },
+      ],
+      rules,
+    });
+
+    expect(problems).toEqual(['Settings "env" set twice (plugin "two")']);
+  });
+
   it('rejects two plugins with the same id', () => {
     expect(() =>
       config({
@@ -116,16 +121,13 @@ describe('Plugins work when', () => {
   });
 
   it('writes the built-in status line into settings.local.json', async () => {
-    const { problems, files } = await built({
+    const { problems, text } = await built({
       output: [{ path: '.claude', root: 'CLAUDE.md' }],
       plugins: [statusLine({ limits: { daily: 20, weekly: 100 } })],
       rules,
     });
     expect(problems).toEqual([]);
-    const local = [...files].find(([file]) =>
-      file.endsWith('settings.local.json'),
-    );
-    const { statusLine: line } = JSON.parse(local?.[1] as string) as {
+    const { statusLine: line } = JSON.parse(text('settings.local.json')) as {
       statusLine: { command: string };
     };
     expect(line.command).toMatch(
@@ -140,6 +142,12 @@ describe('Status line plugin works when', () => {
     expect(plugin.id).toBe('statusline');
     expect(plugin.settings.name).toBe('settings.local.json');
     expect(commandOf(plugin)).toMatch(/statusline-bin\.js"$/);
+  });
+
+  it('is a plugin the config accepts', () => {
+    expectTypeOf(statusLine).returns.toEqualTypeOf<Plugin>();
+    // @ts-expect-error only daily and weekly limits exist
+    statusLine({ limits: { monthly: 1 } });
   });
 
   it('passes only the limits that are given', () => {
@@ -161,5 +169,9 @@ describe('Status line plugin works when', () => {
     expect(() => statusLine({ limits: { weekly: Number.NaN } })).toThrow(
       'statusLine weekly limit must be a positive number',
     );
+    expect(() => statusLine({ limits: { daily: -1 } })).toThrow('daily');
+    expect(() =>
+      statusLine({ limits: { weekly: Number.POSITIVE_INFINITY } }),
+    ).toThrow('weekly');
   });
 });

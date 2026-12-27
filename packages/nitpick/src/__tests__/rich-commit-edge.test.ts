@@ -1,22 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { richCommit } from '../rules/rich-commit.js';
+import { reportsOf } from './support.js';
 
-const check = async (...messages: string[]) => {
-  const reports: string[] = [];
-  await richCommit.run?.({
-    files: [],
-    readText: async () => '',
-    git: {
-      commitMessages: messages,
-      stagedAddedFiles: [],
-      stagedFiles: [],
-      lastCommitMessages: async () => [],
-    },
-    report: (problem) => reports.push(problem),
-    meta: { ruleId: 'rich-commit', projectRoot: '' },
-  });
-  return reports;
-};
+const check = (...messages: string[]) => reportsOf(richCommit, { messages });
 
 const subject = 'fix(repo): prevent racing';
 const body = '\n\n- Change';
@@ -198,14 +184,5 @@ describe('Message handling works when', () => {
 
   it('reports nothing when there are no messages', async () => {
     expect(await check()).toEqual([]);
-  });
-});
-
-describe('Rule definition works when', () => {
-  it('points to an absolute instruction file', () => {
-    expect(typeof richCommit.doc).toBe('object');
-    if (typeof richCommit.doc !== 'object') return;
-    expect(richCommit.doc.file).toMatch(/rich-commit\.md$/);
-    expect(richCommit.doc.file).toMatch(/^([a-zA-Z]:)?[\\/]/);
   });
 });

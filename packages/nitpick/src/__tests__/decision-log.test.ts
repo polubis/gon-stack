@@ -1,18 +1,19 @@
-import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { validateDecisionLog } from '../rules/decision-log.js';
+import { describe, expect, it } from 'vitest';
+import { decisionLog, validateDecisionLog } from '../rules/decision-log.js';
 import { run } from '../run.js';
+import {
+  captureOutput,
+  commit,
+  git,
+  project,
+  sourcePath,
+  writeFiles,
+} from './support.js';
 
-const rulePath = join(import.meta.dirname, '..', 'rules', 'decision-log.ts')
-  .split(String.fromCharCode(92))
-  .join('/');
-
-const configPath = join(import.meta.dirname, '..', 'config.ts')
-  .split(String.fromCharCode(92))
-  .join('/');
+const rulePath = sourcePath('rules', 'decision-log.ts');
+const configPath = sourcePath('config.ts');
 
 const CONFIG = String.raw`import { config } from '${configPath}';
 import { decisionLog } from '${rulePath}';
@@ -50,52 +51,29 @@ const doc = (
   return `---\n${head}\n---\n\n${body}`;
 };
 
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, stdio: 'ignore' });
+const { text: output } = captureOutput();
 
-let errors: string[];
-beforeEach(() => {
-  errors = [];
-  vi.spyOn(console, 'error').mockImplementation((message: string) => {
-    errors.push(message);
-  });
-});
-afterEach(() => vi.restoreAllMocks());
+const MESSAGE = { 'msg.txt': 'feat(x): y\n\n- z\n' };
 
-const output = () => errors.join('\n');
+const check = (root: string) =>
+  run(['--check', '--commit-msg', 'msg.txt'], root);
 
 const commitCheck = async (
   committed: Record<string, string>,
   staged: Record<string, string>,
   moves: [string, string][] = [],
 ) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-decision-'));
-  const write = async (files: Record<string, string>) => {
-    for (const [name, text] of Object.entries(files)) {
-      await mkdir(dirname(join(root, name)), { recursive: true });
-      await writeFile(join(root, name), text);
-    }
-  };
-  await mkdir(join(root, '.nitpick'));
-  await writeFile(join(root, '.nitpick', 'config.ts'), CONFIG);
-  await writeFile(join(root, 'msg.txt'), 'feat(x): y\n\n- z\n');
-  git(root, 'init', '-q');
-  git(root, 'config', 'user.email', 't@t.t');
-  git(root, 'config', 'user.name', 't');
-  git(root, 'config', 'commit.gpgsign', 'false');
-  await write(committed);
-  git(root, 'add', '-A');
-  git(root, 'commit', '-q', '--allow-empty', '-m', 'init');
+  const root = await project(CONFIG, { ...MESSAGE, ...committed });
+  commit(root, 'init');
   await run(['--sync'], root);
-  git(root, 'add', '-A');
-  git(root, 'commit', '-q', '-m', 'sync');
+  commit(root, 'sync');
   for (const [from, to] of moves) {
     await mkdir(dirname(join(root, to)), { recursive: true });
     git(root, 'mv', from, to);
   }
-  await write(staged);
+  await writeFiles(root, staged);
   git(root, 'add', '-A');
-  return run(['--check', '--commit-msg', 'msg.txt'], root);
+  return check(root);
 };
 
 const OPTIONS = {
@@ -220,17 +198,24 @@ describe('Decision entry rule rejects', () => {
   });
 
   it('an entry that is created but not staged', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'nitpick-decision-'));
-    await mkdir(join(root, '.nitpick'));
-    await mkdir(join(root, 'decisions'));
-    await writeFile(join(root, '.nitpick', 'config.ts'), CONFIG);
-    await writeFile(join(root, 'msg.txt'), 'feat(x): y\n\n- z\n');
-    await writeFile(join(root, NAME), doc());
-    git(root, 'init', '-q');
+    const root = await project(CONFIG, { ...MESSAGE, [NAME]: doc() });
     await run(['--sync'], root);
-    errors.length = 0;
-    expect(await run(['--check', '--commit-msg', 'msg.txt'], root)).toBe(1);
+
+    expect(await check(root)).toBe(1);
     expect(output()).toContain('No new "decisions/');
+  });
+
+  it('a __log__ file even when nothing else is committed', async () => {
+    expect(await commitCheck({}, { 'apps/a/__log__/note.md': 'note' })).toBe(1);
+    expect(output()).toContain('decisions live in "decisions/"');
+    expect(output()).not.toContain('No new "decisions/');
+  });
+
+  it('a staged entry that breaks the format, naming the file', async () => {
+    expect(await commitCheck({}, { [NAME]: doc({ why: 'Short' }) })).toBe(1);
+    expect(output()).toContain(
+      `[decision-log] ${NAME}: "why" must have 10-200 characters, found 5`,
+    );
   });
 
   it('a new entry in a __log__ directory', async () => {
@@ -413,5 +398,31 @@ describe('Decision entry rule rejects', () => {
     failsWith(doc({}, '  - start deep\n'), 'body line 1: nest with 2');
     failsWith(doc({}, `- ${'x'.repeat(241)}\n`), 'longer than 240 characters');
     failsWith(doc({}, '- Add\n'.repeat(41)), 'found 41');
+  });
+});
+
+describe('Decision entry guidance works when', () => {
+  const rule = decisionLog(OPTIONS);
+
+  it('the template shown in the fix passes the rule itself', () => {
+    const fix = rule.fix ?? '';
+    const [name = '', ...rest] = fix
+      .slice(fix.indexOf('decisions/2'), fix.indexOf('\nSummary '))
+      .split('\n');
+
+    expect(
+      validateDecisionLog(
+        name,
+        `${rest.join('\n')}\n`,
+        ['decisions/20261009-093000-none-parka-order-tiles.md'],
+        OPTIONS,
+      ),
+    ).toEqual([]);
+  });
+
+  it('the fix lists the allowed scopes', () => {
+    expect(rule.fix).toContain(
+      `Allowed scopes: ${OPTIONS.scopes.map(String).join(' ')}`,
+    );
   });
 });
