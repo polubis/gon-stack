@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { Toast, type ToastNotice } from '@/shared/ui/toast';
@@ -8,12 +8,17 @@ import {
   useModalMounted,
   useModalStack,
 } from '@/shared/router/modal-stack';
-import { Main as Walkthrough } from '@/shared/walkthrough/presentation/main';
+import { navigateTo } from '@/shared/router/navigation';
+import { Skeleton } from '@/shared/ui/skeleton';
 import { OPEN_TOUR_EVENT } from '@/shared/walkthrough/configuration/constraints';
 import type { WalkthroughOutcome } from '@/shared/walkthrough/domain/models';
 import { ERROR_CODES, TOUR_MODAL } from '../configuration/constraints';
 import { fetchOutcome, saveOutcome } from '../integration/repository';
-import { STEPS } from './steps';
+
+/** The demo and its scenes load only once the tour opens. */
+const Demo = lazy(() =>
+  import('./demo').then(({ Demo }) => ({ default: Demo })),
+);
 
 /** `checking` until the server answers; `due` = never finished, show it. */
 type Status = 'checking' | 'due' | 'done';
@@ -25,11 +30,9 @@ const isTourInUrl = (): boolean =>
     .getAll('modal')
     .includes(TOUR_MODAL);
 
-const TourDialog = ({
-  onFinish,
-}: {
-  onFinish: (outcome: WalkthroughOutcome) => void;
-}) => {
+type Finish = (outcome: WalkthroughOutcome, exitHref?: string) => void;
+
+const TourDialog = ({ onFinish }: { onFinish: Finish }) => {
   useModalMounted(TOUR_MODAL);
   return (
     <Dialog.Root
@@ -43,16 +46,12 @@ const TourDialog = ({
         <Dialog.Content
           data-e2e="finance-tour:dialog"
           aria-describedby={undefined}
-          // Start on "next": Enter walks the tour, arrows page it.
+          // The demo focuses "next" itself once loaded: Enter walks the tour.
           onOpenAutoFocus={(event) => {
-            const primary = (
-              event.currentTarget as HTMLElement
-            ).querySelector<HTMLElement>('[data-e2e="walkthrough:primary"]');
-            if (!primary) return;
             event.preventDefault();
-            primary.focus();
+            (event.currentTarget as HTMLElement).focus();
           }}
-          className="fixed inset-x-4 bottom-[calc(var(--kb-inset,0rem)+1rem)] z-(--z-modal) mx-auto flex max-h-[calc(100dvh-var(--kb-inset,0rem)-2rem)] max-w-md animate-view-enter flex-col overflow-y-auto scroll-in-radius rounded-4xl border border-line bg-card py-5 modal-px-5 shadow-popover focus:outline-none motion-reduce:animate-none lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2"
+          className="fixed inset-x-4 bottom-[calc(var(--kb-inset,0rem)+1rem)] z-(--z-modal) mx-auto flex max-h-[calc(100dvh-var(--kb-inset,0rem)-2rem)] max-w-md animate-view-enter md:max-w-lg xl:max-w-xl flex-col overflow-y-auto scroll-in-radius rounded-4xl border border-line bg-card py-5 modal-px-5 shadow-popover focus:outline-none motion-reduce:animate-none lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
             <Dialog.Title className="text-xs font-semibold tracking-wide text-brand-dark uppercase">
@@ -66,7 +65,20 @@ const TourDialog = ({
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
           </div>
-          <Walkthrough steps={STEPS} onFinish={onFinish} />
+          <Suspense
+            fallback={
+              // Mimics the demo: chapters, scene, caption, controls.
+              <div className="flex flex-col items-center gap-3">
+                <Skeleton className="h-8 w-full rounded-full" />
+                <Skeleton className="h-64 w-full rounded-2xl md:h-72" />
+                <Skeleton className="h-7 w-1/2" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-11 w-full rounded-full" />
+              </div>
+            }
+          >
+            <Demo onFinish={onFinish} />
+          </Suspense>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -120,11 +132,12 @@ export const Main = () => {
     );
   };
 
-  // Optimistic: the tour is gone at once, the save follows.
-  const finish = (outcome: WalkthroughOutcome) => {
+  // Optimistic: the tour is gone at once, the save follows. "Spróbuj"
+  // opens its feature once the tour left the URL (Back is async).
+  const finish: Finish = (outcome, exitHref) => {
     setStatus('done');
     persist(outcome);
-    closeModalThen(TOUR_MODAL, noop);
+    closeModalThen(TOUR_MODAL, exitHref ? () => navigateTo(exitHref) : noop);
   };
 
   // Back closed it: same as turning it off.

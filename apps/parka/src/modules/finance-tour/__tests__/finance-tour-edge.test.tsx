@@ -77,13 +77,32 @@ describe('Finance tour edge cases', () => {
     const user = userEvent.setup();
     mockState(due);
     render(<Main />);
-    await screen.findByRole('heading', { name: 'Witaj w Parce' });
+    await screen.findByRole(
+      'heading',
+      { name: 'Witaj w Parce' },
+      { timeout: 5000 },
+    );
 
     await user.keyboard('{Enter}');
+    await screen.findByRole('heading', { name: 'Nowy wydatek' });
+    await user.keyboard('{ArrowRight}');
+    await screen.findByRole('heading', { name: 'Wydatki cykliczne' });
+    await user.keyboard('{ArrowLeft}');
 
-    await screen.findByRole('heading', {
-      name: 'Finanse: wydatki i paragony',
-    });
+    await screen.findByRole('heading', { name: 'Nowy wydatek' });
+  });
+
+  it('opens again after a reload with the tour still in the URL', async () => {
+    window.history.replaceState(null, '', '/?modal=tour');
+    mockState(due);
+    render(<Main />);
+
+    await screen.findByRole(
+      'heading',
+      { name: 'Witaj w Parce' },
+      { timeout: 5000 },
+    );
+    expect(modalsInUrl()).toEqual(['tour']);
   });
 
   it('turns off for good when Back closes it', async () => {
