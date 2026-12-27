@@ -8,5 +8,7 @@ export const init = (store: Store, { ofType }: Bus) =>
       store.$activeStepIndex.reset();
       store.$steps.set(steps);
       store.$outcome.set(null);
+      store.$isPaused.set(false);
+      store.$exitHref.set(null);
     }),
   );

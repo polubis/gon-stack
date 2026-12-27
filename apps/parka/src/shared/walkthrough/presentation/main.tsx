@@ -6,16 +6,28 @@ import { Router } from './router';
 
 type MainProps = {
   steps: WalkthroughStep[];
-  /** Fires once the walkthrough ends; persisting the outcome is up to the caller. */
-  onFinish: (outcome: WalkthroughOutcome) => void;
+  /**
+   * Fires once the walkthrough ends; persisting the outcome is up to the
+   * caller. `exitHref`: "Spróbuj" ended it, the caller opens that feature.
+   */
+  onFinish: (outcome: WalkthroughOutcome, exitHref?: string) => void;
   skipLabel?: string;
+  /** Focus "next" once it shows: Enter walks the walkthrough. */
+  autoFocusPrimary?: boolean;
   className?: string;
 };
 
-const Content = ({ steps, onFinish, skipLabel, className }: MainProps) => {
+const Content = ({
+  steps,
+  onFinish,
+  skipLabel,
+  autoFocusPrimary,
+  className,
+}: MainProps) => {
   const ctx = useContext();
   const isFinished = ctx.useIsFinished();
   const outcome = ctx.useOutcome();
+  const exitHref = ctx.useExitHref();
   const isLastStep = ctx.useIsLastStep();
   const finish = useEffectEvent(onFinish);
 
@@ -28,9 +40,10 @@ const Content = ({ steps, onFinish, skipLabel, className }: MainProps) => {
 
   useEffect(() => {
     if (isFinished && outcome) {
-      finish(outcome);
+      if (exitHref) finish(outcome, exitHref);
+      else finish(outcome);
     }
-  }, [isFinished, outcome]);
+  }, [isFinished, outcome, exitHref]);
 
   // Arrows page through the steps; finishing stays an explicit click.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -48,7 +61,7 @@ const Content = ({ steps, onFinish, skipLabel, className }: MainProps) => {
       onKeyDown={onKeyDown}
       className={cn('flex flex-1 flex-col justify-between', className)}
     >
-      <Router skipLabel={skipLabel} />
+      <Router skipLabel={skipLabel} autoFocusPrimary={autoFocusPrimary} />
     </div>
   );
 };

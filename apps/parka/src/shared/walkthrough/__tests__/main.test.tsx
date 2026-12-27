@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Main } from '../presentation/main';
@@ -96,5 +97,160 @@ describe('Shared walkthrough works when', () => {
     expect(
       screen.queryByRole('button', { name: 'Pomiń' }),
     ).not.toBeInTheDocument();
+  });
+});
+
+const mounts = { count: 0 };
+const Scene = () => {
+  useEffect(() => {
+    mounts.count++;
+  }, []);
+  return <svg />;
+};
+
+const tour: WalkthroughStep[] = [
+  {
+    id: 1 as WalkthroughStepId,
+    illustration: Scene,
+    title: 'Hello',
+    body: 'Start here',
+    cta: 'Next',
+    group: 'Start',
+    tryHref: '/app/dashboard/',
+  },
+  {
+    id: 2 as WalkthroughStepId,
+    illustration: Scene,
+    title: 'Expenses',
+    body: 'Add one',
+    cta: 'Next',
+    group: 'Money',
+  },
+  {
+    id: 3 as WalkthroughStepId,
+    illustration: Scene,
+    title: 'Limits',
+    body: 'Set one',
+    cta: 'Next',
+    group: 'Money',
+    tryHref: '/app/',
+  },
+  {
+    id: 4 as WalkthroughStepId,
+    illustration: Scene,
+    title: 'Tasks',
+    body: 'Plan them',
+    cta: 'Done',
+    group: 'Time',
+  },
+];
+
+const reduceMotion = (reduce: boolean) =>
+  vi.stubGlobal(
+    'matchMedia',
+    (query: string) =>
+      ({
+        matches: reduce && query.includes('reduce'),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+
+describe('Grouped walkthrough works when', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mounts.count = 0;
+  });
+
+  it('jumps to the first step of a chapter', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Time' }));
+
+    screen.getByRole('heading', { name: 'Tasks' });
+    expect(screen.getByRole('button', { name: 'Time' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('jumps to a step of the chapter by its dot', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Money' }));
+
+    await user.click(screen.getByRole('button', { name: 'Limits' }));
+
+    screen.getByRole('heading', { name: 'Limits' });
+    screen.getByRole('list', { name: 'Krok 3 z 4' });
+  });
+
+  it('pauses the scene and plays it again on the next step', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Wstrzymaj animację' }),
+    );
+    screen.getByRole('button', { name: 'Wznów animację' });
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    screen.getByRole('button', { name: 'Wstrzymaj animację' });
+  });
+
+  it('replays the scene from its start', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+    const before = mounts.count;
+
+    await user.click(screen.getByRole('button', { name: 'Odtwórz ponownie' }));
+
+    expect(mounts.count).toBe(before + 1);
+    screen.getByRole('heading', { name: 'Hello' });
+  });
+
+  it('ends as completed and names the feature to open with "Spróbuj"', async () => {
+    const user = userEvent.setup();
+    const onFinish = vi.fn();
+    render(<Main steps={tour} onFinish={onFinish} />);
+
+    await user.click(screen.getByRole('button', { name: 'Spróbuj: Hello' }));
+
+    expect(onFinish).toHaveBeenCalledWith('completed', '/app/dashboard/');
+  });
+
+  it('offers no "Spróbuj" for a step without a feature to open', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(
+      screen.queryByRole('button', { name: /Spróbuj/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a still scene without pause or replay when motion is reduced', () => {
+    reduceMotion(true);
+    render(<Main steps={tour} onFinish={vi.fn()} />);
+
+    screen.getByText('Start here');
+    expect(
+      screen.queryByRole('button', { name: 'Wstrzymaj animację' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Odtwórz ponownie' }),
+    ).not.toBeInTheDocument();
+    screen.getByRole('button', { name: 'Spróbuj: Hello' });
+  });
+
+  it('focuses "next" when asked, so Enter walks it', async () => {
+    const user = userEvent.setup();
+    render(<Main steps={tour} onFinish={vi.fn()} autoFocusPrimary />);
+
+    await user.keyboard('{Enter}');
+
+    screen.getByRole('heading', { name: 'Expenses' });
   });
 });

@@ -8,6 +8,14 @@ export const WALKTHROUGH_E2E_IDS = [
   'walkthrough:prev',
   'walkthrough:skip',
   'walkthrough:title',
+  'walkthrough:scene',
+  'walkthrough:pause',
+  'walkthrough:replay',
+  'walkthrough:try',
 ] as const;
 
-export type WalkthroughE2eId = (typeof WALKTHROUGH_E2E_IDS)[number];
+export type WalkthroughDynamicE2eId =
+  `walkthrough:chapter:${string}` | `walkthrough:dot:${string | number}`;
+
+export type WalkthroughE2eId =
+  (typeof WALKTHROUGH_E2E_IDS)[number] | WalkthroughDynamicE2eId;

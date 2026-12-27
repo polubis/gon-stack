@@ -52,7 +52,12 @@ const commands = {
     await getByE2e('walkthrough:primary').click();
     await getByE2e('walkthrough:prev').click();
     await expect(getByE2e('walkthrough:title')).toHaveText('Witaj w Parce');
-    for (let step = 0; step < 6; step++)
+    await getByE2e('walkthrough:chapter:Konto').click();
+    await expect(getByE2e('walkthrough:title')).toHaveText('Powiadomienia');
+    await getByE2e('walkthrough:pause').click();
+    await getByE2e('walkthrough:replay').click();
+    // Last chapter: next until the final step closes the tour.
+    while (await getByE2e('finance-tour:dialog').isVisible())
       await getByE2e('walkthrough:primary').click();
     await expect(getByE2e('finance-tour:dialog')).toBeHidden();
   },

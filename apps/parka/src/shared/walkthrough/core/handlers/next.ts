@@ -1,5 +1,5 @@
 import { tap } from 'rxjs';
-import type { Store } from '../store';
+import { showStep, type Store } from '../store';
 import type { Bus } from '../bus';
 
 export const next = (store: Store, { ofType }: Bus) =>
@@ -10,6 +10,6 @@ export const next = (store: Store, { ofType }: Bus) =>
         return;
       }
 
-      store.$activeStepIndex.set(store.$activeStepIndex.get() + 1);
+      showStep(store, store.$activeStepIndex.get() + 1);
     }),
   );
