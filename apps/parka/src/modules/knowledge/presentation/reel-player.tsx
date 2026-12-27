@@ -288,8 +288,9 @@ export const ReelPlayer = ({
   };
 
   const seen = own?.filter((r) => r.done).length ?? 0;
+  // The end screen says how it went itself: the header must not repeat it.
   const place = complete
-    ? 'Lekcja ukończona'
+    ? 'Podsumowanie'
     : index !== null && total > 0
       ? `Rolka ${index + 1} z ${total}`
       : index !== null
@@ -297,6 +298,11 @@ export const ReelPlayer = ({
         : '';
   // The counter under the reel; the header stays short, it has little room.
   const status = reel && setProgress ? `${place} · przeczytane ${seen}` : place;
+  const announced = !complete
+    ? status
+    : setProgress && seen >= total
+      ? 'Lekcja ukończona'
+      : 'Koniec rolek';
 
   const copyReel = async () => {
     if (!reel || !notify) return;
@@ -444,7 +450,7 @@ export const ReelPlayer = ({
           </header>
 
           <p aria-live="polite" className="sr-only">
-            {status}
+            {announced}
           </p>
 
           <section
@@ -510,7 +516,6 @@ export const ReelPlayer = ({
                   <LessonEnd
                     lessons={lessons}
                     lessonId={viewedId}
-                    title={viewed.title}
                     total={total}
                     seen={setProgress ? seen : null}
                     prev={prev}
@@ -581,13 +586,15 @@ export const ReelPlayer = ({
               </button>
               <button
                 type="button"
-                aria-label={`Przejdź do rolki (${status})`}
+                aria-label={
+                  complete ? undefined : `Przejdź do rolki (${status})`
+                }
                 data-e2e="knowledge:viewer-jump"
                 disabled={index === null || total === 0}
                 onClick={() => openModal(picker)}
                 className="min-h-11 min-w-0 text-balance rounded-full px-2 text-sm font-medium tabular-nums text-ink-soft transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-30"
               >
-                {status}
+                {complete ? 'Przejdź do rolki' : status}
               </button>
               <button
                 type="button"
