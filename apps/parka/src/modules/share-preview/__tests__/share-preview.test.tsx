@@ -108,9 +108,7 @@ describe('public preview of a shared link', () => {
       }),
     ).toBeVisible();
     expect(
-      within(screen.getByRole('group', { name: 'Katalog' })).getByText(
-        'Bazy danych',
-      ),
+      screen.getByRole('button', { name: 'Wybierz katalog: Bazy danych' }),
     ).toBeVisible();
     expect(screen.getByText('Joiny')).toBeVisible();
     expect(screen.getByText('Indeksy')).toBeVisible();

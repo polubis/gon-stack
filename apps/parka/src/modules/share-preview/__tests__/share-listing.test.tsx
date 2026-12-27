@@ -135,7 +135,7 @@ describe('listing of a shared link', () => {
     expect(rowNames()).toHaveLength(2);
   });
 
-  it('shows the only catalog as plain text and leaves it out of the filters', async () => {
+  it('keeps the controls of the only catalog disabled, in the list and the filters', async () => {
     server.use(
       http.post('/api/share/open/', () =>
         HttpResponse.json({
@@ -155,16 +155,20 @@ describe('listing of a shared link', () => {
     render(<Main />);
     await shown();
 
-    const catalog = screen.getByRole('group', { name: 'Katalog' });
-    expect(within(catalog).getByText('SQL')).toBeVisible();
-    expect(within(catalog).queryByRole('button')).toBeNull();
+    const expectDisabled = (name: string) => {
+      const group = within(screen.getByRole('group', { name }));
+      for (const label of [
+        'Poprzedni katalog',
+        'Wybierz katalog: SQL',
+        'Następny katalog',
+      ])
+        expect(group.getByRole('button', { name: label })).toBeDisabled();
+    };
+    expectDisabled('Katalog');
 
     await user.click(screen.getByRole('button', { name: 'Filtry' }));
 
-    const panel = screen.getByRole('dialog', { name: 'Filtry i sortowanie' });
-    expect(
-      within(panel).queryByRole('group', { name: 'Katalog filtrów' }),
-    ).toBeNull();
+    expectDisabled('Katalog filtrów');
   });
 
   it('keeps the picker in the filters when there are two catalogs', async () => {

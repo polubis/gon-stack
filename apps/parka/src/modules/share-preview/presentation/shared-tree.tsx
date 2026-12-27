@@ -220,11 +220,7 @@ export const SharedTree = ({ tree }: { tree: Tree }) => {
           onChange={setFilters}
           shown={listed.length}
           sorts={SHARE_SORTS}
-          picker={
-            catalogs.length > 1 ? (
-              <CatalogField>{picker(true)}</CatalogField>
-            ) : null
-          }
+          picker={<CatalogField>{picker(true)}</CatalogField>}
         />
       ) : null}
       {stack.includes(TOPICS_MODAL) ? (
