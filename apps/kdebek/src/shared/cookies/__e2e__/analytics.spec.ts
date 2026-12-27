@@ -97,10 +97,9 @@ const commands = {
 
 describe('cloudflare web analytics consent gating', () => {
   test('does not request the beacon before any consent decision', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -110,10 +109,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('loads and requests the beacon after accepting all cookies', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -125,10 +123,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('loads the beacon when the performance category is opted into via preferences', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -141,10 +138,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('never loads the beacon when only the necessary category is saved', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -156,10 +152,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('never loads the beacon after rejecting all cookies from the banner', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -171,10 +166,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('asks again and does not load the beacon when the stored consent is older than 12 months', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['i have an expired cookie consent'],
       ['im on the home page'],
@@ -185,10 +179,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('stops the beacon after performance consent is withdrawn', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['im on the home page'],
       ['the cookie banner should be visible'],
@@ -206,10 +199,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('loads the beacon on return visits when performance consent was already granted', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['i have already accepted all cookies'],
       ['im on the home page'],
@@ -220,10 +212,9 @@ describe('cloudflare web analytics consent gating', () => {
   });
 
   test('does not load the beacon on return visits when performance consent was declined', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i intercept the analytics beacon'],
       ['i have declined optional cookies'],
       ['im on the home page'],

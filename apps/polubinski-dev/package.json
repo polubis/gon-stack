@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "build:e2e": "astro build --mode e2e",
-    "check-types": "astro check",
+    "check-types": "tsc -p tsconfig.astro.json --noEmit --runExternalCode",
     "preview": "astro build && wrangler dev",
     "astro": "astro",
     "deploy": "astro build && wrangler deploy",
@@ -19,10 +19,10 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:report": "playwright show-report",
-    "test:e2e:update-snapshots": "playwright test --update-snapshots"
+    "test:e2e:update-snapshots": "playwright test --update-snapshots",
+    "sync": "astro sync"
   },
   "dependencies": {
-    "@astrojs/check": "catalog:",
     "@astrojs/cloudflare": "catalog:",
     "@astrojs/react": "catalog:",
     "@astrojs/sitemap": "catalog:",
@@ -42,6 +42,7 @@
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {
+    "@astrojs/ts-content-mapper": "catalog:",
     "@playwright/test": "catalog:",
     "@repo/astro-config": "workspace:*",
     "@repo/oxlint-config": "workspace:*",
@@ -56,6 +57,7 @@
     "msw": "catalog:",
     "oxlint": "catalog:",
     "sharp": "catalog:",
+    "typescript": "catalog:",
     "vite-tsconfig-paths": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

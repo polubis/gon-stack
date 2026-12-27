@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
+import type { E2eId } from '@/__e2e__/selectors';
 import { APP_ROUTER } from '@/shared/router/routes';
 
 /**
@@ -69,7 +70,7 @@ const stubTime = (page: Page) =>
 
 const openForm = async (
   page: Page,
-  getByE2e: (id: string) => ReturnType<Page['locator']>,
+  getByE2e: (id: E2eId) => ReturnType<Page['locator']>,
 ) => {
   await page.addInitScript(fakeSpeech);
   await signInAsTestUser(page);

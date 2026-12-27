@@ -48,6 +48,7 @@
     "husky": "catalog:",
     "lint-staged": "catalog:",
     "npm-check-updates": "catalog:",
+    "oxlint-tsgolint": "catalog:",
     "prettier": "catalog:",
     "prettier-plugin-tailwindcss": "catalog:",
     "turbo": "catalog:"

@@ -19,8 +19,9 @@ export const Main = () => {
 
     const form = event.currentTarget;
     const data = new FormData(form);
-    const password = String(data.get('password') ?? '');
-    const confirmPassword = String(data.get('confirmPassword') ?? '');
+    const password = (data.get('password') as string | null) ?? '';
+    const confirmPassword =
+      (data.get('confirmPassword') as string | null) ?? '';
     const agreedToTerms = data.get('agreeToTerms') === 'on';
 
     if (password !== confirmPassword) {

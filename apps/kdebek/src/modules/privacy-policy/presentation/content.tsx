@@ -33,7 +33,11 @@ export const Content = () => (
         <div className="mt-3 space-y-3">
           {section.paragraphs.map((paragraph) => (
             <p
-              key={typeof paragraph === 'string' ? paragraph : paragraph.join()}
+              key={
+                typeof paragraph === 'string'
+                  ? paragraph
+                  : JSON.stringify(paragraph)
+              }
               className="text-sm leading-relaxed text-ink-light"
             >
               <Paragraph parts={paragraph} />

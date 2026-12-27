@@ -88,9 +88,13 @@ describe('saved confirmation', () => {
     visit();
     fireEvent.click(button('Accept all'));
 
-    act(() => vi.advanceTimersByTime(4999));
+    act(() => {
+      vi.advanceTimersByTime(4999);
+    });
     expect(screen.getByRole('status')).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1));
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });

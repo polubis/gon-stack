@@ -71,6 +71,8 @@ export const SliderRoot = ({
   max = 100,
   value,
   defaultValue,
+  // Radix passes a plain callback prop, no `this`.
+  // oxlint-disable-next-line typescript/unbound-method
   onValueChange,
   ...props
 }: SliderRootCompoundProps) => {

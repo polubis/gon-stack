@@ -102,10 +102,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     } satisfies CommandRegistry<Ctx>;
 
     test('home page with accepted consent matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],
@@ -118,10 +117,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     });
 
     test('home page with cookie banner matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['im on the home page'],
@@ -133,10 +131,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     });
 
     test('home page with cookie preferences matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['im on the home page'],
@@ -151,11 +148,8 @@ for (const [name, viewport] of Object.entries(viewports)) {
       );
     });
 
-    test('footer with policy link matches visual baseline', async ({
-      page,
-      getByE2e,
-    }) => {
-      await interpreter(commands, { page, getByE2e })(
+    test('footer with policy link matches visual baseline', async ({ e2e }) => {
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],
@@ -168,10 +162,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     });
 
     test('home page with expanded faq matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],
@@ -185,10 +178,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     });
 
     test('home page with open plan select matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],
@@ -205,10 +197,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
 
     if (viewport.width < 1024) {
       test('home page with open mobile menu matches visual baseline', async ({
-        page,
-        getByE2e,
+        e2e,
       }) => {
-        await interpreter(commands, { page, getByE2e })(
+        await interpreter(commands, e2e)(
           ['i freeze time'],
           ['i seed randomness'],
           ['i have already accepted cookies'],

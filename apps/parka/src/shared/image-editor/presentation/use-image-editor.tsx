@@ -30,7 +30,7 @@ export const useImageEditor = (
 
   return {
     select: (picked) => {
-      validateAvatarFile(picked).then((reason) => {
+      void validateAvatarFile(picked).then((reason) => {
         if (reason) return onDone(picked);
         setFile(picked);
         openModal(modal);

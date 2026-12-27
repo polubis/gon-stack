@@ -253,7 +253,7 @@ export const useApi: UseApi = <TData>(
     if (!enabled) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    callHandler();
+    void callHandler();
 
     return () => {
       abortController.current?.abort();

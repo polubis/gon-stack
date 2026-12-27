@@ -174,12 +174,19 @@ type PublicEventKeys<TEvents> = {
   [K in keyof TEvents]: IsPublicEvent<TEvents[K]> extends true ? K : never;
 }[keyof TEvents];
 
-/** Public events only, reduced to their handler function type. */
+/** Public dispatch wraps the handler, so it is always async. */
+type Dispatcher<THandler> = THandler extends (
+  ...args: infer TArgs
+) => infer TReturn
+  ? (...args: TArgs) => Promise<Awaited<TReturn>>
+  : never;
+
+/** Public events only, as their dispatch function type. */
 type PublicEvents<
   TState extends Record<string, unknown>,
   TEvents extends Record<string, EventEntry<TState, any[]>>,
 > = {
-  [K in PublicEventKeys<TEvents>]: EventHandler<TEvents[K]>;
+  [K in PublicEventKeys<TEvents>]: Dispatcher<EventHandler<TEvents[K]>>;
 };
 
 /**

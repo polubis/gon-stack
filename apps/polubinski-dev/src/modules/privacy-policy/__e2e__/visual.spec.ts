@@ -48,11 +48,8 @@ for (const [name, viewport] of Object.entries(viewports)) {
           ),
     } satisfies CommandRegistry<Ctx>;
 
-    test('privacy policy page matches visual baseline', async ({
-      page,
-      getByE2e,
-    }) => {
-      await interpreter(commands, { page, getByE2e })(
+    test('privacy policy page matches visual baseline', async ({ e2e }) => {
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],
@@ -66,10 +63,9 @@ for (const [name, viewport] of Object.entries(viewports)) {
     });
 
     test('privacy policy with reopened cookie preferences matches visual baseline', async ({
-      page,
-      getByE2e,
+      e2e,
     }) => {
-      await interpreter(commands, { page, getByE2e })(
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i seed randomness'],
         ['i have already accepted cookies'],

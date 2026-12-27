@@ -53,11 +53,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('cookie consent', () => {
-  test('remembers the choice on other pages and reloads', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('remembers the choice on other pages and reloads', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im a first time visitor'],
       ['i accept all cookies'],
       ['i reload the page'],
@@ -67,11 +64,8 @@ describe('cookie consent', () => {
     );
   });
 
-  test('keeps the chosen categories after a reload', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('keeps the chosen categories after a reload', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im a first time visitor'],
       ['i open cookie preferences'],
       ['i switch on', 'Analytics'],
@@ -84,10 +78,9 @@ describe('cookie consent', () => {
   });
 
   test('keeps keyboard focus in an accessible dialog until escape', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im a first time visitor'],
       ['i open cookie preferences'],
       ['the preferences should be open'],

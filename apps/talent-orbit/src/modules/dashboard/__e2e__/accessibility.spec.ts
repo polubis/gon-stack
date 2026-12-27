@@ -13,8 +13,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('dashboard page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the dashboard page'],
       ['the dashboard root should be visible'],
       ['it should have no wcag violations'],

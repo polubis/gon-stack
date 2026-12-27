@@ -3,8 +3,6 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 
-const { describe, use } = test;
-
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
     seedDeclinedConsent(page),
@@ -46,9 +44,9 @@ const commands = {
     expect(getByE2e('home:nav-menu-mobile')).toBeVisible(),
 } satisfies CommandRegistry<Ctx>;
 
-describe('home page navigation', () => {
-  describe('on a desktop', () => {
-    use({ viewport: { width: 1440, height: 900 } });
+test.describe('home page navigation', () => {
+  test.describe('on a desktop', () => {
+    test.use({ viewport: { width: 1440, height: 900 } });
 
     test('top menu takes visitor to each section', async ({ e2e }) => {
       await interpreter(commands, e2e)(
@@ -86,8 +84,8 @@ describe('home page navigation', () => {
     });
   });
 
-  describe('on a phone', () => {
-    use({ viewport: { width: 375, height: 812 } });
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 375, height: 812 } });
 
     test('menu opens and closes by keyboard', async ({ e2e }) => {
       await interpreter(commands, e2e)(

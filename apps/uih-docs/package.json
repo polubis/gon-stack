@@ -7,12 +7,12 @@
     "lint": "oxlint --deny-warnings",
     "dev": "astro dev",
     "build": "astro build",
-    "check-types": "astro check",
+    "check-types": "tsc -p tsconfig.astro.json --noEmit --runExternalCode",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "sync": "astro sync"
   },
   "dependencies": {
-    "@astrojs/check": "catalog:",
     "@astrojs/mdx": "catalog:",
     "@astrojs/react": "catalog:",
     "@repo/uih": "workspace:*",
@@ -27,7 +27,9 @@
     "typescript": "catalog:"
   },
   "devDependencies": {
+    "@astrojs/ts-content-mapper": "catalog:",
     "@repo/oxlint-config": "workspace:*",
-    "oxlint": "catalog:"
+    "oxlint": "catalog:",
+    "typescript": "catalog:"
   }
 }

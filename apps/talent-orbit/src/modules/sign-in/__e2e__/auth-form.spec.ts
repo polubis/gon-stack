@@ -47,8 +47,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('sign in form', () => {
-  test('wires fields to the login api', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('wires fields to the login api', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign in page'],
       ['the sign in form should post to login api'],
       ['the sign in form should use post method'],
@@ -57,15 +57,15 @@ describe('sign in form', () => {
     );
   });
 
-  test('supports password visibility toggle', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('supports password visibility toggle', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign in page'],
       ['toggling password visibility reveals the password'],
     );
   });
 
-  test('sso form posts google provider', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('sso form posts google provider', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign in page'],
       ['the sso button should submit google provider'],
     );

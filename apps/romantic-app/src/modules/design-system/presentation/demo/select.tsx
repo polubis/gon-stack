@@ -12,7 +12,9 @@ export const SelectDemo = () => {
   const handleSubmit: SubmitEventHandler<HTMLFormElement> = (e) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    setFormResult(`Destination: ${data.get('destination') ?? '—'}`);
+    setFormResult(
+      `Destination: ${(data.get('destination') as string | null) ?? '—'}`,
+    );
   };
 
   return (

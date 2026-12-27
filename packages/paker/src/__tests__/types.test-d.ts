@@ -55,7 +55,7 @@ describe('types', () => {
       name: string;
     }>();
     // @ts-expect-error unknown key
-    void s.nope$;
+    expectTypeOf(s.nope$).toBeUnknown();
   });
 
   it('types action args and async result', () => {

@@ -99,9 +99,13 @@ describe('task status menu', () => {
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.pointerDown(item, { button: 0 });
-    act(() => vi.advanceTimersByTime(1400));
+    act(() => {
+      vi.advanceTimersByTime(1400);
+    });
     expect(backend.writes()).toHaveLength(0);
-    act(() => vi.advanceTimersByTime(200));
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
     fireEvent.pointerUp(item);
     fireEvent.click(item, { detail: 1 });
     vi.useRealTimers();
@@ -124,7 +128,9 @@ describe('task status menu', () => {
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.keyDown(item, { key: 'Enter' });
-    act(() => vi.advanceTimersByTime(1600));
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
     fireEvent.keyUp(item, { key: 'Enter' });
     vi.useRealTimers();
 
@@ -142,10 +148,14 @@ describe('task status menu', () => {
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.pointerDown(item, { button: 0 });
-    act(() => vi.advanceTimersByTime(500));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     fireEvent.pointerUp(item);
     fireEvent.click(item, { detail: 1 });
-    act(() => vi.advanceTimersByTime(2000));
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     vi.useRealTimers();
 
     expect(await screen.findAllByRole('menuitemradio')).toHaveLength(3);
