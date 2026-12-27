@@ -3,11 +3,15 @@ import {
   ChevronRight,
   CheckCheck,
   CircleCheck,
+  Film,
+  Flag,
   FolderTree,
   RotateCcw,
 } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
+import { countLabel, plural } from '@/shared/i18n/plural';
 import { Button } from '@/shared/ui/controls';
+import { Ring } from '@/shared/ui/ring';
 import { lessonsAround, type OutlineLesson } from '../domain/lessons';
 import type { TopicId } from '../domain/models';
 
@@ -52,8 +56,10 @@ const Row = ({
         )}
       >
         {done ? <CircleCheck className="size-4" aria-hidden="true" /> : null}
-        {tracked && doneCount > 0 ? `${doneCount} z ` : null}
-        {reelCount} rolek
+        {tracked && doneCount > 0
+          ? // After "z" the noun is in the genitive: "1 z 1 rolki", "1 z 3 rolek".
+            `${doneCount} z ${reelCount} ${reelCount === 1 ? 'rolki' : 'rolek'}`
+          : countLabel(reelCount, ['rolka', 'rolki', 'rolek'])}
       </span>
     </>
   );
@@ -62,7 +68,10 @@ const Row = ({
   return (
     <li>
       {mark === 'current' ? (
-        <div aria-current="step" className={cn(card, 'border-brand bg-card')}>
+        <div
+          aria-current="step"
+          className={cn(card, 'border-2 border-brand bg-brand-softer')}
+        >
           {content}
         </div>
       ) : (
@@ -85,6 +94,64 @@ const Row = ({
   );
 };
 
+/** How the lesson went: one block with the verdict and, when kept, the progress. */
+const Summary = ({
+  total,
+  seen,
+  last,
+}: {
+  total: number;
+  seen: number | null;
+  /** No lesson follows this one. */
+  last: boolean;
+}) => {
+  const done = seen !== null && seen >= total;
+  const left = seen === null ? 0 : total - seen;
+  return (
+    <div
+      className={cn(
+        'flex w-full flex-col items-center gap-3 rounded-2xl border px-4 py-5',
+        done ? 'border-brand bg-brand-softer' : 'border-line bg-card',
+      )}
+    >
+      {seen === null ? (
+        <span className="grid size-28 place-items-center rounded-full bg-hover">
+          <Film className="size-10 text-ink-soft" aria-hidden="true" />
+        </span>
+      ) : (
+        <Ring
+          pct={(seen / total) * 100}
+          label={`Przeczytane: ${seen} z ${total}`}
+          className="size-28"
+        >
+          <span className="flex flex-col items-center">
+            {done ? (
+              <CircleCheck className="size-7 text-brand" aria-hidden="true" />
+            ) : null}
+            {seen} z {total}
+          </span>
+        </Ring>
+      )}
+      <h2 className="text-xl font-semibold">
+        {done ? 'Lekcja ukończona' : 'Koniec rolek'}
+      </h2>
+      <p className="text-sm text-ink-soft">
+        {seen === null
+          ? `Ta lekcja ma ${countLabel(total, ['rolkę', 'rolki', 'rolek'])}.`
+          : done
+            ? 'Cała lekcja za Tobą.'
+            : `${plural(left, ['Została', 'Zostały', 'Zostało'])} ${countLabel(left, ['rolka', 'rolki', 'rolek'])} do przeczytania.`}
+      </p>
+      {last ? (
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Flag className="size-4 shrink-0 text-brand" aria-hidden="true" />
+          To była ostatnia lekcja w planie.
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
 /**
  * Screen after the last reel: on to the previous or next lesson, and the
  * lessons around this one, grouped by catalog like a shared link shows them.
@@ -92,7 +159,6 @@ const Row = ({
 export const LessonEnd = ({
   lessons,
   lessonId,
-  title,
   total,
   seen,
   prev,
@@ -103,7 +169,6 @@ export const LessonEnd = ({
 }: {
   lessons: readonly OutlineLesson[];
   lessonId: TopicId;
-  title: string;
   total: number;
   /** Finished reels; `null` = no progress is kept. */
   seen: number | null;
@@ -122,57 +187,78 @@ export const LessonEnd = ({
         : id === prev?.id
           ? 'prev'
           : null;
+  const unread = onCompleteAll !== undefined;
+  // One primary action: mark all while something is unread, otherwise move on.
+  // Secondaries share a row while unread, so marking all does not move the list.
+  const secondary = [
+    prev ? (
+      <Button
+        key="prev"
+        variant="ghost"
+        className="px-2 py-2.5"
+        data-e2e="knowledge:viewer-prev-lesson-cta"
+        onClick={() => onGo(prev)}
+      >
+        <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
+        Poprzednia lekcja
+      </Button>
+    ) : null,
+    unread && next ? (
+      <Button
+        key="next"
+        variant="ghost"
+        className="px-2 py-2.5"
+        data-e2e="knowledge:viewer-next-lesson-cta"
+        onClick={() => onGo(next)}
+      >
+        Następna lekcja
+        <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+      </Button>
+    ) : null,
+    <Button
+      key="repeat"
+      variant="ghost"
+      className="px-2 py-2.5"
+      onClick={onRepeat}
+    >
+      <RotateCcw className="size-4 shrink-0" aria-hidden="true" />
+      Powtórz lekcję
+    </Button>,
+  ].filter((button) => button !== null);
   return (
-    <div className="my-auto flex w-full flex-col items-center gap-3 text-center">
-      <CircleCheck className="size-14 shrink-0 text-brand" aria-hidden="true" />
-      <h2 className="text-xl font-semibold">Lekcja ukończona</h2>
-      <p className="text-sm text-ink-soft">
-        {seen === null
-          ? `${title}: ${total} rolek.`
-          : `${title}: ${seen} z ${total} rolek.`}
-      </p>
+    <div className="my-auto flex w-full animate-rise flex-col items-center gap-3 text-center motion-reduce:animate-none">
+      <Summary total={total} seen={seen} last={next === null} />
       {onCompleteAll ? (
         <Button
-          variant="ghost"
+          key="complete-all"
           className="py-2.5"
           data-e2e="knowledge:viewer-complete-all"
           onClick={onCompleteAll}
         >
-          <CheckCheck className="size-4" aria-hidden="true" />
+          <CheckCheck className="size-4 shrink-0" aria-hidden="true" />
           Oznacz wszystkie jako przeczytane
         </Button>
+      ) : next ? (
+        <Button
+          key="next-primary"
+          className="py-2.5"
+          data-e2e="knowledge:viewer-next-lesson-cta"
+          onClick={() => onGo(next)}
+        >
+          Następna lekcja
+          <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+        </Button>
       ) : null}
-      <div className="flex w-full gap-2">
-        {prev ? (
-          <Button
-            variant="ghost"
-            className="flex-1 px-2 py-2.5"
-            data-e2e="knowledge:viewer-prev-lesson-cta"
-            onClick={() => onGo(prev)}
-          >
-            <ChevronLeft className="size-4 shrink-0" aria-hidden="true" />
-            Poprzednia lekcja
-          </Button>
-        ) : null}
-        {next ? (
-          <Button
-            className="flex-1 px-2 py-2.5"
-            data-e2e="knowledge:viewer-next-lesson-cta"
-            onClick={() => onGo(next)}
-          >
-            Następna lekcja
-            <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-          </Button>
-        ) : null}
+      <div
+        className={cn(
+          'grid w-full gap-2',
+          unread &&
+            'grid-cols-2 [&>:only-child]:col-span-2 [&>:nth-child(3)]:col-span-2 max-[30rem]:*:gap-1 max-[30rem]:*:px-1 max-[30rem]:*:py-3 max-[30rem]:*:text-xs',
+        )}
+      >
+        {secondary}
       </div>
-      {next ? null : (
-        <p className="text-sm font-medium">To była ostatnia lekcja.</p>
-      )}
-      <Button variant="ghost" className="w-auto px-4 py-2" onClick={onRepeat}>
-        <RotateCcw className="size-4" aria-hidden="true" />
-        Powtórz lekcję
-      </Button>
-      <div className="mt-3 flex w-full flex-col gap-5 text-left">
+      <div className="mt-3 flex w-full flex-col gap-5 border-t border-line pt-5 text-left">
         {lessonsAround(lessons, lessonId).map((catalog) => (
           <section
             key={catalog.id}

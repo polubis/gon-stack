@@ -142,7 +142,7 @@ const commands = {
   'i open the next lesson from the end screen': async ({ page, getByE2e }) => {
     const status = getByE2e('knowledge:viewer-status');
     for (let i = 0; i < 20; i++) {
-      if ((await status.textContent()) === 'Lekcja ukończona') break;
+      if ((await status.textContent()) === 'Podsumowanie') break;
       await page.keyboard.press('ArrowRight');
       await page.waitForTimeout(80);
     }
@@ -162,7 +162,7 @@ const commands = {
     await getByE2ePrefix('knowledge:reel-jump-item:').last().click();
     await getByE2e('knowledge:viewer-complete-all').click();
     await expect(getByE2e('knowledge:viewer-complete')).toHaveText(
-      /: (\d+) z \1 rolek\./,
+      /Cała lekcja za Tobą\./,
     );
     await expect(getByE2e('knowledge:viewer-complete-all')).toBeHidden();
   },

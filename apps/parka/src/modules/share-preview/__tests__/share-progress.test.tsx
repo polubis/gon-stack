@@ -187,7 +187,9 @@ describe('finished reels in a shared link', () => {
       }),
     );
 
-    expect(within(player).getByText('Joiny: 2 z 2 rolek.')).toBeVisible();
+    expect(
+      within(player).getByRole('heading', { name: 'Lekcja ukończona' }),
+    ).toBeVisible();
     await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
   });
 

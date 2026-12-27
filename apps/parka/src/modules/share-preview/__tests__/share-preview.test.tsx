@@ -174,10 +174,12 @@ describe('public preview of a shared link', () => {
     player.focus();
     await user.keyboard('{ArrowRight}{ArrowRight}');
     expect(
-      within(player).getByRole('heading', { name: 'Lekcja ukończona' }),
+      within(player).getByRole('heading', { name: 'Koniec rolek' }),
     ).toBeVisible();
     // The only lesson with reels: nothing follows it.
-    expect(within(player).getByText('To była ostatnia lekcja.')).toBeVisible();
+    expect(
+      within(player).getByText('To była ostatnia lekcja w planie.'),
+    ).toBeVisible();
   });
 
   it('is read only: no progress to reset and nothing sent while reading', async () => {

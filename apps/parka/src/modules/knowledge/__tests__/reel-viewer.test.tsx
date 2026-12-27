@@ -178,7 +178,7 @@ describe('reel viewer', () => {
     await expectStatus('Rolka 2 z 3');
   });
 
-  it('ends with a completed lesson and goes on to the next lesson', async () => {
+  it('ends the reels of an unread lesson and goes on to the next lesson', async () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge(VIEWER);
@@ -188,7 +188,7 @@ describe('reel viewer', () => {
     await screen.findByText('Trzecia');
     await user.keyboard('{ArrowRight}');
     expect(
-      await screen.findByRole('heading', { name: 'Lekcja ukończona' }),
+      await screen.findByRole('heading', { name: 'Koniec rolek' }),
     ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Następna lekcja' }));
@@ -485,12 +485,12 @@ describe('reel viewer', () => {
     const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
 
     await user.keyboard('{ArrowRight}{ArrowRight}');
-    await screen.findByRole('heading', { name: 'Lekcja ukończona' });
+    await screen.findByRole('heading', { name: 'Koniec rolek' });
 
     expect(segments(dialog)).toEqual(['read', 'unread', 'unread']);
     expect(
       screen.getByRole('button', {
-        name: 'Przejdź do rolki (Lekcja ukończona)',
+        name: 'Przejdź do rolki',
       }),
     ).toBeVisible();
   });
@@ -536,7 +536,7 @@ describe('reel viewer', () => {
     renderKnowledge(VIEWER);
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-    await screen.findByRole('heading', { name: 'Lekcja ukończona' });
+    await screen.findByRole('heading', { name: 'Koniec rolek' });
 
     await user.click(
       screen.getByRole('button', { name: 'Resetuj postęp lekcji' }),
@@ -584,7 +584,7 @@ describe('reel viewer', () => {
     renderKnowledge(VIEWER);
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-    await screen.findByRole('heading', { name: 'Lekcja ukończona' });
+    await screen.findByRole('heading', { name: 'Koniec rolek' });
 
     expect(screen.getByRole('button', { name: 'Kopiuj rolkę' })).toBeDisabled();
   });
@@ -604,7 +604,9 @@ describe('reel viewer', () => {
     expect(
       await screen.findByRole('heading', { name: 'Lekcja ukończona' }),
     ).toBeVisible();
-    expect(screen.getByText('Phrasal verbs: 3 z 3 rolek.')).toBeVisible();
+    expect(screen.getByText('Cała lekcja za Tobą.')).toBeVisible();
+    // Said once: the header does not repeat the heading.
+    await expectStatus('Podsumowanie');
     expect(screen.queryByRole('button', markAll)).toBeNull();
     await waitFor(() =>
       expect(backend.state.reels.filter((r) => r.done)).toHaveLength(3),
@@ -617,7 +619,7 @@ describe('reel viewer', () => {
     renderKnowledge(VIEWER);
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
-    await screen.findByText('Phrasal verbs: 0 z 3 rolek.');
+    await screen.findByText('Zostały 3 rolki do przeczytania.');
     backend.state.failWrites = true;
 
     await user.click(
@@ -627,7 +629,7 @@ describe('reel viewer', () => {
     expect(
       await screen.findByText('KNOWLEDGE_PROGRESS_COMPLETE_FAILED'),
     ).toBeVisible();
-    expect(screen.getByText('Phrasal verbs: 0 z 3 rolek.')).toBeVisible();
+    expect(screen.getByText('Zostały 3 rolki do przeczytania.')).toBeVisible();
   });
 
   it('shows the plan of the catalog and opens a lesson from it', async () => {
