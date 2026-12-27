@@ -23,7 +23,7 @@ const decimal = (value: number): string =>
 const percentOf = (part: number, whole: number): number =>
   whole === 0 ? 0 : (part / whole) * 100;
 
-const StatusCard = ({ stats }: { stats: KnowledgeStats }) => (
+export const StatusCard = ({ stats }: { stats: KnowledgeStats }) => (
   <Card data-e2e="knowledge:stats-status" className="space-y-4 xl:col-span-6">
     <CardTitle>Status</CardTitle>
     <Donut

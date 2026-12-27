@@ -1,4 +1,11 @@
-import type { Reel, ReelId, TopicId } from '@/modules/knowledge/domain/models';
+import type {
+  Catalog,
+  CatalogId,
+  Reel,
+  ReelId,
+  Topic,
+  TopicId,
+} from '@/modules/knowledge/domain/models';
 import type { SharedTree } from './models';
 
 /** A shared lesson in the order a visitor studies it: catalogs as served, lessons inside them. */
@@ -41,4 +48,39 @@ export const reelsOf = (
         })),
       ]),
     ),
+  );
+
+/** Shared catalogs in the shape the app's listing reads; no category is public. */
+export const catalogsOf = (tree: SharedTree): Catalog[] =>
+  tree.catalogs.map((catalog, position) => ({
+    id: catalog.id as CatalogId,
+    categoryId: null,
+    name: catalog.name,
+    description: catalog.description,
+    position,
+  }));
+
+/**
+ * Shared lessons as the app's topics, so filters, sorting and statistics are
+ * the app's own. A link says nothing about days, tags or dates: left empty.
+ */
+export const topicsOf = (
+  tree: SharedTree,
+  done: ReadonlySet<ReelId>,
+): Topic[] =>
+  tree.catalogs.flatMap((catalog) =>
+    catalog.topics.map((topic, position) => ({
+      id: topic.id as TopicId,
+      catalogId: catalog.id as CatalogId,
+      title: topic.title,
+      description: topic.description,
+      position,
+      studyDay: null,
+      inBacklog: false,
+      tagIds: [],
+      reelCount: topic.reels.length,
+      doneCount: topic.reels.filter((reel) => done.has(reel.id as ReelId))
+        .length,
+      createdAt: '',
+    })),
   );

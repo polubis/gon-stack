@@ -100,7 +100,7 @@ describe('finished reels in a shared link', () => {
   it('marks a reel finished and keeps it after the page is opened again', async () => {
     const user = userEvent.setup();
     const first = render(<Main />);
-    expect(await summary()).toHaveTextContent('Przeczytane rolki: 0 z 2');
+    expect(await summary()).toHaveTextContent('Ukończone rolki0 z 2');
 
     const player = await openLesson(user);
     const mark = await within(player).findByRole('button', {
@@ -109,13 +109,13 @@ describe('finished reels in a shared link', () => {
     await user.click(mark);
     expect(mark).toHaveAttribute('aria-pressed', 'true');
     await user.click(within(player).getByRole('button', { name: 'Zamknij' }));
-    expect(await summary()).toHaveTextContent('Przeczytane rolki: 1 z 2');
-    expect(screen.getByText('1 z 2 rolek')).toBeVisible();
+    expect(await summary()).toHaveTextContent('Ukończone rolki1 z 2');
+    expect(screen.getByText('1/2 rolek')).toBeVisible();
 
     first.unmount();
     render(<Main />);
     await waitFor(async () =>
-      expect(await summary()).toHaveTextContent('Przeczytane rolki: 1 z 2'),
+      expect(await summary()).toHaveTextContent('Ukończone rolki1 z 2'),
     );
   });
 
@@ -218,6 +218,6 @@ describe('finished reels in a shared link', () => {
     await user.click(
       within(error).getByRole('button', { name: 'Spróbuj ponownie' }),
     );
-    expect(await summary()).toHaveTextContent('Przeczytane rolki: 0 z 2');
+    expect(await summary()).toHaveTextContent('Ukończone rolki0 z 2');
   });
 });

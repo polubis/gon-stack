@@ -107,7 +107,9 @@ describe('public preview of a shared link', () => {
         name: 'Kurs SQL dla zespołu',
       }),
     ).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Bazy danych' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Wybierz katalog: Bazy danych' }),
+    ).toBeVisible();
     expect(screen.getByText('Joiny')).toBeVisible();
     expect(screen.getByText('Indeksy')).toBeVisible();
     // No navigation, no account: a public page.

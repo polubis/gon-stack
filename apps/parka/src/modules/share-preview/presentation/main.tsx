@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Clock, Eye, KeyRound, Lock } from 'lucide-react';
+import { cn } from '@repo/react-kit/cn';
 import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button, Field } from '@/shared/ui/controls';
 import { ErrorState } from '@/shared/ui/error-state';
@@ -11,7 +12,6 @@ import { ERROR_CODES } from '../configuration/constraints';
 import type { SharedTree as Tree } from '../domain/models';
 import type { View } from '../domain/view';
 import { Provider, useContext } from './context';
-import { ProgressSummary } from './progress-summary';
 import { SharedTree } from './shared-tree';
 import { SharedViewer } from './viewer';
 
@@ -22,10 +22,20 @@ const dateTime = new Intl.DateTimeFormat('pl-PL', {
   timeStyle: 'short',
 });
 
-const Frame = ({ children }: { children: React.ReactNode }) => (
+const Frame = ({
+  wide,
+  children,
+}: {
+  /** The listing takes the width of the app; messages stay narrow. */
+  wide: boolean;
+  children: React.ReactNode;
+}) => (
   <main
     data-e2e="share-preview:main"
-    className="mx-auto flex min-h-dvh w-full max-w-3xl animate-item-in flex-col gap-6 px-gutter py-8 motion-reduce:animate-none"
+    className={cn(
+      'mx-auto flex min-h-dvh w-full animate-item-in flex-col gap-4 px-gutter py-8 motion-reduce:animate-none',
+      wide ? 'max-w-7xl' : 'max-w-3xl',
+    )}
   >
     <div className="flex items-center gap-3">
       <BrandMark />
@@ -164,33 +174,39 @@ const PasswordForm = ({
 
 const Ready = ({ tree }: { tree: Tree }) => (
   <>
-    <header className="flex flex-col gap-2">
-      <h1 data-e2e="share-preview:title" className="text-2xl font-semibold">
-        {tree.name}
-      </h1>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-        {tree.remainingViews !== null ? (
-          <span
-            data-e2e="share-preview:views-left"
-            className="flex items-center gap-1"
+    <SharedTree
+      tree={tree}
+      header={
+        <header className="flex flex-col gap-2">
+          <h1
+            data-e2e="share-preview:title"
+            className="text-2xl font-semibold tracking-tight lg:text-3xl"
           >
-            <Eye className="size-4" aria-hidden="true" />
-            Pozostało wejść: {tree.remainingViews}
-          </span>
-        ) : null}
-        {tree.expiresAt ? (
-          <span
-            data-e2e="share-preview:expires"
-            className="flex items-center gap-1"
-          >
-            <Clock className="size-4" aria-hidden="true" />
-            Dostęp do {dateTime.format(new Date(tree.expiresAt))}
-          </span>
-        ) : null}
-      </div>
-    </header>
-    <ProgressSummary tree={tree} />
-    <SharedTree tree={tree} />
+            {tree.name}
+          </h1>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
+            {tree.remainingViews !== null ? (
+              <span
+                data-e2e="share-preview:views-left"
+                className="flex items-center gap-1"
+              >
+                <Eye className="size-4" aria-hidden="true" />
+                Pozostało wejść: {tree.remainingViews}
+              </span>
+            ) : null}
+            {tree.expiresAt ? (
+              <span
+                data-e2e="share-preview:expires"
+                className="flex items-center gap-1"
+              >
+                <Clock className="size-4" aria-hidden="true" />
+                Dostęp do {dateTime.format(new Date(tree.expiresAt))}
+              </span>
+            ) : null}
+          </div>
+        </header>
+      }
+    />
     <SharedViewer tree={tree} />
   </>
 );
@@ -228,7 +244,7 @@ const Screen = () => {
   const { view, retry, submitPassword, notice, dismissNotice } = useContext();
 
   return (
-    <Frame>
+    <Frame wide={view.status === 'ready'}>
       {view.status === 'loading' ? <Loading /> : null}
       {view.status === 'password' ? (
         <PasswordForm

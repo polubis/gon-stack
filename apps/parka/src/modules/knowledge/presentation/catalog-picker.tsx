@@ -5,6 +5,7 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { useTypedText } from '@/shared/ui/use-typed-text';
 import type { Catalog, CatalogId } from '../domain/models';
+import { NewBadge } from './new-badge';
 
 const STEP_BUTTON =
   'pressable grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-card text-ink shadow-card hover:bg-brand-softer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
@@ -35,6 +36,7 @@ export const CatalogPicker = ({
   onPick,
   inFilters = false,
   loading = false,
+  withNew,
 }: {
   catalogs: readonly Catalog[];
   catalog: Catalog | null;
@@ -44,7 +46,12 @@ export const CatalogPicker = ({
   inFilters?: boolean;
   /** Catalogs not read yet: a placeholder stands in for the name, never "no catalogs". */
   loading?: boolean;
+  /** Catalogs holding something new since the last visit. */
+  withNew?: ReadonlySet<CatalogId>;
 }) => {
+  const newElsewhere = catalogs.some(
+    (c) => c.id !== catalog?.id && withNew?.has(c.id),
+  );
   const typedName = useTypedText(catalog?.name ?? 'Brak katalogów');
   const { open, setOpen } = usePopoverOpen(
     inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
@@ -71,7 +78,7 @@ export const CatalogPicker = ({
               ? 'knowledge:filters-catalog-picker'
               : 'knowledge:catalog-picker'
           }
-          aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}`}
+          aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}${newElsewhere ? ', nowe w innych katalogach' : ''}`}
           aria-busy={loading}
           className="pressable flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold shadow-card hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
@@ -86,6 +93,12 @@ export const CatalogPicker = ({
               {typedName}
             </span>
           )}
+          {newElsewhere ? (
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-brand"
+            />
+          ) : null}
           <ChevronDown
             className="h-4 w-4 shrink-0 text-ink-soft"
             aria-hidden="true"
@@ -118,7 +131,8 @@ export const CatalogPicker = ({
                         'bg-brand-soft font-semibold text-brand',
                     )}
                   >
-                    <span className="truncate">{c.name}</span>
+                    <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                    {withNew?.has(c.id) ? <NewBadge /> : null}
                     {c.id === catalog?.id && (
                       <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
                     )}

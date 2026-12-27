@@ -1,6 +1,5 @@
 import {
   CalendarCheck,
-  CalendarDays,
   CheckCheck,
   Ellipsis,
   Film,
@@ -11,20 +10,19 @@ import {
 } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { cn } from '@repo/react-kit/cn';
-import { dayLabel } from '@/shared/date/date';
 import { openModal } from '@/shared/router/modal-stack';
-import { ProgressBar } from '@/shared/ui/controls';
-import { LIST_BLEED, type ListBleed } from '@/shared/ui/list-bleed';
+import { type ListBleed } from '@/shared/ui/list-bleed';
 import {
   changeProps,
   revealChange,
   type ChangePhase,
 } from '@/shared/ui/list-changes';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
-import { progressLabel, topicFill } from '../domain/learning';
+import { progressLabel } from '../domain/learning';
 import type { Topic } from '../domain/models';
 import { ITEM, moveFocus } from './add-menu';
 import { useContext } from './context';
+import { LessonRow } from './lesson-row';
 import {
   deleteModal,
   editModal,
@@ -197,44 +195,24 @@ export const TopicRow = ({
   phase?: ChangePhase;
 }) => {
   const change = changeProps(phase);
+  const { lessonNumber, isNew } = useContext();
   return (
-    <li
+    <LessonRow
       data-e2e={`knowledge:topic:${topic.id}`}
       ref={revealChange(phase)}
       aria-hidden={change['aria-hidden']}
       inert={change.inert}
-      className={cn(
-        'flex items-center gap-1 border-b border-line last:border-b-0',
-        LIST_BLEED[bleed].row,
-        change.className,
-      )}
-    >
-      <button
-        type="button"
-        disabled={topic.reelCount === 0}
-        aria-label={`${topic.title}, rolki ${progressLabel(topic)}`}
-        data-e2e={`knowledge:topic-play:${topic.id}`}
-        onClick={() => openModal(reelViewerModal(topic.id))}
-        className="flex min-w-0 flex-1 flex-col gap-1.5 py-2 text-left hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-default disabled:hover:bg-transparent"
-      >
-        <span className="break-words text-sm font-medium">{topic.title}</span>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
-          <span className="font-medium tabular-nums text-ink">
-            {progressLabel(topic)} rolek
-          </span>
-          {topic.studyDay ? (
-            <span className="inline-flex items-center gap-1">
-              <CalendarDays className="size-3" aria-hidden="true" />
-              <time dateTime={topic.studyDay}>{dayLabel(topic.studyDay)}</time>
-            </span>
-          ) : null}
-        </span>
-        <ProgressBar
-          pct={topicFill(topic) * 100}
-          label={`Postęp tematu: ${topic.title}`}
-        />
-      </button>
-      <TopicMenu topic={topic} scope={scope} />
-    </li>
+      className={change.className}
+      bleed={bleed}
+      lesson={topic}
+      number={lessonNumber(topic.id)}
+      isNew={isNew(topic)}
+      open={{
+        'aria-label': `${topic.title}, rolki ${progressLabel(topic)}`,
+        'data-e2e': `knowledge:topic-play:${topic.id}`,
+        onClick: () => openModal(reelViewerModal(topic.id)),
+      }}
+      actions={<TopicMenu topic={topic} scope={scope} />}
+    />
   );
 };

@@ -21,6 +21,7 @@ import {
 import { mutate } from '../actions/mutate';
 import { notify } from '../actions/notify';
 import { resolveId, write } from '../actions/pending';
+import { markSeen } from '../../integration/seen-storage';
 import { bumpCounts, findTopic, patchTopic } from '../actions/topics';
 import type { Bus } from '../bus';
 import type { Store } from '../store';
@@ -83,6 +84,9 @@ export const createReel = (store: Store, bus: Bus) =>
           }),
         saved: (saved) => {
           store.ids.set(reel.id, saved.id);
+          // Written here, so it is no news to this device.
+          const topic = findTopic(store, resolveId(store, reel.topicId));
+          if (topic) markSeen('app', topic);
           setReels(
             store,
             reel.topicId,
