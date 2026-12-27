@@ -9,6 +9,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderKnowledge } from './render-knowledge';
 import { reel, setupKnowledgeBackend, topic } from './knowledge-backend';
+import { segments } from './segments';
 
 const backend = setupKnowledgeBackend();
 
@@ -73,7 +74,7 @@ describe('reel viewer', () => {
     await screen.findByText('Pierwsza');
     await user.click(
       screen.getByRole('button', {
-        name: /^Przejdź do rolki \(Rolka 1 z 3\)$/,
+        name: 'Przejdź do rolki (Rolka 1 z 3 · przeczytane 0)',
       }),
     );
     const picker = await screen.findByRole('dialog', {
@@ -432,6 +433,86 @@ describe('reel viewer', () => {
     await waitFor(() =>
       expect(backend.state.reels.find((r) => r.id === 'r-1')?.done).toBe(false),
     );
+  });
+
+  it('keeps a reel that was only passed unread', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(segments(dialog)).toEqual([
+      'unread',
+      'current unread, outlined',
+      'unread',
+    ]);
+    expect(
+      screen.getByRole('button', { name: /przeczytane 0\)$/ }),
+    ).toHaveTextContent('Rolka 2 z 3 · przeczytane 0');
+  });
+
+  it('updates the current reel and the counter when it is marked and unmarked', async () => {
+    const user = userEvent.setup();
+    seed();
+    renderKnowledge(VIEWER);
+    await screen.findByText('Pierwsza');
+    const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
+    const toggle = screen.getByRole('button', { name: 'Rolka przeczytana' });
+    const jump = screen.getByRole('button', { name: /^Przejdź do rolki/ });
+
+    await user.click(toggle);
+
+    expect(segments(dialog)).toEqual(['current read', 'unread', 'unread']);
+    expect(jump).toHaveTextContent('Rolka 1 z 3 · przeczytane 1');
+
+    await user.click(toggle);
+
+    await waitFor(() =>
+      expect(segments(dialog)[0]).toBe('current unread, outlined'),
+    );
+    expect(jump).toHaveTextContent('Rolka 1 z 3 · przeczytane 0');
+  });
+
+  it('shows no current reel on the end screen', async () => {
+    const user = userEvent.setup();
+    seed();
+    backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
+    renderKnowledge(VIEWER);
+    await screen.findByText('Druga');
+    const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
+
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    await screen.findByRole('heading', { name: 'Lekcja ukończona' });
+
+    expect(segments(dialog)).toEqual(['read', 'unread', 'unread']);
+    expect(
+      screen.getByRole('button', {
+        name: 'Przejdź do rolki (Lekcja ukończona)',
+      }),
+    ).toBeVisible();
+  });
+
+  it('names the read reels in the jump list and keeps the current one', async () => {
+    const user = userEvent.setup();
+    seed();
+    backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
+    renderKnowledge(VIEWER);
+    await screen.findByText('Druga');
+
+    await user.click(screen.getByRole('button', { name: /^Przejdź do rolki/ }));
+
+    const picker = within(
+      await screen.findByRole('dialog', { name: 'Przejdź do rolki' }),
+    );
+    expect(
+      picker.getByRole('button', { name: /Pierwsza.*przeczytana/ }),
+    ).not.toHaveAttribute('aria-current');
+    const current = picker.getByRole('button', { name: /Druga/ });
+    expect(current).toHaveAttribute('aria-current', 'true');
+    expect(current).not.toHaveAccessibleName(/przeczytana/);
   });
 
   it('keeps a reel that was already read marked as read', async () => {

@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { X } from 'lucide-react';
+import { CircleCheck, X } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import { MODAL_PADDING } from '@/shared/ui/modal-footer';
@@ -74,6 +74,15 @@ export const ReelPicker = ({
                   <span className="min-w-0 flex-1 truncate">
                     {reelTitle(reel.body)}
                   </span>
+                  {reel.done ? (
+                    <>
+                      <CircleCheck
+                        className="size-5 shrink-0 text-brand"
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">przeczytana</span>
+                    </>
+                  ) : null}
                 </button>
               </li>
             ))}
