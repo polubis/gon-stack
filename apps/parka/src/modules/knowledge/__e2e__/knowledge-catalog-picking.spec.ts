@@ -4,12 +4,10 @@ import { test, type Ctx } from '@/__e2e__/test';
 import { registerAndConfirm } from '@/__e2e__/mailbox';
 import { APP_ROUTER } from '@/shared/router/routes';
 
-/** Catalog controls show up only once there is something to switch between. */
+/** Catalog controls are enabled only once there is something to switch between. */
 
 const EMAIL = `e2e-catalog-picking-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
-
-let pickerHeight = 0;
 
 const commands = {
   'i open the knowledge screen of a new account': async (ctx) => {
@@ -17,29 +15,28 @@ const commands = {
     await ctx.page.goto(APP_ROUTER.knowledge());
   },
 
-  'the catalog is plain text': async ({ getByE2e }, name: string) => {
+  'the catalog controls are disabled': async ({ getByE2e }, name: string) => {
     await expect(getByE2e('knowledge:catalog-label')).toHaveText(name);
-    await expect(getByE2e('knowledge:catalog-picker')).toHaveCount(0);
-    await expect(getByE2e('knowledge:catalog-prev')).toHaveCount(0);
-    await expect(getByE2e('knowledge:catalog-next')).toHaveCount(0);
-    const box = await getByE2e('knowledge:catalog-label').boundingBox();
-    pickerHeight = box!.height;
+    await expect(getByE2e('knowledge:catalog-prev')).toBeDisabled();
+    await expect(getByE2e('knowledge:catalog-picker')).toBeDisabled();
+    await expect(getByE2e('knowledge:catalog-next')).toBeDisabled();
   },
 
-  'the catalog controls are there': async ({ getByE2e }) => {
+  'the catalog controls are enabled': async ({ getByE2e }) => {
     await expect(getByE2e('knowledge:catalog-prev')).toBeEnabled();
-    await expect(getByE2e('knowledge:catalog-next')).toBeEnabled();
     await expect(getByE2e('knowledge:catalog-picker')).toBeEnabled();
-    const box = await getByE2e('knowledge:catalog-picker').boundingBox();
-    expect(box!.height).toBe(pickerHeight);
+    await expect(getByE2e('knowledge:catalog-next')).toBeEnabled();
   },
 
-  'the filters offer a catalog': async ({ getByE2e }, offered: boolean) => {
+  'the filters catalog picker is': async (
+    { getByE2e },
+    state: 'enabled' | 'disabled',
+  ) => {
     await getByE2e('knowledge:filters-open').click();
     await expect(getByE2e('knowledge:filters-drawer')).toBeVisible();
-    await expect(getByE2e('knowledge:filters-catalog-picker')).toHaveCount(
-      offered ? 1 : 0,
-    );
+    await expect(getByE2e('knowledge:filters-catalog-picker')).toBeEnabled({
+      enabled: state === 'enabled',
+    });
     await getByE2e('knowledge:filters-apply').click();
     await expect(getByE2e('knowledge:filters-drawer')).toBeHidden();
   },
@@ -55,20 +52,20 @@ const commands = {
   },
 } satisfies CommandRegistry<Ctx>;
 
-test('the catalog controls appear with the second catalog', async ({
+test('the second catalog enables the catalog controls', async ({
   page,
   getByE2e,
   getByE2ePrefix,
 }) => {
   await interpreter(commands, { page, getByE2e, getByE2ePrefix })(
     ['i open the knowledge screen of a new account'],
-    ['the catalog is plain text', 'Brak katalogów'],
-    ['the filters offer a catalog', false],
+    ['the catalog controls are disabled', 'Brak katalogów'],
+    ['the filters catalog picker is', 'disabled'],
     ['i add a catalog', 'SQL'],
-    ['the catalog is plain text', 'SQL'],
-    ['the filters offer a catalog', false],
+    ['the catalog controls are disabled', 'SQL'],
+    ['the filters catalog picker is', 'disabled'],
     ['i add a catalog', 'Git'],
-    ['the catalog controls are there'],
-    ['the filters offer a catalog', true],
+    ['the catalog controls are enabled'],
+    ['the filters catalog picker is', 'enabled'],
   );
 });

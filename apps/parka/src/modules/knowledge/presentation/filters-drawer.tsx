@@ -21,6 +21,7 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
     catalogs,
     catalog,
     selectCatalog,
+    initializing,
   } = useContext();
   return (
     <FiltersPanel
@@ -29,20 +30,19 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
       onChange={setFilters}
       shown={topics.length}
       picker={
-        catalogs.length > 1 ? (
-          <CatalogField>
-            <CatalogPicker
-              inFilters
-              catalogs={catalogs}
-              catalog={catalog}
-              onStep={(by) => {
-                const id = cycleCatalog(catalogs, catalog?.id ?? null, by);
-                if (id) selectCatalog(id);
-              }}
-              onPick={selectCatalog}
-            />
-          </CatalogField>
-        ) : null
+        <CatalogField>
+          <CatalogPicker
+            inFilters
+            loading={initializing}
+            catalogs={catalogs}
+            catalog={catalog}
+            onStep={(by) => {
+              const id = cycleCatalog(catalogs, catalog?.id ?? null, by);
+              if (id) selectCatalog(id);
+            }}
+            onPick={selectCatalog}
+          />
+        </CatalogField>
       }
       groups={
         <>

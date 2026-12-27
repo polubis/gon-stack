@@ -133,19 +133,22 @@ const commands = {
     await getByE2e('knowledge:filters-apply').click();
   },
 
-  'the catalog is plain text': async ({ getByE2e }, name: string) => {
+  'the catalog controls are disabled': async ({ getByE2e }, name: string) => {
     await expect(getByE2e('knowledge:catalog-label')).toHaveText(name);
-    await expect(getByE2e('knowledge:catalog-picker')).toHaveCount(0);
-    await expect(getByE2e('knowledge:catalog-prev')).toHaveCount(0);
-    await expect(getByE2e('knowledge:catalog-next')).toHaveCount(0);
+    await expect(getByE2e('knowledge:catalog-prev')).toBeDisabled();
+    await expect(getByE2e('knowledge:catalog-picker')).toBeDisabled();
+    await expect(getByE2e('knowledge:catalog-next')).toBeDisabled();
   },
 
-  'the filters offer a catalog': async ({ getByE2e }, offered: boolean) => {
+  'the filters catalog picker is': async (
+    { getByE2e },
+    state: 'enabled' | 'disabled',
+  ) => {
     await getByE2e('knowledge:filters-open').click();
     await expect(getByE2e('knowledge:filters-drawer')).toBeVisible();
-    await expect(getByE2e('knowledge:filters-catalog-picker')).toHaveCount(
-      offered ? 1 : 0,
-    );
+    await expect(getByE2e('knowledge:filters-catalog-picker')).toBeEnabled({
+      enabled: state === 'enabled',
+    });
     await getByE2e('knowledge:filters-apply').click();
     await expect(getByE2e('knowledge:filters-drawer')).toBeHidden();
   },
@@ -180,7 +183,7 @@ test('a visitor finds lessons by number and sees what is new', async ({
   );
 });
 
-test('a visitor gets catalog controls only when there is a choice', async ({
+test('a visitor can switch catalogs only when there is a choice', async ({
   page,
   getByE2e,
   getByE2ePrefix,
@@ -188,11 +191,11 @@ test('a visitor gets catalog controls only when there is a choice', async ({
   await interpreter(commands, { page, getByE2e, getByE2ePrefix })(
     ['the link holds lessons', 2],
     ['i open the link'],
-    ['the catalog is plain text', 'SQL'],
-    ['the filters offer a catalog', false],
+    ['the catalog controls are disabled', 'SQL'],
+    ['the filters catalog picker is', 'disabled'],
     ['the link holds lessons', 2, 2],
     ['i open the link'],
-    ['the filters offer a catalog', true],
+    ['the filters catalog picker is', 'enabled'],
     ['i step to the next catalog', 'Git'],
   );
 });
