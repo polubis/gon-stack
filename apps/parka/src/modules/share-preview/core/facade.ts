@@ -1,4 +1,4 @@
-import type { ReelId } from '@/modules/knowledge/domain/models';
+import type { ReelId, TopicId } from '@/modules/knowledge/domain/models';
 import type { RatingCategory } from '../domain/rating';
 import type { Registry } from './registry';
 import type { Store } from './store';
@@ -12,6 +12,8 @@ export const createFacade = (store: Store, trigger: Registry['trigger']) => ({
   reloadProgress: () => trigger('[TRIGGER]_LOAD_PROGRESS'),
   setProgress: (reelId: ReelId, done: boolean) =>
     trigger('[TRIGGER]_SET_PROGRESS', { reelId, done }),
+  completeLesson: (topicId: TopicId) =>
+    trigger('[TRIGGER]_COMPLETE_LESSON', { topicId }),
   rate: (reelId: ReelId, category: RatingCategory) =>
     trigger('[TRIGGER]_RATE', { reelId, category }),
   useRatings: () => store.$ratings.use(),

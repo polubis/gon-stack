@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { Main } from '../presentation/main';
 
@@ -76,7 +77,10 @@ const server = setupServer(
 );
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  vi.unstubAllGlobals();
+});
 afterAll(() => server.close());
 beforeEach(() => {
   done = new Set();
@@ -157,6 +161,141 @@ describe('finished reels in a shared link', () => {
 
     expect(within(player).getByText('Joiny: 2 z 2 rolek.')).toBeVisible();
     await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
+  });
+
+  it('marks a whole lesson finished from the list and keeps it after a reload', async () => {
+    const user = userEvent.setup();
+    const first = render(<Main />);
+    await summary();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Więcej: Joiny' }),
+    );
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    await user.click(
+      screen.getByRole('menuitem', {
+        name: 'Oznacz jako przeczytane temat: Joiny',
+      }),
+    );
+
+    expect(screen.getByText('2/2 rolek')).toBeVisible();
+    expect(await summary()).toHaveTextContent('Ukończone rolki2 z 2');
+    expect(screen.queryByRole('button', { name: 'Więcej: Joiny' })).toBeNull();
+    await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      ).toHaveFocus(),
+    );
+
+    first.unmount();
+    window.history.replaceState(null, '', '/share/kurs-sql/');
+    render(<Main />);
+    await waitFor(async () =>
+      expect(await summary()).toHaveTextContent('Ukończone rolki2 z 2'),
+    );
+    expect(screen.queryByRole('button', { name: 'Więcej: Joiny' })).toBeNull();
+  });
+
+  it('marks a lesson finished from the dialog of all lessons with the keyboard', async () => {
+    done = new Set([FIRST]);
+    window.history.replaceState(null, '', '/share/kurs-sql/?modal=topics');
+    const user = userEvent.setup();
+    render(<Main />);
+    const dialog = await screen.findByRole('dialog', { name: 'Tematy' });
+
+    (
+      await within(dialog).findByRole('button', { name: 'Więcej: Joiny' })
+    ).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('menuitem');
+    await user.keyboard('{Enter}');
+
+    expect(await within(dialog).findByText('2/2 rolek')).toBeVisible();
+    await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
+  });
+
+  it.each([
+    { motion: 'animated', reduce: false },
+    { motion: 'reduced', reduce: true },
+  ])(
+    'takes a marked lesson out of a filtered list, $motion motion',
+    async ({ reduce }) => {
+      vi.stubGlobal('matchMedia', (media: string) => ({
+        matches: media.includes('reduced-motion') && reduce,
+        media,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const [catalog] = tree.catalogs;
+      const other = {
+        id: 't-2',
+        title: 'Indeksy',
+        description: '',
+        reels: [
+          { id: '00000000-0000-4000-8000-0000000000f3', body: 'Trzecia' },
+        ],
+      };
+      server.use(
+        http.post('/api/share/open/', () =>
+          HttpResponse.json({
+            code: 200,
+            data: {
+              ...tree,
+              catalogs: [{ ...catalog!, topics: [...catalog!.topics, other] }],
+            },
+          }),
+        ),
+      );
+      window.history.replaceState(
+        null,
+        '',
+        '/share/kurs-sql/?progress=untouched',
+      );
+      const user = userEvent.setup();
+      render(<Main />);
+      await summary();
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Więcej: Joiny' }),
+      );
+      await user.click(screen.getByRole('menuitem'));
+
+      // Leaving: still on screen for a moment, but no longer operable.
+      expect(screen.queryByText('Joiny') === null).toBe(reduce);
+      expect(
+        screen.queryByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      ).toBeNull();
+      await waitFor(() => expect(screen.queryByText('Joiny')).toBeNull());
+      await waitFor(() =>
+        expect(
+          screen.getByRole('button', { name: 'Otwórz lekcję: Indeksy' }),
+        ).toHaveFocus(),
+      );
+    },
+  );
+
+  it('offers no lesson menu while the marks are still being read', async () => {
+    let answer = () => {};
+    server.use(
+      http.post('/api/share/progress/', async () => {
+        await new Promise<void>((resolve) => (answer = resolve));
+        return HttpResponse.json({
+          code: 200,
+          data: { done: [], savedTo: 'device' },
+        });
+      }),
+    );
+    render(<Main />);
+    expect(
+      await screen.findByRole('status', { name: 'Ładowanie postępu' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Więcej: Joiny' })).toBeNull();
+
+    answer();
+    expect(
+      await screen.findByRole('button', { name: 'Więcej: Joiny' }),
+    ).toBeVisible();
   });
 
   it('tells a signed-in visitor the progress goes to the account', async () => {
