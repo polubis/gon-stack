@@ -7,6 +7,8 @@ import { useTypedText } from '@/shared/ui/use-typed-text';
 import type { Catalog, CatalogId } from '../domain/models';
 import { NewBadge } from './new-badge';
 
+const FRAME = 'mx-auto flex w-full max-w-sm items-center gap-2 p-1';
+
 const STEP_BUTTON =
   'pressable grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-card text-ink shadow-card hover:bg-brand-softer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
@@ -28,6 +30,8 @@ export const cycleCatalog = (
 /**
  * Picks the catalog the screen shows: arrows step to the next or previous
  * one, round and round (never disabled), the middle opens the full list.
+ * With fewer than two there is nothing to switch: just the name, same height.
+ * Neither arrows nor list while loading, so they never flash in and out.
  */
 export const CatalogPicker = ({
   catalogs,
@@ -56,12 +60,30 @@ export const CatalogPicker = ({
   const { open, setOpen } = usePopoverOpen(
     inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
   );
+  if (loading || catalogs.length < 2)
+    return (
+      <div
+        role="group"
+        aria-label="Katalog"
+        aria-busy={loading}
+        className={FRAME}
+      >
+        <p
+          data-e2e="knowledge:catalog-label"
+          className="flex h-11 min-w-0 flex-1 items-center justify-center px-4 text-sm font-semibold"
+        >
+          {loading ? (
+            <Skeleton className="h-4 w-32" />
+          ) : (
+            <span className="truncate">
+              {catalog?.name ?? 'Brak katalogów'}
+            </span>
+          )}
+        </p>
+      </div>
+    );
   return (
-    <div
-      role="group"
-      aria-label="Katalog"
-      className="mx-auto flex w-full max-w-sm items-center gap-2 p-1"
-    >
+    <div role="group" aria-label="Katalog" className={FRAME}>
       <button
         type="button"
         data-e2e={inFilters ? undefined : 'knowledge:catalog-prev'}
@@ -79,20 +101,15 @@ export const CatalogPicker = ({
               : 'knowledge:catalog-picker'
           }
           aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}${newElsewhere ? ', nowe w innych katalogach' : ''}`}
-          aria-busy={loading}
           className="pressable flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold shadow-card hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
-          {loading ? (
-            <Skeleton className="h-4 w-32" />
-          ) : (
-            <span
-              data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
-              aria-hidden="true"
-              className="truncate whitespace-nowrap"
-            >
-              {typedName}
-            </span>
-          )}
+          <span
+            data-e2e={inFilters ? undefined : 'knowledge:catalog-label'}
+            aria-hidden="true"
+            className="truncate whitespace-nowrap"
+          >
+            {typedName}
+          </span>
           {newElsewhere ? (
             <span
               aria-hidden="true"

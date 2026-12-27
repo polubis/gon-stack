@@ -70,7 +70,7 @@ const commands = {
 
   'i see the summary and the lessons': async ({ getByE2e, getByE2ePrefix }) => {
     await expect(getByE2e('knowledge:summary')).toBeVisible();
-    await expect(getByE2e('knowledge:catalog-picker')).toBeVisible();
+    await expect(getByE2e('knowledge:catalog-label')).toBeVisible();
     await expect(topicRow(getByE2ePrefix, FIRST)).toBeVisible();
   },
 
