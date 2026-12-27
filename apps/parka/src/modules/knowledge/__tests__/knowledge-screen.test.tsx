@@ -1,7 +1,7 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { renderKnowledge } from './render-knowledge';
+import { openList, renderKnowledge } from './render-knowledge';
 import { catalog, setupKnowledgeBackend, topic } from './knowledge-backend';
 
 const backend = setupKnowledgeBackend();
@@ -407,16 +407,70 @@ describe('knowledge screen', () => {
 });
 
 describe('knowledge screen while opening', () => {
-  it('shows a placeholder instead of "no catalogs" until catalogs load', async () => {
+  it('shows a placeholder instead of "no catalogs" or controls until catalogs load', async () => {
     seed();
     renderKnowledge();
 
-    const picker = screen.getByRole('button', { name: /Wybierz katalog/ });
+    const picker = screen.getByRole('group', { name: 'Katalog' });
     expect(picker).toHaveAttribute('aria-busy', 'true');
+    expect(within(picker).queryByRole('button')).toBeNull();
     expect(screen.queryByText('Brak katalogów')).toBeNull();
     expect(screen.queryByText('Brak tematów w tym katalogu')).toBeNull();
 
-    await waitFor(() => expect(picker).toHaveAttribute('aria-busy', 'false'));
-    expect(picker).toHaveTextContent('Angielski');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Wybierz katalog: Angielski',
+      }),
+    ).toBeVisible();
+  });
+});
+
+describe('knowledge screen with nothing to switch', () => {
+  const picker = () => screen.getByRole('group', { name: 'Katalog' });
+  const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Filtry' }));
+    return within(await screen.findByRole('dialog', { name: /Filtry/ }));
+  };
+
+  it('says there are no catalogs, without arrows or a list', async () => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [];
+    renderKnowledge();
+
+    expect(await screen.findByText('Brak katalogów')).toBeVisible();
+    expect(within(picker()).queryByRole('button')).toBeNull();
+    const panel = await openFilters(user);
+    expect(panel.queryByRole('group', { name: 'Katalog filtrów' })).toBeNull();
+  });
+
+  it('shows the only catalog as plain text and leaves it out of the filters', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+
+    expect(await within(picker()).findByText('Angielski')).toBeVisible();
+    expect(within(picker()).queryByRole('button')).toBeNull();
+    const panel = await openFilters(user);
+    expect(panel.queryByRole('group', { name: 'Katalog filtrów' })).toBeNull();
+  });
+
+  it('brings the controls once a second catalog is added', async () => {
+    const user = userEvent.setup();
+    renderKnowledge();
+    await within(picker()).findByText('Angielski');
+
+    const list = await openList(user, 'Katalogi');
+    await user.click(list.getByRole('button', { name: 'Dodaj' }));
+    const form = within(
+      await screen.findByRole('dialog', { name: 'Nowy katalog' }),
+    );
+    await user.type(form.getByLabelText(/Nazwa/), 'Rust');
+    await user.click(form.getByRole('button', { name: 'Dodaj' }));
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Następny katalog',
+        hidden: true,
+      }),
+    ).toBeEnabled();
   });
 });

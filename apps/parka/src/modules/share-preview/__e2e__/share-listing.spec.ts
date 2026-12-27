@@ -15,7 +15,11 @@ const lesson = (id: string, title: string) => ({
 const LESSONS = [lesson('t-1', 'Joiny'), lesson('t-2', 'Agregaty')];
 
 const commands = {
-  'the link holds lessons': async ({ page }, count: number) => {
+  'the link holds lessons': async (
+    { page },
+    count: number,
+    catalogs: number = 1,
+  ) => {
     const topics = [...LESSONS, lesson('t-3', 'Indeksy')].slice(0, count);
     await page.route(`**${API_ROUTER.shareOpen()}`, (route) =>
       route.fulfill({
@@ -25,7 +29,10 @@ const commands = {
             name: 'Kurs dla zespołu',
             expiresAt: null,
             remainingViews: null,
-            catalogs: [{ id: 'c-1', name: 'SQL', description: '', topics }],
+            catalogs: [
+              { id: 'c-1', name: 'SQL', description: '', topics },
+              { id: 'c-2', name: 'Git', description: '', topics: [] },
+            ].slice(0, catalogs),
           },
         },
       }),
@@ -61,6 +68,28 @@ const commands = {
     await getByE2e('knowledge:filters-apply').click();
   },
 
+  'the catalog is plain text': async ({ getByE2e }, name: string) => {
+    await expect(getByE2e('knowledge:catalog-label')).toHaveText(name);
+    await expect(getByE2e('knowledge:catalog-picker')).toHaveCount(0);
+    await expect(getByE2e('knowledge:catalog-prev')).toHaveCount(0);
+    await expect(getByE2e('knowledge:catalog-next')).toHaveCount(0);
+  },
+
+  'the filters offer a catalog': async ({ getByE2e }, offered: boolean) => {
+    await getByE2e('knowledge:filters-open').click();
+    await expect(getByE2e('knowledge:filters-drawer')).toBeVisible();
+    await expect(getByE2e('knowledge:filters-catalog-picker')).toHaveCount(
+      offered ? 1 : 0,
+    );
+    await getByE2e('knowledge:filters-apply').click();
+    await expect(getByE2e('knowledge:filters-drawer')).toBeHidden();
+  },
+
+  'i step to the next catalog': async ({ getByE2e }, name: string) => {
+    await getByE2e('knowledge:catalog-next').click();
+    await expect(getByE2e('knowledge:catalog-label')).toHaveText(name);
+  },
+
   'the first lesson is': async ({ getByE2ePrefix }, title: string) => {
     await expect(getByE2ePrefix('share-preview:topic:').first()).toContainText(
       title,
@@ -83,5 +112,22 @@ test('a visitor finds lessons by number and sees what is new', async ({
     ['i sort by name'],
     ['the first lesson is', 'Agregaty'],
     ['lesson is numbered', 't-3', 'Numer 3, nowe'],
+  );
+});
+
+test('a visitor gets catalog controls only when there is a choice', async ({
+  page,
+  getByE2e,
+  getByE2ePrefix,
+}) => {
+  await interpreter(commands, { page, getByE2e, getByE2ePrefix })(
+    ['the link holds lessons', 2],
+    ['i open the link'],
+    ['the catalog is plain text', 'SQL'],
+    ['the filters offer a catalog', false],
+    ['the link holds lessons', 2, 2],
+    ['i open the link'],
+    ['the filters offer a catalog', true],
+    ['i step to the next catalog', 'Git'],
   );
 });

@@ -96,7 +96,7 @@ describe('listing of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await shown();
-    expect(screen.queryByRole('button', { name: /^Więcej/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Edytuj|^Usuń/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Dodaj/ })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Filtry' }));
@@ -133,6 +133,56 @@ describe('listing of a shared link', () => {
 
     await user.click(screen.getByRole('button', { name: /Wyczyść/ }));
     expect(rowNames()).toHaveLength(2);
+  });
+
+  it('shows the only catalog as plain text and leaves it out of the filters', async () => {
+    server.use(
+      http.post('/api/share/open/', () =>
+        HttpResponse.json({
+          code: 200,
+          data: {
+            name: 'Kurs dla zespołu',
+            expiresAt: null,
+            remainingViews: null,
+            catalogs: [
+              { id: 'c-1', name: 'SQL', description: '', topics: sql },
+            ],
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<Main />);
+    await shown();
+
+    const catalog = screen.getByRole('group', { name: 'Katalog' });
+    expect(within(catalog).getByText('SQL')).toBeVisible();
+    expect(within(catalog).queryByRole('button')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Filtry' }));
+
+    const panel = screen.getByRole('dialog', { name: 'Filtry i sortowanie' });
+    expect(
+      within(panel).queryByRole('group', { name: 'Katalog filtrów' }),
+    ).toBeNull();
+  });
+
+  it('keeps the picker in the filters when there are two catalogs', async () => {
+    const user = userEvent.setup();
+    render(<Main />);
+    await shown();
+
+    await user.click(screen.getByRole('button', { name: 'Filtry' }));
+
+    const field = within(
+      screen.getByRole('group', { name: 'Katalog filtrów' }),
+    );
+    expect(
+      field.getByRole('button', { name: 'Następny katalog' }),
+    ).toBeEnabled();
+    expect(
+      field.getByRole('button', { name: /^Wybierz katalog: SQL/ }),
+    ).toBeEnabled();
   });
 
   it('shows one catalog at a time with its statistics', async () => {
