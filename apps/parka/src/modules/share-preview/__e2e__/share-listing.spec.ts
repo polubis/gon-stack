@@ -15,6 +15,71 @@ const lesson = (id: string, title: string) => ({
 const LESSONS = [lesson('t-1', 'Joiny'), lesson('t-2', 'Agregaty')];
 
 const commands = {
+  'the link has limits': async ({ page }, savedTo: 'account' | 'device') => {
+    await page.route(`**${API_ROUTER.shareOpen()}`, (route) =>
+      route.fulfill({
+        json: {
+          code: 200,
+          data: {
+            name: 'Kurs dla zespołu',
+            expiresAt: '2031-03-04T12:30:00.000Z',
+            remainingViews: 4,
+            catalogs: [
+              { id: 'c-1', name: 'SQL', description: '', topics: LESSONS },
+            ],
+          },
+        },
+      }),
+    );
+    // Held back, so the page can be measured while the marks load.
+    await page.route(`**${API_ROUTER.shareProgress()}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      await route.fulfill({
+        json: { code: 200, data: { done: [], savedTo } },
+      });
+    });
+    await page.route(`**${API_ROUTER.shareRating()}`, (route) =>
+      route.fulfill({ json: { code: 200, data: { ratings: {} } } }),
+    );
+  },
+
+  'the header fits at width': async (
+    { page, getByE2e },
+    width: number,
+    savedTo: string,
+  ) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/share/kurs/');
+    const list = getByE2e('share-preview:catalog:c-1');
+    await expect(
+      page.getByRole('status', { name: 'Ładowanie postępu' }),
+    ).toBeVisible();
+    // Entry animations move the page for a moment.
+    const settle = () =>
+      page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((a) => a.finished),
+        ),
+      );
+    await settle();
+    const before = await list.boundingBox();
+    await expect(getByE2e('share-preview:progress')).toContainText(savedTo);
+    await settle();
+    expect(await list.boundingBox()).toEqual(before);
+    await expect(getByE2e('share-preview:limits')).toContainText(
+      'Pozostało wejść: 4',
+    );
+    await expect(getByE2e('knowledge:filters-open')).toBeInViewport();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+  },
+
   'the link holds lessons': async (
     { page },
     count: number,
@@ -131,3 +196,24 @@ test('a visitor gets catalog controls only when there is a choice', async ({
     ['i step to the next catalog', 'Git'],
   );
 });
+
+for (const [savedTo, note] of [
+  ['account', 'na Twoim koncie'],
+  ['device', 'tylko dla tej przeglądarki'],
+] as const)
+  test(`the top of a link with limits stays put, saved to ${savedTo}`, async ({
+    page,
+    getByE2e,
+    getByE2ePrefix,
+  }) => {
+    test.setTimeout(90_000);
+    const widths = [320, 480, 640, 768, 1024, 1280, 1440, 1920];
+    await interpreter(commands, { page, getByE2e, getByE2ePrefix })(
+      ['the link has limits', savedTo],
+      ...widths.map((width): ['the header fits at width', number, string] => [
+        'the header fits at width',
+        width,
+        note,
+      ]),
+    );
+  });

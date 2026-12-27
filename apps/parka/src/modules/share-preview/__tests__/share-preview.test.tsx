@@ -297,8 +297,33 @@ describe('public preview of a shared link', () => {
     });
     render(<Main />);
 
-    expect(await screen.findByText(/Pozostało wejść: 4/)).toBeVisible();
-    expect(screen.getByText(/Dostęp do/)).toBeVisible();
+    const limits = await screen.findByRole('list', {
+      name: 'Ograniczenia linku',
+    });
+    expect(within(limits).getByText(/Pozostało wejść: 4/)).toBeVisible();
+    expect(within(limits).getByText(/Dostęp do 4 marca 2031/)).toBeVisible();
+  });
+
+  it('shows no limits for a link without them', async () => {
+    render(<Main />);
+    await screen.findByRole('heading', { name: 'Kurs SQL dla zespołu' });
+
+    expect(
+      screen.queryByRole('list', { name: 'Ograniczenia linku' }),
+    ).toBeNull();
+    expect(screen.queryByText(/Pozostało wejść|Dostęp do/)).toBeNull();
+  });
+
+  it('keeps the filters button next to the name of the link', async () => {
+    render(<Main />);
+
+    const title = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Kurs SQL dla zespołu',
+    });
+    expect(title.closest('header')).toContainElement(
+      screen.getByRole('button', { name: 'Filtry' }),
+    );
   });
 
   it('shows an empty note when nothing is left to see', async () => {

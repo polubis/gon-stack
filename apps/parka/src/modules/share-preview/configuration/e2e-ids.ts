@@ -11,6 +11,8 @@ export const SHARE_PREVIEW_E2E_IDS = [
   'share-preview:title',
   'share-preview:views-left',
   'share-preview:expires',
+  'share-preview:limits',
+  'share-preview:saved-to',
   'share-preview:empty',
   'share-preview:start',
   'share-preview:progress',

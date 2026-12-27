@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Clock, Eye, KeyRound, Lock } from 'lucide-react';
+import { KeyRound, Lock } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { BrandMark } from '@/shared/ui/brand-mark';
 import { Button, Field } from '@/shared/ui/controls';
@@ -9,7 +9,6 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { Toast } from '@/shared/ui/toast';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { ERROR_CODES } from '../configuration/constraints';
-import type { SharedTree as Tree } from '../domain/models';
 import type { View } from '../domain/view';
 import { Provider, useContext } from './context';
 import { SharedTree } from './shared-tree';
@@ -17,17 +16,15 @@ import { SharedViewer } from './viewer';
 
 const HOME = '/';
 
-const dateTime = new Intl.DateTimeFormat('pl-PL', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-});
-
 const Frame = ({
   wide,
+  titled,
   children,
 }: {
   /** The listing takes the width of the app; messages stay narrow. */
   wide: boolean;
+  /** The page has its own header, so the brand row only names the app. */
+  titled: boolean;
   children: React.ReactNode;
 }) => (
   <main
@@ -40,7 +37,11 @@ const Frame = ({
     <div className="flex items-center gap-3">
       <BrandMark />
       <span className="text-sm font-semibold text-ink-soft">
-        Parka · udostępnione materiały
+        Parka
+        <span className={cn(titled && 'sr-only')}>
+          {' '}
+          · udostępnione materiały
+        </span>
       </span>
     </div>
     {children}
@@ -172,45 +173,6 @@ const PasswordForm = ({
   );
 };
 
-const Ready = ({ tree }: { tree: Tree }) => (
-  <>
-    <SharedTree
-      tree={tree}
-      header={
-        <header className="flex flex-col gap-2">
-          <h1
-            data-e2e="share-preview:title"
-            className="text-2xl font-semibold tracking-tight lg:text-3xl"
-          >
-            {tree.name}
-          </h1>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-soft">
-            {tree.remainingViews !== null ? (
-              <span
-                data-e2e="share-preview:views-left"
-                className="flex items-center gap-1"
-              >
-                <Eye className="size-4" aria-hidden="true" />
-                Pozostało wejść: {tree.remainingViews}
-              </span>
-            ) : null}
-            {tree.expiresAt ? (
-              <span
-                data-e2e="share-preview:expires"
-                className="flex items-center gap-1"
-              >
-                <Clock className="size-4" aria-hidden="true" />
-                Dostęp do {dateTime.format(new Date(tree.expiresAt))}
-              </span>
-            ) : null}
-          </div>
-        </header>
-      }
-    />
-    <SharedViewer tree={tree} />
-  </>
-);
-
 const failure = (view: View) => {
   switch (view.status) {
     case 'missing':
@@ -244,7 +206,10 @@ const Screen = () => {
   const { view, retry, submitPassword, notice, dismissNotice } = useContext();
 
   return (
-    <Frame wide={view.status === 'ready'}>
+    <Frame
+      wide={view.status === 'ready'}
+      titled={view.status === 'loading' || view.status === 'ready'}
+    >
       {view.status === 'loading' ? <Loading /> : null}
       {view.status === 'password' ? (
         <PasswordForm
@@ -256,7 +221,12 @@ const Screen = () => {
       {view.status === 'locked' ? (
         <Locked until={view.until} onElapsed={retry} />
       ) : null}
-      {view.status === 'ready' ? <Ready tree={view.tree} /> : null}
+      {view.status === 'ready' ? (
+        <>
+          <SharedTree tree={view.tree} />
+          <SharedViewer tree={view.tree} />
+        </>
+      ) : null}
       {view.status === 'missing' ||
       view.status === 'gone' ||
       view.status === 'failed' ? (
