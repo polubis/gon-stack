@@ -1,11 +1,10 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { config } from '../config.js';
 import type { Config } from '../config.js';
 import { buildDocs } from '../docs.js';
+import { posixPaths, tempDir } from './support.js';
 
 const configDir = join(import.meta.dirname, '..', '..', '..', '..', '.nitpick');
 const { default: repo } = (await import(
@@ -14,16 +13,34 @@ const { default: repo } = (await import(
 
 describe('Repo config works when', () => {
   const built = async () => {
-    const root = await mkdtemp(join(tmpdir(), 'nitpick-'));
+    const root = await tempDir();
     const docs = buildDocs(repo, configDir, root);
     return {
       ...docs,
+      root,
       read: (...path: string[]) => docs.files.get(join(root, ...path)) ?? '',
     };
   };
 
   it('builds without verification problems', async () => {
     expect((await built()).problems).toEqual([]);
+  });
+
+  it('every link between generated docs leads to a generated file', async () => {
+    const { files, root } = await built();
+    const paths = posixPaths([...files.keys()]).map((path) =>
+      path.slice(root.length + 1),
+    );
+
+    const broken = [...files.values()].flatMap((content, index) => {
+      const from = paths[index] as string;
+      return [...String(content).matchAll(/\]\(([^)\s#:]+\.md)\)/g)]
+        .map(([, to]) => posix.join(posix.dirname(from), to as string))
+        .filter((to) => to.startsWith('.claude/') && !paths.includes(to))
+        .map((to) => `${from} -> ${to}`);
+    });
+
+    expect(broken).toEqual([]);
   });
 
   it('renders worker with frontmatter', async () => {

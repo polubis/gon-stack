@@ -1,48 +1,17 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
 import { run } from '../run.js';
+import {
+  captureOutput,
+  commit,
+  project,
+  sourcePath,
+  syncedProject,
+} from './support.js';
 
-const configPath = join(import.meta.dirname, '..', 'config.ts')
-  .split(String.fromCharCode(92))
-  .join('/');
-
-const richCommitPath = join(
-  import.meta.dirname,
-  '..',
-  'rules',
-  'rich-commit.ts',
-)
-  .split('\\')
-  .join('/');
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, stdio: 'ignore' });
-
-const commit = (root: string, message: string) => {
-  git(root, 'add', '-A');
-  git(root, 'commit', '-q', '--allow-empty', '-m', message);
-};
-
-const project = async (
-  configSource: string,
-  files: Record<string, string> = {},
-) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-run-'));
-  await mkdir(join(root, '.nitpick'), { recursive: true });
-  await writeFile(join(root, '.nitpick', 'config.ts'), configSource);
-  for (const [name, text] of Object.entries(files)) {
-    await mkdir(dirname(join(root, name)), { recursive: true });
-    await writeFile(join(root, name), text);
-  }
-  git(root, 'init', '-q');
-  git(root, 'config', 'user.email', 't@t.t');
-  git(root, 'config', 'user.name', 't');
-  git(root, 'config', 'commit.gpgsign', 'false');
-  return root;
-};
+const configPath = sourcePath('config.ts');
+const richCommitPath = sourcePath('rules', 'rich-commit.ts');
 
 const withRule = (check = '', extra = '') => `
 export default {
@@ -50,20 +19,10 @@ export default {
   rules: { g: { r: { doc: 'do r', fix: 'fix r', ${check} } } },
 };`;
 
-let errors: string[];
-let guidance: string[];
-beforeEach(() => {
-  errors = [];
-  guidance = [];
-  vi.spyOn(console, 'error').mockImplementation((message: string) => {
-    (/^(Violated rule|Fix): /.test(message) ? guidance : errors).push(message);
-  });
-});
-afterEach(() => vi.restoreAllMocks());
+const { errors, guidance } = captureOutput();
 
 const synced = async (source: string, files?: Record<string, string>) => {
-  const root = await project(source, files);
-  await run(['--sync'], root);
+  const root = await syncedProject(source, files);
   errors.length = 0;
   return root;
 };

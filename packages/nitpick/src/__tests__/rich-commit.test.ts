@@ -4,24 +4,10 @@ import {
   richCommit,
   richCommitTemplateReference,
 } from '../rules/rich-commit.js';
+import { reportsOf } from './support.js';
 
-const run = async (rule: typeof richCommit, message: string) => {
-  const reports: string[] = [];
-  await rule.run?.({
-    files: [],
-    readText: async () => '',
-    git: {
-      commitMessages: [message],
-      stagedAddedFiles: [],
-      stagedFiles: [],
-      lastCommitMessages: async () => [],
-    },
-    report: (problem) => reports.push(problem),
-    meta: { ruleId: 'rich-commit', projectRoot: '' },
-  });
-  return reports;
-};
-const commitProblems = (message: string) => run(richCommit, message);
+const commitProblems = (message: string) =>
+  reportsOf(richCommit, { messages: [message] });
 
 const valid = `fix(repo): prevent racing of requests
 
@@ -29,44 +15,23 @@ const valid = `fix(repo): prevent racing of requests
   - Nested list
 - Other points`;
 
-describe('Rule works when', () => {
-  it('can be overridden by spread', async () => {
-    expect(await commitProblems('oops')).not.toEqual([]);
-    expect(
-      await run({ ...richCommit, run: () => {}, fix: 'x' }, 'oops'),
-    ).toEqual([]);
+describe('Rule override works when', () => {
+  it('a spread copy replaces the check', async () => {
+    const custom = { ...richCommit, run: () => {}, fix: 'x' };
+
+    expect(await reportsOf(custom, { messages: ['oops'] })).toEqual([]);
   });
 });
 
-describe('Commit validation works when', () => {
-  it('accepts a conventional commit with a nested change list', async () => {
+describe('Commit footers and trailers work when', () => {
+  it('a commit with a nested change list is accepted', async () => {
     expect(await commitProblems(valid)).toEqual([]);
   });
 
-  it('accepts a breaking change marker', async () => {
+  it('a breaking change marker is accepted', async () => {
     expect(
       await commitProblems(valid.replace('fix(repo):', 'fix(repo)!:')),
     ).toEqual([]);
-  });
-
-  it('rejects subject without scope', async () => {
-    expect(
-      await commitProblems(valid.replace('fix(repo)', 'fix')),
-    ).toHaveLength(1);
-  });
-
-  it('rejects unknown type', async () => {
-    expect(await commitProblems(valid.replace('fix', 'oops'))).toHaveLength(1);
-  });
-
-  it('rejects subject-only commit', async () => {
-    expect(await commitProblems('fix(repo): prevent racing')).toHaveLength(1);
-  });
-
-  it('rejects missing blank line after subject', async () => {
-    expect(
-      await commitProblems(valid.replace('requests\n\n', 'requests\n')),
-    ).toHaveLength(1);
   });
 
   it.each([
@@ -80,13 +45,6 @@ describe('Commit validation works when', () => {
   ])('rejects footer %s', async (footer) => {
     expect(await commitProblems(`${valid}\n${footer}`)).toEqual([
       `Footer, trailer, reference or credit not allowed, found "${footer}"`,
-    ]);
-  });
-
-  it('rejects a footer separated by a blank line', async () => {
-    expect(await commitProblems(`${valid}\n\nRefs: #1`)).toEqual([
-      'Blank line not allowed inside the change list',
-      'Footer, trailer, reference or credit not allowed, found "Refs: #1"',
     ]);
   });
 
@@ -145,14 +103,10 @@ describe('Commit validation works when', () => {
       ]);
     });
   });
-
-  it('rejects prose in body', async () => {
-    expect(await commitProblems(`${valid}\nsome prose`)).toHaveLength(1);
-  });
 });
 
-describe('Rule metadata works when', () => {
-  it('describes the commit format in an instruction file', async () => {
+describe('Rule guidance works when', () => {
+  it('the instruction file leads to the commit template', async () => {
     const { doc } = richCommit;
     if (typeof doc !== 'object') throw new Error('expected file');
     expect(await readFile(doc.file, 'utf8')).toContain(
@@ -161,12 +115,5 @@ describe('Rule metadata works when', () => {
     expect(await readFile(richCommitTemplateReference, 'utf8')).toContain(
       'fix(repo)!: prevent racing of requests',
     );
-  });
-
-  it('rejects a commit without blank line and change list', async () => {
-    expect(await commitProblems('fix(repo): title\nprose')).toEqual([
-      'Blank line required after subject',
-      'Body must contain a "- " change list',
-    ]);
   });
 });

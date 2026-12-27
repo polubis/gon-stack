@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { contextUsage } from '../plugins/statusline-context.js';
+import type { Context } from '../plugins/statusline-context.js';
 
 describe('Context usage works when', () => {
+  it('gives a context or nothing', () => {
+    expectTypeOf(contextUsage).returns.toEqualTypeOf<Context | null>();
+  });
+
   it('is unknown without a window size', () => {
     expect(contextUsage(undefined)).toBeNull();
     expect(contextUsage({ used_percentage: 10 })).toBeNull();
@@ -60,6 +65,23 @@ describe('Context usage works when', () => {
     expect(
       contextUsage({ context_window_size: 1_000, used_percentage: 50 }),
     ).toEqual({ percent: 50, used: 500, size: 1_000 });
+  });
+
+  it('uses the last request when the percentage or usage is null', () => {
+    expect(
+      contextUsage({
+        context_window_size: 1_000,
+        used_percentage: null,
+        current_usage: { input_tokens: 200 },
+      }),
+    ).toEqual({ percent: 20, used: 200, size: 1_000 });
+    expect(
+      contextUsage({ context_window_size: 1_000, current_usage: null }),
+    ).toEqual({ percent: 0, used: 0, size: 1_000 });
+  });
+
+  it('is unknown for a negative window size', () => {
+    expect(contextUsage({ context_window_size: -1 })).toBeNull();
   });
 
   it('keeps the percentage between 0 and 100', () => {

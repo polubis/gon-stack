@@ -14,11 +14,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     coverage: {
       include: ['src/**/*.ts'],
-      exclude: [
-        'src/**/*.test.ts',
-        'src/cli.ts',
-        'src/plugins/statusline-bin.ts',
-      ],
+      exclude: ['src/**/__tests__/**'],
       thresholds: {
         statements: 100,
         branches: 100,

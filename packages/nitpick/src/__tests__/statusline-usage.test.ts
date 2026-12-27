@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, appendFile, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readUsage } from '../plugins/statusline-usage.js';
+import { tempDir, writeFiles } from './support.js';
 
 // "now" is 2026-11-03 15:00 local. daysAgo 0 = today, 6 = oldest day in the week.
 const NOW = new Date(2026, 10, 3, 15);
@@ -27,7 +27,7 @@ const message = (
   });
 
 const setup = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-usage-'));
+  const root = await tempDir();
   const projectsDir = join(root, 'projects');
   const cachePath = join(root, 'cache', 'usage.json');
   await mkdir(join(projectsDir, 'p1'), { recursive: true });
@@ -35,7 +35,7 @@ const setup = async () => {
     projectsDir,
     cachePath,
     session: join(projectsDir, 'p1', 's1.jsonl'),
-    read: () => readUsage({ projectsDir, cachePath, now: NOW }),
+    read: (now = NOW) => readUsage({ projectsDir, cachePath, now }),
   };
 };
 
@@ -198,16 +198,51 @@ describe('Status line usage works when', () => {
     expect((await env.read()).today.cost).toBeCloseTo(1);
   });
 
-  it('forgets days older than the week', async () => {
+  it('keeps six earlier days and forgets the older ones', async () => {
     const env = await setup();
     await writeFile(
       env.session,
-      lines(stamp(30), cost(5), message('old', 30, 1, 1), stamp(0), cost(6)),
+      lines(message('a', 6, 1, 1), message('b', 7, 10, 10)),
     );
-    expect((await env.read()).week.cost).toBeCloseTo(1);
-    const cache = await import('node:fs/promises').then((fs) =>
-      fs.readFile(env.cachePath, 'utf8'),
+
+    expect((await env.read()).week.tokens).toBe(2);
+  });
+
+  it('moves yesterday out of today and later out of the week', async () => {
+    const env = await setup();
+    await writeFile(
+      env.session,
+      lines(stamp(0), cost(1), message('a', 0, 5, 5)),
     );
-    expect(cache).not.toContain('2026-10-04');
+    await env.read();
+
+    const nextDay = await env.read(new Date(2026, 10, 4, 1));
+    const nextWeek = await env.read(new Date(2026, 10, 10, 1));
+
+    expect(nextDay.today).toEqual({ cost: 0, tokens: 0 });
+    expect(nextDay.week).toEqual({ cost: 1, tokens: 10 });
+    expect(nextWeek.week).toEqual({ cost: 0, tokens: 0 });
+  });
+
+  it('counts a message once when it is repeated in a later run', async () => {
+    const env = await setup();
+    await writeFile(env.session, lines(message('m', 0, 5, 5)));
+    await env.read();
+    await appendFile(env.session, lines(message('m', 0, 5, 5)));
+
+    expect((await env.read()).today.tokens).toBe(10);
+  });
+
+  it('adds up every transcript and drops a removed one', async () => {
+    const env = await setup();
+    await writeFiles(env.projectsDir, {
+      'p1/s1.jsonl': lines(stamp(0), cost(1)),
+      'p2/s2.jsonl': lines(stamp(0), cost(2)),
+    });
+    expect((await env.read()).today.cost).toBeCloseTo(3);
+
+    await rm(join(env.projectsDir, 'p2', 's2.jsonl'));
+
+    expect((await env.read()).today.cost).toBeCloseTo(1);
   });
 });

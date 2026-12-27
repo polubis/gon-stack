@@ -1,25 +1,7 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { config } from '../config.js';
 import type { Config } from '../config.js';
-import { buildDocs } from '../docs.js';
-
-const build = async (value: Config, sources: Record<string, string> = {}) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-'));
-  await mkdir(join(root, '.nitpick'), { recursive: true });
-  for (const [name, text] of Object.entries(sources)) {
-    await mkdir(join(root, '.nitpick', name, '..'), { recursive: true });
-    await writeFile(join(root, '.nitpick', name), text);
-  }
-  const result = buildDocs(value, join(root, '.nitpick'), root);
-  return {
-    ...result,
-    keys: [...result.files.keys()].map((key) => key.slice(root.length + 1)),
-    read: (...parts: string[]) => result.files.get(join(root, ...parts)),
-  };
-};
+import { buildIn } from './support.js';
 
 const oneRule = (doc: Config['rules'][string][string]['doc']): Config => ({
   rules: { g: { r: { doc } } },
@@ -27,12 +9,12 @@ const oneRule = (doc: Config['rules'][string][string]['doc']): Config => ({
 
 describe('Root docs work when', () => {
   it('start with the default heading', async () => {
-    const { read } = await build({ rules: {} });
+    const { read } = await buildIn({ rules: {} });
     expect(read('.ai', 'AGENTS.md')).toBe('# Information for AI\n');
   });
 
   it('are replaced by an entry string', async () => {
-    const { read } = await build({
+    const { read } = await buildIn({
       rules: {},
       entry: { doc: '\n# Own\n\n' },
     });
@@ -40,7 +22,7 @@ describe('Root docs work when', () => {
   });
 
   it('are replaced by an entry callback with header and links', async () => {
-    const { read, problems } = await build({
+    const { read, problems } = await buildIn({
       rules: { g: { r: { doc: 'x' } } },
       entry: { doc: ({ header, ref }) => `${header} ${ref('r')}` },
     });
@@ -51,7 +33,7 @@ describe('Root docs work when', () => {
   });
 
   it('are replaced by an entry file with resolved refs', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {},
         refs: { k: './k.md' },
@@ -66,7 +48,7 @@ describe('Root docs work when', () => {
   });
 
   it('report a missing entry file and write an empty entry', async () => {
-    const { read, problems } = await build({
+    const { read, problems } = await buildIn({
       rules: {},
       entry: { doc: { file: './gone.md' } },
     });
@@ -76,8 +58,8 @@ describe('Root docs work when', () => {
 });
 
 describe('Rule groups work when', () => {
-  it('renders a group file with tagged numbered rules in config order', async () => {
-    const { read, keys } = await build({
+  it('number the rules of a group in config order', async () => {
+    const { read, keys } = await buildIn({
       rules: {
         git: {
           late: { doc: 'third' },
@@ -99,8 +81,8 @@ describe('Rule groups work when', () => {
     ]);
   });
 
-  it('derives the title from the group key', async () => {
-    const { read } = await build({
+  it('title the file after the group key', async () => {
+    const { read } = await buildIn({
       rules: { 'unit-testing': { r: { doc: 'x' } } },
     });
     expect(read('.ai', 'rules', 'unit-testing.md')).toBe(
@@ -108,8 +90,8 @@ describe('Rule groups work when', () => {
     );
   });
 
-  it('reports bad group names', async () => {
-    const { problems } = await build({
+  it('report a group name that cannot be a file', async () => {
+    const { problems } = await buildIn({
       rules: {
         'bad name': { r: { doc: 'x' } },
         same: { same: { doc: 'x' } },
@@ -124,7 +106,7 @@ describe('Rule groups work when', () => {
 
 describe('Rule docs work when', () => {
   it('link a group by its name from a rule doc', async () => {
-    const { read } = await build({
+    const { read } = await buildIn({
       rules: {
         g: { a: { doc: ({ ref }) => `see ${ref('g')}` } },
       },
@@ -133,7 +115,7 @@ describe('Rule docs work when', () => {
   });
 
   it('inline strings and callbacks in the group file', async () => {
-    const { read } = await build({
+    const { read } = await buildIn({
       rules: {
         g: {
           a: { doc: 'plain' },
@@ -147,7 +129,7 @@ describe('Rule docs work when', () => {
   });
 
   it('write a file doc as its own file and link it from the group', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: { g: { r: { doc: { file: './r.md' } } } },
         refs: { 'x/k': './k.md' },
@@ -163,7 +145,7 @@ describe('Rule docs work when', () => {
   });
 
   it('keep an unlisted file doc out of the group file but still write it', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {
           g: {
@@ -181,7 +163,7 @@ describe('Rule docs work when', () => {
   });
 
   it('report a missing doc file and unknown refs per occurrence', async () => {
-    const { problems } = await build(
+    const { problems } = await buildIn(
       {
         rules: {
           g: {
@@ -200,7 +182,7 @@ describe('Rule docs work when', () => {
   });
 
   it('require fix next to run', async () => {
-    const { problems } = await build({
+    const { problems } = await buildIn({
       rules: {
         g: {
           a: { doc: 'a', run: () => {} },
@@ -212,7 +194,7 @@ describe('Rule docs work when', () => {
   });
 
   it('report ref ids and file keys that are unknown at runtime', async () => {
-    const { problems, read } = await build(
+    const { problems, read } = await buildIn(
       oneRule(({ ref, file }) => `${ref('ghost')} ${file('nope')}`),
     );
     expect(problems).toEqual([
@@ -225,7 +207,7 @@ describe('Rule docs work when', () => {
 
 describe('Insert works when', () => {
   it('inlines a trimmed file with LF endings and resolved refs', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {
           g: {
@@ -245,7 +227,7 @@ describe('Insert works when', () => {
   });
 
   it('lowers headings one level and keeps fenced code as is', async () => {
-    const { read } = await build(
+    const { read } = await buildIn(
       {
         rules: {},
         agents: { a: { doc: ({ insert }) => insert('i') } },
@@ -259,14 +241,14 @@ describe('Insert works when', () => {
   });
 
   it('reports an unknown key at runtime', async () => {
-    const { problems } = await build(
+    const { problems } = await buildIn(
       oneRule(({ insert }) => insert('ghost' as never)),
     );
     expect(problems).toEqual(['Rule "r": unknown ref "ghost"']);
   });
 
   it('reports a missing file and inlines nothing', async () => {
-    const { read, problems } = await build({
+    const { read, problems } = await buildIn({
       rules: {},
       agents: { a: { doc: ({ insert }) => `[${insert('gone')}]` } },
       refs: { gone: './gone.md' },
@@ -277,8 +259,8 @@ describe('Insert works when', () => {
 });
 
 describe('Agents work when', () => {
-  it('writes one file per agent and lists them in the root', async () => {
-    const { read, problems } = await build(
+  it('write one file per agent and list them in the root', async () => {
+    const { read, problems } = await buildIn(
       {
         rules: { g: { r: { doc: 'r' } } },
         agents: {
@@ -300,8 +282,8 @@ describe('Agents work when', () => {
     );
   });
 
-  it('renders frontmatter before the body', async () => {
-    const { read } = await build({
+  it('put frontmatter before the body', async () => {
+    const { read } = await buildIn({
       rules: {},
       agents: {
         a: { doc: 'Body', frontmatter: { name: 'a', description: 'An agent' } },
@@ -312,8 +294,8 @@ describe('Agents work when', () => {
     );
   });
 
-  it('writes an empty body for a missing doc file', async () => {
-    const { read, problems } = await build({
+  it('report a missing doc file and write an empty body', async () => {
+    const { read, problems } = await buildIn({
       rules: {},
       agents: { a: { doc: { file: './gone.md' } } },
     });
@@ -321,8 +303,8 @@ describe('Agents work when', () => {
     expect(read('.ai', 'agents', 'a.md')).toBe('\n');
   });
 
-  it('reports an id shared by rules and agents', async () => {
-    const { problems } = await build({
+  it('report an id shared by rules and agents', async () => {
+    const { problems } = await buildIn({
       rules: {
         a: { x: { doc: '1' } },
         b: { x: { doc: '2' } },
@@ -342,7 +324,7 @@ describe('Table of contents works when', () => {
   };
 
   it('lists agents and skills by default', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       { rules: {}, agents, skills },
       sources,
     );
@@ -352,7 +334,7 @@ describe('Table of contents works when', () => {
   });
 
   it('hides the agent list but still writes agent files', async () => {
-    const { read, problems } = await build({
+    const { read, problems } = await buildIn({
       rules: {},
       agents,
       output: [{ path: '.ai', root: 'AGENTS.md', toc: { agents: false } }],
@@ -363,7 +345,7 @@ describe('Table of contents works when', () => {
   });
 
   it('hides the rule and reference lists but still writes their files', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: { g: { r: { doc: 'Body' } } },
         refs: { k: './k.md' },
@@ -385,7 +367,7 @@ describe('Table of contents works when', () => {
   });
 
   it('lists a listed reference even when the reference list is hidden', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {},
         refs: { k: './k.md', j: { file: './j.md', listed: true } },
@@ -407,7 +389,7 @@ describe('Table of contents works when', () => {
   });
 
   it('lists the group of a listed rule even when the rule list is hidden', async () => {
-    const { read, problems } = await build({
+    const { read, problems } = await buildIn({
       rules: {
         g: { r: { doc: 'Body', listed: true } },
         h: { s: { doc: 'Other' } },
@@ -420,7 +402,7 @@ describe('Table of contents works when', () => {
   });
 
   it('hides the skill list but still copies skill files', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {},
         skills,
@@ -436,7 +418,7 @@ describe('Table of contents works when', () => {
 
 describe('Refs work when', () => {
   it('link nested keys relative to their own folders and keep lookalikes', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       { rules: {}, refs: { 'x/a': './a.md', b: './b.md', c: './c.md' } },
       {
         'a.md': '{{ref:b}} {{ref:b}}',
@@ -455,7 +437,7 @@ describe('Refs work when', () => {
   });
 
   it('allow a diamond and report a self reference, unknown refs and cycles once', async () => {
-    const diamond = await build(
+    const diamond = await buildIn(
       {
         rules: {},
         refs: { a: './a.md', b: './b.md', c: './c.md', d: './d.md' },
@@ -468,7 +450,7 @@ describe('Refs work when', () => {
       },
     );
     expect(diamond.problems).toEqual([]);
-    const bad = await build(
+    const bad = await buildIn(
       { rules: {}, refs: { a: './a.md', b: './b.md' } },
       { 'a.md': '{{ref:a}} {{ref:x}}', 'b.md': '{{ref:a}}' },
     );
@@ -478,15 +460,29 @@ describe('Refs work when', () => {
     ]);
   });
 
+  it('link every ref inside an entry insert', async () => {
+    const { read, problems } = await buildIn(
+      {
+        rules: {},
+        refs: { a: './a.md', b: './b.md' },
+        entry: { doc: ({ insert }) => insert('a') },
+      },
+      { 'a.md': 'see {{ref:b}}', 'b.md': 'b' },
+    );
+
+    expect(problems).toEqual([]);
+    expect(read('.ai', 'AGENTS.md')).toContain('see [b](references/b.md)');
+  });
+
   it('report a missing file only once', async () => {
-    const { problems } = await build({ rules: {}, refs: { a: './gone.md' } });
+    const { problems } = await buildIn({ rules: {}, refs: { a: './gone.md' } });
     expect(problems).toEqual(['Knowledge "a": missing file ./gone.md']);
   });
 });
 
 describe('Outputs work when', () => {
   const setup = (output: { path: string; root: string }[]) =>
-    build(
+    buildIn(
       {
         output,
         rules: { g: { x: { doc: { file: './x.md' } } } },
@@ -495,7 +491,7 @@ describe('Outputs work when', () => {
       { 'k.md': 'leaf', 'x.md': 'x' },
     );
 
-  it('writes full docs only for the first output', async () => {
+  it('full docs are written only for the first output', async () => {
     const { problems, keys, read } = await setup([
       { path: '.ai', root: 'CLAUDE.md' },
       { path: '.ai', root: 'AGENTS.md' },
@@ -511,7 +507,7 @@ describe('Outputs work when', () => {
     expect(read('.ai', 'rules', 'g.md')).toContain('1. [x](x.md)');
   });
 
-  it('makes every next output reference the first one', async () => {
+  it('every next output points to the first one', async () => {
     const { read } = await setup([
       { path: '.ai', root: 'CLAUDE.md' },
       { path: '.ai', root: 'AGENTS.md' },
@@ -525,13 +521,13 @@ describe('Outputs work when', () => {
     );
   });
 
-  it('falls back to the default output for an empty list', async () => {
+  it('an empty list falls back to the default output', async () => {
     const { read } = await setup([]);
     expect(read('.ai', 'AGENTS.md')).toContain('## Rule files');
   });
 
-  it('reports the written path of each rule', async () => {
-    const { rulePaths } = await build(
+  it('each rule has the path of the file that documents it', async () => {
+    const { rulePaths } = await buildIn(
       {
         output: [{ path: 'out\\dir', root: 'R.md' }],
         rules: {
@@ -552,7 +548,7 @@ describe('Outputs work when', () => {
 
 describe('Settings generation works when', () => {
   const setup = async (settings: Config['settings']) => {
-    const { files, problems, keys } = await build({
+    const { files, problems, keys } = await buildIn({
       output: [
         { path: 'out', root: 'A.md' },
         { path: 'other', root: 'B.md' },
@@ -565,7 +561,7 @@ describe('Settings generation works when', () => {
   const find = (keys: string[], name: string) =>
     keys.find((key) => key.endsWith(name));
 
-  it('writes settings only under the first output', async () => {
+  it('settings are written only under the first output', async () => {
     const { files, keys, problems } = await setup({
       permissions: { allow: ['Bash(ls)'] },
       env: { MODE: 'dev' },
@@ -580,7 +576,7 @@ describe('Settings generation works when', () => {
     expect(find(keys, '.mcp.json')).toBeUndefined();
   });
 
-  it('uses the local name and passes extra keys through', async () => {
+  it('the local name is used and extra keys pass through', async () => {
     const { files } = await setup({
       name: 'settings.local.json',
       model: 'opus',
@@ -590,7 +586,7 @@ describe('Settings generation works when', () => {
     ).toBe('{\n  "model": "opus"\n}\n');
   });
 
-  it('writes .mcp.json and enables its servers', async () => {
+  it('servers go to .mcp.json and are enabled', async () => {
     const { files, problems } = await setup({
       mcp: {
         local: { command: 'npx', args: ['x'], env: { TOKEN: '${TOKEN}' } },
@@ -611,12 +607,12 @@ describe('Settings generation works when', () => {
     });
   });
 
-  it('skips .mcp.json for empty mcp', async () => {
+  it('an empty mcp writes no .mcp.json', async () => {
     const { keys } = await setup({ mcp: {} });
     expect(find(keys, '.mcp.json')).toBeUndefined();
   });
 
-  it('reports literal secrets, bad name and empty server name', async () => {
+  it('literal secrets, a bad name and an empty server are reported', async () => {
     const { problems } = await setup({
       name: 'x.json' as 'settings.json',
       env: { API_KEY: 'abc', LONG: 'abcdefghijklmnopqrstuvwxyz' },
@@ -636,16 +632,9 @@ describe('Settings generation works when', () => {
   });
 });
 
-describe('Config helper works when', () => {
-  it('returns the given rules untouched', () => {
-    const value = config({ rules: { g: { r: { doc: 'x' } } } });
-    expect(Object.keys(value.rules)).toEqual(['g']);
-  });
-});
-
 describe('Rule refs work when', () => {
   it('are merged into refs and linked from the rule file', async () => {
-    const { read, problems } = await build(
+    const { read, problems } = await buildIn(
       {
         rules: {
           g: {
@@ -664,7 +653,7 @@ describe('Rule refs work when', () => {
   });
 
   it('report a config ref key that points to another file', async () => {
-    const { problems } = await build(
+    const { problems } = await buildIn(
       {
         rules: {
           g: { r: { doc: 'x', refs: { k: './a.md' } } },
@@ -679,7 +668,7 @@ describe('Rule refs work when', () => {
   });
 
   it('accept the same key pointing to the same file', async () => {
-    const { problems } = await build(
+    const { problems } = await buildIn(
       {
         rules: {
           g: { r: { doc: 'x', refs: { k: './k.md' } } },
@@ -689,5 +678,34 @@ describe('Rule refs work when', () => {
       { 'k.md': 'K' },
     );
     expect(problems).toEqual([]);
+  });
+});
+
+describe('Listed rule refs work when', () => {
+  const output = [{ path: '.ai', root: 'AGENTS.md', toc: { refs: false } }];
+
+  it('a ref a rule marks as listed stays in the root file', async () => {
+    const { read, problems } = await buildIn(
+      {
+        output,
+        rules: {
+          g: {
+            r: {
+              doc: 'x',
+              refs: {
+                shown: { file: './s.md', listed: true },
+                quiet: { file: './q.md' },
+              },
+            },
+          },
+        },
+      },
+      { 's.md': 's', 'q.md': 'q' },
+    );
+
+    expect(problems).toEqual([]);
+    expect(read('.ai', 'AGENTS.md')).toContain('references/shown.md');
+    expect(read('.ai', 'AGENTS.md')).not.toContain('references/quiet.md');
+    expect(read('.ai', 'references', 'quiet.md')).toBe('q');
   });
 });

@@ -1,51 +1,23 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EXIT_CONFIG, EXIT_PROBLEMS, EXIT_USAGE, run } from '../run.js';
+import { readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { run } from '../run.js';
+import {
+  captureOutput,
+  commit,
+  git,
+  project,
+  sourcePath,
+  syncedProject,
+  tempDir,
+} from './support.js';
 
-const configPath = join(import.meta.dirname, '..', 'config.ts')
-  .split(String.fromCharCode(92))
-  .join('/');
+const configPath = sourcePath('config.ts');
+const richCommitPath = sourcePath('rules', 'rich-commit.ts');
 
-const richCommitPath = join(
-  import.meta.dirname,
-  '..',
-  'rules',
-  'rich-commit.ts',
-)
-  .split('\\')
-  .join('/');
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', args, { cwd, stdio: 'ignore' });
-
-const commit = (root: string, message: string) => {
-  git(root, 'add', '-A');
-  git(root, 'commit', '-q', '--allow-empty', '-m', message);
-};
-
-const project = async (
-  configSource: string,
-  files: Record<string, string> = {},
-  init = true,
-) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-edge-run-'));
-  await mkdir(join(root, '.nitpick'), { recursive: true });
-  await writeFile(join(root, '.nitpick', 'config.ts'), configSource);
-  for (const [name, text] of Object.entries(files)) {
-    await mkdir(dirname(join(root, name)), { recursive: true });
-    await writeFile(join(root, name), text);
-  }
-  if (init) {
-    git(root, 'init', '-q');
-    git(root, 'config', 'user.email', 't@t.t');
-    git(root, 'config', 'user.name', 't');
-    git(root, 'config', 'commit.gpgsign', 'false');
-  }
-  return root;
-};
+const EXIT_PROBLEMS = 1;
+const EXIT_USAGE = 2;
+const EXIT_CONFIG = 3;
 
 const rule = (body: string, extra = '') =>
   `'r': { doc: () => 'do r', ${extra} fix: 'f', run: async (c) => { ${body} } }`;
@@ -53,35 +25,19 @@ const rule = (body: string, extra = '') =>
 const source = (...rules: string[]) =>
   `export default { rules: { g: { ${rules.join(',')} } } };`;
 
-let errors: string[];
-let guidance: string[];
-beforeEach(() => {
-  errors = [];
-  guidance = [];
-  vi.spyOn(console, 'error').mockImplementation((message: string) => {
-    (/^(Violated rule|Fix): /.test(message) ? guidance : errors).push(message);
-  });
-});
-afterEach(() => vi.restoreAllMocks());
+const { errors } = captureOutput();
 
 const synced = async (
   configSource: string,
   files?: Record<string, string>,
-  init = true,
+  repo = true,
 ) => {
-  const root = await project(configSource, files, init);
-  await run(['--sync'], root);
+  const root = await syncedProject(configSource, files, { repo });
   errors.length = 0;
   return root;
 };
 
 const reportFiles = rule('c.report(c.files.join(","));');
-
-describe('Exit codes work when', () => {
-  it('exposes stable values', () => {
-    expect([EXIT_PROBLEMS, EXIT_USAGE, EXIT_CONFIG]).toEqual([1, 2, 3]);
-  });
-});
 
 describe('CLI arguments work when', () => {
   it('rejects positional arguments', async () => {
@@ -175,7 +131,7 @@ describe('CLI sync works when', () => {
   });
 
   it('works outside a git repository', async () => {
-    const root = await project(source(rule('')), {}, false);
+    const root = await project(source(rule('')), {}, { repo: false });
     expect(await run(['--sync'], root)).toBe(0);
   });
 
@@ -462,17 +418,23 @@ describe('Files snapshot works when', () => {
     expect(errors).toEqual(['[ts] a.ts', '[md] docs/b.md']);
   });
 
-  it('returns the same text for repeated reads', async () => {
+  it('keeps the text of a file for the whole run', async () => {
     const root = await synced(
       source(
         rule(
-          'const a = c.readText("a.txt"); c.report(String(a === c.readText("a.txt")));',
+          `await c.readText('a.txt');
+          const { writeFile } = await import('node:fs/promises');
+          await writeFile(c.meta.projectRoot + '/a.txt', 'changed');
+          c.report(await c.readText('a.txt'));`,
         ),
       ),
-      { 'a.txt': 'x' },
+      { 'a.txt': 'first' },
     );
+
     await run(['--check'], root);
-    expect(errors).toEqual(['[r] true']);
+    await run(['--check'], root);
+
+    expect(errors).toEqual(['[r] first', '[r] changed']);
   });
 
   it('reads files from the working tree rather than the index', async () => {
@@ -548,7 +510,7 @@ describe('Commit messages work when', () => {
 
   it('reads a commit message file from an absolute path', async () => {
     const root = await synced(source(messages));
-    const other = await mkdtemp(join(tmpdir(), 'nitpick-msg-'));
+    const other = await tempDir();
     await writeFile(join(other, 'm.txt'), 'abs');
     await run(['--check', '--commit-msg', join(other, 'm.txt')], root);
     expect(errors).toEqual([`[r] ${JSON.stringify('abs')}`]);

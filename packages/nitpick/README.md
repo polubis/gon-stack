@@ -23,7 +23,7 @@ Implemented:
 - Plugins: `plugins` option merges built-in or custom settings contributions into the generated settings files
 - Built-in `statusLine` plugin: Claude Code status line with model and context gauge, daily cost and limit shares
 
-Covered by tests: 100% statements, branches, functions and lines (enforced by `test:coverage`; `cli.ts` is excluded).
+Covered by tests: 100% statements, branches, functions and lines (enforced by `test:coverage`; both bins included).
 
 Not wired yet:
 

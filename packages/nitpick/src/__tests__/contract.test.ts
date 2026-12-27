@@ -1,18 +1,7 @@
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { config } from '../config.js';
-import { buildDocs } from '../docs.js';
-
-const build = async (value: ReturnType<typeof config>) => {
-  const root = await mkdtemp(join(tmpdir(), 'nitpick-'));
-  const result = buildDocs(value, join(root, '.nitpick'), root);
-  return {
-    ...result,
-    read: (...path: string[]) => result.files.get(join(root, ...path)),
-  };
-};
+import { config, listRules } from '../config.js';
+import type { ListedRule } from '../config.js';
+import { buildIn } from './support.js';
 
 describe('Config contract types work when', () => {
   it('suggests every rule and agent id in ref and every refs key in file', () => {
@@ -170,6 +159,20 @@ describe('Config contract types work when', () => {
     });
   });
 
+  it('requires a command for a stdio server and a url for a remote one', () => {
+    config({
+      settings: {
+        mcp: {
+          // @ts-expect-error command is required
+          a: { args: [] },
+          // @ts-expect-error url is required
+          b: { type: 'http' },
+        },
+      },
+      rules: {},
+    });
+  });
+
   it('allows run only on rules and requires fix next to it', () => {
     config({
       rules: {
@@ -209,7 +212,7 @@ describe('Config contract runtime works when', () => {
   });
 
   it('reports a missing refs file in the docs verification step', async () => {
-    const { problems } = await build(
+    const { problems } = await buildIn(
       config({
         rules: { a: { x: { doc: 'x' } } },
         refs: { gone: './gone.md' },
@@ -219,7 +222,7 @@ describe('Config contract runtime works when', () => {
   });
 
   it('survives rules and agents that reference each other', async () => {
-    const { problems, read } = await build(
+    const { problems, read } = await buildIn(
       config({
         rules: {
           g: {
@@ -235,5 +238,31 @@ describe('Config contract runtime works when', () => {
     expect(problems).toEqual([]);
     expect(read('.ai', 'rules', 'g.md')).toContain('1. to [b](g.md)');
     expect(read('.ai', 'agents', 'me.md')).toBe('see [me](me.md)\n');
+  });
+});
+
+describe('Rule listing works when', () => {
+  it('gives each rule its id and group in config order', () => {
+    const value = config({
+      rules: {
+        b: { y: { doc: 'y' }, x: { doc: 'x' } },
+        a: { z: { doc: 'z' } },
+      },
+    });
+
+    const listed = listRules(value);
+
+    expectTypeOf(listed).toEqualTypeOf<ListedRule[]>();
+    expect(listed.map(({ group, id }) => `${group}/${id}`)).toEqual([
+      'b/y',
+      'b/x',
+      'a/z',
+    ]);
+  });
+
+  it('gives back the config as written', () => {
+    const value = { rules: { g: { r: { doc: 'x' } } } };
+
+    expect(config(value)).toBe(value);
   });
 });
