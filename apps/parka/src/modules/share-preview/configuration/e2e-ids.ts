@@ -28,4 +28,6 @@ export type SharePreviewE2eId =
   | `share-preview:topic:${string}`
   | `share-preview:topic-progress:${string}`
   | `share-preview:open:${string}`
+  | `share-preview:more:${string}`
+  | `share-preview:complete:${string}`
   | `share-preview:rate-option:${string}`;

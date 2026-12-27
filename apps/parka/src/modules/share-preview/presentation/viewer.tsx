@@ -22,7 +22,15 @@ const loaded = () => undefined;
  */
 export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
   const stack = useModalStack();
-  const { slug, password, progress, setProgress, ratings, rate } = useContext();
+  const {
+    slug,
+    password,
+    progress,
+    setProgress,
+    completeLesson,
+    ratings,
+    rate,
+  } = useContext();
   const lessons = useMemo(() => lessonsOf(tree), [tree]);
   const source: ReelSource = useMemo(() => {
     // Until the marks are read there are no reels: the player resumes at the
@@ -42,12 +50,7 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
       error: null,
       share: { slug: slug ?? undefined, password: password ?? undefined },
       setProgress: loading ? undefined : setProgress,
-      completeLesson: loading
-        ? undefined
-        : (id) =>
-            reels[id]
-              ?.filter((reel) => !reel.done)
-              .forEach((reel) => setProgress(reel.id, true)),
+      completeLesson: loading ? undefined : completeLesson,
       action: (reel) =>
         reel ? (
           <RateButton
@@ -57,7 +60,17 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
           />
         ) : null,
     };
-  }, [tree, lessons, slug, password, progress, setProgress, ratings, rate]);
+  }, [
+    tree,
+    lessons,
+    slug,
+    password,
+    progress,
+    setProgress,
+    completeLesson,
+    ratings,
+    rate,
+  ]);
 
   const modal = stack.find((id) => {
     const topic = viewedTopicOf(id);

@@ -85,6 +85,34 @@ test.describe('finished reels in a shared link', () => {
     await finishFirstReel(view, topic!.title as string);
     await view.reload();
     await expect(summary).toContainText(/Ukończone rolki\s*1 z/);
+
+    // The rest of the lesson at once, from the list, by keyboard alone.
+    const more = view.getByRole('button', { name: `Więcej: ${topic!.title}` });
+    await more.focus();
+    await view.keyboard.press('Enter');
+    const complete = view.getByRole('menuitem', {
+      name: `Oznacz jako przeczytane temat: ${topic!.title}`,
+    });
+    await expect(complete).toBeFocused();
+    await expect(view.getByRole('menuitem')).toHaveCount(1);
+    const reels = topic!.reelCount as number;
+    let saved = 0;
+    view.on('response', (r) => {
+      if (r.request().method() === 'PUT' && r.url().includes('/progress/'))
+        saved += r.status() === 200 ? 1 : 0;
+    });
+    await view.keyboard.press('Enter');
+    await expect(more).toHaveCount(0);
+    await expect(
+      view.getByRole('button', { name: `Otwórz lekcję: ${topic!.title}` }),
+    ).toBeFocused();
+    const all = new RegExp(`Ukończone rolki\\s*${reels} z`);
+    await expect(summary).toContainText(all);
+    // One save per reel that was left, one after another.
+    await expect.poll(() => saved).toBe(reels - 1);
+    await view.reload();
+    await expect(summary).toContainText(all);
+    await expect(more).toHaveCount(0);
     await context.close();
 
     // The owner opens the same link: saved to the account, seen by the app.

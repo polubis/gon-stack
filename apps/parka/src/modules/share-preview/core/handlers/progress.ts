@@ -1,5 +1,5 @@
 import { catchError, concatMap, from, map, of, switchMap, tap } from 'rxjs';
-import type { ReelId } from '@/modules/knowledge/domain/models';
+import type { ReelId, TopicId } from '@/modules/knowledge/domain/models';
 import { ERROR_CODES } from '../../configuration/constraints';
 import { reelsOf } from '../../domain/lessons';
 import { saveFailure } from '../../domain/notice';
@@ -78,6 +78,20 @@ export const setProgress = (store: Store, bus: Bus) => {
     ),
   );
 };
+
+/** Every unread reel of the lesson is marked, each one saved like a single mark. */
+export const completeLesson = (store: Store, bus: Bus) =>
+  bus.ofType('[TRIGGER]_COMPLETE_LESSON').pipe(
+    tap(({ topicId }) => {
+      const view = store.$view.get();
+      if (view.status !== 'ready') return;
+      reelsOf(view.tree, store.$progress.get().done)
+        [topicId as TopicId]?.filter((reel) => !reel.done)
+        .forEach((reel) =>
+          bus.emit('[TRIGGER]_SET_PROGRESS', { reelId: reel.id, done: true }),
+        );
+    }),
+  );
 
 export const dismissNotice = (store: Store, bus: Bus) =>
   bus

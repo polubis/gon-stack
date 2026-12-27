@@ -106,7 +106,9 @@ export const SharedTree = ({
 
   const list = (folded: boolean) => (
     <SharedList
-      topics={folded ? listed.slice(0, TOPICS_PREVIEW) : listed}
+      topics={listed}
+      scope={`${catalog?.id}:${JSON.stringify(filters)}`}
+      limit={folded ? TOPICS_PREVIEW : undefined}
       bleed={folded ? 'card' : 'modal'}
       numberOf={numberOf}
       isNew={isNew}
