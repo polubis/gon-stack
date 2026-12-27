@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectImageType } from '../detect-image-type';
 
-const ascii = (text: string) => [...text].map((char) => char.charCodeAt(0));
+const ascii = (text: string) =>
+  Array.from(text).map((char) => char.charCodeAt(0));
 const bytes = (...values: number[]) => new Uint8Array(values);
 
 describe('detectImageType', () => {

@@ -2,6 +2,9 @@
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist", "test-results", "./worker-configuration.d.ts"],
   "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
     "moduleResolution": "bundler",
     "module": "ESNext",
     "verbatimModuleSyntax": true,
@@ -9,7 +12,6 @@
     "strictNullChecks": true,
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }

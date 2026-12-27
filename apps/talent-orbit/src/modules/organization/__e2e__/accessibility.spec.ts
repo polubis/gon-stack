@@ -33,8 +33,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('organizations list page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the organizations page'],
       ['the organizations list root should be visible'],
       ['it should have no wcag violations'],
@@ -43,8 +43,8 @@ describe('organizations list page accessibility', () => {
 });
 
 describe('create organization page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the create organization page'],
       ['the create organization root should be visible'],
       ['it should have no wcag violations'],
@@ -53,8 +53,8 @@ describe('create organization page accessibility', () => {
 });
 
 describe('organization detail page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the orbit labs organization page'],
       ['the organization detail root should be visible'],
       ['it should have no wcag violations'],
@@ -63,8 +63,8 @@ describe('organization detail page accessibility', () => {
 });
 
 describe('share resource page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the share resource page'],
       ['the share resource root should be visible'],
       ['it should have no wcag violations'],
@@ -73,8 +73,8 @@ describe('share resource page accessibility', () => {
 });
 
 describe('shared resources page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the shared resources page'],
       ['the shared resources root should be visible'],
       ['it should have no wcag violations'],
@@ -83,8 +83,8 @@ describe('shared resources page accessibility', () => {
 });
 
 describe('sharing confirmation page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sharing confirmation page'],
       ['the sharing confirmation root should be visible'],
       ['it should have no wcag violations'],

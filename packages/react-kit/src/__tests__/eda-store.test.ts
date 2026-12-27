@@ -275,6 +275,9 @@ describe('EDA store public events', () => {
 
   it('exposes each public event as a callable, awaitable function', () => {
     expectTypeOf(instance.INCREMENT_ASYNC).toBeFunction();
+    expectTypeOf(instance.INCREMENT_ASYNC).returns.resolves.toEqualTypeOf<{
+      count: number;
+    }>();
     expect(instance.NOOP()).toBeInstanceOf(Promise);
   });
 

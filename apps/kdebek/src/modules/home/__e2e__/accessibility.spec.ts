@@ -3,8 +3,6 @@ import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 
-const { describe, use } = test;
-
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
     seedDeclinedConsent(page),
@@ -19,7 +17,7 @@ const commands = {
     expectNoA11yViolations(page),
 } satisfies CommandRegistry<Ctx>;
 
-describe('home page accessibility', () => {
+test.describe('home page accessibility', () => {
   test('has no automatic wcag violations', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
@@ -37,8 +35,8 @@ describe('home page accessibility', () => {
     );
   });
 
-  describe('on a phone', () => {
-    use({ viewport: { width: 375, height: 812 } });
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 375, height: 812 } });
 
     test('open menu has no wcag violations', async ({ e2e }) => {
       await interpreter(commands, e2e)(

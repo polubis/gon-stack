@@ -35,11 +35,15 @@
       "env": ["GITHUB_SHA"],
       "passThroughEnv": ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]
     },
+    "sync": {
+      "dependsOn": ["^build"],
+      "outputs": [".astro/**", ".next/types/**", "next-env.d.ts"]
+    },
     "lint": {
-      "dependsOn": ["^lint"]
+      "dependsOn": ["sync", "^build", "^lint"]
     },
     "check-types": {
-      "dependsOn": ["build", "^check-types"]
+      "dependsOn": ["sync", "build", "^check-types"]
     },
     "test": {
       "dependsOn": ["^build"]

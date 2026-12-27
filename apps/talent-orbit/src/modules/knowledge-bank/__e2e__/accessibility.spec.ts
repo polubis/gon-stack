@@ -21,8 +21,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('knowledge banks list page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the knowledge banks page'],
       ['the knowledge banks list root should be visible'],
       ['it should have no wcag violations'],
@@ -31,8 +31,8 @@ describe('knowledge banks list page accessibility', () => {
 });
 
 describe('create bank page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the create bank page'],
       ['the create bank root should be visible'],
       ['it should have no wcag violations'],
@@ -41,8 +41,8 @@ describe('create bank page accessibility', () => {
 });
 
 describe('bank detail page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the frontend engineering bank page'],
       ['the bank detail root should be visible'],
       ['it should have no wcag violations'],

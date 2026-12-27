@@ -6,7 +6,7 @@
     "lint": "oxlint --deny-warnings",
     "dev": "astro dev",
     "build": "astro build",
-    "check-types": "astro check",
+    "check-types": "tsc -p tsconfig.astro.json --noEmit --runExternalCode",
     "preview": "astro build && wrangler dev",
     "astro": "astro",
     "deploy": "astro build && wrangler deploy",
@@ -27,10 +27,10 @@
     "db:test": "pnpx supabase test db",
     "db:migration:new": "pnpx supabase migration new",
     "db:migration:up": "pnpx supabase migration up",
-    "db:test:migration": "bash supabase/migration-checks/knowledge-backlog.sh"
+    "db:test:migration": "bash supabase/migration-checks/knowledge-backlog.sh",
+    "sync": "astro sync"
   },
   "dependencies": {
-    "@astrojs/check": "catalog:",
     "@astrojs/cloudflare": "catalog:",
     "@astrojs/react": "catalog:",
     "@astrojs/sitemap": "catalog:",
@@ -63,6 +63,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@astrojs/ts-content-mapper": "catalog:",
     "@axe-core/playwright": "catalog:",
     "@playwright/test": "catalog:",
     "@repo/astro-config": "workspace:*",
@@ -79,6 +80,7 @@
     "oxlint": "catalog:",
     "sharp": "catalog:",
     "supabase": "catalog:",
+    "typescript": "catalog:",
     "vite-tsconfig-paths": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

@@ -4,8 +4,6 @@ import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 
-const { describe, use } = test;
-
 const viewports = [320, 480, 640, 768, 1024, 1280, 1440, 1920];
 
 const isYoutube = (url: URL) => /youtube|google|ytimg|ggpht/.test(url.href);
@@ -74,7 +72,7 @@ const createCommands = () => {
   } satisfies CommandRegistry<Ctx>;
 };
 
-describe('home offer video consent', () => {
+test.describe('home offer video consent', () => {
   test('loads nothing from youtube until the visitor clicks', async ({
     e2e,
   }) => {
@@ -114,8 +112,8 @@ describe('home offer video consent', () => {
   });
 
   for (const width of viewports) {
-    describe(`at ${width}px`, () => {
-      use({ viewport: { width, height: 900 } });
+    test.describe(`at ${width}px`, () => {
+      test.use({ viewport: { width, height: 900 } });
 
       test('placeholder is fully visible', async ({ e2e }) => {
         await interpreter(createCommands(), e2e)(

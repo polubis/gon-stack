@@ -104,10 +104,9 @@ const commands = {
 
 describe('cookies consent navigation', () => {
   test('links the banner policy link to the privacy policy page', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['the policy link should point to the privacy policy page'],
@@ -115,10 +114,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('lets a visitor manage cookies on the privacy policy page without a banner', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the privacy policy page'],
       ['the cookie reopen trigger should be visible'],
       ['the cookie dialog should be closed'],
@@ -130,31 +128,26 @@ describe('cookies consent navigation', () => {
   });
 
   test('styles banner buttons with the primary color on the home page', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['the accept button should keep its primary green background'],
     );
   });
 
-  test('shows the consent banner on first visit', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('shows the consent banner on first visit', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
     );
   });
 
   test('lets a visitor open preferences from the banner and return without consenting', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click customize'],
@@ -165,10 +158,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('always keeps the necessary category on and disabled', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click customize'],
@@ -178,10 +170,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('lets a visitor toggle optional categories independently', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click customize'],
@@ -191,10 +182,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('accepts all cookies from the banner and reveals the reopen trigger', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click accept all'],
@@ -205,10 +195,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('rejects optional cookies from the banner in one click', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click reject all'],
@@ -218,11 +207,8 @@ describe('cookies consent navigation', () => {
     );
   });
 
-  test('saves only the selected cookie categories', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('saves only the selected cookie categories', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
       ['i click customize'],
@@ -234,11 +220,8 @@ describe('cookies consent navigation', () => {
     );
   });
 
-  test('skips the banner when consent was already given', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('skips the banner when consent was already given', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['i have already accepted all cookies'],
       ['im on the home page'],
       ['the cookie reopen trigger should be visible'],
@@ -247,10 +230,9 @@ describe('cookies consent navigation', () => {
   });
 
   test('reopens preferences from the trigger and closes fully instead of falling back to the banner', async ({
-    page,
-    getByE2e,
+    e2e,
   }) => {
-    await interpreter(commands, { page, getByE2e })(
+    await interpreter(commands, e2e)(
       ['i have already accepted all cookies'],
       ['im on the home page'],
       ['the cookie reopen trigger should be visible'],
@@ -350,22 +332,16 @@ for (const [name, viewport] of Object.entries(viewports)) {
         ),
     } satisfies CommandRegistry<Ctx>;
 
-    test('cookie banner matches visual baseline', async ({
-      page,
-      getByE2e,
-    }) => {
-      await interpreter(visualCommands, { page, getByE2e })(
+    test('cookie banner matches visual baseline', async ({ e2e }) => {
+      await interpreter(visualCommands, e2e)(
         ['im on the home page'],
         ['the cookie banner should be visible'],
         ['the cookie banner should match its visual baseline'],
       );
     });
 
-    test('cookie preferences view matches visual baseline', async ({
-      page,
-      getByE2e,
-    }) => {
-      await interpreter(visualCommands, { page, getByE2e })(
+    test('cookie preferences view matches visual baseline', async ({ e2e }) => {
+      await interpreter(visualCommands, e2e)(
         ['im on the home page'],
         ['the cookie banner should be visible'],
         ['i click customize'],

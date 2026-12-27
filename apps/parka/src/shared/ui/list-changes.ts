@@ -233,7 +233,7 @@ const settled = (el: HTMLElement) =>
 
 const flash = (el: HTMLElement) => {
   el.removeAttribute('data-flash');
-  void el.offsetWidth;
+  el.getBoundingClientRect(); // forces reflow so the flash restarts
   el.setAttribute('data-flash', '');
   const stop = (event: Event) => {
     if ((event as globalThis.AnimationEvent).animationName !== 'row-flash')

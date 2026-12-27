@@ -38,8 +38,8 @@ type Settable = (() => unknown) & { get(): unknown; set(next: never): void };
 type State<G> = G extends { get(): infer S } ? S : never;
 
 type Typed<G> = {
-  get(): State<G>;
-  set(next: (previous: State<G>) => State<G>): void;
+  get(this: void): State<G>;
+  set(this: void, next: (previous: State<G>) => State<G>): void;
 };
 
 export const actions = <

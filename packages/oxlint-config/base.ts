@@ -9,6 +9,7 @@ export const repoPlugin = fileURLToPath(
 // `correctness` (Oxlint default) covers most former ESLint rules. The rules listed
 // below are the ones ESLint enforced that live outside that category.
 export const base = defineConfig({
+  options: { typeAware: true, typeCheck: true },
   plugins: ['eslint', 'typescript', 'unicorn', 'oxc'],
   categories: { correctness: 'error' },
   jsPlugins: [repoPlugin],
@@ -46,6 +47,23 @@ export const base = defineConfig({
     'repo/no-undeclared-env-vars': 'error',
   },
   overrides: [
+    {
+      // Off for generated Supabase types: the generator writes redundant unions.
+      files: ['**/db-schema.ts'],
+      rules: { 'typescript/no-redundant-type-constituents': 'off' },
+    },
+    {
+      // Off for tests: they patch native prototype methods on purpose, fixing
+      // means rewriting the fakes.
+      files: ['**/__tests__/**', '**/__e2e__/**', '**/*.test.{ts,tsx}'],
+      rules: { 'typescript/unbound-method': 'off' },
+    },
+    {
+      // Off for tests: spreading `window.location`/`navigator` into a stub is
+      // intended, fixing means rewriting the stubs.
+      files: ['**/__tests__/**', '**/*.test.{ts,tsx}'],
+      rules: { 'typescript/no-misused-spread': 'off' },
+    },
     {
       // Commented out for tests: hand-written Supabase doubles are thenables on
       // purpose, fixing means rewriting them. Rule comes from `correctness`, so

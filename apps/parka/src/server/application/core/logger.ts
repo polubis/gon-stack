@@ -22,7 +22,7 @@ const serializeErrorForLog = (error: unknown, depth = 0): unknown => {
       JSON.stringify(error);
       return error;
     } catch {
-      return String(error);
+      return Object.prototype.toString.call(error);
     }
   }
 

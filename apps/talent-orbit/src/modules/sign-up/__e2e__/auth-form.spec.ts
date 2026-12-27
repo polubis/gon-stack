@@ -56,19 +56,16 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('sign up form', () => {
-  test('wires fields to the register api', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('wires fields to the register api', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign up page'],
       ['the sign up form should post to register api'],
       ['the sign up form should use post method'],
     );
   });
 
-  test('blocks submit when passwords do not match', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('blocks submit when passwords do not match', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign up page'],
       ['i fill in mismatched passwords'],
       ['i submit the sign up form'],
@@ -77,11 +74,8 @@ describe('sign up form', () => {
     );
   });
 
-  test('blocks submit when terms are not accepted', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('blocks submit when terms are not accepted', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign up page'],
       ['i fill in matching passwords without agreeing to terms'],
       ['i submit the sign up form'],
@@ -90,8 +84,8 @@ describe('sign up form', () => {
     );
   });
 
-  test('sso form posts google provider', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('sso form posts google provider', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the sign up page'],
       ['the sso button should submit google provider'],
     );

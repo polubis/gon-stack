@@ -3,7 +3,7 @@ import { RECEIPT_MAX_BYTES, scanReceiptSchema } from '@schemas/receipts';
 
 const JPEG = [0xff, 0xd8, 0xff, 0xe0, 0x00];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const WEBP = [...'RIFF'].map((c) => c.charCodeAt(0));
+const WEBP = Array.from('RIFF').map((c) => c.charCodeAt(0));
 const parse = (file: File) =>
   scanReceiptSchema().shape.in.safeParseAsync({ file });
 
@@ -26,7 +26,7 @@ describe('scan receipt contract', () => {
       0,
       0,
       0,
-      ...[...'WEBP'].map((c) => c.charCodeAt(0)),
+      ...Array.from('WEBP').map((c) => c.charCodeAt(0)),
     ];
 
     expect((await parse(image(bytes, 'image/webp'))).success).toBe(true);

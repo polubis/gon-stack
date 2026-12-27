@@ -40,8 +40,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('exams list page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the exams list page'],
       ['the exams list root should be visible'],
       ['it should have no wcag violations'],
@@ -50,8 +50,8 @@ describe('exams list page accessibility', () => {
 });
 
 describe('choose test page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the choose test page'],
       ['the choose test root should be visible'],
       ['it should have no wcag violations'],
@@ -60,8 +60,8 @@ describe('choose test page accessibility', () => {
 });
 
 describe('configure exam page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the configure exam page'],
       ['the configure exam root should be visible'],
       ['it should have no wcag violations'],
@@ -70,8 +70,8 @@ describe('configure exam page accessibility', () => {
 });
 
 describe('share exam page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the share exam page'],
       ['the share exam root should be visible'],
       ['it should have no wcag violations'],
@@ -80,8 +80,8 @@ describe('share exam page accessibility', () => {
 });
 
 describe('join exam page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the join exam page'],
       ['the join exam root should be visible'],
       // VYB-1265: the password toggle is smaller than 24x24 px.
@@ -91,8 +91,8 @@ describe('join exam page accessibility', () => {
 });
 
 describe('take exam page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the take exam page'],
       ['the take exam root should be visible'],
       ['it should have no wcag violations'],
@@ -101,8 +101,8 @@ describe('take exam page accessibility', () => {
 });
 
 describe('attempt submitted page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the attempt submitted page'],
       ['the attempt submitted root should be visible'],
       ['it should have no wcag violations'],
@@ -111,8 +111,8 @@ describe('attempt submitted page accessibility', () => {
 });
 
 describe('exam details page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the exam details page'],
       ['the exam details root should be visible'],
       ['it should have no wcag violations'],
@@ -121,8 +121,8 @@ describe('exam details page accessibility', () => {
 });
 
 describe('exam statistics page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the exam statistics page'],
       ['the exam statistics root should be visible'],
       ['it should have no wcag violations'],

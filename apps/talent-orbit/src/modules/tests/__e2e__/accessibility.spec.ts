@@ -29,8 +29,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('tests library page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the tests library page'],
       ['the tests library root should be visible'],
       ['it should have no wcag violations'],
@@ -39,8 +39,8 @@ describe('tests library page accessibility', () => {
 });
 
 describe('name test page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the name test page'],
       ['the name test root should be visible'],
       ['it should have no wcag violations'],
@@ -49,8 +49,8 @@ describe('name test page accessibility', () => {
 });
 
 describe('select questions page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the select questions page'],
       ['the select questions root should be visible'],
       ['it should have no wcag violations'],
@@ -59,8 +59,8 @@ describe('select questions page accessibility', () => {
 });
 
 describe('arrange test page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the arrange test page'],
       ['the arrange test root should be visible'],
       ['it should have no wcag violations'],
@@ -69,8 +69,8 @@ describe('arrange test page accessibility', () => {
 });
 
 describe('review test page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the review test page'],
       ['the review test root should be visible'],
       ['it should have no wcag violations'],
@@ -79,8 +79,8 @@ describe('review test page accessibility', () => {
 });
 
 describe('test details page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the test details page'],
       ['the test details root should be visible'],
       ['it should have no wcag violations'],

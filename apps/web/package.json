@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint --deny-warnings",
-    "check-types": "next typegen && tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "sync": "next typegen"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",

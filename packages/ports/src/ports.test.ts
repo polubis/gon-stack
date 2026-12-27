@@ -60,9 +60,9 @@ describe('registry', () => {
 
   it('keeps supabase blocks disjoint', () => {
     const flat = apps.flatMap((app) => {
-      const { inspector, ...block } = supabasePorts(app);
-      void inspector;
-      return Object.values(block);
+      return Object.entries(supabasePorts(app))
+        .filter(([name]) => name !== 'inspector')
+        .map(([, port]) => port);
     });
     expect(new Set(flat).size).toBe(flat.length);
   });

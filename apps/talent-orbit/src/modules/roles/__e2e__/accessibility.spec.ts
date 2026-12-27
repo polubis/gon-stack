@@ -20,8 +20,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('users list page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the users page'],
       ['the users list root should be visible'],
       ['it should have no wcag violations'],
@@ -30,8 +30,8 @@ describe('users list page accessibility', () => {
 });
 
 describe('assign role page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the assign role page'],
       ['the assign role root should be visible'],
       ['it should have no wcag violations'],
@@ -40,8 +40,8 @@ describe('assign role page accessibility', () => {
 });
 
 describe('role confirmation page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the role confirmation page'],
       ['the role confirmation root should be visible'],
       ['it should have no wcag violations'],

@@ -15,11 +15,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('getting into the app', () => {
-  test('leads from home to sign in, sign up and back', async ({
-    page,
-    getByE2e,
-  }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('leads from home to sign in, sign up and back', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the home page'],
       ['i continue'],
       ['i should be on', '/sign-in/'],

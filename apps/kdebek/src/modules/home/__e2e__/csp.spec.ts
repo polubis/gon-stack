@@ -71,10 +71,9 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 test('home page raises no csp violations through consent and video load', async ({
-  page,
-  getByE2e,
+  e2e,
 }) => {
-  await interpreter(commands, { page, getByE2e })(
+  await interpreter(commands, e2e)(
     ['i watch for csp violations'],
     ['i stub the analytics beacon and youtube'],
     ['im on the home page'],
@@ -86,11 +85,8 @@ test('home page raises no csp violations through consent and video load', async 
   );
 });
 
-test('privacy policy page raises no csp violations', async ({
-  page,
-  getByE2e,
-}) => {
-  await interpreter(commands, { page, getByE2e })(
+test('privacy policy page raises no csp violations', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
     ['i watch for csp violations'],
     ['im on the privacy policy page'],
     ['the page should have no csp violations'],

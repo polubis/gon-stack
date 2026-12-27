@@ -34,8 +34,8 @@ const commands = {
 } satisfies CommandRegistry<Ctx>;
 
 describe('questions library list page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the questions library page'],
       ['the questions library list root should be visible'],
       ['it should have no wcag violations'],
@@ -44,8 +44,8 @@ describe('questions library list page accessibility', () => {
 });
 
 describe('link concept page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the link concept page'],
       ['the link concept root should be visible'],
       ['it should have no wcag violations'],
@@ -54,8 +54,8 @@ describe('link concept page accessibility', () => {
 });
 
 describe('choose type page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the choose type page'],
       ['the choose type root should be visible'],
       ['it should have no wcag violations'],
@@ -64,8 +64,8 @@ describe('choose type page accessibility', () => {
 });
 
 describe('compose question page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the compose question page'],
       ['the compose question root should be visible'],
       ['it should have no wcag violations'],
@@ -74,8 +74,8 @@ describe('compose question page accessibility', () => {
 });
 
 describe('review question page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the review question page'],
       ['the review question root should be visible'],
       ['it should have no wcag violations'],
@@ -84,8 +84,8 @@ describe('review question page accessibility', () => {
 });
 
 describe('question details page accessibility', () => {
-  test('has no automatic wcag violations', async ({ page, getByE2e }) => {
-    await interpreter(commands, { page, getByE2e })(
+  test('has no automatic wcag violations', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
       ['im on the question details page'],
       ['the question details root should be visible'],
       ['it should have no wcag violations'],

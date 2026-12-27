@@ -51,9 +51,9 @@ type Emit<H extends Handlers> = <K extends keyof H & string>(
 
 export type Operators = {
   /** Emits every value of the stream as another event. */
-  forward<P>(name: string): OperatorFunction<P, P>;
+  forward: <P>(name: string) => OperatorFunction<P, P>;
   skipOn: typeof skipOn;
-  emit(name: string, payload?: unknown): void;
+  emit: (name: string, payload?: unknown) => void;
 };
 
 export const rxjs = <T extends () => unknown, H extends Handlers>(

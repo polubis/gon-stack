@@ -13,7 +13,7 @@ export const VideoDemo = () => {
     const el = videoRef.current;
     if (!el) return;
     if (el.paused) {
-      el.play();
+      void el.play();
       setPlaying(true);
     } else {
       el.pause();
