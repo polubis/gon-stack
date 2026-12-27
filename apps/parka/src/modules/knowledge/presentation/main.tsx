@@ -83,6 +83,7 @@ const Screen = () => {
     load,
     selectCatalog,
     dismissNotice,
+    isNew,
   } = useContext();
   const eyebrow = useOwnerEyebrow('Twoja');
   useShortcut('n', () => openModal(newModal('topic')));
@@ -106,6 +107,10 @@ const Screen = () => {
   }, [load, filtersKey]);
 
   const staticProps = useStaticAfterReveal(!initializing && loaded);
+
+  const withNew = new Set(
+    allTopics.filter(isNew).map((topic) => topic.catalogId),
+  );
 
   const nothing = allTopics.length === 0 && catalogs.length === 0;
 
@@ -145,6 +150,7 @@ const Screen = () => {
           catalogs={catalogs}
           catalog={catalog}
           loading={initializing}
+          withNew={withNew}
           onStep={(by) => {
             slide(by === 1);
             step(by);

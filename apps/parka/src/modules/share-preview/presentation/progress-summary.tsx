@@ -1,10 +1,12 @@
 import { TriangleAlert } from 'lucide-react';
-import { Button, ProgressBar } from '@/shared/ui/controls';
+import type { KnowledgeSummary } from '@/modules/knowledge/domain/learning';
+import { Summary } from '@/modules/knowledge/presentation/summary';
+import { Button } from '@/shared/ui/controls';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { ERROR_CODES } from '../configuration/constraints';
 import { reelsOf } from '../domain/lessons';
 import type { SharedTree } from '../domain/models';
-import { countDone, type SavedTo } from '../domain/progress';
+import type { SavedTo } from '../domain/progress';
 import { useContext } from './context';
 
 const SAVED_TO: Record<SavedTo, string> = {
@@ -12,8 +14,14 @@ const SAVED_TO: Record<SavedTo, string> = {
   device: 'Postęp zapisuje się anonimowo, dla tej przeglądarki.',
 };
 
-/** How far the visitor is in everything the link holds, and where that is kept. */
-export const ProgressSummary = ({ tree }: { tree: SharedTree }) => {
+/** How far the visitor is in the picked catalog, as the app shows it, and where that is kept. */
+export const ProgressSummary = ({
+  tree,
+  summary,
+}: {
+  tree: SharedTree;
+  summary: KnowledgeSummary;
+}) => {
   const { progress, reloadProgress } = useContext();
   const reels = Object.values(reelsOf(tree)).flat();
   if (reels.length === 0) return null;
@@ -21,7 +29,7 @@ export const ProgressSummary = ({ tree }: { tree: SharedTree }) => {
   if (progress.status === 'loading')
     return (
       <div role="status" aria-label="Ładowanie postępu">
-        <Skeleton className="h-21.5 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-4xl" />
       </div>
     );
 
@@ -48,22 +56,17 @@ export const ProgressSummary = ({ tree }: { tree: SharedTree }) => {
       </div>
     );
 
-  const done = countDone(reels, progress.done);
   return (
     <section
       data-e2e="share-preview:progress"
       aria-label="Twój postęp"
-      className="flex flex-col gap-2 rounded-2xl border border-line bg-card px-4 py-3"
+      className="flex h-full flex-col gap-2"
     >
-      <p className="text-sm font-semibold">
-        Przeczytane rolki: {done} z {reels.length}
-      </p>
-      <ProgressBar
-        pct={(done / reels.length) * 100}
-        label="Postęp w udostępnionych rolkach"
-      />
+      <Summary summary={summary} />
       {progress.savedTo ? (
-        <p className="text-xs text-ink-soft">{SAVED_TO[progress.savedTo]}</p>
+        <p className="px-1 text-xs text-ink-soft">
+          {SAVED_TO[progress.savedTo]}
+        </p>
       ) : null}
     </section>
   );

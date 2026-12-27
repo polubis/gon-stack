@@ -16,6 +16,7 @@ import {
 } from '../domain/filters';
 import { newTempId } from '../domain/ids';
 import { summaryOf } from '../domain/learning';
+import { lessonNumbers } from '../domain/lessons';
 import type {
   Catalog,
   CatalogId,
@@ -31,6 +32,7 @@ import type {
 import type { ShareInput } from '../domain/shares';
 import { resetKnowledgeReads } from '../integration/repository';
 import { useToday } from './clock';
+import { useSeenLessons } from './use-seen-lessons';
 
 /**
  * Filters of the URL; without any (the picked catalog aside), the ones
@@ -99,8 +101,15 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     [listed, catalog],
   );
 
+  const numbers = useMemo(() => lessonNumbers(allTopics), [allTopics]);
+  const loaded = facade.useLoaded();
+  const { isNew, markSeen } = useSeenLessons('app', loaded ? allTopics : null);
+
   return {
     today,
+    lessonNumber: (id: TopicId) => numbers.get(id),
+    isNew,
+    markSeen,
     filters,
     /** Summary of any catalog, so a swipe neighbour counts its own topics. */
     summaryFor: (id: CatalogId | null) =>
@@ -130,7 +139,7 @@ export const [Provider, useContext] = context(FEATURE_NAME, () => {
     backlog: facade.useBacklog(),
     reels,
     mediaBusy: facade.useMediaBusy(),
-    loaded: facade.useLoaded(),
+    loaded,
     initializing: facade.useInitializing(),
     isLoading: facade.useIsLoading(),
     demoBusy: facade.useDemoBusy(),

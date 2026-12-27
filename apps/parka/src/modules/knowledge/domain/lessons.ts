@@ -89,3 +89,25 @@ export const reelTitle = (body: string): string => {
     .find((l) => l && !l.startsWith('```'));
   return line ?? 'Bez tytułu';
 };
+
+/**
+ * Number of every lesson inside its catalog, by study position. It never
+ * follows filters or sorting, so a lesson can be found again by it.
+ */
+export const lessonNumbers = (
+  topics: readonly Pick<Topic, 'id' | 'catalogId' | 'position' | 'createdAt'>[],
+): Map<TopicId, number> => {
+  const counts = new Map<string, number>();
+  return new Map(
+    [...topics]
+      .sort(
+        (a, b) =>
+          a.position - b.position || a.createdAt.localeCompare(b.createdAt),
+      )
+      .map((topic) => {
+        const next = (counts.get(topic.catalogId) ?? 0) + 1;
+        counts.set(topic.catalogId, next);
+        return [topic.id, next];
+      }),
+  );
+};

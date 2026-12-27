@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { openModal } from '@/shared/router/modal-stack';
 import { lessonOrder } from '../domain/lessons';
 import type { Topic } from '../domain/models';
@@ -23,7 +24,11 @@ export const ReelViewer = ({
     setProgress,
     completeTopicProgress,
     notify,
+    markSeen,
   } = useContext();
+  // Opening a lesson, also by moving on to the next one, takes its mark off.
+  const { id, reelCount } = topic;
+  useEffect(() => markSeen({ id, reelCount }), [markSeen, id, reelCount]);
 
   return (
     <ReelPlayer

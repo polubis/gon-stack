@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { markSeen } from '@/modules/knowledge/integration/seen-storage';
 import { viewedTopicOf } from '@/modules/knowledge/presentation/modal-ids';
 import {
   ReelPlayer,
-  type PlayerLesson,
   type ReelSource,
 } from '@/modules/knowledge/presentation/reel-player';
 import { useModalStack } from '@/shared/router/modal-stack';
@@ -64,7 +64,15 @@ export const SharedViewer = ({ tree }: { tree: SharedTree }) => {
     return topic !== null && lessons.some((lesson) => lesson.id === topic);
   });
   const topic = modal ? viewedTopicOf(modal) : null;
-  const lesson: PlayerLesson | undefined = lessons.find((l) => l.id === topic);
+  const lesson = lessons.find((l) => l.id === topic);
+
+  // Opening a lesson, also by moving on to the next one, takes its mark off.
+  const opened = lesson?.id;
+  const reelCount = lesson?.reelCount;
+  useEffect(() => {
+    if (opened && reelCount !== undefined)
+      markSeen(`share:${slug}`, { id: opened, reelCount });
+  }, [slug, opened, reelCount]);
 
   return modal && lesson ? (
     <ReelPlayer key={modal} modal={modal} lesson={lesson} source={source} />

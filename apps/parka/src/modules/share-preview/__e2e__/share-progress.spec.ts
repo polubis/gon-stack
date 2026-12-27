@@ -80,18 +80,18 @@ test.describe('finished reels in a shared link', () => {
     const view = await context.newPage();
     await view.goto(`/share/${slug}/`);
     const summary = view.getByRole('region', { name: 'Twój postęp' });
-    await expect(summary).toContainText('Przeczytane rolki: 0 z');
+    await expect(summary).toContainText(/Ukończone rolki\s*0 z/);
     await expect(summary).toContainText('dla tej przeglądarki');
     await finishFirstReel(view, topic!.title as string);
     await view.reload();
-    await expect(summary).toContainText('Przeczytane rolki: 1 z');
+    await expect(summary).toContainText(/Ukończone rolki\s*1 z/);
     await context.close();
 
     // The owner opens the same link: saved to the account, seen by the app.
     await page.goto(`/share/${slug}/`);
     const mine = page.getByRole('region', { name: 'Twój postęp' });
     await expect(mine).toContainText('na Twoim koncie');
-    await expect(mine).toContainText('Przeczytane rolki: 0 z');
+    await expect(mine).toContainText(/Ukończone rolki\s*0 z/);
     await finishFirstReel(page, topic!.title as string);
     const read = await send(
       owner,
