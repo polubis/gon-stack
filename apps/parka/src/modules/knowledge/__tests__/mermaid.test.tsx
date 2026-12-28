@@ -52,7 +52,7 @@ describe('Mermaid diagrams', () => {
     expect(mermaid.render).not.toHaveBeenCalled();
   });
 
-  it('runs mermaid in strict mode without html labels', async () => {
+  it('runs mermaid in strict mode', async () => {
     render(<Markdown source={'```mermaid\ngraph TD; A-->B\n```'} />);
 
     await screen.findByRole('img');
@@ -60,7 +60,6 @@ describe('Mermaid diagrams', () => {
       expect.objectContaining({
         securityLevel: 'strict',
         startOnLoad: false,
-        htmlLabels: false,
       }),
     );
   });

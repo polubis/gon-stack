@@ -24,134 +24,93 @@ allowBuilds:
   sharp: true
   workerd: true
 
-minimumReleaseAgeExclude:
-  - '@cloudflare/vite-plugin@1.62.2'
-  - lucide-react@1.49.0 || 1.54.0
-  - miniflare@5.20260926.1-alpha || 5.20260930.0-alpha || 5.20261006.1-alpha
-  - wrangler@4.144.0 || 4.145.0 || 4.149.0
-  - '@supabase/cli-darwin-arm64@2.119.0'
-  - '@supabase/cli-darwin-x64@2.119.0'
-  - '@supabase/cli-linux-arm64-musl@2.119.0'
-  - '@supabase/cli-linux-arm64@2.119.0'
-  - '@supabase/cli-linux-x64-musl@2.119.0'
-  - '@supabase/cli-linux-x64@2.119.0'
-  - '@supabase/cli-windows-arm64@2.119.0'
-  - '@supabase/cli-windows-x64@2.119.0'
-  - '@turbo/darwin-64@2.11.6'
-  - '@turbo/darwin-arm64@2.11.6'
-  - '@turbo/linux-64@2.11.6'
-  - '@turbo/linux-arm64@2.11.6'
-  - '@turbo/windows-64@2.11.6'
-  - '@turbo/windows-arm64@2.11.6'
-  - next@16.4.6
-  - supabase@2.119.0
-  - turbo@2.11.6
-  - astro@7.4.7
-  - openai@7.31.0
-
 onlyBuiltDependencies:
   - supabase
 
-# Transitive fixes until @astrojs/cloudflare bumps its own range
 overrides:
   '@codemirror/language': 6.13.1
   '@emnapi/runtime@<2': 1.11.3
-  '@cloudflare/vite-plugin': 1.62.2
-  # Security: parents pin vulnerable ranges (miniflare, typography, ajv, ts-estree)
-  sharp: 0.35.5
-  undici@<7.30.1: 7.30.1
-  fast-uri@<3.1.9: 3.1.9
+  # Security: parents pin vulnerable ranges (typography, css-select)
   postcss-selector-parser@<6.1.6: 6.1.6
-  minimatch@>=10.0.0 <11.0.10: 11.0.10
-  ws@>=8.0.0 <8.23.0: 8.23.0
-  cross-spawn@<7.1.0: 7.1.2
   css-what@<8.1.0: 8.1.0
-  semver@>=7.0.0 <7.8.6: 7.8.6
-  semver@>=6.0.0 <6.3.2: 6.3.2
-  parse5@>=8.0.0 <8.1.1: 8.1.1
   # domutils <4.1.0 is vulnerable and has no patched 3.x; latest svgo (via astro)
   # still pins css-select ^6 (domutils ^3). css-select 7 uses domutils 4
   css-select@>=6.0.0 <7.0.0: 7.0.0
 
-# Security exception (VYB-945): picomatch ReDoS GHSA-fc5q-39xc-vjpf has no patched
-# release (<=4.0.7 is latest). Dev-tooling only (lint-staged, astro). Recheck by 2026-12-17,
-# remove the entry once picomatch ships a fix.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
-
 # Single version source for shared deps (use "catalog:" in package.json)
 catalog:
-  '@astrojs/cloudflare': 14.3.4
-  '@astrojs/mdx': 8.0.3
-  '@astrojs/react': 6.0.6
-  '@astrojs/sitemap': 3.7.4
+  '@astrojs/cloudflare': 14.4.11
+  '@astrojs/mdx': 8.2.1
+  '@astrojs/react': 7.1.11
+  '@astrojs/sitemap': 3.7.8
   '@astrojs/ts-content-mapper': 0.2.1
   '@axe-core/playwright': 4.13.0
   '@codemirror/language': 6.13.1
   '@codemirror/language-data': 6.5.2
-  '@hookform/resolvers': 5.9.1
+  '@hookform/resolvers': 7.0.29
   '@lezer/highlight': 1.2.5
-  '@mdxeditor/editor': 4.3.2
+  '@mdxeditor/editor': 5.0.4
   '@mdxeditor/gurx': 1.2.4
-  '@nanostores/react': 1.1.0
+  '@nanostores/react': 2.0.1
   '@pdf-lib/fontkit': 1.1.1
-  '@playwright/test': 1.64.0
-  '@radix-ui/react-accordion': 1.2.21
-  '@radix-ui/react-dialog': 1.2.0
-  '@radix-ui/react-popover': 1.2.0
-  '@radix-ui/react-select': 2.3.8
-  '@radix-ui/react-slider': 1.5.0
-  '@radix-ui/react-slot': 1.4.0
+  '@playwright/test': 1.66.1
+  '@radix-ui/react-accordion': 1.3.7
+  '@radix-ui/react-dialog': 1.3.7
+  '@radix-ui/react-popover': 1.5.0
+  '@radix-ui/react-select': 2.5.2
+  '@radix-ui/react-slider': 1.7.2
+  '@radix-ui/react-slot': 1.5.5
   '@supabase/ssr': 0.12.7
-  '@supabase/supabase-js': 2.117.3
-  '@tailwindcss/cli': 4.3.3
-  '@tailwindcss/postcss': 4.3.3
+  '@supabase/supabase-js': 2.121.0
+  '@tailwindcss/cli': 4.3.5
+  '@tailwindcss/postcss': 4.3.5
   '@tailwindcss/typography': 0.5.20
-  '@tailwindcss/vite': 4.3.3
-  '@tanstack/react-router': 1.170.41
-  '@testing-library/jest-dom': 6.10.0
+  '@tailwindcss/vite': 4.3.5
+  '@tanstack/react-router': 1.172.1
+  '@testing-library/jest-dom': 8.0.0
   '@testing-library/react': 16.3.3
-  '@testing-library/user-event': 14.6.7
-  '@types/node': 26.6.4
-  '@types/react': 19.3.0
+  '@testing-library/user-event': 14.6.15
+  '@types/node': 26.6.12
+  '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
-  '@vitejs/plugin-react': 6.1.2
-  '@vitest/coverage-v8': 4.1.12
-  astro: 7.4.7
-  autoprefixer: 10.6.1
+  '@vitejs/plugin-react': 6.4.0
+  '@vitest/coverage-v8': 5.1.2
+  astro: 7.5.3
+  autoprefixer: 10.7.1
   clsx: 2.1.1
+  dompurify: 3.5.2
   embla-carousel-auto-scroll: 8.6.0
   embla-carousel-react: 8.6.0
   husky: 9.1.7
   jsdom: 29.1.1
-  lint-staged: 17.6.0
-  lucide-react: 1.54.0
-  mdast-util-directive: 3.1.1
-  mediabunny: 1.65.2
+  lint-staged: 17.7.1
+  lucide-react: 1.96.0
+  mdast-util-directive: 3.2.1
+  mediabunny: 1.66.8
+  mermaid: 13.0.0
   msw: 2.15.0
   nanostores: 1.5.5
-  next: 16.4.6
+  next: 16.5.3
   oxlint: 1.99.0
   oxlint-tsgolint: 7.1.2000
-  npm-check-updates: 23.1.0
-  openai: 7.31.0
+  npm-check-updates: 23.1.1
+  openai: 7.82.1
   pdf-lib: 1.17.1
-  postcss: 8.5.29
-  prettier: 3.9.9
+  postcss: 8.5.35
+  prettier: 3.10.3
   prettier-plugin-tailwindcss: 0.8.1
-  react: 19.3.0
-  react-dom: 19.3.0
-  react-hook-form: 7.89.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-hook-form: 7.94.0
   rxjs: 7.8.2
-  sharp: 0.35.5
-  supabase: 2.120.0
-  tailwind-merge: 3.7.0
-  tailwindcss: 4.3.3
-  turbo: 2.11.7
-  tw-animate-css: 1.4.0
+  sharp: 0.35.6
+  supabase: 3.8.0
+  tailwind-merge: 3.7.3
+  tailwindcss: 4.3.5
+  turbo: 2.11.17
+  tw-animate-css: 1.5.0
   typescript: 7.1.2
   vite-tsconfig-paths: 6.1.1
-  vitest: 4.1.12
-  wrangler: 4.149.0
-  zod: 4.6.6
+  vitest: 5.1.2
+  wrangler: 4.177.0
+  zod: 4.6.7
