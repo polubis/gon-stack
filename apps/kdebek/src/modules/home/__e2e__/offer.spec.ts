@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
@@ -6,6 +6,10 @@ import { test, type Ctx } from '@/__e2e__/test';
 const { describe } = test;
 
 type Tab = 'private' | 'company';
+
+/** Toggle is named by its content, title first; state is `aria-expanded`. */
+const toggle = (page: Page, title: string) =>
+  page.getByRole('button', { name: new RegExp(`^${title}`) });
 
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
@@ -17,9 +21,9 @@ const commands = {
   'i press enter on the offer tab': ({ getByE2e }, tab: Tab) =>
     getByE2e(`home:offer-tab:${tab}`).press('Enter'),
   'i expand the service': ({ page }, title: string) =>
-    page.getByRole('button', { name: `Rozwiń ${title}` }).click(),
+    toggle(page, title).click(),
   'i collapse the service': ({ page }, title: string) =>
-    page.getByRole('button', { name: `Zwiń ${title}` }).click(),
+    toggle(page, title).click(),
 
   'the offer tab should be selected': ({ getByE2e }, tab: Tab) =>
     expect(getByE2e(`home:offer-tab:${tab}`)).toHaveAttribute(
@@ -27,18 +31,19 @@ const commands = {
       'true',
     ),
   'the service should be expanded': ({ page }, title: string) =>
-    expect(page.getByRole('button', { name: `Zwiń ${title}` })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    ),
+    expect(toggle(page, title)).toHaveAttribute('aria-expanded', 'true'),
   'the service should be collapsed': ({ page }, title: string) =>
-    expect(
-      page.getByRole('button', { name: `Rozwiń ${title}` }),
-    ).toHaveAttribute('aria-expanded', 'false'),
+    expect(toggle(page, title)).toHaveAttribute('aria-expanded', 'false'),
   'the service should not be offered': ({ page }, title: string) =>
-    expect(
-      page.getByRole('button', { name: new RegExp(`(Zwiń|Rozwiń) ${title}`) }),
-    ).toHaveCount(0),
+    expect(toggle(page, title)).toHaveCount(0),
+  'the service button should be named by what it shows': (
+    { page },
+    title: string,
+    price: string,
+  ) =>
+    expect(toggle(page, title)).toHaveAccessibleName(
+      new RegExp(`^${title}.+${price}`),
+    ),
   'the price of the option should be shown': async (
     { page },
     option: string,
@@ -75,6 +80,11 @@ describe('home offer', () => {
       ['the offer tab should be selected', 'private'],
       ['the service should be expanded', 'Masaż leczniczy'],
       ['the service should be collapsed', 'Masaż klasyczny'],
+      [
+        'the service button should be named by what it shows',
+        'Masaż leczniczy',
+        'zł',
+      ],
       [
         'the price of the option should be shown',
         'Masaż leczniczy pierwsza wizyta',

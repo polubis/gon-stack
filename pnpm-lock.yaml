@@ -22,8 +22,8 @@ catalogs:
       specifier: 0.2.1
       version: 0.2.1
     '@axe-core/playwright':
-      specifier: 4.13.0
-      version: 4.13.0
+      specifier: 4.14.1
+      version: 4.14.1
     '@codemirror/language-data':
       specifier: 6.5.2
       version: 6.5.2
@@ -482,7 +482,7 @@ importers:
         version: 0.2.1
       '@axe-core/playwright':
         specifier: 'catalog:'
-        version: 4.13.0(playwright-core@1.66.1)
+        version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
@@ -636,7 +636,7 @@ importers:
         version: 0.2.1
       '@axe-core/playwright':
         specifier: 'catalog:'
-        version: 4.13.0(playwright-core@1.66.1)
+        version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
@@ -996,7 +996,7 @@ importers:
         version: 0.2.1
       '@axe-core/playwright':
         specifier: 'catalog:'
-        version: 4.13.0(playwright-core@1.66.1)
+        version: 4.14.1(playwright-core@1.66.1)
       '@playwright/test':
         specifier: 'catalog:'
         version: 1.66.1
@@ -1668,8 +1668,9 @@ packages:
     peerDependencies:
       vite: ^8.3.3
 
-  '@axe-core/playwright@4.13.0':
-    resolution: {integrity: sha512-6YLx+kxXu5GJceG4ozFg+33a2EMTdjYwWGloJ3sb9Kta5pp+ZNS53uxGVog5JetIY8s++P5UrtX+cri+u0VAVg==}
+  '@axe-core/playwright@4.14.1':
+    resolution: {integrity: sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg==}
+    engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
@@ -5180,8 +5181,8 @@ packages:
     peerDependencies:
       postcss: ^8.1.0
 
-  axe-core@4.13.0:
-    resolution: {integrity: sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==}
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
     engines: {node: '>=4'}
 
   axobject-query@4.1.0:
@@ -7313,9 +7314,9 @@ snapshots:
     transitivePeerDependencies:
       - '@typescript-eslint/types'
 
-  '@axe-core/playwright@4.13.0(playwright-core@1.66.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.66.1)':
     dependencies:
-      axe-core: 4.13.0
+      axe-core: 4.14.1
       playwright-core: 1.66.1
 
   '@babel/code-frame@7.29.7':
@@ -10600,7 +10601,7 @@ snapshots:
       postcss: 8.5.35
       postcss-value-parser: 4.2.0
 
-  axe-core@4.13.0: {}
+  axe-core@4.14.1: {}
 
   axobject-query@4.1.0: {}
 

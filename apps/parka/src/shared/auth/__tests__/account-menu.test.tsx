@@ -21,16 +21,41 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe('account button in the navigation', () => {
-  it.each(['side', 'bottom'] as const)(
+  it.each([
+    ['side', 'Konto: Ada, ada@parka.test'],
+    ['bottom', 'Konto: ada@parka.test'],
+  ] as const)(
     'names the signed-in account on the %s nav',
-    async (placement) => {
+    async (placement, name) => {
       serveAccounts();
 
       renderAccountArea(placement);
 
-      expect(await button()).toHaveAccessibleName('Konto: ada@parka.test');
+      expect(await button()).toHaveAccessibleName(name);
     },
   );
+
+  it('says the email once when it is all the side nav shows', async () => {
+    serveAccounts([{ ...ADA, displayName: null }]);
+
+    renderAccountArea('side');
+
+    expect(await button()).toHaveAccessibleName('Konto: ada@parka.test');
+  });
+
+  it('names the button after what the side nav shows', async () => {
+    serveAccounts();
+    renderAccountArea('side');
+    const trigger = await button();
+
+    act(() => setProfileSummary({ name: 'Ada Lovelace' }));
+    act(() => setUnreadSummary(3));
+
+    expect(within(trigger).getByText('Ada Lovelace')).toBeVisible();
+    expect(trigger).toHaveAccessibleName(
+      'Konto: Ada Lovelace, ada@parka.test, nieprzeczytane powiadomienia: 3',
+    );
+  });
 
   it('is absent for a signed-out visitor', async () => {
     serveAccounts([]);
@@ -48,7 +73,7 @@ describe('account button in the navigation', () => {
 
     act(() => setUnreadSummary(3));
     expect(trigger).toHaveAccessibleName(
-      'Konto: ada@parka.test, nieprzeczytane powiadomienia: 3',
+      'Konto: Ada, ada@parka.test, nieprzeczytane powiadomienia: 3',
     );
     expect(trigger).toHaveTextContent('3');
 
@@ -57,7 +82,7 @@ describe('account button in the navigation', () => {
     expect(trigger).toHaveAccessibleName(/powiadomienia: 27$/);
 
     act(() => setUnreadSummary(0));
-    expect(trigger).toHaveAccessibleName('Konto: ada@parka.test');
+    expect(trigger).toHaveAccessibleName('Konto: Ada, ada@parka.test');
     expect(trigger).not.toHaveTextContent('9+');
   });
 

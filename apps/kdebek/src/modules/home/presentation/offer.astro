@@ -202,13 +202,6 @@ const defaultOpenServiceId = privateServices[0]?.id ?? null;
                           type="button"
                           class="js-offer-toggle flex w-full items-start gap-3 px-4 py-4 text-left sm:gap-4 sm:px-5"
                           aria-expanded={isOpen}
-                          aria-label={`${
-                            isOpen
-                              ? copy.offerWidget.ariaCollapsePrefix
-                              : copy.offerWidget.ariaExpandPrefix
-                          } ${service.title}`}
-                          data-expand-label={`${copy.offerWidget.ariaExpandPrefix} ${service.title}`}
-                          data-collapse-label={`${copy.offerWidget.ariaCollapsePrefix} ${service.title}`}
                         >
                           <span
                             class="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
@@ -390,11 +383,6 @@ const defaultOpenServiceId = privateServices[0]?.id ?? null;
 
     body.hidden = !isOpen;
     toggle.setAttribute('aria-expanded', String(isOpen));
-    toggle.setAttribute(
-      'aria-label',
-      (isOpen ? toggle.dataset.collapseLabel : toggle.dataset.expandLabel) ??
-        '',
-    );
     chevron?.classList.toggle('rotate-180', isOpen);
   };
 
