@@ -235,8 +235,6 @@ export const copy = {
       { id: 'private', label: 'Dla osób prywatnych' },
       { id: 'company', label: 'Dla firm' },
     ],
-    ariaExpandPrefix: 'Rozwiń',
-    ariaCollapsePrefix: 'Zwiń',
     ctaAllServices: 'Zobacz wszystkie usługi',
     ctaBook: 'Umów wizytę',
     videoConsent: {

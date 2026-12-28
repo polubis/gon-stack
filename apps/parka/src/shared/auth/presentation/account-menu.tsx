@@ -16,6 +16,8 @@ type Props = {
 /**
  * Nav account button. Opens the account drawer (see `AccountDrawer`), which
  * lives in the URL modal stack. Shows the user's picture once one is set.
+ * No `aria-label`: name comes from content, so it holds the visible name
+ * (WCAG 2.5.3). Avatar initial and badge stay `aria-hidden`.
  */
 export const AccountMenu = ({ placement }: Props) => {
   const auth = useAuthContext();
@@ -25,17 +27,15 @@ export const AccountMenu = ({ placement }: Props) => {
   const { user } = auth;
   const avatarUrl = profile.avatarUrl ?? user.avatarUrl;
   const side = placement === 'side';
+  const shownName = profile.name || user.displayName || user.email;
+  const unreadText =
+    unread > 0 ? `, nieprzeczytane powiadomienia: ${unread}` : '';
 
   return (
     <button
       type="button"
       data-e2e="account-menu:trigger"
       aria-haspopup="dialog"
-      aria-label={
-        unread > 0
-          ? `Konto: ${user.email}, nieprzeczytane powiadomienia: ${unread}`
-          : `Konto: ${user.email}`
-      }
       onClick={() => openModal(ACCOUNT_MODAL)}
       className={cn(
         'relative flex items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand',
@@ -46,12 +46,14 @@ export const AccountMenu = ({ placement }: Props) => {
     >
       {side ? (
         <>
-          <AccountAvatar
-            label={profile.name || user.displayName || user.email}
-            avatarUrl={avatarUrl}
-          />
+          <AccountAvatar label={shownName} avatarUrl={avatarUrl} />
+          <span className="sr-only">Konto:</span>{' '}
           <span className="min-w-0 flex-1 truncate text-left text-sm text-ink">
-            {profile.name || user.displayName || user.email}
+            {shownName}
+          </span>
+          <span className="sr-only">
+            {shownName === user.email ? '' : `, ${user.email}`}
+            {unreadText}
           </span>
           <ChevronRight
             className="size-4 shrink-0 text-ink-soft"
@@ -70,7 +72,10 @@ export const AccountMenu = ({ placement }: Props) => {
           ) : (
             <UserRound className="size-5" aria-hidden="true" />
           )}
-          <span className="sr-only">Konto</span>
+          <span className="sr-only">
+            Konto: {user.email}
+            {unreadText}
+          </span>
           <UnreadBadge className="left-1/2 right-auto top-1 ml-1" />
         </>
       )}

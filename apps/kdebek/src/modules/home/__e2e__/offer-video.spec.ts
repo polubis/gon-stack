@@ -27,7 +27,7 @@ const createCommands = () => {
     'i open the company offer': async ({ page }) => {
       await page.getByRole('tab', { name: 'Dla firm' }).click();
       await expect(
-        page.getByRole('button', { name: /Zwiń Masaż biurowy/ }),
+        page.getByRole('button', { name: /^Masaż biurowy/, expanded: true }),
       ).toBeVisible();
     },
     'i see the video placeholder': ({ getByE2e }) =>
