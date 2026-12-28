@@ -233,7 +233,7 @@ Merge happens after a run ends, so the next run closes the task. Bookkeeping, no
 
 - Follow \`rules/*.md\` (${ref('way-of-work')}, ${ref('testing')}, ${ref('security')}). Conventions around code first.
 - Add tests (pyramid), run basic repo checks for touched packages.
-- Real-backend e2e and the commit hook need local Supabase: check before the first of them, always before commit. \`pnpm --filter parka exec supabase status >/dev/null 2>&1\` fails → \`pnpm --filter parka db:start\`, add \`supabase: started\` to the lock file. Already running → use it, add nothing. Cannot start → blocker.
+- Real-backend e2e and the pre-push hook (runs e2e) need local Supabase: check before the first of them, always before push. \`pnpm --filter parka exec supabase status >/dev/null 2>&1\` fails → \`pnpm --filter parka db:start\`, add \`supabase: started\` to the lock file. Already running → use it, add nothing. Cannot start → blocker.
 - **Comment on task** at each step: decision, surprise, check result, retry. Short, facts only.
 - Side find (flaky test, other bug, tech debt, out of scope) → NOT fix. \`create_task\` to backlog: same tag, priority from \`list_priorities\`, description = what, where, how seen, parent task id. Check \`list_tasks\` backlog first, no duplicates. Comment link on current task.
 - Personal or sensitive data seen → stop all (${ref('security')}).
