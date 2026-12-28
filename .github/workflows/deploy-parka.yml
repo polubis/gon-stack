@@ -93,7 +93,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.PARKA_SUPABASE_DB_PASSWORD }}
         run: |
           pnpm exec supabase link --project-ref "${{ secrets.PARKA_SUPABASE_PROJECT_REF }}"
-          pnpm exec supabase db push
+          pnpm exec supabase db push --remote --yes
 
       - name: Deploy Worker
         env:

@@ -24,8 +24,7 @@ const draw = async (id: string, code: string): Promise<string> => {
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
-    htmlLabels: false,
-    flowchart: { htmlLabels: false, useMaxWidth: false },
+    flowchart: { useMaxWidth: false },
     theme: isDark() ? 'dark' : 'default',
     maxTextSize: 20_000,
   });
