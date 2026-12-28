@@ -37,7 +37,7 @@ const mockState = (data: unknown, saveMessage?: string) =>
 
 const due = { outcome: null, expiresAt: null };
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => window.history.replaceState(null, '', '/'));
 afterEach(() => {
   server.resetHandlers();

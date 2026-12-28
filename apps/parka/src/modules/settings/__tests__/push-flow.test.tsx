@@ -18,7 +18,7 @@ import { failure, settings, settingsBackend } from './settings-backend';
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => vi.stubEnv('PUBLIC_PARKA_VAPID_PUBLIC_KEY', 'BAAA'));
 afterEach(() => {
   server.resetHandlers();

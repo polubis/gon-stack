@@ -84,7 +84,7 @@ const server = setupServer(
 
 beforeAll(() => {
   vi.stubGlobal('AudioContext', FakeAudio);
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => {
   vi.useRealTimers();

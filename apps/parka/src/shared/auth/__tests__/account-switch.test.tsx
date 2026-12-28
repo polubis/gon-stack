@@ -23,7 +23,7 @@ let pages: ReturnType<typeof stubPageLoads>;
 
 const bob = () => screen.getByRole('radio', { name: /bob@parka.test/ });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   resetAccountArea();
   pages = stubPageLoads();

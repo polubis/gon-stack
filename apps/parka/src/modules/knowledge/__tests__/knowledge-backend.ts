@@ -359,7 +359,7 @@ export const setupKnowledgeBackend = () => {
         }
       },
     );
-    server.listen({ onUnhandledRequest: 'error' });
+    server.listen({ onUnhandledFrame: 'error' });
   });
   beforeEach(() => {
     calls.length = 0;

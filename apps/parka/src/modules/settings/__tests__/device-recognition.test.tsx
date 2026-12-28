@@ -23,7 +23,7 @@ const BUILT_NAME = 'SM-S918B · Android 14 · Chrome';
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() =>
   window.localStorage.setItem('parka:device-id', 'device-aaaa-a3f9'),
 );

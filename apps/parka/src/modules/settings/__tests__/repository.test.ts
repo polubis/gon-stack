@@ -1,6 +1,15 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { stubNodeFormData } from '@/__tests__/stub-node-form-data';
 import {
   fetchSettings,
   postAvatar,
@@ -19,9 +28,15 @@ const VARIANTS = [{ size: 64, url: 'https://cdn.example.com/p-64.webp' }];
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(async () => {
+  await stubNodeFormData();
+  server.listen({ onUnhandledFrame: 'error' });
+});
 afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+  vi.unstubAllGlobals();
+});
 
 describe('settings repository', () => {
   it('loads settings of the account', async () => {

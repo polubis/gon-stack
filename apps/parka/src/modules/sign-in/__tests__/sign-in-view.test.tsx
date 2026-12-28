@@ -24,7 +24,7 @@ const open = () => {
   };
 };
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   registerNavigator(null);
   server.resetHandlers();

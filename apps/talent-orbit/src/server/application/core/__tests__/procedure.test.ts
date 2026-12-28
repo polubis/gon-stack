@@ -16,7 +16,7 @@ import { withZodSchema } from '../../adapter/zod';
 import { Forbidden } from '../error-handling';
 import { privateProcedure, publicProcedure } from '../procedure';
 
-beforeAll(() => authServer.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => authServer.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => authServer.resetHandlers());
 afterAll(() => authServer.close());
 

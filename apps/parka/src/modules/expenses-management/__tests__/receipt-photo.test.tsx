@@ -17,6 +17,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { stubNodeFormData } from '@/__tests__/stub-node-form-data';
 import {
   CATEGORY,
   DRAFT,
@@ -63,8 +64,9 @@ const upload = async (_user: Awaited<ReturnType<typeof open>>, file: File) => {
 };
 
 describe('adding an expense from a receipt photo', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-  beforeEach(() => {
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+  beforeEach(async () => {
+    await stubNodeFormData();
     window.localStorage.clear();
     window.history.replaceState(null, '', '/app/expenses/new/');
   });
@@ -72,6 +74,7 @@ describe('adding an expense from a receipt photo', () => {
     server.resetHandlers();
     handoff.file = null;
     navigateTo.mockClear();
+    vi.unstubAllGlobals();
   });
   afterAll(() => server.close());
 

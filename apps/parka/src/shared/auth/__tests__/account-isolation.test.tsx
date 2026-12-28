@@ -57,7 +57,7 @@ const traces = () => ({
 
 const focusTab = () => document.dispatchEvent(new Event('visibilitychange'));
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   pages = stubPageLoads();
 });

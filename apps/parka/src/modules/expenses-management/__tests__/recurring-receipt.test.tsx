@@ -53,7 +53,7 @@ const upload = async (_user: Awaited<ReturnType<typeof open>>, file: File) => {
 };
 
 describe('adding a recurring expense from a receipt photo', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/app/expenses/new/');

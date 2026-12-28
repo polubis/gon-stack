@@ -80,7 +80,7 @@ const open = async (query = '?id=e-1&month=2025-04') => {
 };
 
 describe('editing an expense on its own page', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => navigateTo.mockClear());
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
@@ -214,7 +214,7 @@ describe('editing an expense on its own page', () => {
 });
 
 describe('duplicating an expense', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => navigateTo.mockClear());
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());

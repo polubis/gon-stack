@@ -60,7 +60,7 @@ const asRecurring = (over: Record<string, unknown> = {}) =>
 const TEST_PERIOD = periodContaining('month', '2025-06-01');
 
 describe('recurring expenses', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
 

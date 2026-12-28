@@ -44,7 +44,7 @@ const open = async () => {
 };
 
 describe('adding a recurring expense', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/app/expenses/new/');

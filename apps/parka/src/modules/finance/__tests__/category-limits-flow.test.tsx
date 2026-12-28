@@ -66,7 +66,7 @@ const amountOf = (limits: { id: string; amount: number }[], id: string) =>
   limits.find((l) => l.id === id)?.amount;
 
 describe('category limits', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
 

@@ -50,7 +50,7 @@ const confirmationGone = () =>
 const leftForSignIn = () =>
   waitFor(() => expect(pages.assign).toHaveBeenCalledWith('/sign-in/'));
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   resetAccountArea();
   pages = stubPageLoads();

@@ -79,7 +79,7 @@ const server = setupServer();
 
 /** Call once at the top of a test file: msw lifecycle for the notifications API. */
 export const mockNotificationsBackend = () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => {
     server.resetHandlers();
     vi.unstubAllGlobals();

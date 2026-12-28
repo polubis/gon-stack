@@ -15,7 +15,7 @@ import { ADA, serveAccounts, server } from './account-server';
 
 const button = () => screen.findByRole('button', { name: /^Konto: / });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(resetAccountArea);
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

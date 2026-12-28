@@ -44,7 +44,7 @@ const open = async () => {
 };
 
 describe('adding a manual expense with products', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => {
     window.localStorage.clear();
     window.history.replaceState(null, '', '/app/expenses/new/');

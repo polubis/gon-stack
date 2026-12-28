@@ -42,7 +42,7 @@ const signInWith = async (email: string, password: string) => {
 
 const retry = () => screen.queryByRole('button', { name: 'Spróbuj ponownie' });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => registerNavigator({ push, replace: vi.fn() }));
 afterEach(() => {
   registerNavigator(null);

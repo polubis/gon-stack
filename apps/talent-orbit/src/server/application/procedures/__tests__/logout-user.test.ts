@@ -10,7 +10,7 @@ import {
 } from '@/__tests__/supabase-auth';
 import { POST } from '@/pages/api/auth/logout';
 
-beforeAll(() => authServer.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => authServer.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => authServer.resetHandlers());
 afterAll(() => authServer.close());
 

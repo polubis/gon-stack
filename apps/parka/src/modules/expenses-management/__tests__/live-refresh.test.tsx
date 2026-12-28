@@ -32,7 +32,7 @@ class FakeEventSource {
 const server = setupServer();
 let stored = [FOOD];
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   vi.unstubAllGlobals();
