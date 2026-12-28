@@ -91,7 +91,7 @@ const addExpense = async (
 };
 
 describe('remembered expense form fields', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   beforeEach(() => {
     window.localStorage.clear();
     suggestions = fakeSuggestions();

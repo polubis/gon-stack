@@ -7,7 +7,7 @@ import { category, expense, exportBackend } from './data-export-backend';
 const server = setupServer();
 const signal = () => new AbortController().signal;
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

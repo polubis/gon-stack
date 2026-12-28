@@ -22,6 +22,11 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+// jsdom 31 added matchMedia (no layout or preferences behind it). App reads a
+// missing one as "reduced motion": instant lists, text, sounds. Keep tests on
+// that; a test needing media queries stubs its own.
+if (typeof window !== 'undefined') Reflect.deleteProperty(window, 'matchMedia');
+
 // Radix Select needs pointer capture, scrolling and resize APIs jsdom lacks.
 if (typeof window !== 'undefined') {
   Element.prototype.hasPointerCapture ??= () => false;

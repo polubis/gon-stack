@@ -17,7 +17,7 @@ import { expense, exportBackend } from './data-export-backend';
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   vi.restoreAllMocks();

@@ -37,7 +37,7 @@ const mockBackend = (outcome: 'completed' | 'skipped' | null, saveOk = true) =>
 const tourHeading = () =>
   screen.findByRole('heading', { name: 'Witaj w Parce' }, { timeout: 5000 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   saved.length = 0;

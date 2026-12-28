@@ -484,7 +484,7 @@ export const setupTimeBackend = () => {
     state.uploadDelayMs = 0;
     state.owner = { name: 'Anna Kowalska', avatarUrl: null };
   });
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
 

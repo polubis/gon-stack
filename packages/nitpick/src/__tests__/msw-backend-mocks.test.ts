@@ -31,6 +31,15 @@ describe('Msw rule rejects', () => {
     ]);
   });
 
+  it.each([
+    "server.listen({ onUnhandledRequest: 'error' });",
+    'server.listen({ onUnhandledRequest(request, print) {} });',
+  ])('msw 2 option that msw 3 ignores: %s', async (source) => {
+    expect(await problemsIn(`ok\n${source}`)).toEqual([
+      `${FILE}:2: msw 3 ignores onUnhandledRequest, use onUnhandledFrame`,
+    ]);
+  });
+
   it('every occurrence with its own line', async () => {
     expect(
       await problemsIn("vi.stubGlobal('fetch', a);\n\nglobal.fetch = b;"),
@@ -46,6 +55,7 @@ describe('Msw rule accepts', () => {
     "vi.spyOn(window, 'open');",
     'if (globalThis.fetch === undefined) {}',
     "const server = setupServer(http.get('/api/x', () => HttpResponse.json({})));",
+    "server.listen({ onUnhandledFrame: 'error' });",
   ])('%s', async (source) => {
     expect(await problemsIn(source)).toEqual([]);
   });
@@ -84,5 +94,15 @@ describe('Msw rule guidance works when', () => {
 
   it('the fix shows an msw server', () => {
     expect(mswBackendMocks.fix).toContain('setupServer');
+  });
+
+  it('the fix and the instruction file use the msw 3 option', async () => {
+    const { doc, fix } = mswBackendMocks;
+    if (typeof doc !== 'object') throw new Error('expected file');
+
+    expect(fix).toContain("onUnhandledFrame: 'error'");
+    expect(await readFile(doc.file, 'utf8')).toContain(
+      "onUnhandledFrame: 'error'",
+    );
   });
 });

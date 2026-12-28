@@ -49,7 +49,7 @@ export const readHandlers = (reads: Reads = {}) =>
 /** msw server of a test file: unhandled requests fail, handlers reset per test. */
 export const startBackend = () => {
   const server = setupServer();
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
   return server;

@@ -28,7 +28,7 @@ vi.mock('@/shared/ui/layout', async (importOriginal) => {
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => {
   shouldThrow = true;
   vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -12,7 +12,7 @@ const server = setupServer();
 const signal = () => new AbortController().signal;
 const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

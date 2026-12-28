@@ -11,7 +11,7 @@ import {
 } from '@/__tests__/supabase-auth';
 import { GET } from '@/pages/api/auth/callback';
 
-beforeAll(() => authServer.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => authServer.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => authServer.resetHandlers());
 afterAll(() => authServer.close());
 

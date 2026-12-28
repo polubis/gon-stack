@@ -13,6 +13,7 @@ import {
   vi,
 } from 'vitest';
 import { stubImageCanvas } from '@/__tests__/stub-image-canvas';
+import { stubNodeFormData } from '@/__tests__/stub-node-form-data';
 import { Main } from '../presentation/main';
 import {
   device,
@@ -26,8 +27,9 @@ const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
-beforeEach(() => {
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+beforeEach(async () => {
+  await stubNodeFormData();
   stubImageCanvas();
   URL.createObjectURL = () => 'blob:preview';
   URL.revokeObjectURL = () => {};

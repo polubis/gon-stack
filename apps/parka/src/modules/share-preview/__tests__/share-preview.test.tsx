@@ -40,7 +40,9 @@ const tree = {
   ],
 };
 
-const calls: { body: Json; credentials: string }[] = [];
+const calls: Json[] = [];
+/** Requests the page built: `credentials` never reaches msw over the wire. */
+const sent: Request[] = [];
 let answer: (body: Json) => Json = () => ({ code: 200, data: tree });
 let delayMs = 0;
 
@@ -53,16 +55,28 @@ const server = setupServer(
   ),
   http.post('/api/share/open/', async ({ request }) => {
     const body = (await request.json()) as Json;
-    calls.push({ body, credentials: request.credentials });
+    calls.push(body);
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
     return HttpResponse.json(answer(body));
   }),
 );
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
+afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
+  const Native = Request;
+  vi.stubGlobal(
+    'Request',
+    class extends Native {
+      constructor(...args: ConstructorParameters<typeof Request>) {
+        super(...args);
+        sent.push(this);
+      }
+    },
+  );
+  sent.length = 0;
   calls.length = 0;
   delayMs = 0;
   answer = () => ({ code: 200, data: tree });
@@ -124,11 +138,13 @@ describe('public preview of a shared link', () => {
     await screen.findByText('Kurs SQL dla zespołu');
 
     expect(calls).toHaveLength(1);
-    expect(calls[0]).toMatchObject({
-      body: { slug: 'kurs-sql' },
-      credentials: 'omit',
-    });
-    expect(calls[0]?.body).not.toHaveProperty('password');
+    expect(calls[0]).toMatchObject({ slug: 'kurs-sql' });
+    expect(calls[0]).not.toHaveProperty('password');
+    expect(
+      sent
+        .filter(({ url }) => url.endsWith('/api/share/open/'))
+        .map(({ credentials }) => credentials),
+    ).toEqual(['omit']);
   });
 
   it('opens a lesson in the same reel player as the app', async () => {
@@ -371,7 +387,7 @@ describe('public preview: password', () => {
     await user.click(screen.getByRole('button', { name: 'Otwórz' }));
 
     expect(await screen.findByText('Kurs SQL dla zespołu')).toBeVisible();
-    expect(calls.map((c) => c.body)).toEqual([
+    expect(calls).toEqual([
       { slug: 'kurs-sql' },
       { slug: 'kurs-sql', password: 'correct horse' },
     ]);

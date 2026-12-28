@@ -329,10 +329,12 @@ describe('task comment failures', () => {
     await user.click(details.getByRole('button', { name: 'Dodaj' }));
     await screen.findByText('COMMENT_CREATE');
     backend.state.failCommentWrites = false;
-    // Radix marks the body pointer-events none while a modal is open; the toast
-    // lifts it only through CSS, which jsdom does not load: use the keyboard.
-    screen.getByRole('button', { name: /ponownie/i }).focus();
-    await user.keyboard('{Enter}');
+    // The toast re-enables pointer events by class, which jsdom cannot see
+    // while the dialog blocks them on the page. No keyboard here: the dialog
+    // focus trap takes focus back from the toast.
+    await userEvent
+      .setup({ pointerEventsCheck: 0 })
+      .click(screen.getByRole('button', { name: /ponownie/i }));
 
     expect(await details.findByText('Za drugim razem')).toBeVisible();
   });

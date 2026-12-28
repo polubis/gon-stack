@@ -15,7 +15,7 @@ import { device, settings, settingsBackend } from './settings-backend';
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 // The device count is remembered for the whole app load: start each test fresh.
 beforeEach(() => vi.resetModules());
 afterEach(() => server.resetHandlers());

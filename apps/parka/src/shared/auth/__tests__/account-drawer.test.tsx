@@ -44,7 +44,7 @@ const account = (index: number) => ({
   email: `user${index}@parka.test`,
 });
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(resetAccountArea);
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

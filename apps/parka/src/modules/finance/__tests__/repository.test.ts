@@ -38,7 +38,7 @@ const serveLists = () => {
 const total = (asked: Record<string, number>) =>
   Object.values(asked).reduce((sum, n) => sum + n, 0);
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => resetFinanceReads());
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());

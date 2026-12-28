@@ -8,7 +8,7 @@ const failure = (message: string) => HttpResponse.json({ code: 500, message });
 const server = setupServer();
 const signal = () => new AbortController().signal;
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 

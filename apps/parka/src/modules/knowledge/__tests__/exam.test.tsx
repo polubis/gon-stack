@@ -62,7 +62,7 @@ const saved = (savedTo: 'account' | 'device') => () => {
   };
 };
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   vi.useRealTimers();
@@ -310,7 +310,10 @@ describe('exam block', () => {
     await user.click(screen.getByText('1. 3+3?'));
 
     await waitFor(() =>
-      expect(attemptCalls.map((c) => c.exam)).toEqual([0, 1]),
+      // Parallel requests: arrival order is not promised.
+      expect(
+        attemptCalls.map((c) => Number(c.exam)).sort((a, b) => a - b),
+      ).toEqual([0, 1]),
     );
   });
 });

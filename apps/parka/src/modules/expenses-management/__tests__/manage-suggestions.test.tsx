@@ -74,7 +74,7 @@ const manage = async (
 };
 
 describe('managing remembered payment methods and shops', () => {
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
   afterEach(() => {
     server.resetHandlers();
     window.localStorage.clear();

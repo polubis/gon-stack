@@ -113,7 +113,7 @@ class FakeAudioContext {
 
 beforeAll(() => {
   vi.stubGlobal('AudioContext', FakeAudioContext);
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen({ onUnhandledFrame: 'error' });
 });
 afterEach(() => server.resetHandlers());
 afterAll(() => {

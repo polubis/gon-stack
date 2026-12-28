@@ -23,7 +23,7 @@ import { failure, settingsBackend, variants } from './settings-backend';
 
 const server = setupServer();
 
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 beforeEach(() => setProfileSummary({ name: null, avatarUrl: null }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
