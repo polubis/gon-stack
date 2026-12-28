@@ -7,10 +7,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "check-types": "tsc -p tsconfig.astro.json --noEmit --runExternalCode",
-    "preview": "astro build && wrangler dev",
+    "preview": "astro build && astro preview",
     "astro": "astro",
-    "deploy": "astro build && wrangler deploy",
-    "cf-typegen": "wrangler types",
+    "deploy": "astro build && cf deploy --prebuilt",
+    "cf-typegen": "cf workers types --output worker-configuration.d.ts",
     "db:init": "pnpx supabase init",
     "db:start": "pnpx supabase start",
     "db:gen-types": "pnpx supabase gen types typescript --local > src/shared/data-sources/db-schema.ts",
@@ -64,6 +64,7 @@
     "@types/node": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "cf": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
     "oxlint": "catalog:",
@@ -71,7 +72,6 @@
     "supabase": "catalog:",
     "typescript": "catalog:",
     "vite-tsconfig-paths": "catalog:",
-    "vitest": "catalog:",
-    "wrangler": "catalog:"
+    "vitest": "catalog:"
   }
 }

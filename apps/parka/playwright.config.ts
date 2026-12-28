@@ -33,10 +33,11 @@ const REAL_BACKEND_SPECS = [
   '**/server/__e2e__/data-export-pdf.spec.ts',
 ];
 
-// One worker per core shares those cores with wrangler and Supabase, and the
-// long journeys here (two accounts, dozens of page loads) then need the whole
-// default 30 s with no extra load at all, so they failed on any busier machine.
-// Requests stay fast meanwhile: the budget is what runs out, not the server.
+// One worker per core shares those cores with the preview server and Supabase,
+// and the long journeys here (two accounts, dozens of page loads) then need the
+// whole default 30 s with no extra load at all, so they failed on any busier
+// machine. Requests stay fast meanwhile: the budget is what runs out, not the
+// server.
 const REAL_BACKEND_TIMEOUT_MS = 90_000;
 
 // The first assertion after a `goto` of an `/app/*` page also waits for the app

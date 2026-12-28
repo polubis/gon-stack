@@ -6,7 +6,7 @@ import { createPlaywrightConfig } from '@repo/vibe-test';
 const port = 4324;
 const base = createPlaywrightConfig({
   port,
-  webServerCommand: `pnpm build:e2e && pnpm exec wrangler dev --ip 127.0.0.1 --port ${port} --show-interactive-dev-session=false`,
+  webServerCommand: `pnpm build:e2e && pnpm exec astro preview --ignore-lock --host 127.0.0.1 --port ${port}`,
 });
 
 export default defineConfig({
