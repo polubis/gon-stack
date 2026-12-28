@@ -81,9 +81,9 @@ pnpm --filter <app> dev           # one app
 | ----------------- | ---------------------------------- | ----------------------------- |
 | Run everything    | `pnpm dev`                         | One command, all apps         |
 | Unit tests        | `pnpm test`                        | Behavior, not internals       |
-| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Runs against the built worker |
+| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, on pre-push     |
 | Lint + types      | `pnpm lint && pnpm check-types`    | Strict TypeScript             |
-| Full CI locally   | `pnpm ci:verify`                   | Format, lint, types, test, build, e2e (pre-commit) |
+| Full CI locally   | `pnpm ci:verify`                   | Format, lint, types, test, build (pre-commit) |
 | Rules in sync     | `pnpm nitpick:check`               | Docs match code               |
 | Format            | `pnpm format`                      | Prettier + Tailwind plugin    |
 
@@ -142,7 +142,7 @@ Shared packages stay available: use them, swap them or delete them.
 3. **Rich commits.** `type(scope): title`, blank line, `- ` change list. Scope is required, `!` marks a breaking change.
 4. **One decision per session.** A new file in `decisions/YYYYMMDD-HHmmss-<ticket>-<slug>.md` records what changed and why.
 5. **Proof, not claims.** Cheapest sufficient evidence (test, screenshot, video) saved under `.evidences/<KEY>/`, never committed.
-6. **CI gate.** `ci:verify` runs format, lint, types, unit tests, build, then e2e. Husky runs it before commit.
+6. **CI gate.** `ci:verify` runs format, lint, types, unit tests and build; Husky runs it before commit. E2E runs before push and only locally (needs Playwright browsers and local Supabase).
 
 ---
 
