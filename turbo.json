@@ -27,7 +27,13 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": ["GITHUB_SHA"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": [
+        "dist/**",
+        ".cloudflare/output/**",
+        ".cloudflare/types/**",
+        ".next/**",
+        "!.next/cache/**"
+      ]
     },
     "deploy": {
       "cache": false,

@@ -6,7 +6,7 @@ const FAKE_BACKEND_PROJECT = 'chromium';
 
 export const test = createE2eTest<E2eId>().extend<{ offlineApi: void }>({
   // Calls a spec did not stub are answered here, like the server answers a
-  // visitor without a session, so they never reach wrangler and fill its log.
+  // visitor without a session, so they never reach the preview server and fill its log.
   // Page routes run first: every stub of a spec still wins.
   offlineApi: [
     async ({ context }, use, testInfo) => {

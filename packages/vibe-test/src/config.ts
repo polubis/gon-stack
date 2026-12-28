@@ -6,7 +6,7 @@ export type CreatePlaywrightConfigOptions = {
   port: number;
   /** Host the dev server binds to. Defaults to '127.0.0.1'. */
   host?: string;
-  /** Command that boots the server under test. Defaults to serving the production build via `wrangler dev`. */
+  /** Command that boots the server under test. Defaults to serving the production build via `astro preview`. */
   webServerCommand?: string;
   /** Root Playwright scans for spec files. Defaults to './src'. */
   testDir?: string;
@@ -43,9 +43,11 @@ export const createPlaywrightConfig = ({
       testIdAttribute: 'data-e2e',
     },
     webServer: {
+      // `--ignore-lock` keeps preview in foreground: run by an AI agent, Astro
+      // would background itself and Playwright would see the server exit.
       command:
         webServerCommand ??
-        `pnpm exec wrangler dev --ip ${host} --port ${port} --show-interactive-dev-session=false`,
+        `pnpm exec astro preview --ignore-lock --host ${host} --port ${port}`,
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120000,
