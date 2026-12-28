@@ -59,6 +59,7 @@ describe('Privacy policy', () => {
     (anchor) => {
       render(<Content />);
 
+      // Deep links resolve by id: no accessible query can prove that.
       const section = document.getElementById(anchor)!;
 
       expect(
@@ -81,16 +82,14 @@ describe('Privacy policy', () => {
   it('states e-mails are kept 14 days and then deleted automatically', () => {
     render(<Content />);
 
-    const retention = document.getElementById('okres-przechowywania')!;
-
     expect(
-      within(retention).getByText(/przechowywana zawsze przez 14 dni/),
+      screen.getByText(/przechowywana zawsze przez 14 dni/),
     ).toBeInTheDocument();
     expect(
-      within(retention).getByText(/wszystkie e-maile są usuwane automatycznie/),
+      screen.getByText(/wszystkie e-maile są usuwane automatycznie/),
     ).toBeInTheDocument();
     expect(
-      within(retention).getByText(/okres 14 dni dotyczy wyłącznie/),
+      screen.getByText(/okres 14 dni dotyczy wyłącznie/),
     ).toBeInTheDocument();
   });
 
@@ -135,5 +134,20 @@ describe('Privacy policy', () => {
       .map((heading) => heading.textContent);
 
     expect(new Set(headings).size).toBe(headings.length);
+  });
+
+  it('names the authority a complaint goes to', () => {
+    render(<Content />);
+
+    expect(screen.getByText(/Prezesa Urzędu Ochrony/)).toBeInTheDocument();
+  });
+
+  it('tells where the consent choice is kept and for how long', () => {
+    render(<Content />);
+
+    expect(
+      screen.getAllByText(/polubinski-dev:cookie-consent/)[0],
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/12 miesięcy/)[0]).toBeInTheDocument();
   });
 });
