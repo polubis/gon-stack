@@ -5,6 +5,7 @@ import {
   seedAcceptedConsent,
 } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { viewports } from '@/__e2e__/visual';
 
 const { describe } = test;
 
@@ -20,7 +21,10 @@ const readStoredPreferences = (page: Page) =>
   }, COOKIE_CONSENT_STORAGE_KEY);
 
 type FocusableId =
-  'cookies:policy-link' | 'cookies:customize' | 'cookies:accept-all';
+  | 'cookies:policy-link'
+  | 'cookies:customize'
+  | 'cookies:reject-all'
+  | 'cookies:accept-all';
 
 const commands = {
   'im on the home page': ({ page }) => page.goto('/'),
@@ -89,6 +93,17 @@ const commands = {
     });
   },
   'i reload the page': ({ page }) => page.reload(),
+  // A window flag survives only as long as the document does.
+  'i mark the current document': ({ page }) =>
+    page.evaluate(() => {
+      Object.assign(window, { isSameDocument: true });
+    }),
+  'the page should have reloaded': async ({ page }) => {
+    await page.waitForFunction(() => !('isSameDocument' in window));
+  },
+  'the page should not have reloaded': async ({ page }) => {
+    expect(await page.evaluate(() => 'isSameDocument' in window)).toBe(true);
+  },
   'i press': ({ page }, key: string) => page.keyboard.press(key),
   'the performance category should be unchecked': ({ page }) =>
     expect(
@@ -245,6 +260,66 @@ describe('cookies consent navigation', () => {
 });
 
 describe('cookies consent dialog behaviour', () => {
+  test('lets a visitor withdraw performance consent and reloads the page', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click accept all'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
+      ['i toggle the performance category'],
+      ['i mark the current document'],
+      ['i click save preferences'],
+      ['the page should have reloaded'],
+      ['the cookie reopen trigger should be visible'],
+      ['the cookie dialog should be closed'],
+      ['no optional category should be stored as accepted'],
+    );
+  });
+
+  test('keeps the page when a choice is saved without withdrawing', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i mark the current document'],
+      ['i click accept all'],
+      ['the cookie dialog should be closed'],
+      ['the page should not have reloaded'],
+    );
+  });
+
+  test('remembers an acceptance after a reload', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click accept all'],
+      ['i reload the page'],
+      ['the cookie reopen trigger should be visible'],
+      ['the cookie dialog should be closed'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
+    );
+  });
+
+  test('lets a keyboard user reject optional cookies', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['the focus should be on', 'cookies:policy-link'],
+      ['i press', 'Tab'],
+      ['the focus should be on', 'cookies:customize'],
+      ['i press', 'Tab'],
+      ['the focus should be on', 'cookies:reject-all'],
+      ['i press', 'Enter'],
+      ['the cookie dialog should be closed'],
+      ['no optional category should be stored as accepted'],
+    );
+  });
+
   test('moves focus into the dialog and keeps it there', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['im on the home page'],
@@ -303,13 +378,6 @@ describe('cookies consent dialog behaviour', () => {
     );
   });
 });
-
-const viewports = {
-  mobile: { width: 320, height: 568 },
-  tablet: { width: 768, height: 1024 },
-  laptop: { width: 1280, height: 800 },
-  desktop: { width: 1920, height: 1080 },
-};
 
 for (const [name, viewport] of Object.entries(viewports)) {
   describe(`cookies consent visuals - ${name}`, () => {

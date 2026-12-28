@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 
+import type { ScoreStats, Testimonial } from '../domain/models';
 import { toScoreStats, toTestimonial } from '../integration/mappers';
 import type { CommentDto } from '../integration/mappers';
 
@@ -51,6 +52,13 @@ describe('Testimonial from a comment', () => {
   it('skips position when author has no bio', () => {
     expect(toTestimonial(comment({ bio: null })).position).toBeUndefined();
   });
+
+  it('is typed as a testimonial built only from a whole comment', () => {
+    expectTypeOf(toTestimonial).returns.toEqualTypeOf<Testimonial>();
+    expectTypeOf(toTestimonial).parameter(0).toEqualTypeOf<CommentDto>();
+    // @ts-expect-error author profile is required
+    expectTypeOf<CommentDto>({ content: 'x' });
+  });
 });
 
 describe('Score stats from a profile', () => {
@@ -81,6 +89,10 @@ describe('Score stats from a profile', () => {
   it('hides stats when nobody rated yet', () => {
     expect(toScoreStats({})).toBeNull();
     expect(toScoreStats({ scoreAverage: 0, scoreCount: 0 })).toBeNull();
+  });
+
+  it('is typed as stats that may be absent', () => {
+    expectTypeOf(toScoreStats).returns.toEqualTypeOf<ScoreStats | null>();
   });
 
   it('hides stats when average or count is missing', () => {

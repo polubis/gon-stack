@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from 'vitest';
 
 import {
   CONSENT_MAX_AGE_MS,
@@ -8,7 +16,9 @@ import {
   defaultPreferences,
   isConsentExpired,
   toggleCategoryPreference,
+  categoryOrder,
 } from '../core/consent';
+import type { ConsentPreferences, ConsentRecord } from '../domain/models';
 
 describe('Cookie consent', () => {
   beforeEach(() => {
@@ -22,6 +32,21 @@ describe('Cookie consent', () => {
 
   it('allows only necessary cookies by default', () => {
     expect(defaultPreferences).toEqual({ necessary: true, performance: false });
+  });
+
+  it('offers a choice for every stored category, necessary first', () => {
+    expect(categoryOrder).toEqual(Object.keys(defaultPreferences));
+    expect(categoryOrder[0]).toBe('necessary');
+  });
+
+  it('accepts only known categories and always-on necessary ones', () => {
+    expectTypeOf(
+      toggleCategoryPreference,
+    ).returns.toEqualTypeOf<ConsentPreferences>();
+    expectTypeOf(createConsentRecord).returns.toEqualTypeOf<ConsentRecord>();
+    expectTypeOf(toggleCategoryPreference)
+      .parameter(1)
+      .toEqualTypeOf<keyof ConsentPreferences>();
   });
 
   it('allows every category when visitor accepts all', () => {

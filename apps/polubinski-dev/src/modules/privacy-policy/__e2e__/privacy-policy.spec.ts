@@ -3,14 +3,24 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 
+const { describe } = test;
+
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
     seedDeclinedConsent(page),
   'im on the home page': ({ page }) => page.goto('/'),
   'im on the privacy policy page': ({ page }) =>
     page.goto('/polityka-prywatnosci/'),
-  'i click the privacy policy link in the footer': ({ page }) =>
-    page.getByRole('link', { name: 'Polityka prywatności' }).click(),
+  'i click the privacy policy link in the footer': ({ getByE2e }) =>
+    getByE2e('home:footer-policy-link').click(),
+  'i follow the footer policy link with the keyboard': ({ getByE2e }) =>
+    getByE2e('home:footer-policy-link').press('Enter'),
+  'im on the contact section of the privacy policy': ({ page }) =>
+    page.goto('/polityka-prywatnosci/#kontakt'),
+  'i should see the contact section': ({ page }) =>
+    expect(
+      page.getByRole('heading', { level: 2, name: '12. Kontakt' }),
+    ).toBeInViewport(),
   'i click back to the home page': ({ page }) =>
     page.getByRole('link', { name: 'Wróć' }).click(),
   'i should see the privacy policy heading': ({ page }) =>
@@ -65,4 +75,35 @@ test('policy shows e-mail contact and 14 day e-mail retention', async ({
     ['i should see the e-mail contact link'],
     ['i should see the 14 day e-mail retention statement'],
   );
+});
+
+test('visitor opens the privacy policy with the keyboard', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
+    ['i have already declined optional cookies'],
+    ['im on the home page'],
+    ['i follow the footer policy link with the keyboard'],
+    ['i should be on the privacy policy page'],
+    ['i should see the privacy policy heading'],
+  );
+});
+
+test('a shared link opens the policy at its section', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
+    ['i have already declined optional cookies'],
+    ['im on the contact section of the privacy policy'],
+    ['i should see the contact section'],
+  );
+});
+
+describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('policy stays readable', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['im on the privacy policy page'],
+      ['i should see the privacy policy heading'],
+      ['i should see the e-mail contact link'],
+      ['i should see the 14 day e-mail retention statement'],
+    );
+  });
 });

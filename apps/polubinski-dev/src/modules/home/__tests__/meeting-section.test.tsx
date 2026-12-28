@@ -1,22 +1,34 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { stubBrowserApis } from '@/__tests__/browser-stubs';
+import { renderInHome } from '@/__tests__/render-home';
+
+import { appConfig } from '../configuration/constraints';
+import type { Testimonial } from '../domain/models';
 import { testimonialFixtures } from '../integration/fixtures';
-import { Provider } from '../presentation/context';
 import { MeetingSection } from '../presentation/meeting-section';
 
-const renderSection = () =>
-  render(
-    <Provider
-      value={{
-        testimonials: testimonialFixtures,
-        articles: [],
-        scoreStats: null,
-      }}
-    >
-      <MeetingSection />
-    </Provider>,
-  );
+const { calendarLink, linkedInLink } = appConfig.contactSection;
+
+const renderSection = (testimonials: Testimonial[] = testimonialFixtures) =>
+  renderInHome(<MeetingSection />, { testimonials });
+
+const rotate = (times = 1) =>
+  act(() => {
+    vi.advanceTimersByTime(5000 * times);
+  });
+
+const expectOnlyOpinionOf = ({ name }: Testimonial) => {
+  const [opinion, ...others] = screen.getAllByRole('figure');
+
+  expect(others).toHaveLength(0);
+  expect(opinion).toHaveTextContent(name);
+};
+
+const bookingLink = () =>
+  screen.getByRole('link', { name: 'Zarezerwuj spotkanie' });
 
 describe('Meeting section testimonials', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -25,22 +37,91 @@ describe('Meeting section testimonials', () => {
   it('exposes only the first opinion to the visitor', () => {
     renderSection();
 
-    const [opinion, ...others] = screen.getAllByRole('figure');
-
-    expect(others).toHaveLength(0);
-    expect(opinion).toHaveTextContent(testimonialFixtures[0]!.name);
+    expectOnlyOpinionOf(testimonialFixtures[0]!);
   });
 
   it('exposes only the next opinion after the rotation interval', () => {
     renderSection();
 
-    act(() => {
-      vi.advanceTimersByTime(5000);
-    });
+    rotate();
 
-    const [opinion, ...others] = screen.getAllByRole('figure');
+    expectOnlyOpinionOf(testimonialFixtures[1]!);
+  });
 
-    expect(others).toHaveLength(0);
-    expect(opinion).toHaveTextContent(testimonialFixtures[1]!.name);
+  it('starts over after the last opinion', () => {
+    renderSection();
+
+    rotate(testimonialFixtures.length);
+
+    expectOnlyOpinionOf(testimonialFixtures[0]!);
+  });
+
+  it('keeps a single opinion in place', () => {
+    renderSection(testimonialFixtures.slice(0, 1));
+
+    rotate(3);
+
+    expectOnlyOpinionOf(testimonialFixtures[0]!);
+  });
+
+  it('still offers booking without any opinion', () => {
+    renderSection([]);
+
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+    expect(bookingLink()).toBeInTheDocument();
+  });
+});
+
+describe('Meeting plan picker', () => {
+  beforeEach(stubBrowserApis);
+  afterEach(() => vi.unstubAllGlobals());
+
+  const pick = async (plan: string) => {
+    const user = userEvent.setup();
+    renderSection([]);
+    await user.click(screen.getByRole('combobox', { name: 'Pokaż plany' }));
+    await user.click(screen.getByRole('option', { name: plan }));
+  };
+
+  it('points to LinkedIn until a plan is picked', () => {
+    renderSection([]);
+
+    expect(bookingLink()).toHaveAttribute('href', linkedInLink);
+    expect(bookingLink()).toHaveTextContent('Dowiedz się więcej');
+    expect(bookingLink()).toHaveAttribute('target', '_blank');
+  });
+
+  it.each([
+    'Spotkanie zapoznawcze',
+    'Senior w Rok',
+    'Mocked Technical Interview',
+    'Konsultacja 1h',
+    'CV Mastering',
+  ])('books %s in the calendar', async (plan) => {
+    await pick(plan);
+
+    expect(bookingLink()).toHaveAttribute('href', calendarLink);
+    expect(bookingLink()).toHaveTextContent('Umów spotkanie');
+  });
+
+  it('arranges a custom plan over LinkedIn', async () => {
+    await pick('Własny Plan');
+
+    expect(bookingLink()).toHaveAttribute('href', linkedInLink);
+    expect(bookingLink()).toHaveTextContent('Dogadajmy się');
+  });
+
+  it('picks a plan with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderSection([]);
+
+    screen.getByRole('combobox', { name: 'Pokaż plany' }).focus();
+    await user.keyboard('{Enter}');
+    await user.keyboard('{ArrowDown}{Enter}');
+
+    expect(
+      screen.getByRole('combobox', { name: 'Pokaż plany' }),
+    ).toHaveTextContent('Spotkanie zapoznawcze');
+    expect(bookingLink()).toHaveAttribute('href', calendarLink);
   });
 });
