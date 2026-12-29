@@ -107,6 +107,93 @@ describe('Markdown', () => {
       'https://ok.dev/a',
     );
   });
+  describe('underscores', () => {
+    const text = (source: string) =>
+      render(<Markdown source={source} />).container;
+
+    it.each([
+      'max_output_tokens',
+      'snake_case_names',
+      'a__b__c',
+      '__a__b',
+      'zażółć_gęślą_jaźń',
+      'zaż_ó_x',
+      'wersja_2_1',
+      '_private',
+      'type_ and _id',
+      'fill ____ and ____',
+      '_ spaced _ and __ spaced __',
+    ])('keeps %s as written', (source) => {
+      const container = text(source);
+
+      expect(container).toHaveTextContent(source);
+      expect(screen.queryByRole('emphasis')).toBeNull();
+      expect(screen.queryByRole('strong')).toBeNull();
+    });
+
+    it('keeps names in lists, tables, headings and quotes', () => {
+      text(
+        '# max_output_tokens\n\n- snake_case_names\n\n1. top_p_value\n\n| a_b_c |\n| - |\n| d_e_f |\n\n> g_h_i',
+      );
+
+      expect(
+        screen.getByRole('heading', { name: 'max_output_tokens' }),
+      ).toBeVisible();
+      expect(screen.getByText('snake_case_names')).toBeVisible();
+      expect(screen.getByText('top_p_value')).toBeVisible();
+      expect(screen.getByRole('columnheader', { name: 'a_b_c' })).toBeVisible();
+      expect(screen.getByRole('cell', { name: 'd_e_f' })).toBeVisible();
+      expect(screen.getByText('g_h_i')).toBeVisible();
+    });
+
+    it.each([
+      ['_italic_', 'EM', 'italic'],
+      ['__bold__', 'STRONG', 'bold'],
+      ['(_nawias_), dalej', 'EM', 'nawias'],
+      ['Uwaga: __ważne__!', 'STRONG', 'ważne'],
+      ['"_cytat_".', 'EM', 'cytat'],
+      ['_łódź_', 'EM', 'łódź'],
+      ['_max_output_tokens_', 'EM', 'max_output_tokens'],
+      ['__snake_case__', 'STRONG', 'snake_case'],
+      ['__init__', 'STRONG', 'init'],
+      ['obj.__init__()', 'STRONG', 'init'],
+      ['**a**_b_', 'EM', 'b'],
+      ['___both___', 'STRONG', 'both'],
+      ['_a lone ` tick_', 'EM', 'a lone ` tick'],
+    ])('emphasises whole words in %s', (source, tag, word) => {
+      text(source);
+
+      expect(screen.getByText(word).closest(tag.toLowerCase())).not.toBeNull();
+    });
+
+    it('leaves an unclosed emphasis with many links without hanging', () => {
+      text(`_start ${'[a](https://a.dev) '.repeat(40)}end`);
+
+      expect(screen.getAllByRole('link')).toHaveLength(40);
+      expect(screen.queryByRole('emphasis')).toBeNull();
+    });
+
+    it('does not take a letter next to other formatting as a boundary', () => {
+      const container = text('`kod`x_y_ and **b**c_d_');
+
+      expect(container).toHaveTextContent('kodx_y_ and bc_d_');
+      expect(screen.queryByRole('emphasis')).toBeNull();
+    });
+
+    it('keeps underscores in code spans and link addresses', () => {
+      text('_zob. `__init__` i [docs](https://example.com/a_/_b_c) tu_ `x_y`');
+
+      expect(screen.getByText('__init__').tagName).toBe('CODE');
+      expect(screen.getByText('x_y').tagName).toBe('CODE');
+      expect(screen.getByRole('link', { name: 'docs' })).toHaveAttribute(
+        'href',
+        'https://example.com/a_/_b_c',
+      );
+      expect(screen.getByRole('emphasis')).toHaveTextContent(
+        'zob. __init__ i docs tu',
+      );
+    });
+  });
   describe('quiz', () => {
     const quiz = (body: string) => '```quiz\n' + body + '\n```';
 

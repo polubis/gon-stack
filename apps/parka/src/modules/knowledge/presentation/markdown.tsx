@@ -130,20 +130,36 @@ const parse = (source: string): Block[] => {
   return blocks;
 };
 
-const INLINE =
-  /`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\s][^*]*)\*|_([^_\s][^_]*)_|\[([^\]]+)\]\(([^)\s]+)\)/;
+// `_` and `__` follow CommonMark: no emphasis inside a word (`max_output_tokens`).
+const WORD = String.raw`[\p{L}\p{M}\p{N}_]`;
+// Emphasis body; code spans and link addresses are skipped whole, so an
+// underscore inside them never closes it. The alternatives never overlap, so a
+// failed match cannot backtrack exponentially.
+const CODE_SPAN = '`[^`]*`';
+const LONE_TICK = '`(?![^`]*`)';
+const LINK_TAIL = String.raw`\]\([^)\s]+\)`;
+const BODY = `((?:${CODE_SPAN}|${LONE_TICK}|${LINK_TAIL}|(?!${LINK_TAIL})[^\`])+?)`;
+
+const INLINE = new RegExp(
+  [
+    /`([^`]+)`/.source,
+    /\*\*([^*]+)\*\*/.source,
+    String.raw`(?<!${WORD})__(?!_*(?:\s|$))${BODY}(?<!\s_*)__(?!${WORD})`,
+    /\*([^*\s][^*]*)\*/.source,
+    String.raw`(?<!${WORD})_(?![\s_])${BODY}(?<!\s_*)_(?!${WORD})`,
+    /\[([^\]]+)\]\(([^)\s]+)\)/.source,
+  ].join('|'),
+  'gu',
+);
 
 const inline = (text: string, key = ''): ReactNode[] => {
   const out: ReactNode[] = [];
-  let rest = text;
+  let end = 0;
   let n = 0;
-  while (rest) {
-    const m = INLINE.exec(rest);
-    if (!m) {
-      out.push(rest);
-      break;
-    }
-    if (m.index > 0) out.push(rest.slice(0, m.index));
+  // Matched against the whole text, so lookbehinds see what precedes a marker.
+  for (const m of text.matchAll(INLINE)) {
+    if (m.index > end) out.push(text.slice(end, m.index));
+    end = m.index + m[0].length;
     const k = `${key}${n++}`;
     if (m[1] !== undefined)
       out.push(
@@ -175,8 +191,8 @@ const inline = (text: string, key = ''): ReactNode[] => {
         </a>,
       );
     else out.push(m[6]);
-    rest = rest.slice(m.index + m[0].length);
   }
+  if (end < text.length) out.push(text.slice(end));
   return out;
 };
 
