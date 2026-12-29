@@ -19,6 +19,14 @@ interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
 
+/**
+ * Workers runtime types declare an HTMLRewriter `Element` that merges with the
+ * DOM one and hides its `append`. Restores the DOM signature.
+ */
+interface Element {
+  append(...nodes: (Node | string)[]): void;
+}
+
 declare namespace App {
   /** Origin from `site` in astro.config.mjs, without a trailing slash. */
   interface Locals {

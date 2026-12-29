@@ -1,4 +1,10 @@
-import { delay, http, HttpResponse } from 'msw';
+import {
+  delay,
+  http,
+  HttpResponse,
+  type DefaultBodyType,
+  type StrictRequest,
+} from 'msw';
 import { setupServer } from 'msw/node';
 import { File as NodeFile } from 'node:buffer';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
@@ -88,7 +94,9 @@ export const setupKnowledgeBackend = () => {
     writeDelayMs: 0,
   };
 
-  const record = async (request: Request): Promise<Json | undefined> => {
+  const record = async (
+    request: StrictRequest<DefaultBodyType>,
+  ): Promise<Json | undefined> => {
     const isJson = request.headers.get('content-type')?.includes('json');
     const text = isJson ? await request.clone().text() : '';
     const body = text ? (JSON.parse(text) as Json) : undefined;
@@ -98,7 +106,7 @@ export const setupKnowledgeBackend = () => {
 
   /** Runs a write: records it, fails or answers like the server. */
   const write = async (
-    request: Request,
+    request: StrictRequest<DefaultBodyType>,
     answer: (body: Json | undefined) => Json,
   ) => {
     const body = await record(request);

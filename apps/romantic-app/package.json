@@ -10,7 +10,7 @@
     "preview": "astro build && astro preview",
     "astro": "astro",
     "deploy": "astro build && cf deploy --prebuilt",
-    "cf-typegen": "cf workers types --output worker-configuration.d.ts",
+    "cf-typegen": "cf workers types --output worker-configuration.d.ts && prettier --write worker-configuration.d.ts",
     "db:init": "pnpx supabase init",
     "db:start": "pnpx supabase start",
     "db:gen-types": "pnpx supabase gen types typescript --local > src/shared/data-sources/db-schema.ts",
