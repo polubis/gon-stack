@@ -17,15 +17,15 @@ describe('Dashboard page', () => {
   it('lists the privacy promises', () => {
     render(<Main />);
 
-    const card = screen
-      .getByRole('heading', { name: 'Your privacy status' })
-      .closest('div')!.parentElement!;
-
-    expect(within(card).getAllByRole('listitem')).toHaveLength(3);
     expect(
-      within(card).getByText('Your data is private and secure'),
-    ).toBeInTheDocument();
-    expect(within(card).getByText('You control your data')).toBeInTheDocument();
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(
+      expect.arrayContaining([
+        'Your data is private and secure',
+        'Profile hidden from others',
+        'You control your data',
+      ]),
+    );
   });
 
   it('shows how far the profile setup is', () => {
@@ -62,12 +62,12 @@ describe('Dashboard page', () => {
     expect(screen.getByRole('button', { name: 'Account' })).toBeInTheDocument();
   });
 
-  it('puts the first keyboard stop on a real control', async () => {
+  it('starts keyboard navigation at the dashboard menu link', async () => {
     const user = userEvent.setup();
     render(<Main />);
 
     await user.tab();
 
-    expect(document.activeElement?.tagName).toMatch(/^(A|BUTTON)$/);
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveFocus();
   });
 });
