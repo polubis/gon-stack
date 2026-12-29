@@ -52,8 +52,6 @@ const CategoriesSection = () => (
         href={appConfig.specializationsSection.technologiesLink}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Zobacz pełną listę technologii i obszarów wsparcia"
-        title="Zobacz pełną listę technologii i obszarów wsparcia"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -71,7 +69,13 @@ const CategoriesSection = () => (
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />
         </svg>
-        <span>Sprawdź moją wiedzę</span>
+        <span>
+          Sprawdź moją wiedzę{' '}
+          <span className="sr-only">
+            Pełna lista technologii i obszarów wsparcia (otwiera się w nowej
+            karcie)
+          </span>
+        </span>
       </a>
     </div>
   </section>

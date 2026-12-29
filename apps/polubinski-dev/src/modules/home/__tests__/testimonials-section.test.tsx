@@ -111,7 +111,7 @@ describe('Rating summary', () => {
     renderStats();
 
     expect(
-      screen.getByRole('link', { name: 'Wybierz ścieżkę rozwoju' }),
+      screen.getByRole('link', { name: 'Wybierz plan rozwoju' }),
     ).toHaveAttribute('href', '#plans');
   });
 });
