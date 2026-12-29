@@ -24,6 +24,7 @@
     "ci:verify:dry": "turbo run //#format:check lint check-types test build --cache=local:,remote: --ui=stream",
     "ci:e2e": "turbo run test:e2e --concurrency=1",
     "prepare": "node scripts/prepare.mjs",
+    "worktree:setup": "pnpm install --frozen-lockfile && turbo run build --filter=\"./packages/*\" && turbo run sync && pnpm nitpick:sync",
     "audit:check": "node scripts/audit.mjs",
     "check-deps": "ncu --workspaces",
     "update-deps": "ncu -u --workspaces",
