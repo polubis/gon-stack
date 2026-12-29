@@ -23,6 +23,101 @@ describe('Markdown', () => {
     expect(within(numbers!).getByText('dwa')).toBeVisible();
   });
 
+  // `ul(a, b ol(x))`: the list structure the reader gets.
+  const outline = (list: Element): string =>
+    `${list.tagName.toLowerCase()}(${[...list.children]
+      .map((item) =>
+        [...item.childNodes]
+          .map((node) =>
+            node instanceof Element && node.matches('ul, ol')
+              ? ` ${outline(node)}`
+              : node.textContent,
+          )
+          .join(''),
+      )
+      .join(', ')})`;
+  const outlines = () =>
+    screen
+      .getAllByRole('list')
+      .filter((list) => !list.parentElement?.closest('ul, ol'))
+      .map(outline);
+
+  it.each([
+    ['three levels of bullets', '- a\n  - b\n    - c', ['ul(a ul(b ul(c)))']],
+    [
+      'mixed numbered and bullet lists',
+      '1. a\n   - b\n     1. c\n2. d',
+      ['ol(a ul(b ol(c)), d)'],
+    ],
+    [
+      'items returning to an outer level',
+      '- a\n  - b\n    - c\n  - d\n- e',
+      ['ul(a ul(b ul(c), d), e)'],
+    ],
+    ['tab indentation', '- a\n\t- b\n\t\t- c\n\t- d', ['ul(a ul(b ul(c), d))']],
+    ['tabs mixed with spaces', '- a\n    - b\n\t- c', ['ul(a ul(b, c))']],
+    [
+      'a different marker at the same nested level',
+      '- a\n  1. b\n  - c\n- d',
+      ['ul(a ol(b) ul(c), d)'],
+    ],
+    ['a one-space slip as the same level', '- a\n - b', ['ul(a, b)']],
+    [
+      'uneven indentation',
+      '- a\n    - b\n  - c\n    - d\n - e',
+      ['ul(a ul(b, c ul(d)), e)'],
+    ],
+    ['an indented first item', '    - a\n  - b\n- c', ['ul(a, b, c)']],
+    [
+      'a marker change between flat lists',
+      '1. a\n- b\n1. c',
+      ['ol(a)', 'ul(b)', 'ol(c)'],
+    ],
+    ['a list right after a paragraph', 'Intro:\n- a\n  - b', ['ul(a ul(b))']],
+  ])('renders %s', (_name, source, expected) => {
+    render(<Markdown source={source} />);
+
+    expect(outlines()).toEqual(expected);
+  });
+
+  it('numbers every ordered list from one, as flat lists do', () => {
+    render(<Markdown source={'3. a\n   7. b'} />);
+
+    for (const list of screen.getAllByRole('list'))
+      expect(list).not.toHaveAttribute('start');
+  });
+
+  it('formats text inside nested items and keeps raw tags as text', () => {
+    render(<Markdown source={'- a\n  - **bold** <img src=x>'} />);
+
+    expect(screen.getByText('bold').tagName).toBe('STRONG');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByText(/<img src=x>/)).toBeVisible();
+  });
+
+  it('stops indenting very deep lists but keeps every item', () => {
+    const source = Array.from(
+      { length: 500 },
+      (_, at) => `${' '.repeat(at * 2)}- item ${at}`,
+    ).join('\n');
+
+    render(<Markdown source={source} />);
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(500);
+    expect(screen.getAllByRole('list')).toHaveLength(5);
+  });
+
+  it.each([
+    ['a slide', '```slideshow\n  - a\n  - b\n    - c\n```'],
+    ['a later slide', '```slideshow\n\n  - a\n  - b\n    - c\n\n---\nx\n```'],
+    ['a timeline stage', '```timeline\n2015\n  - a\n  - b\n    - c\n```'],
+  ])('nests an indented list inside %s', (_name, source) => {
+    render(<Markdown source={source} />);
+
+    const list = screen.getByText('a').closest('ul')!;
+    expect(outline(list)).toBe('ul(a, b ul(c))');
+  });
+
   it('keeps the text of a fenced code block', async () => {
     const { container } = render(
       <Markdown source={'```ts\nconst a = **1**;\n```'} />,

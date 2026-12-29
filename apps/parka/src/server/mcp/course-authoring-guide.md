@@ -139,6 +139,7 @@ Explain every term at its first use, in one plain sentence. Never assume prior k
 
 ## Technical rules
 
+- Lists may be nested: indent a child item 2 or more spaces past its parent. Bullet and numbered lists mix. Keep it to 3 levels (at most 5 are indented), no blank lines inside one list.
 - Add reels in order. The order of the `reels` array is the order in the app.
 - After you move a reel (`update_knowledge_reel` position), check the order with `get_knowledge_topic`.
 - Tags: call `list_knowledge_tags` first and reuse names. No duplicates (case is ignored). Missing tags are created by `create_knowledge_lesson`.
