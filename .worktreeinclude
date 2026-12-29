@@ -1,0 +1,3 @@
+# gitignored files Claude Code copies into every new worktree
+apps/*/.env
+apps/*/.dev.vars

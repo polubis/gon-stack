@@ -26,6 +26,11 @@ describe('Repo config works when', () => {
     expect((await built()).problems).toEqual([]);
   });
 
+  it('starts new worktrees from the current branch commit', async () => {
+    const settings = (await built()).read('.claude', 'settings.json');
+    expect(JSON.parse(String(settings)).worktree).toEqual({ baseRef: 'head' });
+  });
+
   it('every link between generated docs leads to a generated file', async () => {
     const { files, root } = await built();
     const paths = posixPaths([...files.keys()]).map((path) =>

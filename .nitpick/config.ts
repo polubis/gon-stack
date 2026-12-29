@@ -47,6 +47,7 @@ ${insert('project-map')}`,
       ],
     },
     attribution: { commit: '', pr: '' },
+    worktree: { baseRef: 'head' },
   },
   agents: {
     boss: {
