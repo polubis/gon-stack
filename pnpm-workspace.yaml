@@ -49,7 +49,7 @@ catalog:
   '@codemirror/language-data': 6.5.2
   '@hookform/resolvers': 7.0.37
   '@lezer/highlight': 1.2.5
-  '@mdxeditor/editor': 5.0.4
+  '@mdxeditor/editor': 5.0.7
   '@mdxeditor/gurx': 1.2.4
   '@nanostores/react': 2.0.1
   '@pdf-lib/fontkit': 1.1.1
