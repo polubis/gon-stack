@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { closeModal, useModalMounted } from '@/shared/router/modal-stack';
 import type { CategoriesE2eId } from '../configuration/e2e-ids';
 import { MODAL_PADDING } from '@/shared/ui/modal-footer';
+import { useFocusReturn } from '@/shared/ui/focus-return';
 
 /** Animated popup frame of the category modals: title, close, URL-stack aware. */
 export const ModalShell = ({
@@ -21,6 +22,7 @@ export const ModalShell = ({
   'data-e2e': CategoriesE2eId;
 }) => {
   useModalMounted(modal);
+  const returnFocus = useFocusReturn();
   return (
     <Dialog.Root
       open
@@ -32,6 +34,7 @@ export const ModalShell = ({
         <Dialog.Overlay className="fixed inset-0 z-(--z-modal) bg-overlay" />
         <Dialog.Content
           data-e2e={dataE2e}
+          onCloseAutoFocus={returnFocus}
           onOpenAutoFocus={(e) => {
             // Focus the dialog itself: no input grabs focus, so no mobile keyboard pops up.
             e.preventDefault();
