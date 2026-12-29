@@ -64,13 +64,13 @@ describe('time contracts', () => {
     expect(parsed.description).toBe('notatki');
   });
 
-  it('accepts a description of 5000 characters and rejects 5001', () => {
+  it('accepts a description of 7500 characters and rejects 7501', () => {
     const parse = (description: string) =>
       createTimeTaskSchema().shape.in.safeParse({ ...TASK, description })
         .success;
 
-    expect(parse('x'.repeat(5000))).toBe(true);
-    expect(parse('x'.repeat(5001))).toBe(false);
+    expect(parse('x'.repeat(7500))).toBe(true);
+    expect(parse('x'.repeat(7501))).toBe(false);
   });
 
   it('accepts a description on a backlog task and a rule', () => {

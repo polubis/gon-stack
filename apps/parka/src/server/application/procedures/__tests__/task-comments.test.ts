@@ -210,7 +210,7 @@ describe('create task comment', () => {
 
   it.each([
     ['blank', '   '],
-    ['too long', 'x'.repeat(2001)],
+    ['too long', 'x'.repeat(3001)],
   ])('refuses a %s body', async (_, body) => {
     const response = await run(createTaskComment, { id: 't-1', body });
 
@@ -218,13 +218,13 @@ describe('create task comment', () => {
     expect(inserted).toEqual([]);
   });
 
-  it('accepts a body of exactly 2000 characters', async () => {
+  it('accepts a body of exactly 3000 characters', async () => {
     results['time_tasks.select'] = ok({ id: 't-1' });
     results['time_task_comments.insert'] = ok(ROW);
 
     const response = await run(createTaskComment, {
       id: 't-1',
-      body: 'x'.repeat(2000),
+      body: 'x'.repeat(3000),
     });
 
     expect(response).toMatchObject({ code: 201 });
@@ -287,7 +287,7 @@ describe('update task comment', () => {
 
   it.each([
     ['blank body', { id: COMMENT_ID, body: '  ' }],
-    ['oversized body', { id: COMMENT_ID, body: 'x'.repeat(2001) }],
+    ['oversized body', { id: COMMENT_ID, body: 'x'.repeat(3001) }],
     ['malformed id', { id: 'nope', body: 'x' }],
   ])('refuses %s', async (_, input) => {
     expect(await run(updateTaskComment, input)).toMatchObject({ code: 400 });

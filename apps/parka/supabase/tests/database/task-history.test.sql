@@ -124,7 +124,7 @@ select lives_ok(
   'a long description does not break the task update');
 select is(
   (select char_length(new_value) from public.time_task_history where task_id = 't-a' and field = 'description' order by created_at desc limit 1),
-  500, 'a long value is stored cut to 500 characters');
+  750, 'a long value is stored cut to 750 characters');
 
 -- A bot: signed with the token name and ref, never the secret.
 select is(

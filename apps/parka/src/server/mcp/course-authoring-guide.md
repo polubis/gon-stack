@@ -4,12 +4,12 @@ Read this before you create any course. Then build lessons with `create_knowledg
 
 ## Mapping
 
-| Parka    | Course meaning                                      |
-| -------- | --------------------------------------------------- |
-| category | a course                                            |
-| catalog  | a course or a module of it                          |
-| topic    | a lesson                                            |
-| reel     | a step of a lesson (Markdown, 1 to 8000 characters) |
+| Parka    | Course meaning                                       |
+| -------- | ---------------------------------------------------- |
+| category | a course                                             |
+| catalog  | a course or a module of it                           |
+| topic    | a lesson                                             |
+| reel     | a step of a lesson (Markdown, 1 to 12000 characters) |
 
 A topic without `studyDay` lands in the backlog (the explicit `inBacklog` flag; pass `inBacklog: false` to keep it out). Set a study day, or leave it empty on purpose and say so to the user.
 
@@ -86,7 +86,7 @@ answer: Row Level Security
 
 A fenced block (``` or ~~~) with the language `mermaid` renders as a diagram. Plain Mermaid source, for example `flowchart`, `sequenceDiagram`, `erDiagram`.
 
-- Source up to 20000 characters, but a reel is 8000 anyway.
+- Source up to 20000 characters, but a reel is 12000 anyway.
 - Strict mode: no HTML in labels, no click handlers or links. Use plain text labels.
 - Invalid source shows as plain code, so keep the syntax simple and correct.
 - Alt text of the diagram is fixed, so describe the diagram in the text around it.
@@ -143,7 +143,7 @@ Explain every term at its first use, in one plain sentence. Never assume prior k
 - Tags: call `list_knowledge_tags` first and reuse names. No duplicates (case is ignored). Missing tags are created by `create_knowledge_lesson`.
 - Delete nothing without an explicit request. Deleting a catalog deletes all its content.
 - Mark facts you did not verify, in the text (for example "unverified").
-- One reel stays under 8000 characters, blocks included (quiz, exam, mermaid, slideshow, timeline). A lesson has at most 30 reels per call: split longer lessons.
+- One reel stays under 12000 characters, blocks included (quiz, exam, mermaid, slideshow, timeline). A lesson has at most 30 reels per call: split longer lessons.
 
 ## Style
 

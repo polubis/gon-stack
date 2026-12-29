@@ -37,11 +37,11 @@ select throws_ok(
   $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 't-a', '   ')$$,
   '23514', null, 'blank body is refused');
 select throws_ok(
-  $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 't-a', repeat('x', 2001))$$,
-  '23514', null, 'body over 2000 characters is refused');
+  $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 't-a', repeat('x', 3001))$$,
+  '23514', null, 'body over 3000 characters is refused');
 select lives_ok(
-  $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 't-a', repeat('x', 2000))$$,
-  'body of exactly 2000 characters is accepted');
+  $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 't-a', repeat('x', 3000))$$,
+  'body of exactly 3000 characters is accepted');
 select throws_ok(
   $$insert into public.time_task_comments (user_id, task_id, body) values ('00000000-0000-0000-0000-0000000000a1', 'missing', 'hi')$$,
   '23503', null, 'comment on a missing task is refused');

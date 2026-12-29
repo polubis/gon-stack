@@ -1014,7 +1014,7 @@ describe('mcp task management', () => {
     });
     const long = await call(rpc, 'add_task_comment', {
       taskId: 't-1',
-      body: 'x'.repeat(2001),
+      body: 'x'.repeat(3001),
     });
     const missing = await call(rpc, 'add_task_comment', {
       taskId: 'missing',
@@ -1029,17 +1029,17 @@ describe('mcp task management', () => {
     ]);
   });
 
-  it('accepts a comment of exactly 2000 characters', async () => {
+  it('accepts a comment of exactly 3000 characters', async () => {
     const { rpc, calls } = setup();
 
     const { json } = await call(rpc, 'add_task_comment', {
       taskId: 't-1',
-      body: 'x'.repeat(2000),
+      body: 'x'.repeat(3000),
     });
 
     expect(json.result.isError).toBeUndefined();
     expect(calls).toEqual([
-      { name: 'addTaskComment', args: ['t-1', 'x'.repeat(2000)] },
+      { name: 'addTaskComment', args: ['t-1', 'x'.repeat(3000)] },
     ]);
   });
 
@@ -1427,18 +1427,78 @@ describe('mcp knowledge', () => {
     ]);
   });
 
-  it('accepts a reel with a diagram up to the 8000 character limit', async () => {
+  it('accepts a reel with a diagram up to the 12000 character limit', async () => {
     const { rpc } = setup();
     const head = '```mermaid\nflowchart LR\n';
     const tail = '\n```';
-    const body = head + 'x'.repeat(8000 - head.length - tail.length) + tail;
+    const body = head + 'x'.repeat(12000 - head.length - tail.length) + tail;
 
     const { json } = await call(rpc, 'create_knowledge_reel', {
       topicId: K.topic,
       body,
     });
 
-    expect(body).toHaveLength(8000);
+    expect(body).toHaveLength(12000);
+    expect(json.result.isError).not.toBe(true);
+  });
+
+  it.each<[string, Record<string, unknown>, string, number]>([
+    [
+      'create_task',
+      { title: 'T', category: 'home', priority: 'high' },
+      'description',
+      7500,
+    ],
+    ['update_task', { id: 't-1' }, 'description', 7500],
+    ['add_task_comment', { taskId: 't-1' }, 'body', 3000],
+    ['create_knowledge_catalog', { name: 'C' }, 'description', 750],
+    ['update_knowledge_catalog', { id: K.catalog }, 'description', 750],
+    [
+      'create_knowledge_topic',
+      { catalogId: K.catalog, title: 'T' },
+      'description',
+      750,
+    ],
+    ['update_knowledge_topic', { id: K.topic }, 'description', 750],
+    [
+      'create_knowledge_lesson',
+      { catalogId: K.catalog, title: 'L', reels: ['one'] },
+      'description',
+      750,
+    ],
+    ['create_knowledge_reel', { topicId: K.topic }, 'body', 12000],
+    ['update_knowledge_reel', { id: K.reel }, 'body', 12000],
+  ])(
+    '%s takes the longest %s and refuses one character more',
+    async (tool, args, field, max) => {
+      const { rpc, calls } = setup();
+
+      const atMax = await call(rpc, tool, {
+        ...args,
+        [field]: 'x'.repeat(max),
+      });
+      const accepted = calls.length;
+      const over = await call(rpc, tool, {
+        ...args,
+        [field]: 'x'.repeat(max + 1),
+      });
+
+      expect(atMax.json.result.isError).not.toBe(true);
+      expect(over.json.result.isError).toBe(true);
+      expect(calls).toHaveLength(accepted);
+    },
+  );
+
+  it('takes a lesson of 30 full reels in non-ASCII text', async () => {
+    const { rpc } = setup();
+
+    const { response, json } = await call(rpc, 'create_knowledge_lesson', {
+      catalogId: K.catalog,
+      title: 'Długa lekcja',
+      reels: Array.from({ length: 30 }, () => 'ą€'.repeat(6000)),
+    });
+
+    expect(response.status).toBe(200);
     expect(json.result.isError).not.toBe(true);
   });
 
@@ -1551,7 +1611,7 @@ describe('mcp knowledge', () => {
     const { json } = await call(rpc, 'create_knowledge_lesson', {
       catalogId: K.catalog,
       title: 'Lesson',
-      reels: ['ok', 'x'.repeat(8001)],
+      reels: ['ok', 'x'.repeat(12001)],
     });
 
     expect(json.result.isError).toBe(true);
@@ -1607,7 +1667,7 @@ describe('mcp knowledge', () => {
     });
     const huge = await call(rpc, 'create_knowledge_reel', {
       topicId: K.topic,
-      body: 'x'.repeat(8001),
+      body: 'x'.repeat(12001),
     });
 
     expect(empty.json.result.isError).toBe(true);

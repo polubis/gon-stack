@@ -14,10 +14,10 @@ Transcript, notes, or concept list. Missing or unclear → ask once. Language = 
 2. `list_knowledge_catalogs`, `list_knowledge_categories`, `list_knowledge_tags`, `list_knowledge_topics` for target catalog. No duplicate catalog/lesson. Reuse tags (case ignored). Catalog missing → `create_knowledge_catalog` (needs category).
 3. Extract concepts. Apply GENERAL RULE below.
 4. Outline: list of theses, one per reel, simple → complex. Cover every source section.
-5. Source long (task description limit ~5000 chars, or outline > ~30 reels worth) → write outline to work file first (scratchpad, never commit), build reels from file. Over 30 reels → split into several lessons.
+5. Source long (task description limit ~7500 chars, or outline > ~30 reels worth) → write outline to work file first (scratchpad, never commit), build reels from file. Over 30 reels → split into several lessons.
 6. Write reels per DIDACTICS + BLOCKS.
 7. CHECK before save (below). Fix, repeat.
-8. `create_knowledge_lesson`: title, description (<=500), tags, reels, `studyDay` (set, or empty on purpose, tell dev).
+8. `create_knowledge_lesson`: title, description (<=750), tags, reels, `studyDay` (set, or empty on purpose, tell dev).
 9. `get_knowledge_topic`: verify reel count + order. Report ids.
 
 ## GENERAL RULE (key)
@@ -38,7 +38,7 @@ Teach universal concepts, not one app, product, project.
 - Quiz reels check understanding (after 3-6 concept reels), mix `single`/`multiple`/`text`.
 - Cover all source sections. Do not invent facts beyond source. Author additions → mark "(unverified)".
 - Voice per authoring guide: provocative headings, "A teraz najważniejsze:" style emphasis in course language, rationed emoticons, short sentences.
-- Reel < 8000 chars incl. blocks.
+- Reel < 12000 chars incl. blocks.
 
 ## BLOCKS
 
@@ -62,7 +62,7 @@ Use only where it helps; plain markdown otherwise.
 - [ ] Quiz blocks valid, answers correct vs source.
 - [ ] Exam blocks (only if asked): all three header lines present and in range, questions valid, values from the dev or source.
 - [ ] Mermaid/slideshow/timeline syntax valid, no `---` inside block code.
-- [ ] Reels <= 8000 chars, <= 30. Order simple → complex. Goal first, summary last.
+- [ ] Reels <= 12000 chars, <= 30. Order simple → complex. Goal first, summary last.
 - [ ] Tags reused, no duplicates. No duplicate catalog/lesson.
 
 ## OUTPUT
