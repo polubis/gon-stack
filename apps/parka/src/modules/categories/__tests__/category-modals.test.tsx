@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { openModal } from '@/shared/router/modal-stack';
 import { COLORS } from '../configuration/constraints';
 import { CategoryModals } from '../presentation/category-modals';
-import { NEW_CATEGORY_MODAL } from '../presentation/modal-ids';
+import {
+  CATEGORIES_LIST_MODAL,
+  NEW_CATEGORY_MODAL,
+} from '../presentation/modal-ids';
 import { stubApi } from './categories-backend';
 
 const DIALOG = { name: 'Nowa kategoria' };
@@ -98,5 +101,52 @@ describe('new category popup', () => {
 
     await waitFor(() => expect(api.stored()).toHaveLength(3));
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('focus after the form closes over the list', () => {
+  const openForm = async () => {
+    stubApi();
+    openModal(CATEGORIES_LIST_MODAL);
+    const user = userEvent.setup();
+    render(<CategoryModals />);
+    const add = await screen.findByRole('button', { name: 'Dodaj' });
+    await user.click(add);
+    await screen.findByRole('dialog', DIALOG);
+    return { user, add };
+  };
+
+  it('returns to the opener after saving', async () => {
+    const { user, add } = await openForm();
+
+    await user.type(nameInput(), 'Kultura{Enter}');
+
+    await closed();
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('returns to the opener after Escape', async () => {
+    const { user, add } = await openForm();
+
+    await user.keyboard('{Escape}');
+
+    await closed();
+    await waitFor(() => expect(add).toHaveFocus());
+  });
+
+  it('stays in the list when the opener is gone', async () => {
+    stubApi([]);
+    openModal(CATEGORIES_LIST_MODAL);
+    const user = userEvent.setup();
+    render(<CategoryModals />);
+    await user.click(await screen.findByRole('button', { name: 'Dodaj' }));
+    await screen.findByRole('dialog', DIALOG);
+
+    await user.type(nameInput(), 'Kultura{Enter}');
+
+    await closed();
+    await waitFor(() =>
+      expect(screen.getByRole('dialog', { name: 'Kategorie' })).toHaveFocus(),
+    );
   });
 });

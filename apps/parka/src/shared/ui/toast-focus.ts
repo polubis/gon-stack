@@ -1,10 +1,11 @@
+import { focusBack, topDialog } from './focus-return';
+
 /**
  * Keyboard access to toasts over a modal. A modal's focus trap only cycles its
  * own elements, so the toast buttons are spliced into the Tab order of the top
  * modal: last element <-> toasts <-> first element. Without a toast, or without
  * a dialog, nothing here acts.
  */
-const DIALOG = '[role="dialog"], [role="alertdialog"]';
 const TABBABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]';
 
@@ -20,12 +21,6 @@ const tabbables = (root: HTMLElement): HTMLElement[] =>
       !el.closest('[inert]') &&
       (el.checkVisibility?.({ visibilityProperty: true }) ?? true),
   );
-
-/** Dialogs under another modal are hidden from assistive tech: skip them. */
-const topDialog = (): HTMLElement | undefined =>
-  Array.from(document.querySelectorAll<HTMLElement>(DIALOG))
-    .filter((el) => !el.closest('[aria-hidden="true"], [inert]'))
-    .at(-1);
 
 const onTab = (event: KeyboardEvent) => {
   if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey)
@@ -82,10 +77,4 @@ export const watchToastFocus = (toasts: HTMLElement): void => {
 };
 
 /** For a toast leaving while focused: back where it came from, else the modal. */
-export const returnToastFocus = (): void => {
-  const usable =
-    origin?.isConnected &&
-    !origin.matches(':disabled') &&
-    !origin.closest('[aria-hidden="true"], [inert]');
-  (usable ? origin : topDialog())?.focus();
-};
+export const returnToastFocus = (): void => focusBack(origin);
