@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import type { E2eId } from '@/__e2e__/selectors';
-import { returnToastFocus, watchToastFocus } from './toast-focus';
+import { returnFloatingFocus, watchFloatingFocus } from './floating-focus';
 
 export type ToastNotice =
   | {
@@ -43,7 +43,7 @@ const getStack = (): HTMLElement => {
   stack.className =
     'pointer-events-none fixed inset-x-4 top-4 z-(--z-toast) mx-auto flex max-w-sm flex-col gap-2';
   document.body.appendChild(stack);
-  watchToastFocus(stack);
+  watchFloatingFocus(stack);
   return stack;
 };
 
@@ -52,7 +52,7 @@ const getStack = (): HTMLElement => {
  * them). Failure pattern: `title : tech-code : description : close : retry`,
  * kept until closed. Mount with a fresh `key` per message; mounted toasts
  * stack at the top of the screen. Over a modal, Tab reaches them (see
- * `toast-focus`); Escape still closes the modal.
+ * `floating-focus`); Escape still closes the modal.
  */
 export const Toast = ({
   notice,
@@ -65,7 +65,7 @@ export const Toast = ({
   useLayoutEffect(() => {
     const toast = ref.current;
     return () => {
-      if (toast?.contains(document.activeElement)) returnToastFocus();
+      if (toast?.contains(document.activeElement)) returnFloatingFocus();
     };
   }, []);
 

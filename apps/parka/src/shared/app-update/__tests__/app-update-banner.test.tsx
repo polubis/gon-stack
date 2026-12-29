@@ -123,4 +123,35 @@ describe('app update banner', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Zapisz' }));
   });
+
+  it('is reachable by Tab over an open modal and gives focus back', async () => {
+    deployed('1.0.0+bbb');
+    const user = userEvent.setup();
+    render(
+      <>
+        <Dialog.Root open>
+          <Dialog.Portal>
+            <Dialog.Content>
+              <Dialog.Title>Edycja</Dialog.Title>
+              <Dialog.Description>Formularz</Dialog.Description>
+              <button type="button">Zapisz</button>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
+        <AppUpdateBanner />
+      </>,
+    );
+    await screen.findByRole('status');
+    const save = screen.getByRole('button', { name: 'Zapisz' });
+    await waitFor(() => expect(save).toHaveFocus());
+
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Odśwież' })).toHaveFocus();
+    await user.tab();
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(save).toHaveFocus();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
 });

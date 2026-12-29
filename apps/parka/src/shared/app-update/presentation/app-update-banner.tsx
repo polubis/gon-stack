@@ -1,5 +1,9 @@
 import { RefreshCw, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import {
+  returnFloatingFocus,
+  watchFloatingFocus,
+} from '@/shared/ui/floating-focus';
 import { useAppUpdate } from './use-app-update';
 
 const HOST_ID = 'app-update-host';
@@ -15,12 +19,14 @@ const getHost = (): HTMLElement => {
   // An open modal sets pointer-events none on body; the banner stays clickable.
   host.style.pointerEvents = 'auto';
   document.body.appendChild(host);
+  watchFloatingFocus(host);
   return host;
 };
 
 /**
  * Floating notice (overlays, so it never shifts the layout) offering a reload
- * when a newer version of the app has been deployed.
+ * when a newer version of the app has been deployed. Over a modal, Tab reaches
+ * its buttons (see `floating-focus`).
  */
 export const AppUpdateBanner = () => {
   const { outdated, dismiss } = useAppUpdate();
@@ -56,7 +62,10 @@ export const AppUpdateBanner = () => {
       </button>
       <button
         type="button"
-        onClick={dismiss}
+        onClick={() => {
+          if (getHost().contains(document.activeElement)) returnFloatingFocus();
+          dismiss();
+        }}
         aria-label="Zamknij informację o nowej wersji"
         data-e2e="app-update:dismiss"
         className="shrink-0 rounded-full p-1 text-ink-soft hover:text-ink"

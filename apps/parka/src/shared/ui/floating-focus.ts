@@ -1,17 +1,21 @@
 import { focusBack, topDialog } from './focus-return';
 
 /**
- * Keyboard access to toasts over a modal. A modal's focus trap only cycles its
- * own elements, so the toast buttons are spliced into the Tab order of the top
- * modal: last element <-> toasts <-> first element. Without a toast, or without
- * a dialog, nothing here acts.
+ * Keyboard access to floating layers (toasts, update banner) over a modal. A
+ * modal's focus trap only cycles its own elements, so the layer buttons are
+ * spliced into the Tab order of the top modal: last element <-> layers <->
+ * first element. Without a layer button, or without a dialog, nothing here acts.
  */
 const TABBABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]';
 
-/** Where focus was before it entered the toasts. */
+/** Where focus was before it entered the layers. */
 let origin: HTMLElement | null = null;
-let stack: HTMLElement | null = null;
+const layers = new Set<HTMLElement>();
+
+const inLayers = (node: EventTarget | null): boolean =>
+  node instanceof Node &&
+  Array.from(layers).some((layer) => layer.contains(node));
 
 const tabbables = (root: HTMLElement): HTMLElement[] =>
   Array.from(root.querySelectorAll<HTMLElement>(TABBABLE)).filter(
@@ -25,7 +29,9 @@ const tabbables = (root: HTMLElement): HTMLElement[] =>
 const onTab = (event: KeyboardEvent) => {
   if (event.key !== 'Tab' || event.ctrlKey || event.altKey || event.metaKey)
     return;
-  const buttons = stack ? tabbables(stack) : [];
+  const buttons = Array.from(layers)
+    .filter((layer) => layer.isConnected)
+    .flatMap(tabbables);
   const dialog = buttons.length > 0 ? topDialog() : undefined;
   const active = document.activeElement;
   if (!dialog || !(active instanceof HTMLElement)) return;
@@ -33,7 +39,7 @@ const onTab = (event: KeyboardEvent) => {
   const back = event.shiftKey;
   const items = tabbables(dialog);
   let next: HTMLElement | undefined;
-  if (stack?.contains(active)) {
+  if (inLayers(active)) {
     next =
       buttons[buttons.indexOf(active) + (back ? -1 : 1)] ??
       (back ? items.at(-1) : items[0]) ??
@@ -52,29 +58,25 @@ const onTab = (event: KeyboardEvent) => {
 
 /**
  * A focus trap pulls focus back as soon as it leaves its dialog. It listens on
- * `document`, so a move into the toasts stops at `body`.
+ * `document`, so a move into a layer stops at `body`.
  */
 const onFocusOut = (event: FocusEvent) => {
-  if (
-    event.relatedTarget instanceof Node &&
-    stack?.contains(event.relatedTarget)
-  )
-    event.stopPropagation();
+  if (inLayers(event.relatedTarget)) event.stopPropagation();
 };
 
 const onFocusIn = (event: FocusEvent) => {
   const from = event.relatedTarget;
-  if (from instanceof Node && stack?.contains(from)) return;
+  if (inLayers(from)) return;
   origin = from instanceof HTMLElement ? from : null;
 };
 
-export const watchToastFocus = (toasts: HTMLElement): void => {
-  stack = toasts;
-  toasts.addEventListener('focusin', onFocusIn);
+export const watchFloatingFocus = (layer: HTMLElement): void => {
+  layers.add(layer);
   // Same function references: adding them again is a no-op.
+  layer.addEventListener('focusin', onFocusIn);
   document.body.addEventListener('focusout', onFocusOut);
   window.addEventListener('keydown', onTab, true);
 };
 
-/** For a toast leaving while focused: back where it came from, else the modal. */
-export const returnToastFocus = (): void => focusBack(origin);
+/** For a layer leaving while focused: back where it came from, else the modal. */
+export const returnFloatingFocus = (): void => focusBack(origin);
