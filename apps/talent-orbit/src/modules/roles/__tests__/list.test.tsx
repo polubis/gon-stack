@@ -41,7 +41,7 @@ describe('Roles list page', () => {
     render(<ListMain />);
 
     for (const column of ['User', 'Role', 'Status']) {
-      expect(screen.getAllByText(column).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(column)[0]).toBeInTheDocument();
     }
   });
 });
