@@ -186,7 +186,9 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
       '.js-cookie-toggle',
     );
 
-    let preferences: ConsentPreferences = defaultPreferences;
+    // Toggles edit the draft only; saved holds the last committed choice.
+    let saved: ConsentPreferences = defaultPreferences;
+    let draft: ConsentPreferences = defaultPreferences;
     let view: CookiesView | null = null;
     let hasConsented = false;
     let analyticsLoaded = false;
@@ -219,7 +221,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
     const renderToggles = () => {
       toggles.forEach((toggle) => {
         const id = toggle.dataset.category as ConsentCategoryId;
-        const checked = preferences[id];
+        const checked = draft[id];
 
         toggle.setAttribute('aria-checked', String(checked));
         toggle.classList.toggle('bg-primary-500', checked);
@@ -261,6 +263,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
     };
 
     const setView = (next: CookiesView | null) => {
+      if (next === 'preferences') draft = saved;
       view = next;
       render();
     };
@@ -269,7 +272,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
       const stored = readConsent();
 
       if (stored) {
-        preferences = stored.preferences;
+        saved = stored.preferences;
         hasConsented = true;
         analyticsLoaded = stored.preferences.performance;
         loadAnalyticsIfConsented(stored.preferences);
@@ -285,10 +288,11 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
     // An already-running analytics script cannot be unloaded, so withdrawing
     // performance consent reloads the page: the next load reads the stored
     // choice and never injects the script.
-    const commitConsent = () => {
+    const commitConsent = (preferences: ConsentPreferences) => {
       const withdrewPerformance =
         analyticsLoaded && !preferences.performance;
 
+      saved = preferences;
       writeConsent(preferences);
       hasConsented = true;
       setView(null);
@@ -304,21 +308,17 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
 
     document
       .getElementById('cookies-accept-all')
-      ?.addEventListener('click', () => {
-        preferences = acceptAllPreferences();
-        commitConsent();
-      });
+      ?.addEventListener('click', () =>
+        commitConsent(acceptAllPreferences()),
+      );
 
     document
       .getElementById('cookies-reject-all')
-      ?.addEventListener('click', () => {
-        preferences = defaultPreferences;
-        commitConsent();
-      });
+      ?.addEventListener('click', () => commitConsent(defaultPreferences));
 
     document
       .getElementById('cookies-save-preferences')
-      ?.addEventListener('click', commitConsent);
+      ?.addEventListener('click', () => commitConsent(draft));
 
     document
       .getElementById('cookies-customize')
@@ -335,7 +335,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
     toggles.forEach((toggle) => {
       toggle.addEventListener('click', () => {
         const id = toggle.dataset.category as ConsentCategoryId;
-        preferences = toggleCategoryPreference(preferences, id);
+        draft = toggleCategoryPreference(draft, id);
         renderToggles();
       });
     });
