@@ -47,19 +47,19 @@ catalog:
   '@axe-core/playwright': 4.14.1
   '@codemirror/language': 6.13.1
   '@codemirror/language-data': 6.5.2
-  '@hookform/resolvers': 7.0.29
+  '@hookform/resolvers': 7.0.36
   '@lezer/highlight': 1.2.5
-  '@mdxeditor/editor': 5.0.4
+  '@mdxeditor/editor': 5.0.7
   '@mdxeditor/gurx': 1.2.4
   '@nanostores/react': 2.0.1
   '@pdf-lib/fontkit': 1.1.1
   '@playwright/test': 1.66.1
-  '@radix-ui/react-accordion': 1.3.7
-  '@radix-ui/react-dialog': 1.3.7
-  '@radix-ui/react-popover': 1.5.0
-  '@radix-ui/react-select': 2.5.2
-  '@radix-ui/react-slider': 1.7.2
-  '@radix-ui/react-slot': 1.5.5
+  '@radix-ui/react-accordion': 1.3.8
+  '@radix-ui/react-dialog': 1.3.8
+  '@radix-ui/react-popover': 1.5.1
+  '@radix-ui/react-select': 2.5.3
+  '@radix-ui/react-slider': 1.7.3
+  '@radix-ui/react-slot': 1.5.6
   '@supabase/ssr': 0.12.7
   '@supabase/supabase-js': 2.121.0
   '@tailwindcss/cli': 4.3.5
