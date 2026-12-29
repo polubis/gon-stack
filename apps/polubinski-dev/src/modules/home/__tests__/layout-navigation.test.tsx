@@ -99,4 +99,81 @@ describe('Main navigation', () => {
 
     expect(mobileMenu()).not.toBeInTheDocument();
   });
+
+  it('moves keyboard user into the menu and through its links', async () => {
+    const user = userEvent.setup();
+    render(<LayoutNavigation />);
+
+    screen.getByRole('button', { name: 'Otwórz menu' }).focus();
+    await user.keyboard('{Enter}');
+    const menu = within(mobileMenu()!);
+
+    expect(menu.getByRole('button', { name: 'Zamknij menu' })).toHaveFocus();
+    await user.tab();
+    expect(menu.getByRole('link', { name: 'FAQ' })).toHaveFocus();
+    await user.tab();
+    expect(menu.getByRole('link', { name: 'Kontakt' })).toHaveFocus();
+  });
+
+  it.each([0, 2])(
+    'closes mobile menu on Escape after %i tabs and returns to the toggle',
+    async (tabs) => {
+      const { user } = await openMenu();
+
+      for (let i = 0; i < tabs; i++) await user.tab();
+      await user.keyboard('{Escape}');
+
+      expect(mobileMenu()).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Otwórz menu' })).toHaveFocus();
+    },
+  );
+
+  it.each(['Kontakt', 'Zamknij menu'])(
+    'returns to the toggle after using %s',
+    async (name) => {
+      const { user, menu } = await openMenu();
+
+      await user.click(
+        menu.queryByRole('link', { name }) ??
+          menu.getByRole('button', { name }),
+      );
+
+      expect(screen.getByRole('button', { name: 'Otwórz menu' })).toHaveFocus();
+    },
+  );
+
+  it.each(['Plany', 'Umów konsultację'])(
+    'leaves focus to the target section after picking %s',
+    async (name) => {
+      const { user, menu } = await openMenu();
+
+      await user.click(menu.getByRole('link', { name }));
+
+      expect(
+        screen.getByRole('button', { name: 'Otwórz menu' }),
+      ).not.toHaveFocus();
+    },
+  );
+
+  it('leaves desktop navigation focus alone on Escape', async () => {
+    const user = userEvent.setup();
+    render(<LayoutNavigation />);
+    const link = screen.getByRole('link', { name: 'FAQ' });
+
+    link.focus();
+    await user.keyboard('{Escape}');
+
+    expect(link).toHaveFocus();
+  });
+
+  it('stays open when an overlay above claims Escape', async () => {
+    const { user } = await openMenu();
+    const claim = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener('keydown', claim, { capture: true });
+
+    await user.keyboard('{Escape}');
+    window.removeEventListener('keydown', claim, { capture: true });
+
+    expect(mobileMenu()).toBeInTheDocument();
+  });
 });
