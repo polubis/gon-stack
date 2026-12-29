@@ -311,7 +311,7 @@ describe('time task maintenance', () => {
       screen.queryByRole('button', { name: 'Więcej: Raport miesięczny' }),
     ).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Backlog, zadań: 1' }),
+      screen.getByRole('button', { name: 'Backlog 1 (liczba zadań)' }),
     ).toBeVisible();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
   });

@@ -37,7 +37,7 @@ const ready = async () => {
 
 const openFromMenu = async (
   user: ReturnType<typeof userEvent.setup>,
-  option: 'Zadanie' | 'Zadanie cykliczne' | 'Kategorie' | 'Priorytety',
+  option: 'Zadanie N' | 'Zadanie cykliczne C' | 'Kategorie' | 'Priorytety',
 ) => {
   await ready();
   const [trigger] = screen.getAllByRole('button', { name: /^Dodaj$/ });
@@ -50,7 +50,7 @@ describe('time dialogs focus', () => {
   it('does not focus any text input when a form opens', async () => {
     const user = userEvent.setup();
 
-    const dialog = await openFromMenu(user, 'Zadanie');
+    const dialog = await openFromMenu(user, 'Zadanie N');
 
     expect(
       within(dialog).getByRole('textbox', { name: 'Nazwa' }),
@@ -80,15 +80,17 @@ describe('time add menu', () => {
     await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
 
     const items = await screen.findAllByRole('menuitem');
-    expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
-      'Zadanie',
-      'Zadanie cykliczne',
+    const names = [
+      'Zadanie N',
+      'Zadanie cykliczne C',
       'Do backlogu',
       'Szablony',
       'Kategorie',
       'Priorytety',
       'Statusy zadań',
-    ]);
+    ];
+    expect(items).toHaveLength(names.length);
+    names.forEach((name, at) => expect(items[at]).toHaveAccessibleName(name));
   });
 
   const openAddMenu = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -104,7 +106,7 @@ describe('time add menu', () => {
     await user.keyboard('{ArrowDown}');
 
     expect(
-      screen.getByRole('menuitem', { name: 'Zadanie cykliczne' }),
+      screen.getByRole('menuitem', { name: 'Zadanie cykliczne C' }),
     ).toHaveFocus();
   });
 
@@ -135,7 +137,7 @@ describe('time add menu', () => {
 describe('time task form', () => {
   it('opens the recurring task form with repeating on', async () => {
     const user = userEvent.setup();
-    await openFromMenu(user, 'Zadanie cykliczne');
+    await openFromMenu(user, 'Zadanie cykliczne C');
 
     expect(
       topDialog().getByRole('switch', { name: 'Powtarzaj' }),
@@ -145,7 +147,7 @@ describe('time task form', () => {
 
   it('asks for a title before saving', async () => {
     const user = userEvent.setup();
-    await openFromMenu(user, 'Zadanie');
+    await openFromMenu(user, 'Zadanie N');
 
     await user.click(topDialog().getByRole('button', { name: 'Dodaj' }));
 
@@ -157,7 +159,7 @@ describe('time task form', () => {
   it('lists priorities highest first, medium selected by default', async () => {
     const user = userEvent.setup();
 
-    const dialog = within(await openFromMenu(user, 'Zadanie'));
+    const dialog = within(await openFromMenu(user, 'Zadanie N'));
 
     expect(
       dialog.getByRole('combobox', { name: 'Priorytet' }),
@@ -171,7 +173,7 @@ describe('time task form', () => {
 
   it('stacks the priorities list over the task form', async () => {
     const user = userEvent.setup();
-    await openFromMenu(user, 'Zadanie');
+    await openFromMenu(user, 'Zadanie N');
 
     await user.click(
       screen.getByRole('button', { name: 'Zarządzaj priorytetami' }),
@@ -183,7 +185,7 @@ describe('time task form', () => {
 
   it('selects a new priority created over the task form', async () => {
     const user = userEvent.setup();
-    await openFromMenu(user, 'Zadanie');
+    await openFromMenu(user, 'Zadanie N');
     await user.click(
       screen.getByRole('button', { name: 'Zarządzaj priorytetami' }),
     );
@@ -227,7 +229,7 @@ describe('time task form', () => {
   it('offers category and priority selects, each with a manage link', async () => {
     const user = userEvent.setup();
 
-    const dialog = within(await openFromMenu(user, 'Zadanie'));
+    const dialog = within(await openFromMenu(user, 'Zadanie N'));
 
     expect(dialog.getByRole('combobox', { name: 'Kategoria' })).toBeVisible();
     expect(
@@ -243,7 +245,7 @@ describe('time task form', () => {
 
   it('picks a category from the select', async () => {
     const user = userEvent.setup();
-    const dialog = within(await openFromMenu(user, 'Zadanie'));
+    const dialog = within(await openFromMenu(user, 'Zadanie N'));
 
     await user.click(dialog.getByRole('combobox', { name: 'Kategoria' }));
     await user.click(await screen.findByRole('option', { name: 'Dom' }));

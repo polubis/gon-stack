@@ -41,7 +41,7 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );
@@ -178,7 +178,7 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );
@@ -199,7 +199,7 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
     const form = within(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     );

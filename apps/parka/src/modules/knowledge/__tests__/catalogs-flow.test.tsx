@@ -21,7 +21,7 @@ const seed = () => {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const openForm = async (user: User, name: string, title: string) => {
+const openForm = async (user: User, name: RegExp, title: string) => {
   const list = await openList(user, 'Katalogi');
   await user.click(list.getByRole('button', { name }));
   return within(await screen.findByRole('dialog', { name: title }));
@@ -47,13 +47,16 @@ describe('catalogs management', () => {
     const list = await openList(user, 'Katalogi');
 
     expect(
+      list.getByRole('button', { name: /^Edytuj katalog: Angielski/ }),
+    ).toHaveAccessibleName('Edytuj katalog: Angielski Języki');
+    expect(
       within(
-        list.getByRole('button', { name: 'Edytuj katalog: Angielski' }),
+        list.getByRole('button', { name: /^Edytuj katalog: Angielski/ }),
       ).getByText('Języki'),
     ).toBeVisible();
     expect(
       within(
-        list.getByRole('button', { name: 'Edytuj katalog: SQL' }),
+        list.getByRole('button', { name: /^Edytuj katalog: SQL/ }),
       ).getByText('Bez kategorii'),
     ).toBeVisible();
   });
@@ -66,7 +69,7 @@ describe('catalogs management', () => {
     await addCatalog(user, '  Rust  ');
 
     expect(
-      await screen.findByRole('button', { name: 'Edytuj katalog: Rust' }),
+      await screen.findByRole('button', { name: /^Edytuj katalog: Rust/ }),
     ).toBeVisible();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     expect(backend.writes()[0]?.body).toMatchObject({
@@ -91,7 +94,7 @@ describe('catalogs management', () => {
     const user = userEvent.setup();
     seed();
     renderKnowledge();
-    const form = await openForm(user, 'Edytuj katalog: SQL', 'Edytuj katalog');
+    const form = await openForm(user, /^Edytuj katalog: SQL/, 'Edytuj katalog');
 
     const name = form.getByRole('textbox', { name: /Nazwa/ });
     await user.clear(name);
@@ -99,7 +102,9 @@ describe('catalogs management', () => {
     await user.click(form.getByRole('button', { name: 'Zapisz' }));
 
     expect(
-      await screen.findByRole('button', { name: 'Edytuj katalog: PostgreSQL' }),
+      await screen.findByRole('button', {
+        name: /^Edytuj katalog: PostgreSQL/,
+      }),
     ).toBeVisible();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     expect(backend.writes()[0]).toMatchObject({
@@ -114,7 +119,7 @@ describe('catalogs management', () => {
     renderKnowledge();
     const form = await openForm(
       user,
-      'Edytuj katalog: Angielski',
+      /^Edytuj katalog: Angielski/,
       'Edytuj katalog',
     );
 
@@ -129,7 +134,7 @@ describe('catalogs management', () => {
     renderKnowledge();
     const form = await openForm(
       user,
-      'Edytuj katalog: Angielski',
+      /^Edytuj katalog: Angielski/,
       'Edytuj katalog',
     );
 
@@ -150,7 +155,7 @@ describe('catalogs management', () => {
     renderKnowledge();
     const form = await openForm(
       user,
-      'Edytuj katalog: Angielski',
+      /^Edytuj katalog: Angielski/,
       'Edytuj katalog',
     );
     await user.click(form.getByRole('button', { name: 'Usuń' }));
@@ -163,7 +168,7 @@ describe('catalogs management', () => {
 
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Edytuj katalog: Angielski' }),
+        screen.queryByRole('button', { name: /^Edytuj katalog: Angielski/ }),
       ).toBeNull(),
     );
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
@@ -175,7 +180,7 @@ describe('catalogs management', () => {
     seed();
     backend.state.failWrites = true;
     renderKnowledge();
-    const form = await openForm(user, 'Edytuj katalog: SQL', 'Edytuj katalog');
+    const form = await openForm(user, /^Edytuj katalog: SQL/, 'Edytuj katalog');
     await user.click(form.getByRole('button', { name: 'Usuń' }));
 
     await user.click(

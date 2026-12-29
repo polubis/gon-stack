@@ -87,7 +87,6 @@ const ListRow = ({
     >
       <button
         type="button"
-        aria-label={`Edytuj ${copy.noun}: ${row.name}`}
         data-e2e={`knowledge:list-edit:${row.id}`}
         onClick={() => openModal(editModal(entity, row.id))}
         className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-hover-soft focus-visible:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
@@ -99,8 +98,9 @@ const ListRow = ({
             style={{ backgroundColor: row.color }}
           />
         ) : null}
+        <span className="sr-only">Edytuj {copy.noun}:</span>{' '}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{row.name}</span>
+          <span className="block truncate text-sm font-medium">{row.name}</span>{' '}
           {row.hint ? (
             <span className="block truncate text-xs text-ink-soft">
               {row.hint}

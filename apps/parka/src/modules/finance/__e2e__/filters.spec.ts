@@ -94,7 +94,7 @@ const commands = {
   },
   'the filters button counts one active filter': async ({ getByE2e }) => {
     await expect(getByE2e('finance:filters-open')).toHaveAccessibleName(
-      'Filtry, aktywne: 1',
+      'Filtry 1 (aktywne)',
     );
   },
 } satisfies CommandRegistry<Ctx>;

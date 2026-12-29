@@ -60,7 +60,7 @@ describe('task filters', () => {
     expect(screen.getByRole('button', detailsOf('Otwarte'))).toBeVisible();
     expect(params().get('status')).toBe('open');
     expect(
-      screen.getByRole('button', { name: 'Filtry, aktywne: 1', hidden: true }),
+      screen.getByRole('button', { name: 'Filtry 1 (aktywne)', hidden: true }),
     ).toBeInTheDocument();
   });
 
@@ -369,7 +369,7 @@ describe('task order in the day view', () => {
     renderTime();
 
     expect(
-      await screen.findByRole('button', { name: 'Filtry, aktywne: 1' }),
+      await screen.findByRole('button', { name: 'Filtry 1 (aktywne)' }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('button', detailsOf('Zrobione')),

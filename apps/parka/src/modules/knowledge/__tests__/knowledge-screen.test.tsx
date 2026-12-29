@@ -1,8 +1,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dayLabel } from '@/shared/date/date';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { openList, renderKnowledge } from './render-knowledge';
-import { catalog, setupKnowledgeBackend, topic } from './knowledge-backend';
+import {
+  TODAY,
+  catalog,
+  setupKnowledgeBackend,
+  topic,
+} from './knowledge-backend';
 
 const backend = setupKnowledgeBackend();
 
@@ -71,10 +77,14 @@ describe('knowledge screen', () => {
 
     const phrasal = await row('Phrasal verbs');
 
+    expect(
+      phrasal.getByRole('button', { name: /^Phrasal verbs/ }),
+    ).toHaveAccessibleName(`Phrasal verbs 1/4 rolek ${dayLabel(TODAY)}`);
     expect(phrasal.getByText('1/4 rolek')).toBeVisible();
     expect(
       phrasal.getByRole('progressbar', {
         name: 'Postęp tematu: Phrasal verbs',
+        hidden: true,
       }),
     ).toHaveAttribute('aria-valuenow', '25');
   });
@@ -295,7 +305,7 @@ describe('knowledge screen', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog, tematów: 1' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
     );
 
     const dialog = within(
@@ -330,7 +340,7 @@ describe('knowledge screen', () => {
     seed();
     renderKnowledge('?q=Zaległy');
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog, tematów: 1' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Backlog' }),
@@ -364,7 +374,9 @@ describe('knowledge screen', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: /^Phrasal verbs, rolki 1\/4/ }),
+      await screen.findByRole('button', {
+        name: /^Phrasal verbs 1\/4 rolek/,
+      }),
     );
 
     expect(

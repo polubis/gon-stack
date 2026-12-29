@@ -210,7 +210,7 @@ const commands = {
     await expect(getByE2e('time:empty')).toBeVisible();
     await reload(page);
     await expect(getByE2e('time:backlog-open')).toHaveAccessibleName(
-      'Backlog, zadań: 1',
+      'Backlog 1 (liczba zadań)',
     );
   },
 
@@ -304,7 +304,7 @@ const commands = {
       getByE2e('time:template-save').click(),
     ]);
     await expect(
-      page.getByRole('button', { name: 'Edytuj szablon Raport E2E' }),
+      page.getByRole('button', { name: /^Edytuj szablon Raport E2E/ }),
     ).toBeVisible();
     await getByE2e('time:modal-close:templates').click();
     await reload(page);
@@ -1413,7 +1413,7 @@ const commands = {
       await expect(taskInfo(getByE2ePrefix, 'Zrobione E2E')).toHaveCount(0);
       await expect(taskInfo(getByE2ePrefix, 'Otwarte E2E')).toBeVisible();
       await expect(getByE2e('time:filters-open')).toHaveAccessibleName(
-        'Filtry, aktywne: 1',
+        'Filtry 1 (aktywne)',
       );
     },
 } satisfies CommandRegistry<Ctx>;

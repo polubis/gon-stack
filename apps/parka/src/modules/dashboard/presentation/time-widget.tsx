@@ -63,7 +63,6 @@ const TodayList = ({ data }: { data: TimeSnapshot }) =>
         <li key={task.id} className="odd:bg-brand-softer rounded-2xl">
           <a
             href={`${APP_ROUTER.time()}?modal=${viewTaskModal(task.id as TaskId)}`}
-            aria-label={`Szczegóły zadania: ${task.title}`}
             className="pressable flex min-h-10 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <span
@@ -71,9 +70,10 @@ const TodayList = ({ data }: { data: TimeSnapshot }) =>
               className="h-6 w-1 shrink-0 rounded-full bg-track"
               style={task.color ? { backgroundColor: task.color } : undefined}
             />
+            <span className="sr-only">Szczegóły zadania:</span>{' '}
             <span className="min-w-0 flex-1 truncate text-sm">
               {task.title}
-            </span>
+            </span>{' '}
             <span className="shrink-0 text-xs tabular-nums text-ink-soft">
               {task.at ?? 'Cały dzień'}
             </span>

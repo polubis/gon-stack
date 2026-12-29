@@ -17,9 +17,9 @@ describe('sharing: the list under the add menu', () => {
       await screen.findByRole('menuitem', { name: 'Udostępnione' }),
     ).toBeVisible();
     // The sharing option is not the MCP's business: nothing about it in the other options.
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toContain(
-      'Udostępnione',
-    );
+    expect(
+      screen.getAllByRole('menuitem').map((i) => i.textContent?.trim()),
+    ).toContain('Udostępnione');
   });
 
   it('invites to the first link when there are none', async () => {
@@ -78,20 +78,27 @@ describe('sharing: the list under the add menu', () => {
     const first = within(
       (
         await list.findByRole('button', {
-          name: 'Edytuj link: Kurs dla zespołu',
+          name: /^Edytuj link: Kurs dla zespołu/,
         })
       ).closest('li')!,
     );
     expect(first.getByText('/share/kurs-angielskiego/')).toBeVisible();
     expect(first.getByText('Hasło')).toBeVisible();
     expect(first.getByText('2/5 wejść')).toBeVisible();
+    expect(
+      list.getByRole('button', { name: /^Edytuj link: Kurs dla zespołu/ }),
+    ).toHaveAccessibleName(
+      /^Edytuj link: Kurs dla zespołu \/share\/kurs-angielskiego\/ Hasło do .+ 2\/5 wejść$/,
+    );
     const expired = within(
-      list.getByRole('button', { name: 'Edytuj link: Wygasły' }).closest('li')!,
+      list
+        .getByRole('button', { name: /^Edytuj link: Wygasły/ })
+        .closest('li')!,
     );
     expect(expired.getByText('Wygasł')).toBeVisible();
     const exhausted = within(
       list
-        .getByRole('button', { name: 'Edytuj link: Wyczerpany' })
+        .getByRole('button', { name: /^Edytuj link: Wyczerpany/ })
         .closest('li')!,
     );
     expect(exhausted.getByText('Limit wejść wyczerpany')).toBeVisible();
@@ -148,7 +155,7 @@ describe('sharing: the list under the add menu', () => {
 
     expect(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     ).toBeVisible();
   });

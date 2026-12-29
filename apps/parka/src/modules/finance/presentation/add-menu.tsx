@@ -136,7 +136,7 @@ export const AddMenu = ({
                       className="h-4 w-4 text-ink-soft"
                       aria-hidden="true"
                     />
-                    {option.label}
+                    {option.label}{' '}
                     {option.shortcut && (
                       <kbd className="ml-auto rounded-md border border-line px-1.5 text-xs text-ink-soft max-md:hidden">
                         {option.shortcut}
@@ -155,7 +155,6 @@ export const AddMenu = ({
                         ? `${option.label} (${option.shortcut})`
                         : undefined
                     }
-                    aria-label={option.label}
                     aria-keyshortcuts={option.shortcut}
                     className={ITEM}
                   >
