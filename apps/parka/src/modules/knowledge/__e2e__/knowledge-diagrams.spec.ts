@@ -21,6 +21,9 @@ const REEL = [
   ),
   fence('sequenceDiagram\n  Uczeń->>Parka: Otwiera lekcję'),
   fence('to nie jest diagram'),
+  fence(
+    'flowchart LR\n  accTitle: Droga lekcji\n  accDescr: Autor pisze, uczeń czyta\n  A[Autor] --> B[Uczeń]',
+  ),
 ].join('\n\n');
 
 const diagrams = ({ getByE2e }: Ctx) =>
@@ -88,6 +91,15 @@ const commands = {
     expect(sequence.painted).toBeGreaterThan(0);
   },
 
+  'i hear what the described diagram shows': async ({ getByE2e }) => {
+    await expect(
+      getByE2e('knowledge:viewer-stage').getByRole('img', {
+        name: 'Droga lekcji: Autor pisze, uczeń czyta',
+        exact: true,
+      }),
+    ).toBeVisible();
+  },
+
   'i can still read the diagram that cannot be drawn': async ({ getByE2e }) => {
     await expect(getByE2e('knowledge:viewer-stage')).toContainText(
       'to nie jest diagram',
@@ -128,6 +140,7 @@ test.describe('knowledge diagrams', () => {
       ['i write diagrams into the first reel of a lesson'],
       ['i see the flowchart and the sequence diagram with their labels'],
       ['i can still read the diagram that cannot be drawn'],
+      ['i hear what the described diagram shows'],
       ['the diagrams fit the reel on a small phone'],
       ['i get darker diagrams in dark mode'],
     );
