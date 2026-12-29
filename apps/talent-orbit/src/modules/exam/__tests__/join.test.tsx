@@ -27,9 +27,7 @@ describe('Exam join page', () => {
   it('promises anonymity and no account', () => {
     render(<JoinMain />);
 
-    expect(screen.getAllByText('No account required').length).toBeGreaterThan(
-      0,
-    );
+    expect(screen.getAllByText('No account required')[0]).toBeInTheDocument();
     expect(screen.getByText('Your identity stays private')).toBeInTheDocument();
     expect(
       screen.getByText('Your responses are submitted anonymously.'),

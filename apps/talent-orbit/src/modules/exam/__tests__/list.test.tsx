@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { linkTargets } from '@/__tests__/link-targets';
+
 import { ListMain } from '../presentation/list-main';
 
 describe('Exam list page', () => {
@@ -51,12 +53,7 @@ describe('Exam list page', () => {
   it('offers creating a new exam from the test chooser', () => {
     render(<ListMain />);
 
-    const links = screen.getAllByRole('link', { name: 'New exam' });
-
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      expect(link).toHaveAttribute('href', '/exams-choose-test/');
-    }
+    expect(linkTargets('New exam')).toEqual(['/exams-choose-test/']);
   });
 
   it('keeps the exam cards in the main landmark', () => {

@@ -13,11 +13,16 @@ describe('Create organization page', () => {
     ).toBeInTheDocument();
   });
 
-  it('asks for a name and a description', () => {
+  it('asks for a name and a longer description', async () => {
+    const user = userEvent.setup();
     render(<CreateMain />);
+    const description = screen.getByRole('textbox', { name: 'Description' });
 
-    expect(screen.getByLabelText('Name')).toHaveAttribute('type', 'text');
-    expect(screen.getByLabelText('Description').tagName).toBe('TEXTAREA');
+    await user.clear(description);
+    await user.type(description, 'Hiring{Enter}team');
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+    expect(description).toHaveValue('Hiring\nteam');
   });
 
   it('lets the user rewrite the name', async () => {
