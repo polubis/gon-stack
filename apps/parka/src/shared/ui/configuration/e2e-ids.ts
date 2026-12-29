@@ -1,5 +1,7 @@
 export type UiE2eId =
   | 'ui:error-retry'
+  | 'ui:toast-close'
+  | 'ui:toast-retry'
   | 'ui:empty-icon'
   | 'ui:empty-title'
   | 'ui:empty-description'

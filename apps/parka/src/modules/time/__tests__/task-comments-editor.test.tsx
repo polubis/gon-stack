@@ -329,12 +329,8 @@ describe('task comment failures', () => {
     await user.click(details.getByRole('button', { name: 'Dodaj' }));
     await screen.findByText('COMMENT_CREATE');
     backend.state.failCommentWrites = false;
-    // The toast re-enables pointer events by class, which jsdom cannot see
-    // while the dialog blocks them on the page. No keyboard here: the dialog
-    // focus trap takes focus back from the toast.
-    await userEvent
-      .setup({ pointerEventsCheck: 0 })
-      .click(screen.getByRole('button', { name: /ponownie/i }));
+    screen.getByRole('button', { name: /ponownie/i }).focus();
+    await user.keyboard('{Enter}');
 
     expect(await details.findByText('Za drugim razem')).toBeVisible();
   });
