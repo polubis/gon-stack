@@ -5,6 +5,9 @@ import { isTimeZone } from '../../date/date';
 import { daysBetween, isDay } from '../../period/period';
 import { conflictOut, errorOut, notFoundOut } from './general';
 
+export const KNOWLEDGE_DESCRIPTION_MAX_LENGTH = 750;
+export const REEL_MAX_LENGTH = 12000;
+
 const writeErrors = z.union([errorOut(), notFoundOut()]);
 const deleteErrors = z.union([errorOut(), notFoundOut(), conflictOut()]);
 
@@ -31,7 +34,7 @@ export const knowledgeCatalog = () =>
     id: id(),
     categoryId: id().nullable(),
     name: name(80),
-    description: z.string().trim().max(500),
+    description: z.string().trim().max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH),
     position: position(),
   });
 
@@ -43,7 +46,7 @@ export const knowledgeTopic = () =>
     id: id(),
     catalogId: id(),
     title: name(120),
-    description: z.string().trim().max(500),
+    description: z.string().trim().max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH),
     position: position(),
     /** Planned day to study; optional, independent of the backlog. */
     studyDay: day().nullable(),
@@ -68,7 +71,7 @@ export const knowledgeReel = () =>
   z.object({
     id: id(),
     topicId: id(),
-    body: z.string().trim().min(1).max(8000),
+    body: z.string().trim().min(1).max(REEL_MAX_LENGTH),
     position: position(),
     media: knowledgeMedia().nullable(),
     done: z.boolean(),

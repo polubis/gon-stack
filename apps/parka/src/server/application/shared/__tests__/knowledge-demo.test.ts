@@ -24,10 +24,10 @@ describe('demo knowledge course', () => {
     expect(DEMO_CATALOG.name.length).toBeLessThanOrEqual(80);
     for (const lesson of DEMO_LESSONS) {
       expect(lesson.title.length).toBeLessThanOrEqual(120);
-      expect(lesson.description.length).toBeLessThanOrEqual(500);
+      expect(lesson.description.length).toBeLessThanOrEqual(750);
       for (const reel of lesson.reels) {
         expect(reel.trim().length).toBeGreaterThan(0);
-        expect(reel.length).toBeLessThanOrEqual(8000);
+        expect(reel.length).toBeLessThanOrEqual(12000);
       }
     }
     for (const tag of DEMO_TAGS) expect(tag.length).toBeLessThanOrEqual(30);

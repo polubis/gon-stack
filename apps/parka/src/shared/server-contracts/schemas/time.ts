@@ -293,7 +293,7 @@ export const deleteTaskAttachmentSchema = () =>
     ]),
   });
 
-export const COMMENT_MAX_LENGTH = 2000;
+export const COMMENT_MAX_LENGTH = 3000;
 
 const commentBody = () => z.string().trim().min(1).max(COMMENT_MAX_LENGTH);
 
