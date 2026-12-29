@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -103,5 +103,169 @@ describe('Toast over an open modal', () => {
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(screen.getByRole('dialog', { name: 'Edycja' })).toBeInTheDocument();
+  });
+});
+
+describe('Toast over a modal, keyboard only', () => {
+  const Modal = ({
+    title,
+    onOpenChange,
+    children,
+  }: {
+    title: string;
+    onOpenChange: (open: boolean) => void;
+    children: ReactNode;
+  }) => (
+    <Dialog.Root open onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Content aria-describedby={undefined}>
+          <Dialog.Title>{title}</Dialog.Title>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+
+  const Screen = ({
+    retry = () => {},
+    stacked = false,
+  }: {
+    retry?: () => void;
+    stacked?: boolean;
+  }) => {
+    const [open, setOpen] = useState(true);
+    const [failed, setFailed] = useState(false);
+    const [upper, setUpper] = useState(false);
+    const form = (
+      <>
+        <input aria-label="Nazwa" />
+        <button type="button" onClick={() => setFailed(true)}>
+          Zapisz
+        </button>
+      </>
+    );
+    return (
+      <>
+        {open ? (
+          <Modal title="Edycja" onOpenChange={setOpen}>
+            {stacked ? (
+              <button type="button" onClick={() => setUpper(true)}>
+                Otwórz
+              </button>
+            ) : (
+              form
+            )}
+          </Modal>
+        ) : null}
+        {upper ? (
+          <Modal title="Kategoria" onOpenChange={setUpper}>
+            {form}
+          </Modal>
+        ) : null}
+        {failed ? (
+          <Toast notice={failure(retry)} onClose={() => setFailed(false)} />
+        ) : null}
+      </>
+    );
+  };
+
+  const button = (name: string) => screen.getByRole('button', { name });
+  const field = () => screen.getByRole('textbox', { name: 'Nazwa' });
+  const fail = async (ui: ReturnType<typeof userEvent.setup>) => {
+    await ui.click(field());
+    await ui.tab();
+    await ui.keyboard('{Enter}');
+  };
+  const setup = () => userEvent.setup({ pointerEventsCheck: 0 });
+
+  it('reaches close and retry with Tab and returns to the modal', async () => {
+    const ui = setup();
+    render(<Screen />);
+    await fail(ui);
+
+    await ui.tab();
+    expect(button('Zamknij')).toHaveFocus();
+    await ui.tab();
+    expect(button('Spróbuj ponownie')).toHaveFocus();
+    await ui.tab();
+    expect(field()).toHaveFocus();
+  });
+
+  it('reaches retry with Shift+Tab from the start of the modal', async () => {
+    const ui = setup();
+    render(<Screen />);
+    await fail(ui);
+    await ui.click(field());
+
+    await ui.tab({ shift: true });
+    expect(button('Spróbuj ponownie')).toHaveFocus();
+    await ui.tab({ shift: true });
+    expect(button('Zamknij')).toHaveFocus();
+    await ui.tab({ shift: true });
+    expect(button('Zapisz')).toHaveFocus();
+  });
+
+  it('runs the action again and keeps the modal', async () => {
+    const ui = setup();
+    const retry = vi.fn();
+    render(<Screen retry={retry} />);
+    await fail(ui);
+    await ui.tab();
+    await ui.tab();
+
+    await ui.keyboard('{Enter}');
+
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Edycja' })).toBeInTheDocument();
+    expect(button('Zapisz')).toHaveFocus();
+  });
+
+  it('closes the toast, not the modal, and returns focus', async () => {
+    const ui = setup();
+    render(<Screen />);
+    await fail(ui);
+    await ui.tab();
+
+    await ui.keyboard('{Enter}');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Edycja' })).toBeInTheDocument();
+    expect(button('Zapisz')).toHaveFocus();
+  });
+
+  it('serves the top one of stacked modals', async () => {
+    const ui = setup();
+    render(<Screen stacked />);
+    await ui.click(button('Otwórz'));
+    await fail(ui);
+
+    await ui.tab();
+    expect(button('Zamknij')).toHaveFocus();
+    await ui.tab();
+    await ui.tab();
+
+    expect(field()).toHaveFocus();
+  });
+
+  it('still closes the modal on Escape from the toast', async () => {
+    const ui = setup();
+    render(<Screen />);
+    await fail(ui);
+    await ui.tab();
+
+    await ui.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps Tab inside the modal when there is no toast', async () => {
+    const ui = setup();
+    render(<Screen />);
+    await ui.click(field());
+
+    await ui.tab({ shift: true });
+
+    expect(button('Zapisz')).toHaveFocus();
   });
 });
