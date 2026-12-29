@@ -1673,6 +1673,7 @@ export type Database = {
           p_catalog_id: string;
           p_description?: string;
           p_in_backlog?: boolean;
+          p_position?: number;
           p_reels?: string[];
           p_study_day?: string;
           p_tag_names?: string[];

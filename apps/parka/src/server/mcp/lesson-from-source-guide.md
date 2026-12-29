@@ -17,7 +17,7 @@ Transcript, notes, or concept list. Missing or unclear → ask once. Language = 
 5. Source long (task description limit ~7500 chars, or outline > ~30 reels worth) → write outline to work file first (scratchpad, never commit), build reels from file. Over 30 reels → split into several lessons.
 6. Write reels per DIDACTICS + BLOCKS.
 7. CHECK before save (below). Fix, repeat.
-8. `create_knowledge_lesson`: title, description (<=750), tags, reels, `studyDay` (set, or empty on purpose, tell dev).
+8. `create_knowledge_lesson`: title, description (<=750), tags, reels, `studyDay` (set, or empty on purpose, tell dev). Several lessons → `position` on each (from 0, after last existing), so order holds even in parallel.
 9. `get_knowledge_topic`: verify reel count + order. Report ids.
 
 ## GENERAL RULE (key)
