@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { appConfig } from '../configuration/constraints';
 
 type NavLink = { label: string; href: string; external?: true };
@@ -19,6 +19,31 @@ const navLinks: NavLink[] = [
 
 const LayoutNavigation = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const closeAndReturnFocus = () => {
+    setMobileOpen(false);
+    openButtonRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    closeButtonRef.current?.focus();
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      // Overlays above the menu (cookie dialog) claim Escape for themselves.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+      setMobileOpen(false);
+      openButtonRef.current?.focus();
+    };
+
+    document.addEventListener('keydown', closeOnEscape);
+
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [mobileOpen]);
 
   return (
     <>
@@ -53,6 +78,7 @@ const LayoutNavigation = () => {
           </a>
 
           <button
+            ref={openButtonRef}
             className="ml-auto ltp:hidden cursor-pointer bg-transparent border-0 p-0 text-current"
             data-e2e="home:menu-open"
             aria-label="Otwórz menu"
@@ -86,10 +112,11 @@ const LayoutNavigation = () => {
         >
           <div className="h-16 mbl:h-18 tbt:h-20 flex items-center justify-end px-4 mbl:px-6 tbt:px-10">
             <button
+              ref={closeButtonRef}
               className="cursor-pointer bg-transparent border-0 p-0 text-current"
               aria-label="Zamknij menu"
               title="Zamknij menu"
-              onClick={() => setMobileOpen(false)}
+              onClick={closeAndReturnFocus}
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -123,7 +150,11 @@ const LayoutNavigation = () => {
                     {...(external
                       ? { target: '_blank', rel: 'noreferrer' }
                       : {})}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={
+                      external
+                        ? closeAndReturnFocus
+                        : () => setMobileOpen(false)
+                    }
                   >
                     {label}
                   </a>
