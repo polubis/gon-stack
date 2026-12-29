@@ -1,4 +1,10 @@
-import { delay, http, HttpResponse } from 'msw';
+import {
+  delay,
+  http,
+  HttpResponse,
+  type DefaultBodyType,
+  type StrictRequest,
+} from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
@@ -121,7 +127,9 @@ export const setupTimeBackend = () => {
     } as Json,
   };
 
-  const record = async (request: Request): Promise<Json | undefined> => {
+  const record = async (
+    request: StrictRequest<DefaultBodyType>,
+  ): Promise<Json | undefined> => {
     const text = request.method === 'GET' ? '' : await request.clone().text();
     const body = text ? (JSON.parse(text) as Json) : undefined;
     calls.push({ method: request.method, url: request.url, body });
