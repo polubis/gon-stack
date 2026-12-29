@@ -1182,7 +1182,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${REEL_MAX_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid quiz or exam block is refused with the block number and reason. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. Without \`position\` the lesson goes to the end of its catalog; with it, it takes that position and lessons already there move down. Positions start at 0. When creating several lessons in parallel give each its own \`position\`, after the last one in the catalog, to fix their order; insert between existing lessons one call at a time. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${REEL_MAX_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid quiz or exam block is refused with the block number and reason. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
@@ -1200,6 +1200,11 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         .boolean()
         .optional()
         .describe('Explicit backlog flag; left out = no day means backlog'),
+      position: kPosition()
+        .optional()
+        .describe(
+          'Order in the catalog, from 0; lessons already there move down. Left out = at the end',
+        ),
       tags: z.array(kName(30)).max(50).default([]),
       reels: z
         .array(

@@ -223,6 +223,7 @@ export type McpGateway = {
     description: string | null;
     studyDay: string | null;
     inBacklog?: boolean | undefined;
+    position?: number | undefined;
     tags: string[];
     reels: string[];
   }) => Promise<unknown>;
@@ -529,6 +530,7 @@ export const createSupabaseGateway = (token: string): McpGateway => {
           p_description: l.description ?? undefined,
           p_study_day: l.studyDay ?? undefined,
           p_in_backlog: l.inBacklog,
+          p_position: l.position,
           p_tag_names: l.tags,
           p_reels: l.reels,
         }),
