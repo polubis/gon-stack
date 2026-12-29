@@ -13,7 +13,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0bad67?style=flat-square)](LICENSE)
 [![Node 26](https://img.shields.io/badge/node-26.15.1-0bad67?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
-[![pnpm](https://img.shields.io/badge/pnpm-11.28.5-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
+[![pnpm](https://img.shields.io/badge/pnpm-12.31.0-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![Astro](https://img.shields.io/badge/Astro-BC52EE?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white)](https://workers.cloudflare.com)
@@ -69,7 +69,7 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-Requires Node `26.15.1` (see `.nvmrc`) and pnpm `11.28.5`.
+Requires Node `26.15.1` (see `.nvmrc`) and pnpm `12.31.0`.
 
 ```bash
 pnpm install

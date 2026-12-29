@@ -348,9 +348,9 @@ node --version
 4. pnpm (version from `packageManager`):
 
 ```bash
-# Prints e.g. pnpm@11.28.5
+# Prints e.g. pnpm@12.31.0
 node -p "require('./package.json').packageManager"
-npm install -g pnpm@11.28.5
+npm install -g pnpm@12.31.0
 pnpm --version
 ```
 

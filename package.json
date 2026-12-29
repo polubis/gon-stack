@@ -55,7 +55,7 @@
     "prettier-plugin-tailwindcss": "catalog:",
     "turbo": "catalog:"
   },
-  "packageManager": "pnpm@11.28.5",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": "26.15.1"
   }
