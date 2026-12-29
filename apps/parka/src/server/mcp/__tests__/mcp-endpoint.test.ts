@@ -330,6 +330,7 @@ const fakeGateway = (
           ...KNOWLEDGE_TOPIC,
           title: l.title,
           studyDay: l.studyDay,
+          position: l.position ?? KNOWLEDGE_TOPIC.position,
           reelCount: l.reels.length,
         },
         reels: l.reels.map((body, position) => ({
@@ -1589,6 +1590,52 @@ describe('mcp knowledge', () => {
     ]);
     expect(calls.map((c) => c.name)).toEqual(['createKnowledgeLesson']);
     expect(notices).toEqual(['knowledge']);
+  });
+
+  it('creates a lesson at the asked position in its catalog', async () => {
+    const { rpc, calls } = setup();
+
+    const { json } = await call(rpc, 'create_knowledge_lesson', {
+      catalogId: K.catalog,
+      title: 'Lesson',
+      position: 2,
+      reels: ['one'],
+    });
+
+    expect(json.result.isError).not.toBe(true);
+    expect(json.result.structuredContent).toMatchObject({
+      topic: { position: 2 },
+    });
+    expect(calls.map((c) => c.name)).toEqual(['createKnowledgeLesson']);
+  });
+
+  it.each([-1, 1.5, 100001, '2', null])(
+    'refuses a lesson at position %j',
+    async (position) => {
+      const { rpc, calls } = setup();
+
+      const { json } = await call(rpc, 'create_knowledge_lesson', {
+        catalogId: K.catalog,
+        title: 'Lesson',
+        position,
+        reels: ['one'],
+      });
+
+      expect(json.result.isError).toBe(true);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('refuses a lesson without a catalog', async () => {
+    const { rpc, calls } = setup();
+
+    const { json } = await call(rpc, 'create_knowledge_lesson', {
+      title: 'Lesson',
+      reels: ['one'],
+    });
+
+    expect(json.result.isError).toBe(true);
+    expect(calls).toEqual([]);
   });
 
   it('puts a lesson without a study day in the backlog', async () => {
