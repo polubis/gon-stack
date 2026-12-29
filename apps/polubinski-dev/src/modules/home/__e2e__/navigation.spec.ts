@@ -41,9 +41,7 @@ const commands = {
       .getByRole('link', { name })
       .click(),
   'i follow the senior program banner': ({ page }) =>
-    page
-      .getByRole('link', { name: 'Przejdź do sekcji z programem senior w rok' })
-      .click(),
+    page.getByRole('link', { name: 'Sprawdź program senior w rok' }).click(),
   'i pick a plan with the keyboard': async ({ page, getByE2e }) => {
     await getByE2e('home:plan-select').focus();
     await page.keyboard.press('Enter');
@@ -59,9 +57,13 @@ const commands = {
   },
   'the chosen plan should be': ({ getByE2e }, plan: string) =>
     expect(getByE2e('home:plan-select')).toHaveText(plan),
+  'a link should be named': ({ page }, name: string) =>
+    expect(page.getByRole('link', { name, exact: true })).toHaveCount(1),
   'booking should lead to the calendar': ({ page }) =>
     expect(
-      page.getByRole('link', { name: 'Zarezerwuj spotkanie' }),
+      page.getByRole('link', {
+        name: 'Umów spotkanie (kalendarz Google, otwiera się w nowej karcie)',
+      }),
     ).toHaveAttribute('href', /calendar\.app\.google/),
   'the mobile menu should be open': ({ getByE2e }) =>
     expect(getByE2e('home:mobile-menu')).toBeVisible(),
@@ -138,6 +140,27 @@ describe('home navigation - laptop', () => {
       ['im on the home page'],
       ['i follow the senior program banner'],
       ['i should be at the section', 'plans'],
+    );
+  });
+
+  test('visitor hears links named by their visible text', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['a link should be named', 'Sprawdź program senior w rok'],
+      ['a link should be named', 'Wybierz plan rozwoju'],
+      [
+        'a link should be named',
+        'Poznajmy się! Umów pierwsze spotkanie zapoznawcze (otwiera się w nowej karcie)',
+      ],
+      [
+        'a link should be named',
+        'Sprawdź moją wiedzę Pełna lista technologii i obszarów wsparcia (otwiera się w nowej karcie)',
+      ],
+      [
+        'a link should be named',
+        'Dowiedz się więcej (LinkedIn, otwiera się w nowej karcie)',
+      ],
     );
   });
 

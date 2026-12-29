@@ -9,12 +9,8 @@ const SeniorProgramBanner = () => (
     <p className="fluid text-center py-3 text-regular font-300">
       Chcesz awansować na <strong className="font-500">Seniora</strong> w rok?{' '}
       <br className="md:hidden" />
-      <a
-        href={`#${appConfig.plansSection.id}`}
-        className="underline"
-        aria-label="Przejdź do sekcji z programem senior w rok"
-      >
-        Sprawdź program
+      <a href={`#${appConfig.plansSection.id}`} className="underline">
+        Sprawdź program <span className="sr-only">senior w rok</span>
       </a>
     </p>
   </div>
