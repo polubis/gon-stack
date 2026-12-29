@@ -179,13 +179,15 @@ export const Button = ({
   'data-e2e'?: E2eId;
 } & Record<string, unknown>) => {
   const base =
-    'pressable inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface';
+    'pressable inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed';
+  // Disabled looks inactive per variant: `cta` sets its own fill, so the
+  // primary needs an explicit disabled fill, not just the shared hover.
   const styles =
     variant === 'primary'
-      ? 'cta shadow-cta hover:bg-brand-dark'
+      ? 'cta shadow-cta enabled:hover:bg-brand-dark disabled:bg-track disabled:bg-none disabled:text-ink-soft disabled:shadow-none'
       : variant === 'danger'
-        ? 'bg-card text-danger border border-danger-line hover:bg-danger-faint'
-        : 'bg-card text-ink border border-line-strong hover:bg-brand-softer';
+        ? 'bg-card text-danger border border-danger-line enabled:hover:bg-danger-faint disabled:text-ink-soft disabled:border-line disabled:opacity-60'
+        : 'bg-card text-ink border border-line-strong enabled:hover:bg-brand-softer disabled:text-ink-soft disabled:border-line disabled:opacity-60';
   if (href) {
     return (
       <a
