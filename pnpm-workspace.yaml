@@ -47,7 +47,7 @@ catalog:
   '@axe-core/playwright': 4.14.1
   '@codemirror/language': 6.13.1
   '@codemirror/language-data': 6.5.2
-  '@hookform/resolvers': 7.0.29
+  '@hookform/resolvers': 7.0.37
   '@lezer/highlight': 1.2.5
   '@mdxeditor/editor': 5.0.4
   '@mdxeditor/gurx': 1.2.4
