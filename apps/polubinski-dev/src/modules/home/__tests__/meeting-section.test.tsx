@@ -27,8 +27,10 @@ const expectOnlyOpinionOf = ({ name }: Testimonial) => {
   expect(opinion).toHaveTextContent(name);
 };
 
-const bookingLink = () =>
-  screen.getByRole('link', { name: 'Zarezerwuj spotkanie' });
+const bookingLink = () => screen.getByRole('link');
+
+const calendarContext = '(kalendarz Google, otwiera się w nowej karcie)';
+const linkedInContext = '(LinkedIn, otwiera się w nowej karcie)';
 
 describe('Meeting section testimonials', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -87,7 +89,9 @@ describe('Meeting plan picker', () => {
     renderSection([]);
 
     expect(bookingLink()).toHaveAttribute('href', linkedInLink);
-    expect(bookingLink()).toHaveTextContent('Dowiedz się więcej');
+    expect(bookingLink()).toHaveAccessibleName(
+      `Dowiedz się więcej ${linkedInContext}`,
+    );
     expect(bookingLink()).toHaveAttribute('target', '_blank');
   });
 
@@ -101,14 +105,18 @@ describe('Meeting plan picker', () => {
     await pick(plan);
 
     expect(bookingLink()).toHaveAttribute('href', calendarLink);
-    expect(bookingLink()).toHaveTextContent('Umów spotkanie');
+    expect(bookingLink()).toHaveAccessibleName(
+      `Umów spotkanie ${calendarContext}`,
+    );
   });
 
   it('arranges a custom plan over LinkedIn', async () => {
     await pick('Własny Plan');
 
     expect(bookingLink()).toHaveAttribute('href', linkedInLink);
-    expect(bookingLink()).toHaveTextContent('Dogadajmy się');
+    expect(bookingLink()).toHaveAccessibleName(
+      `Dogadajmy się ${linkedInContext}`,
+    );
   });
 
   it('picks a plan with the keyboard', async () => {

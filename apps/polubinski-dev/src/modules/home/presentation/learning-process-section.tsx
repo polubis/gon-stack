@@ -106,8 +106,6 @@ const LearningProcessSection = () => (
         href={appConfig.contactSection.calendarLink}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Umów pierwsze spotkanie zapoznawcze"
-        title="Umów pierwsze spotkanie zapoznawcze"
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"
@@ -125,7 +123,12 @@ const LearningProcessSection = () => (
           <path d="M5 12h14" />
           <path d="m12 5 7 7-7 7" />
         </svg>
-        <span>Poznajmy się!</span>
+        <span>
+          Poznajmy się!{' '}
+          <span className="sr-only">
+            Umów pierwsze spotkanie zapoznawcze (otwiera się w nowej karcie)
+          </span>
+        </span>
       </a>
     </div>
   </section>

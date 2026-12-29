@@ -81,6 +81,18 @@ describe('Home page', () => {
     }
   });
 
+  it.each([
+    'Sprawdź program senior w rok',
+    'Wybierz plan rozwoju',
+    'Poznajmy się! Umów pierwsze spotkanie zapoznawcze (otwiera się w nowej karcie)',
+    'Sprawdź moją wiedzę Pełna lista technologii i obszarów wsparcia (otwiera się w nowej karcie)',
+    'Dowiedz się więcej (LinkedIn, otwiera się w nowej karcie)',
+  ])('names a link by its visible text: "%s"', (name) => {
+    render(<Main {...data} />);
+
+    expect(screen.getByRole('link', { name })).toBeInTheDocument();
+  });
+
   it('stays usable without third-party data', () => {
     render(<Main {...offline} />);
 
@@ -89,7 +101,7 @@ describe('Home page', () => {
     expect(main.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(main.getByRole('region', { name: 'FAQ' })).toBeInTheDocument();
     expect(
-      main.getByRole('link', { name: 'Zarezerwuj spotkanie' }),
+      main.getByRole('link', { name: /^Dowiedz się więcej / }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Twórczość' }),

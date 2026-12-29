@@ -154,10 +154,15 @@ const MeetingSection = () => {
           href={paths[selectedPlan].href}
           target={paths[selectedPlan].target}
           rel="noopener noreferrer"
-          aria-label="Zarezerwuj spotkanie"
-          title="Zarezerwuj spotkanie"
         >
-          {paths[selectedPlan].label}
+          {paths[selectedPlan].label}{' '}
+          <span className="sr-only">
+            (
+            {paths[selectedPlan].href === appConfig.contactSection.calendarLink
+              ? 'kalendarz Google'
+              : 'LinkedIn'}
+            , otwiera się w nowej karcie)
+          </span>
         </a>
       </section>
     </section>
