@@ -1,5 +1,5 @@
 import z from 'zod';
-import { refineExamBlocks } from '../../knowledge-blocks/exam-parse';
+import { refineReelBlocks } from '../../knowledge-blocks/reel-refine';
 import { knowledgeMediaRejection } from '../../attachments/knowledge-media';
 import { isTimeZone } from '../../date/date';
 import { daysBetween, isDay } from '../../period/period';
@@ -282,7 +282,7 @@ export const createKnowledgeReelSchema = () =>
     in: knowledgeReel()
       .pick({ topicId: true, body: true })
       .extend({
-        body: knowledgeReel().shape.body.superRefine(refineExamBlocks),
+        body: knowledgeReel().shape.body.superRefine(refineReelBlocks),
         position: position().optional(),
       }),
     out: z.union([
@@ -296,7 +296,7 @@ export const updateKnowledgeReelSchema = () =>
     in: knowledgeReel()
       .pick({ id: true, body: true })
       .extend({
-        body: knowledgeReel().shape.body.superRefine(refineExamBlocks),
+        body: knowledgeReel().shape.body.superRefine(refineReelBlocks),
         position: position().optional(),
       }),
     out: z.union([

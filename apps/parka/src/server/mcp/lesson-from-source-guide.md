@@ -46,7 +46,7 @@ Use only where it helps; plain markdown otherwise.
 
 | Block                | Use for                                                                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quiz`               | checking understanding. Plain text inside, exactly one `[x]` in `single`, `---` between questions                                                                                     |
+| `quiz`               | checking understanding. Plain text inside, exactly one `[x]` in `single`, `---` between questions; invalid = refused                                                                  |
 | `exam`               | graded test, ONLY when the dev asks for one. Quiz syntax plus required header `attempts:`, `duration:` (minutes), `question-time:` (seconds). Values not in source → ask, never guess |
 | `timeline`           | steps in time, flow, history. No images                                                                                                                                               |
 | `mermaid`            | interactions, flows, relations. Plain labels, no HTML/links, ASCII-safe                                                                                                               |

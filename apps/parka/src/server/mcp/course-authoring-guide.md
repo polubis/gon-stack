@@ -34,7 +34,7 @@ A fenced block with the language `quiz` becomes interactive in the reel. Questio
 - `type: multiple`: several correct options, at least one `[x]`. Every correct one must be picked.
 - At least two options for `single` and `multiple`.
 
-An invalid block (missing `question:`, no correct option, two correct in `single`) shows as plain code, so check the shape before saving. Answers are never stored. Plain text only inside the block, no Markdown formatting.
+An invalid block (missing `question:`, no correct option, two correct in `single`, a trailing `---`) is refused on save: `create_knowledge_lesson`, `create_knowledge_reel` and `update_knowledge_reel` name the block, the question and the reason, so fix it and call again. Answers are never stored. Plain text only inside the block, no Markdown formatting.
 
 ```quiz
 type: text
@@ -88,7 +88,7 @@ A fenced block (``` or ~~~) with the language `mermaid` renders as a diagram. Pl
 
 - Source up to 20000 characters, but a reel is 12000 anyway.
 - Strict mode: no HTML in labels, no click handlers or links. Use plain text labels.
-- Invalid source shows as plain code, so keep the syntax simple and correct.
+- Invalid source is NOT refused over MCP and shows as plain code, so keep the syntax simple and correct (only the app editor warns about it).
 - Alt text of the diagram is fixed, so describe the diagram in the text around it.
 
 ```mermaid

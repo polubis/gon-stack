@@ -1,4 +1,4 @@
-import type z from 'zod';
+import { fencedBlocks } from './fences';
 import { parseQuizLines, type QuizItem } from './quiz-parse';
 
 export const EXAM_LIMITS = {
@@ -150,44 +150,22 @@ const withoutLeadingRule = (lines: string[]): string[] => {
     : lines.slice(Math.max(first, 0));
 };
 
-const FENCE_OPEN = /^\s*(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/;
-
 /**
  * Every `exam` fenced block of a Markdown body that is not a valid exam, with
  * its position among the exam blocks. Empty when the body is fine.
  */
 export const examErrors = (
   markdown: string,
-): { index: number; code: ExamErrorCode; message: string }[] => {
-  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
-  const errors: { index: number; code: ExamErrorCode; message: string }[] = [];
-  let index = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const open = FENCE_OPEN.exec(lines[i]!);
-    if (!open) continue;
-    const isExam = open[2]!.toLowerCase() === 'exam';
-    const marker = open[1]!;
-    const close = new RegExp(`^\\s*\\${marker[0]}{${marker.length},}\\s*$`);
-    const block: string[] = [];
-    i++;
-    while (i < lines.length && !close.test(lines[i]!)) block.push(lines[i++]!);
-    if (!isExam) continue;
-    const parsed = parseExam(block.join('\n'));
-    if (!parsed.ok)
-      errors.push({ index, code: parsed.code, message: parsed.message });
-    index++;
-  }
-  return errors;
-};
+): { index: number; code: ExamErrorCode; message: string }[] =>
+  fencedBlocks(markdown, 'exam').flatMap((source, index) => {
+    const parsed = parseExam(source);
+    return parsed.ok
+      ? []
+      : [{ index, code: parsed.code, message: parsed.message }];
+  });
 
 /** One message for an API or MCP caller, or `null` when all exams are valid. */
 export const examErrorMessage = (markdown: string): string | null => {
   const [first] = examErrors(markdown);
   return first ? `Exam block ${first.index + 1}: ${first.message}` : null;
-};
-
-/** `superRefine` callback for a reel body: every `exam` block must be a valid exam. */
-export const refineExamBlocks = (value: string, ctx: z.RefinementCtx): void => {
-  const message = examErrorMessage(value);
-  if (message) ctx.addIssue({ code: 'custom', message });
 };
