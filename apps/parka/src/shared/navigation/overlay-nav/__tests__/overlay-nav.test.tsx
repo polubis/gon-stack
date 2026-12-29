@@ -98,7 +98,8 @@ describe('mobile bottom nav while overlays are open', () => {
 
     await screen.findByRole('button', { name: /Wybór/ });
     expect(screen.queryByRole('button', { name: 'Opcja B' })).toBeNull();
-    expect(navHidden()).toBe(false);
+    // The nav learns of the closed panel from a MutationObserver: a tick later.
+    await waitFor(() => expect(navHidden()).toBe(false));
   });
 
   it('never hides the desktop side nav', async () => {

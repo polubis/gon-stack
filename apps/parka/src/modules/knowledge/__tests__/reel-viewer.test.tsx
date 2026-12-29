@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  getConfig,
   screen,
   waitFor,
   within,
@@ -30,6 +31,26 @@ const seed = () => {
   ];
 };
 
+/**
+ * Opens the viewer and waits until the server answered the lesson's reels: an
+ * event, so a loaded machine cannot run out a clock while the app starts up.
+ * Queries after it only have to wait for the render.
+ */
+const openViewer = async () => {
+  const served = new Promise<void>((resolve) => {
+    const onAnswer = ({ request }: { request: Request }) => {
+      if (new URL(request.url).pathname !== '/api/knowledge/topics/t-1/')
+        return;
+      backend.server.events.removeListener('response:mocked', onAnswer);
+      resolve();
+    };
+    backend.server.events.on('response:mocked', onAnswer);
+  });
+  renderKnowledge(VIEWER);
+  // Waits like `findBy*` does: outside `act`, so React renders as answers land.
+  await getConfig().asyncWrapper(() => served);
+};
+
 /** Where the viewer stands, as read out for the lesson dialog. */
 const expectStatus = async (text: string) => {
   const dialog = await screen.findByRole('dialog', { name: 'Phrasal verbs' });
@@ -40,7 +61,7 @@ describe('reel viewer', () => {
   it('shows a skeleton and then the first reel', async () => {
     seed();
     backend.state.delayMs = 50;
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByRole('dialog', { name: 'Phrasal verbs' });
     expect(await screen.findByText('Pierwsza')).toBeVisible();
@@ -50,7 +71,7 @@ describe('reel viewer', () => {
   it('moves between reels with the arrow keys and the buttons', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}');
@@ -69,7 +90,7 @@ describe('reel viewer', () => {
   it('jumps to a picked reel and closes the picker', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.click(
@@ -94,7 +115,7 @@ describe('reel viewer', () => {
 
   it('swipes with a drag', async () => {
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
     stage.setPointerCapture = vi.fn();
@@ -136,7 +157,7 @@ describe('reel viewer', () => {
 
   it('ignores a mouse drag on desktop', async () => {
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
     stage.setPointerCapture = vi.fn();
@@ -159,7 +180,7 @@ describe('reel viewer', () => {
   it('does not mark a reel done when it is only scrolled past', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}');
@@ -172,7 +193,7 @@ describe('reel viewer', () => {
   it('resumes at the first reel that is not done', async () => {
     seed();
     backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     expect(await screen.findByText('Druga')).toBeVisible();
     await expectStatus('Rolka 2 z 3');
@@ -181,7 +202,7 @@ describe('reel viewer', () => {
   it('ends the reels of an unread lesson and goes on to the next lesson', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}');
@@ -199,7 +220,7 @@ describe('reel viewer', () => {
   it('keeps lesson buttons off the reel screen and offers them on the end screen', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     expect(screen.queryByRole('button', { name: /lekcja/i })).toBeNull();
@@ -223,7 +244,7 @@ describe('reel viewer', () => {
 
   it('leaves text selectable and captures the pointer only once it is a swipe', async () => {
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
     const capture = vi.fn();
@@ -247,7 +268,7 @@ describe('reel viewer', () => {
 
   it('leaves a slanted vertical scroll to the reel instead of moving it sideways', async () => {
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
     const capture = vi.fn();
@@ -276,7 +297,7 @@ describe('reel viewer', () => {
       id: 'r-1',
       body: 'Pierwsza\n\n```ts\nconst a = 1;\n```',
     });
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const code = document.querySelector('pre')!;
 
@@ -314,7 +335,7 @@ describe('reel viewer', () => {
     backend.state.reels = backend.state.reels.filter(
       (r) => r.id !== 'r-2' && r.id !== 'r-3',
     );
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     const stage = screen.getByRole('region', { name: 'Rolki: Phrasal verbs' });
@@ -337,7 +358,7 @@ describe('reel viewer', () => {
   it('closes only the viewer with Escape', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.keyboard('{Escape}');
@@ -352,7 +373,7 @@ describe('reel viewer', () => {
   it('announces the position for assistive tech', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}');
@@ -364,7 +385,7 @@ describe('reel viewer', () => {
     const user = userEvent.setup();
     seed();
     backend.state.failReelReads = true;
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     const alert = within(
       await screen.findByRole('dialog', { name: 'Phrasal verbs' }),
@@ -381,7 +402,7 @@ describe('reel viewer', () => {
     const user = userEvent.setup();
     seed();
     backend.state.reels = [];
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Phrasal verbs' }),
@@ -402,7 +423,7 @@ describe('reel viewer', () => {
       body: 'Pierwsza',
       media: { kind: 'image', url: 'https://cdn.test/a.png' },
     });
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     const image = await screen.findByRole('img', {
       name: 'Ilustracja do rolki 1',
@@ -413,7 +434,7 @@ describe('reel viewer', () => {
   it('marks the reel on screen as read and un-marks it again', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const toggle = screen.getByRole('button', { name: 'Rolka przeczytana' });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
@@ -438,7 +459,7 @@ describe('reel viewer', () => {
   it('keeps a reel that was only passed unread', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
 
@@ -457,7 +478,7 @@ describe('reel viewer', () => {
   it('updates the current reel and the counter when it is marked and unmarked', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
     const toggle = screen.getByRole('button', { name: 'Rolka przeczytana' });
@@ -480,7 +501,7 @@ describe('reel viewer', () => {
     const user = userEvent.setup();
     seed();
     backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Druga');
     const dialog = screen.getByRole('dialog', { name: 'Phrasal verbs' });
 
@@ -499,7 +520,7 @@ describe('reel viewer', () => {
     const user = userEvent.setup();
     seed();
     backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Druga');
 
     await user.click(screen.getByRole('button', { name: /^Przejdź do rolki/ }));
@@ -519,7 +540,7 @@ describe('reel viewer', () => {
     seed();
     backend.state.reels[0] = reel({ id: 'r-1', body: 'Pierwsza', done: true });
     backend.state.reels[1] = reel({ id: 'r-2', body: 'Druga', done: false });
-    renderKnowledge(VIEWER);
+    await openViewer();
 
     await screen.findByText('Druga');
     await userEvent.setup().keyboard('{ArrowLeft}');
@@ -533,7 +554,7 @@ describe('reel viewer', () => {
   it('starts the lesson over after resetting it from the end screen', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
     await screen.findByRole('heading', { name: 'Koniec rolek' });
@@ -558,7 +579,7 @@ describe('reel viewer', () => {
       configurable: true,
     });
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
 
     await user.click(screen.getByRole('button', { name: 'Kopiuj rolkę' }));
@@ -581,7 +602,7 @@ describe('reel viewer', () => {
   it('disables copying on the lesson end screen', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
     await screen.findByRole('heading', { name: 'Koniec rolek' });
@@ -592,7 +613,7 @@ describe('reel viewer', () => {
   it('marks every reel of the lesson read from its last reel', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     const markAll = { name: 'Oznacz wszystkie jako przeczytane' };
     expect(screen.queryByRole('button', markAll)).toBeNull();
@@ -616,7 +637,7 @@ describe('reel viewer', () => {
   it('takes the marks back when marking all fails on the end screen', async () => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
     await screen.findByText('Zostały 3 rolki do przeczytania.');
@@ -635,7 +656,7 @@ describe('reel viewer', () => {
   it('shows the plan of the catalog and opens a lesson from it', async () => {
     const user = userEvent.setup();
     seed();
-    renderKnowledge(VIEWER);
+    await openViewer();
     await screen.findByText('Pierwsza');
     await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
 
