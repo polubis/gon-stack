@@ -339,7 +339,7 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 ENV
 . ~/.nvm/nvm.sh
-# Install and default to the Node from .nvmrc (24.22.1)
+# Install and default to the Node from .nvmrc (26.15.1)
 nvm install "$(cat .nvmrc)"
 nvm alias default "$(cat .nvmrc)"
 node --version

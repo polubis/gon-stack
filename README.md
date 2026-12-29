@@ -12,7 +12,7 @@
 **Generic ecosystem for full stack AI development: an incubator for new products and a sandbox for testing how AI agents build them, under strict, machine-checked rules.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-0bad67?style=flat-square)](LICENSE)
-[![Node 24](https://img.shields.io/badge/node-24.22.1-0bad67?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
+[![Node 26](https://img.shields.io/badge/node-26.15.1-0bad67?style=flat-square&logo=nodedotjs&logoColor=white)](.nvmrc)
 [![pnpm](https://img.shields.io/badge/pnpm-11.28.5-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![Astro](https://img.shields.io/badge/Astro-BC52EE?style=flat-square&logo=astro&logoColor=white)](https://astro.build)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -69,7 +69,7 @@ flowchart LR
 
 ## 🚀 Quick Start
 
-Requires Node `24.22.1` (see `.nvmrc`) and pnpm `11.28.5`.
+Requires Node `26.15.1` (see `.nvmrc`) and pnpm `11.28.5`.
 
 ```bash
 pnpm install
