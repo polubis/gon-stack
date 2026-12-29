@@ -49,7 +49,7 @@ Use only where it helps; plain markdown otherwise.
 | `quiz`               | checking understanding. Plain text inside, exactly one `[x]` in `single`, `---` between questions                                                                                     |
 | `exam`               | graded test, ONLY when the dev asks for one. Quiz syntax plus required header `attempts:`, `duration:` (minutes), `question-time:` (seconds). Values not in source → ask, never guess |
 | `timeline`           | steps in time, flow, history. No images                                                                                                                                               |
-| `mermaid`            | interactions, flows, relations. Plain labels, no HTML/links, ASCII-safe                                                                                                               |
+| `mermaid`            | interactions, flows, relations. Plain labels, no HTML/links, ASCII-safe. Add `accTitle:` + `accDescr:` (alt text)                                                                     |
 | `slideshow`          | numbers, comparisons, step carousel. `---` splits slides                                                                                                                              |
 | snippet (code fence) | JSON/code that shows shape. Short                                                                                                                                                     |
 | markdown table       | compare small sets                                                                                                                                                                    |

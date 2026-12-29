@@ -90,10 +90,14 @@ A fenced block (``` or ~~~) with the language `mermaid` renders as a diagram. Pl
 - Source up to 20000 characters, but a reel is 12000 anyway.
 - Strict mode: no HTML in labels, no click handlers or links. Use plain text labels.
 - Invalid source shows as plain code, so keep the syntax simple and correct.
-- Alt text of the diagram is fixed, so describe the diagram in the text around it.
+- Describe every diagram, in the course language: `accTitle: short name` and `accDescr: what it shows` on their own lines under the diagram type. Screen readers read them as the alt text (`name: description`); without them it is only "Diagram Mermaid".
+- A longer description may span lines inside `accDescr { ... }`.
+- `mindmap`, `sankey` and `block` diagrams do not accept these lines (the diagram shows as code): describe those in the text around them.
 
 ```mermaid
 flowchart LR
+  accTitle: Row Level Security check
+  accDescr: A request passes the RLS policy. Allowed requests get rows, denied ones get nothing.
   A[Request] --> B{RLS policy}
   B -->|allowed| C[Rows]
   B -->|denied| D[Nothing]
