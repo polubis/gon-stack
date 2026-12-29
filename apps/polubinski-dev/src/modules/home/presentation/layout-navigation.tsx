@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { appConfig } from '../configuration/constraints';
 
 type NavLink = { label: string; href: string; external?: true };
@@ -21,14 +22,24 @@ const LayoutNavigation = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const openButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
 
   const closeAndReturnFocus = () => {
-    setMobileOpen(false);
+    // The toggle stays inert until the menu effect is cleaned up.
+    flushSync(() => setMobileOpen(false));
     openButtonRef.current?.focus();
   };
 
   useEffect(() => {
-    if (!mobileOpen) return;
+    const menu = menuRef.current;
+    if (!mobileOpen || !menu) return;
+
+    // Page behind the menu only: cookie layer lives outside and stays usable.
+    // A modal <dialog> would block it too.
+    const background = Array.from(menu.parentElement?.children ?? []).filter(
+      (element) => element !== menu,
+    );
+    background.forEach((element) => element.setAttribute('inert', ''));
 
     closeButtonRef.current?.focus();
 
@@ -36,13 +47,22 @@ const LayoutNavigation = () => {
       // Overlays above the menu (cookie dialog) claim Escape for themselves.
       if (event.key !== 'Escape' || event.defaultPrevented) return;
 
-      setMobileOpen(false);
-      openButtonRef.current?.focus();
+      closeAndReturnFocus();
+    };
+
+    // Desktop layout hides the menu: close it, or the page stays inert.
+    const closeWhenHidden = () => {
+      if (getComputedStyle(menu).display === 'none') setMobileOpen(false);
     };
 
     document.addEventListener('keydown', closeOnEscape);
+    window.addEventListener('resize', closeWhenHidden);
 
-    return () => document.removeEventListener('keydown', closeOnEscape);
+    return () => {
+      background.forEach((element) => element.removeAttribute('inert'));
+      document.removeEventListener('keydown', closeOnEscape);
+      window.removeEventListener('resize', closeWhenHidden);
+    };
   }, [mobileOpen]);
 
   return (
@@ -106,6 +126,7 @@ const LayoutNavigation = () => {
 
       {mobileOpen && (
         <nav
+          ref={menuRef}
           className="fixed grid grid-rows-[auto_1fr] inset-0 z-[var(--z-layout-mobile-navigation)] backdrop-blur-[24px] bg-[#000100]/10 ltp:hidden animate-in fade-in-0 duration-200"
           data-e2e="home:mobile-menu"
           aria-label="Nawigacja mobilna"

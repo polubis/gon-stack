@@ -27,6 +27,33 @@ const commands = {
     await page.keyboard.press('Enter');
   },
   'i press': ({ page }, key: 'Tab' | 'Escape') => page.keyboard.press(key),
+  'focus should never go behind the menu while pressing': async (
+    { page },
+    key: 'Tab' | 'Shift+Tab',
+  ) => {
+    // Longer than one full round, so it wraps past both ends of the menu.
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press(key);
+      expect(
+        await page.evaluate(() => {
+          const { activeElement, body } = document;
+          const allowed =
+            '[data-e2e="home:mobile-menu"], #cookies-root, #cookies-reopen';
+
+          return activeElement === body || activeElement?.closest(allowed)
+            ? null
+            : activeElement?.outerHTML;
+        }),
+      ).toBeNull();
+    }
+  },
+  'i open cookie settings': ({ getByE2e }) =>
+    getByE2e('cookies:reopen').click(),
+  'i leave cookie settings': ({ getByE2e }) => getByE2e('cookies:back').click(),
+  'cookie settings should be closed': ({ getByE2e }) =>
+    expect(getByE2e('cookies:preferences')).toBeHidden(),
+  'i widen the window to laptop': ({ page }) =>
+    page.setViewportSize(viewports.laptop),
   'the focused control should be': ({ getByE2e }, name: string) =>
     expect(getByE2e('home:mobile-menu').locator(':focus')).toHaveAccessibleName(
       name,
@@ -90,6 +117,44 @@ describe('home navigation - mobile', () => {
       ['the mobile menu should be open'],
       ['i close the mobile menu'],
       ['the mobile menu should be closed'],
+      ['the menu button should be focused'],
+    );
+  });
+
+  test('visitor cannot tab behind the open menu', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i open the mobile menu with the keyboard'],
+      ['focus should never go behind the menu while pressing', 'Tab'],
+      ['focus should never go behind the menu while pressing', 'Shift+Tab'],
+    );
+  });
+
+  test('visitor reaches cookie settings over the open menu', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i open the mobile menu'],
+      ['i open cookie settings'],
+      ['i leave cookie settings'],
+      ['cookie settings should be closed'],
+      ['the mobile menu should be open'],
+      ['focus should never go behind the menu while pressing', 'Tab'],
+    );
+  });
+
+  test('visitor widens the window with the menu open', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i open the mobile menu'],
+      ['i widen the window to laptop'],
+      ['the mobile menu should be closed'],
+      ['i pick in the header', 'FAQ'],
+      ['i should be at the section', 'faq'],
     );
   });
 
