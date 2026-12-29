@@ -30,9 +30,9 @@ describe('task templates', () => {
 
     expect(
       await list.findByRole('button', {
-        name: 'Edytuj szablon Cotygodniowy raport',
+        name: /^Edytuj szablon Cotygodniowy raport/,
       }),
-    ).toBeVisible();
+    ).toHaveAccessibleName('Edytuj szablon Cotygodniowy raport Praca · 09:30');
   });
 
   it('saves a new template and shows it in the list', async () => {
@@ -51,7 +51,7 @@ describe('task templates', () => {
 
     expect(
       await screen.findByRole('button', {
-        name: 'Edytuj szablon Wizyta kontrolna',
+        name: /^Edytuj szablon Wizyta kontrolna/,
       }),
     ).toBeVisible();
     const [write] = backend.writes();
@@ -81,7 +81,7 @@ describe('task templates', () => {
     renderTime('day', undefined, '&modal=templates');
     await user.click(
       await screen.findByRole('button', {
-        name: 'Edytuj szablon Cotygodniowy raport',
+        name: /^Edytuj szablon Cotygodniowy raport/,
       }),
     );
     const form = within(
@@ -95,7 +95,7 @@ describe('task templates', () => {
 
     expect(
       await screen.findByRole('button', {
-        name: 'Edytuj szablon Raport kwartalny',
+        name: /^Edytuj szablon Raport kwartalny/,
       }),
     ).toBeVisible();
     const [write] = backend.writes();
@@ -158,7 +158,7 @@ describe('task templates', () => {
     renderTime('day', undefined, '&modal=templates');
     await user.click(
       await screen.findByRole('button', {
-        name: 'Edytuj szablon Cotygodniowy raport',
+        name: /^Edytuj szablon Cotygodniowy raport/,
       }),
     );
     const form = within(
@@ -174,7 +174,7 @@ describe('task templates', () => {
 
     expect(
       screen.queryByRole('button', {
-        name: 'Edytuj szablon Cotygodniowy raport',
+        name: /^Edytuj szablon Cotygodniowy raport/,
       }),
     ).toBeNull();
     await waitFor(() =>

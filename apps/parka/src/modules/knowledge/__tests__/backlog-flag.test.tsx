@@ -32,7 +32,7 @@ const openAddTopic = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
   );
-  await user.click(await screen.findByRole('menuitem', { name: 'Temat' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
   return within(await screen.findByRole('dialog', { name: 'Nowy temat' }));
 };
 
@@ -43,7 +43,7 @@ describe('knowledge backlog flag', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog, tematów: 2' }),
+      await screen.findByRole('button', { name: 'Backlog 2 (liczba tematów)' }),
     );
 
     const dialog = within(
@@ -117,7 +117,7 @@ describe('knowledge backlog flag', () => {
       inBacklog: false,
     });
     expect(
-      await screen.findByRole('button', { name: 'Backlog, tematów: 1' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
     ).toBeVisible();
   });
 
@@ -142,7 +142,7 @@ describe('knowledge backlog flag', () => {
       inBacklog: false,
     });
     expect(
-      await screen.findByRole('button', { name: 'Backlog, tematów: 1' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
     ).toBeVisible();
   });
 });

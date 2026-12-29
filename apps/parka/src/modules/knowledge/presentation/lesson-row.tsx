@@ -73,9 +73,9 @@ export const LessonRow = ({
           <span className="flex items-start gap-2">
             <span className="min-w-0 flex-1 break-words text-sm font-medium">
               {lesson.title}
-            </span>
+            </span>{' '}
             {isNew ? <NewBadge /> : null}
-          </span>
+          </span>{' '}
           {description ? (
             <span className="truncate text-xs text-ink-soft">
               {description}
@@ -93,7 +93,7 @@ export const LessonRow = ({
                 <CircleCheck className="size-3" aria-hidden="true" />
               ) : null}
               {progressLabel(lesson)} rolek
-            </span>
+            </span>{' '}
             {lesson.studyDay ? (
               <span className="inline-flex items-center gap-1">
                 <CalendarDays className="size-3" aria-hidden="true" />
@@ -103,10 +103,13 @@ export const LessonRow = ({
               </span>
             ) : null}
           </span>
-          <ProgressBar
-            pct={topicFill(lesson) * 100}
-            label={`Postęp tematu: ${lesson.title}`}
-          />
+          {/* Repeats the count above; its label must not join the button name (WCAG 2.5.3). */}
+          <span aria-hidden="true">
+            <ProgressBar
+              pct={topicFill(lesson) * 100}
+              label={`Postęp tematu: ${lesson.title}`}
+            />
+          </span>
         </span>
       </button>
       <span id={metaId} hidden>

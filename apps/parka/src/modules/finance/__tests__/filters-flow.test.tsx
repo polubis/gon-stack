@@ -70,7 +70,10 @@ describe('finance filters', () => {
     expect(await list.findByText('Orlen')).toBeVisible();
     expect(list.queryByText('Biedronka')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Filtry, aktywne: 1/, hidden: true }),
+      screen.getByRole('button', {
+        name: /Filtry 1 \(aktywne\)/,
+        hidden: true,
+      }),
     ).toBeVisible();
   });
 

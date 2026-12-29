@@ -17,7 +17,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -55,7 +55,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -83,7 +83,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -107,7 +107,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -131,7 +131,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -155,7 +155,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -178,7 +178,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -207,7 +207,7 @@ describe('sharing: editing and deleting a link', () => {
     const list = await openShares(user);
     await user.click(
       await list.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     );
     const form = within(
@@ -223,7 +223,7 @@ describe('sharing: editing and deleting a link', () => {
     expect(await screen.findByText('Nie udało się usunąć linku')).toBeVisible();
     expect(
       await screen.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     ).toBeVisible();
   });

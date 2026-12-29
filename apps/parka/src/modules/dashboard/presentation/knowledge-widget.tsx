@@ -32,13 +32,17 @@ const Focus = ({ topics }: { topics: FocusTopic[] }) =>
           <li key={t.id}>
             <a
               href={`${APP_ROUTER.knowledge()}?modal=${reelsModal(t.id as TopicId)}`}
-              aria-label={`Rolki tematu: ${t.title}`}
+              aria-labelledby={`dashboard-focus-${t.id}`}
               className="pressable flex flex-col gap-1.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <div className="flex items-baseline gap-2 text-sm">
+              <div
+                id={`dashboard-focus-${t.id}`}
+                className="flex items-baseline gap-2 text-sm"
+              >
+                <span className="sr-only">Rolki tematu:</span>{' '}
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {t.title}
-                </span>
+                </span>{' '}
                 <span className="shrink-0 text-xs text-ink-soft">
                   {when(t)}
                 </span>

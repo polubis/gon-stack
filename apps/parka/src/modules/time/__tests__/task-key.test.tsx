@@ -59,7 +59,9 @@ describe('task key', () => {
     await screen.findByRole('heading', { name: 'Brak zadań' });
 
     await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
-    await user.click(await screen.findByRole('menuitem', { name: 'Zadanie' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Zadanie N' }),
+    );
     const form = within(await screen.findByRole('dialog'));
     await user.type(form.getByLabelText('Nazwa'), 'Raport');
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
@@ -77,7 +79,9 @@ describe('task key', () => {
     await screen.findByRole('heading', { name: 'Brak zadań' });
 
     await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
-    await user.click(await screen.findByRole('menuitem', { name: 'Zadanie' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Zadanie N' }),
+    );
     const form = within(await screen.findByRole('dialog'));
     await user.type(form.getByLabelText('Nazwa'), 'Raport');
     await user.click(form.getByRole('button', { name: 'Dodaj' }));

@@ -13,7 +13,7 @@ describe('sharing: deep links', () => {
     ).toBeVisible();
     expect(
       await screen.findByRole('button', {
-        name: 'Edytuj link: Kurs dla zespołu',
+        name: /^Edytuj link: Kurs dla zespołu/,
       }),
     ).toBeVisible();
   });

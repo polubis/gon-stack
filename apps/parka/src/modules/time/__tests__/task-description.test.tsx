@@ -16,7 +16,7 @@ const openNewTask = async (user: ReturnType<typeof userEvent.setup>) => {
   renderTime();
   await screen.findByRole('heading', { name: 'Brak zadań' });
   await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
-  await user.click(await screen.findByRole('menuitem', { name: 'Zadanie' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Zadanie N' }));
   return within(await screen.findByRole('dialog'));
 };
 

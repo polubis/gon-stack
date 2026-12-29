@@ -25,10 +25,10 @@ describe('finance add menu', () => {
     const menu = await screen.findByRole('menu', { name: 'Dodaj' });
 
     expect(menu.textContent).toBe(
-      'WydatekNWydatek cyklicznyCZe zdjęciaZ plikuKategorie',
+      'Wydatek NWydatek cykliczny CZe zdjęcia Z pliku Kategorie ',
     );
     expect(
-      screen.getByRole('menuitem', { name: 'Wydatek cykliczny' }),
+      screen.getByRole('menuitem', { name: 'Wydatek cykliczny C' }),
     ).toHaveAttribute('href', expect.stringContaining('type=recurring'));
   });
 
