@@ -1,7 +1,9 @@
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import type { E2eId } from '@/__e2e__/selectors';
+import { returnToastFocus, watchToastFocus } from './toast-focus';
 
 export type ToastNotice =
   | {
@@ -41,6 +43,7 @@ const getStack = (): HTMLElement => {
   stack.className =
     'pointer-events-none fixed inset-x-4 top-4 z-(--z-toast) mx-auto flex max-w-sm flex-col gap-2';
   document.body.appendChild(stack);
+  watchToastFocus(stack);
   return stack;
 };
 
@@ -48,7 +51,8 @@ const getStack = (): HTMLElement => {
  * Feedback for failures only: successes stay silent (the UI already shows
  * them). Failure pattern: `title : tech-code : description : close : retry`,
  * kept until closed. Mount with a fresh `key` per message; mounted toasts
- * stack at the top of the screen.
+ * stack at the top of the screen. Over a modal, Tab reaches them (see
+ * `toast-focus`); Escape still closes the modal.
  */
 export const Toast = ({
   notice,
@@ -56,10 +60,20 @@ export const Toast = ({
   className,
   'data-e2e': dataE2e,
 }: Props) => {
+  const ref = useRef<HTMLDivElement>(null);
+  // Layout cleanup: runs while the toast is still in the document.
+  useLayoutEffect(() => {
+    const toast = ref.current;
+    return () => {
+      if (toast?.contains(document.activeElement)) returnToastFocus();
+    };
+  }, []);
+
   if (notice.tone !== 'error') return null;
 
   return createPortal(
     <div
+      ref={ref}
       role="alert"
       data-e2e={dataE2e}
       // Keep an open modal from treating the toast as an outside click/focus.
@@ -77,6 +91,7 @@ export const Toast = ({
             type="button"
             onClick={onClose}
             aria-label="Zamknij"
+            data-e2e="ui:toast-close"
             className="shrink-0 rounded-full p-0.5 text-ink-soft hover:text-ink"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -88,6 +103,7 @@ export const Toast = ({
           <div className="flex justify-end">
             <button
               type="button"
+              data-e2e="ui:toast-retry"
               onClick={() => {
                 onClose();
                 notice.retry?.();
