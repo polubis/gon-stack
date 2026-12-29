@@ -54,7 +54,7 @@ describe('backlog filters', () => {
     renderTime('day', TODAY, '&q=Raport');
 
     expect(
-      await screen.findByRole('button', { name: 'Backlog, zadań: 1' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba zadań)' }),
     ).toBeVisible();
   });
 
@@ -73,7 +73,10 @@ describe('backlog filters', () => {
     expect(await list.findByText('Dentysta')).toBeVisible();
     expect(list.queryByRole('note')).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Backlog, zadań: 2', hidden: true }),
+      screen.getByRole('button', {
+        name: 'Backlog 2 (liczba zadań)',
+        hidden: true,
+      }),
     ).toBeVisible();
   });
 });

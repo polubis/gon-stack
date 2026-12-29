@@ -109,7 +109,6 @@ export const AddMenu = ({
                 type="button"
                 role="menuitem"
                 data-e2e={`time:add-option:${modal}`}
-                aria-label={label}
                 aria-keyshortcuts={shortcut}
                 onClick={() => openModal(modal)}
                 className={cn(
@@ -117,7 +116,7 @@ export const AddMenu = ({
                 )}
               >
                 <Icon className="h-4 w-4 text-ink-soft" aria-hidden="true" />
-                {label}
+                {label}{' '}
                 {shortcut && (
                   <kbd className="ml-auto rounded-md border border-line px-1.5 text-xs text-ink-soft max-md:hidden">
                     {shortcut}

@@ -45,7 +45,7 @@ describe('sharing: creating a link', () => {
 
     expect(
       await screen.findByRole('button', {
-        name: 'Edytuj link: Angielski dla zespołu',
+        name: /^Edytuj link: Angielski dla zespołu/,
       }),
     ).toBeVisible();
     await waitFor(() => expect(sharesApi.writes).toHaveLength(1));
@@ -177,7 +177,7 @@ describe('sharing: creating a link', () => {
     // The list only says that a password exists.
     const row = within(
       (
-        await screen.findByRole('button', { name: 'Edytuj link: Chroniony' })
+        await screen.findByRole('button', { name: /^Edytuj link: Chroniony/ })
       ).closest('li')!,
     );
     expect(row.getByText('Hasło')).toBeVisible();
@@ -263,7 +263,9 @@ describe('sharing: creating a link', () => {
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
 
     expect(
-      await screen.findByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
+      await screen.findByRole('button', {
+        name: /^Edytuj link: Nie przejdzie/,
+      }),
     ).toBeVisible();
     answer();
     expect(await screen.findByText('Nie udało się dodać linku')).toBeVisible();
@@ -271,7 +273,7 @@ describe('sharing: creating a link', () => {
     expect(screen.getByText('Database unavailable')).toBeVisible();
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
+        screen.queryByRole('button', { name: /^Edytuj link: Nie przejdzie/ }),
       ).toBeNull(),
     );
 
@@ -280,7 +282,7 @@ describe('sharing: creating a link', () => {
     // Re-query: the saved row replaces the optimistic one.
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Edytuj link: Nie przejdzie' }),
+        screen.getByRole('button', { name: /^Edytuj link: Nie przejdzie/ }),
       ).toBeVisible(),
     );
   });

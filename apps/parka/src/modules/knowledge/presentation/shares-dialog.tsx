@@ -118,20 +118,20 @@ const Row = ({
     >
       <button
         type="button"
-        aria-label={`Edytuj link: ${share.name}`}
         data-e2e={`knowledge:share-edit:${share.id}`}
         onClick={() => openModal(editShareModal(share.id))}
         className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-hover-soft focus-visible:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
       >
+        <span className="sr-only">Edytuj link:</span>{' '}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">
             {share.name}
-          </span>
+          </span>{' '}
           <span className="block truncate text-xs text-ink-soft">
             /share/{share.slug}/
-          </span>
+          </span>{' '}
           <span className="mt-1 flex flex-wrap gap-1">
-            {share.hasPassword ? <Badge icon={Lock}>Hasło</Badge> : null}
+            {share.hasPassword ? <Badge icon={Lock}>Hasło</Badge> : null}{' '}
             {share.expiresAt ? (
               <Badge
                 icon={Clock}
@@ -139,7 +139,7 @@ const Row = ({
               >
                 do {date.format(new Date(share.expiresAt))}
               </Badge>
-            ) : null}
+            ) : null}{' '}
             {share.maxViews !== null ? (
               <Badge
                 icon={Eye}
@@ -149,7 +149,7 @@ const Row = ({
               </Badge>
             ) : (
               <Badge icon={Eye}>{share.viewCount} wejść</Badge>
-            )}
+            )}{' '}
             {STATUS_COPY[status] ? (
               <Badge icon={TriangleAlert} tone="danger">
                 {STATUS_COPY[status]}

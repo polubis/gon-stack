@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { dayLabel } from '@/shared/date/date';
 import { addDays, todayDay } from '@/shared/period/period';
 import { Main } from '../presentation/main';
 
@@ -281,11 +282,11 @@ describe('dashboard', () => {
     render(<Main />);
 
     const task = await within(section('Czas')).findByRole('link', {
-      name: 'Szczegóły zadania: Zadanie b',
+      name: 'Szczegóły zadania: Zadanie b 10:30',
     });
     expect(task).toHaveAttribute('href', '/app/time/?modal=task-view:b');
     const topic = await within(section('Wiedza')).findByRole('link', {
-      name: 'Rolki tematu: Temat react',
+      name: `Rolki tematu: Temat react ${dayLabel(addDays(TODAY, 1), 'short', false)}`,
     });
     expect(topic).toHaveAttribute(
       'href',

@@ -72,7 +72,7 @@ describe('knowledge filters', () => {
     expect(screen.queryByText('Phrasal verbs')).toBeNull();
 
     await user.click(
-      screen.getByRole('button', { name: /Filtry, aktywne: 1/ }),
+      screen.getByRole('button', { name: /Filtry 1 \(aktywne\)/ }),
     );
     const again = within(await screen.findByRole('dialog', { name: /Filtry/ }));
     await user.clear(
@@ -110,7 +110,7 @@ describe('knowledge filters', () => {
     expect(await screen.findByText('Idiomy')).toBeVisible();
     expect(screen.queryByText('Phrasal verbs')).toBeNull();
     expect(
-      screen.getByRole('button', { name: /Filtry, aktywne: 1/ }),
+      screen.getByRole('button', { name: /Filtry 1 \(aktywne\)/ }),
     ).toBeInTheDocument();
   });
 

@@ -53,7 +53,7 @@ describe('backlog adding', () => {
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
 
     expect(
-      screen.getByRole('button', { name: 'Backlog, zadań: 1' }),
+      screen.getByRole('button', { name: 'Backlog 1 (liczba zadań)' }),
     ).toBeVisible();
     await waitFor(() => expect(backend.writes()).toHaveLength(1));
     const [write] = backend.writes();

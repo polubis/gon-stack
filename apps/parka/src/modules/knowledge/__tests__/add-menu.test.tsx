@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 const OPTIONS = [
-  'Temat',
+  'Temat N',
   'Temat do backlogu',
   'Katalogi',
   'Kategorie',
@@ -34,9 +34,9 @@ describe('add menu', () => {
 
     const menu = await openMenu(user);
 
-    expect(
-      menu.getAllByRole('menuitem').map((i) => i.getAttribute('aria-label')),
-    ).toEqual(OPTIONS);
+    const items = menu.getAllByRole('menuitem');
+    expect(items).toHaveLength(OPTIONS.length);
+    OPTIONS.forEach((name, at) => expect(items[at]).toHaveAccessibleName(name));
   });
 
   it('focuses the first option and announces the N shortcut of a topic', async () => {
@@ -45,8 +45,8 @@ describe('add menu', () => {
 
     const menu = await openMenu(user);
 
-    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
-    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveAttribute(
+    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveAttribute(
       'aria-keyshortcuts',
       'N',
     );
@@ -60,7 +60,7 @@ describe('add menu', () => {
     await user.keyboard('{ArrowUp}');
     expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
   });
 
   it('jumps to the last and the first option with End and Home', async () => {
@@ -72,7 +72,7 @@ describe('add menu', () => {
     expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
     await user.keyboard('{Home}');
 
-    expect(menu.getByRole('menuitem', { name: 'Temat' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
   });
 
   it('opens the topic form from the keyboard', async () => {

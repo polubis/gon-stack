@@ -51,7 +51,6 @@ export const Main = () => {
             <button
               type="button"
               aria-haspopup="dialog"
-              aria-label={`${monthName(index)}: pokaż ${taskCount(count)}`}
               data-e2e={`time:year-open:${index}`}
               onClick={() => {
                 const { from, to } = spanOf(anchor, index);
@@ -67,7 +66,7 @@ export const Main = () => {
                   )}
                 >
                   {monthName(index)}
-                </h2>
+                </h2>{' '}
                 <p className="text-xs tabular-nums text-ink-soft">
                   {taskCount(count)}
                 </p>

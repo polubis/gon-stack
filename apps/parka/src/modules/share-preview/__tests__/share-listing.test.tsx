@@ -123,7 +123,7 @@ describe('listing of a shared link', () => {
     expect(rowNames()).toEqual(['Otwórz lekcję: Agregaty']);
 
     await user.click(
-      screen.getByRole('button', { name: 'Filtry, aktywne: 1' }),
+      screen.getByRole('button', { name: 'Filtry 1 (aktywne)' }),
     );
     await user.type(screen.getByRole('searchbox'), 'brak');
     await user.click(screen.getByRole('button', { name: 'Pokaż tematy: 0' }));

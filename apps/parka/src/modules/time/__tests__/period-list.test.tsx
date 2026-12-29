@@ -29,9 +29,9 @@ describe('period list', () => {
     seed();
     renderTime('year');
 
-    await user.click(
-      await screen.findByRole('button', { name: /^Marzec: pokaż/ }),
-    );
+    const month = await screen.findByRole('button', { name: /^Marzec \d/ });
+    expect(month).toHaveAccessibleName('Marzec 2 zadania');
+    await user.click(month);
 
     const list = within(await dialog());
     expect(
@@ -47,9 +47,7 @@ describe('period list', () => {
     seed();
     renderTime('year');
 
-    await user.click(
-      await screen.findByRole('button', { name: /^Marzec: pokaż/ }),
-    );
+    await user.click(await screen.findByRole('button', { name: /^Marzec \d/ }));
     await dialog();
 
     expect(new URLSearchParams(window.location.search).getAll('modal')).toEqual(
@@ -80,9 +78,7 @@ describe('period list', () => {
     seed();
     renderTime('year', '2026-03-05', '&cat=work');
 
-    await user.click(
-      await screen.findByRole('button', { name: /^Marzec: pokaż/ }),
-    );
+    await user.click(await screen.findByRole('button', { name: /^Marzec \d/ }));
 
     const list = within(await dialog());
     expect(list.getByRole('note')).toHaveTextContent(
@@ -101,9 +97,7 @@ describe('period list', () => {
     seed();
     renderTime('year', '2026-03-05', '&cat=health');
 
-    await user.click(
-      await screen.findByRole('button', { name: /^Marzec: pokaż/ }),
-    );
+    await user.click(await screen.findByRole('button', { name: /^Marzec \d/ }));
 
     expect(
       await within(await dialog()).findByText('Brak wyników: Zdrowie'),

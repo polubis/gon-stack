@@ -15,7 +15,6 @@ import {
   type ChangePhase,
 } from '@/shared/ui/list-changes';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
-import { progressLabel } from '../domain/learning';
 import type { Topic } from '../domain/models';
 import { ITEM } from './add-menu';
 import { useContext } from './context';
@@ -163,7 +162,6 @@ export const TopicRow = ({
       number={lessonNumber(topic.id)}
       isNew={isNew(topic)}
       open={{
-        'aria-label': `${topic.title}, rolki ${progressLabel(topic)}`,
         'data-e2e': `knowledge:topic-play:${topic.id}`,
         onClick: () => openModal(reelViewerModal(topic.id)),
       }}

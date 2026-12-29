@@ -9,7 +9,7 @@ const backend = setupKnowledgeBackend();
 afterEach(() => vi.useRealTimers());
 
 const row = (title: string) =>
-  screen.findByRole('button', { name: new RegExp(`^${title}, rolki`) });
+  screen.findByRole('button', { name: new RegExp(`^${title} `) });
 
 const seed = () => {
   backend.state.topics = [

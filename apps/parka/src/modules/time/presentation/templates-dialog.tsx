@@ -45,13 +45,13 @@ const TemplateRow = ({
     >
       <button
         type="button"
-        aria-label={`Edytuj szablon ${t.title}`}
         onClick={() => openModal(editTemplateModal(t.id))}
         className="flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-hover-soft focus-visible:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
       >
         {category ? <CategoryAvatar category={category} /> : null}
+        <span className="sr-only">Edytuj szablon</span>{' '}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{t.title}</span>
+          <span className="block truncate text-sm font-medium">{t.title}</span>{' '}
           <span className="block truncate text-xs text-ink-soft">
             {[category?.name, t.at ?? 'cały dzień'].filter(Boolean).join(' · ')}
           </span>
