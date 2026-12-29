@@ -88,6 +88,19 @@ pnpm --filter <app> dev           # one app
 | Format            | `pnpm format`                      | Prettier + Tailwind plugin    |
 
 <details>
+<summary><b>Fresh git worktree (agents)</b></summary>
+
+<br>
+
+```bash
+pnpm worktree:setup   # install, build packages, Astro sync, rules sync
+```
+
+Claude Code worktrees start from the current branch commit (`worktree.baseRef: "head"`) and get the gitignored env files listed in `.worktreeinclude`. Run `pnpm nitpick:sync` in the main checkout once so the setting applies.
+
+</details>
+
+<details>
 <summary><b>Apps with Supabase (Docker needed)</b></summary>
 
 <br>
