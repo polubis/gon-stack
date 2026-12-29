@@ -35,7 +35,7 @@ A fenced block with the language `quiz` becomes interactive in the reel. Questio
 - At least two options for `single` and `multiple`.
 - Options of `single` and `multiple` are shown to the reader in random order (quiz and exam). Never write an option that depends on its place: no "all of the above", "none of the above", "A and B", "as above" or numbered order. Name the content instead ("all of these roles").
 
-An invalid block (missing `question:`, no correct option, two correct in `single`) shows as plain code, so check the shape before saving. Answers are never stored. Plain text only inside the block, no Markdown formatting.
+An invalid block (missing `question:`, no correct option, two correct in `single`, a trailing `---`) is refused on save: `create_knowledge_lesson`, `create_knowledge_reel` and `update_knowledge_reel` name the block, the question and the reason, so fix it and call again. Answers are never stored. Plain text only inside the block, no Markdown formatting.
 
 ```quiz
 type: text
@@ -89,7 +89,7 @@ A fenced block (``` or ~~~) with the language `mermaid` renders as a diagram. Pl
 
 - Source up to 20000 characters, but a reel is 12000 anyway.
 - Strict mode: no HTML in labels, no click handlers or links. Use plain text labels.
-- Invalid source shows as plain code, so keep the syntax simple and correct.
+- Invalid source is refused on save with the block number, line and reason, so fix it and call again.
 - Describe every diagram, in the course language: `accTitle: short name` and `accDescr: what it shows` on their own lines under the diagram type. Screen readers read them as the alt text (`name: description`); without them it is only "Diagram Mermaid".
 - A longer description may span lines inside `accDescr { ... }`.
 - `mindmap`, `sankey` and `block` diagrams do not accept these lines (the diagram shows as code): describe those in the text around them.

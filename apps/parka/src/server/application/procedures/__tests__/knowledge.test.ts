@@ -95,6 +95,7 @@ const { createKnowledgeTopic } = await import('../create-knowledge-topic');
 const { updateKnowledgeTopic } = await import('../update-knowledge-topic');
 const { getKnowledgeTopic } = await import('../get-knowledge-topic');
 const { createKnowledgeReel } = await import('../create-knowledge-reel');
+const { updateKnowledgeReel } = await import('../update-knowledge-reel');
 const { setKnowledgeProgress } = await import('../set-knowledge-progress');
 const { resetKnowledgeProgress } = await import('../reset-knowledge-progress');
 const { completeKnowledgeProgress } =
@@ -137,6 +138,49 @@ describe('knowledge access', () => {
 
     expect(response).toMatchObject({ code: 400 });
     expect(writes).toEqual({});
+  });
+});
+
+describe('knowledge reel blocks', () => {
+  const quiz = '```quiz\ntype: text\nquestion: a?\n```';
+  const diagram = '```mermaid\nflowchart LR\n A[--> \n```';
+
+  it.each([
+    ['quiz', quiz, 'question 1 of type `text` needs an `answer:` line.'],
+    ['diagram', diagram, 'Mermaid block 1: Error at line 2'],
+  ])(
+    'refuses a broken %s when a reel is created or edited',
+    async (_name, body, reason) => {
+      for (const response of [
+        await run(createKnowledgeReel, { topicId: ID, body }),
+        await run(updateKnowledgeReel, { id: REEL, body }),
+      ]) {
+        expect(response).toMatchObject({ code: 400 });
+        expect(JSON.stringify(response)).toContain(reason);
+      }
+      expect(writes).toEqual({});
+    },
+  );
+
+  it('still reads a stored reel with broken blocks', async () => {
+    const body = `${quiz}\n${diagram}`;
+    results['knowledge_topics.select'] = ok(TOPIC_ROW);
+    results['knowledge_reels.select'] = ok([
+      {
+        id: REEL,
+        topic_id: ID,
+        body,
+        position: 0,
+        created_at: TOPIC_ROW.created_at,
+        updated_at: TOPIC_ROW.updated_at,
+        knowledge_reel_progress: null,
+      },
+    ]);
+
+    expect(await run(getKnowledgeTopic, { id: ID })).toMatchObject({
+      code: 200,
+      data: { reels: [{ body }] },
+    });
   });
 });
 

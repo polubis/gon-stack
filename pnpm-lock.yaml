@@ -39,6 +39,114 @@ catalogs:
     '@mdxeditor/gurx':
       specifier: 1.2.4
       version: 1.2.4
+    '@mermaid-js/core':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-agentflow':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-architecture':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-block':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-c4':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-class':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-cynefin':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-er':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-eventmodeling':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-flowchart':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-gantt':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-gitgraph':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-info':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-ishikawa':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-journey':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-json':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-kanban':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-mindmap':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-packet':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-pie':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-quadrant':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-radar':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-railroad':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-requirement':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-sankey':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-sequence':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-state':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-timeline':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-treemap':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-treeview':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-usecase':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-venn':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-wardley':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-xychart':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/diagram-zenuml':
+      specifier: 13.0.0
+      version: 13.0.0
+    '@mermaid-js/mermaid-base':
+      specifier: 13.0.0
+      version: 13.0.0
     '@nanostores/react':
       specifier: 2.0.1
       version: 2.0.1
@@ -561,6 +669,114 @@ importers:
       '@lezer/highlight':
         specifier: 'catalog:'
         version: 1.2.5
+      '@mermaid-js/core':
+        specifier: 'catalog:'
+        version: 13.0.0
+      '@mermaid-js/diagram-agentflow':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-architecture':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-block':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-c4':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-class':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-cynefin':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-er':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-eventmodeling':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-flowchart':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-gantt':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-gitgraph':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-info':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-ishikawa':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-journey':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-json':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-kanban':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-mindmap':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-packet':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-pie':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-quadrant':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-radar':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-railroad':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-requirement':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-sankey':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-sequence':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-state':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-timeline':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-treemap':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-treeview':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-usecase':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-venn':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-wardley':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-xychart':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/diagram-zenuml':
+        specifier: 'catalog:'
+        version: 13.0.0(@mermaid-js/core@13.0.0)(@mermaid-js/shared@13.0.0(@mermaid-js/core@13.0.0))
+      '@mermaid-js/mermaid-base':
+        specifier: 'catalog:'
+        version: 13.0.0
       '@pdf-lib/fontkit':
         specifier: 'catalog:'
         version: 1.1.1

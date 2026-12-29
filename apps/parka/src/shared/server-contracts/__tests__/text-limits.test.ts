@@ -55,7 +55,9 @@ const TOPIC = {
 const REEL = { id: ID, topicId: ID, body: 'x', position: 0 };
 
 type Contract = () => {
-  shape: { in: { safeParse: (input: unknown) => { success: boolean } } };
+  shape: {
+    in: { safeParseAsync: (input: unknown) => Promise<{ success: boolean }> };
+  };
 };
 
 const CASES: [string, Contract, object, string, number][] = [
@@ -79,15 +81,17 @@ const CASES: [string, Contract, object, string, number][] = [
 describe('long text limits', () => {
   it.each(CASES)(
     '%s takes the maximum and refuses one character more',
-    (_, contract, input, field, max) => {
-      const accepts = (length: number) =>
-        contract().shape.in.safeParse({
-          ...input,
-          [field]: 'x'.repeat(length),
-        }).success;
+    async (_, contract, input, field, max) => {
+      const accepts = async (length: number) =>
+        (
+          await contract().shape.in.safeParseAsync({
+            ...input,
+            [field]: 'x'.repeat(length),
+          })
+        ).success;
 
-      expect(accepts(max)).toBe(true);
-      expect(accepts(max + 1)).toBe(false);
+      expect(await accepts(max)).toBe(true);
+      expect(await accepts(max + 1)).toBe(false);
     },
   );
 });

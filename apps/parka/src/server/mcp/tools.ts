@@ -12,7 +12,7 @@ import {
 import { TASK_DESCRIPTION_MAX_LENGTH } from '@/shared/server-contracts/schemas/general';
 import { COMMENT_MAX_LENGTH } from '@/shared/server-contracts/schemas/time';
 import { API_ROUTER } from '@/shared/router/routes';
-import { refineExamBlocks } from '@/shared/knowledge-blocks/exam-parse';
+import { refineReelBlocks } from '@/shared/knowledge-blocks/reel-refine';
 import { isDay } from '@/shared/period/period';
 import { CATEGORY_ICON_IDS } from '@/shared/ui/category-icon-ids';
 import { buildCourseGuide } from './course-guide';
@@ -104,7 +104,7 @@ const defineTool = <I extends z.ZodType, O extends z.ZodType>(tool: {
   outputSchema: jsonSchema(tool.output, 'output'),
   annotations: tool.annotations,
   call: async (args, gateway, context) => {
-    const parsed = tool.input.safeParse(args ?? {});
+    const parsed = await tool.input.safeParseAsync(args ?? {});
     if (!parsed.success) {
       return failure(
         `Invalid arguments: ${parsed.error.issues
@@ -1182,7 +1182,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. Without \`position\` the lesson goes to the end of its catalog; with it, it takes that position and lessons already there move down. Positions start at 0. When creating several lessons in parallel give each its own \`position\`, after the last one in the catalog, to fix their order; insert between existing lessons one call at a time. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${REEL_MAX_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. Without \`position\` the lesson goes to the end of its catalog; with it, it takes that position and lessons already there move down. Positions start at 0. When creating several lessons in parallel give each its own \`position\`, after the last one in the catalog, to fix their order; insert between existing lessons one call at a time. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${REEL_MAX_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid quiz, exam or mermaid block is refused with the block number and reason. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
@@ -1213,7 +1213,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
             .trim()
             .min(1)
             .max(REEL_MAX_LENGTH)
-            .superRefine(refineExamBlocks)
+            .superRefine(refineReelBlocks)
             .describe(
               'Markdown of one reel, may hold ```quiz, ```exam, ```mermaid, ```slideshow, ```timeline blocks',
             ),
@@ -1280,7 +1280,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_reel',
     title: 'Create a knowledge reel',
-    description: `Adds a reel (one short portion of Markdown, 1 to ${REEL_MAX_LENGTH} characters) at the end of a topic. Besides Markdown it renders \`\`\`quiz, \`\`\`exam (graded quiz with required \`attempts:\`, \`duration:\`, \`question-time:\`), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.`,
+    description: `Adds a reel (one short portion of Markdown, 1 to ${REEL_MAX_LENGTH} characters) at the end of a topic. Besides Markdown it renders \`\`\`quiz, \`\`\`exam (graded quiz with required \`attempts:\`, \`duration:\`, \`question-time:\`), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks: syntax in get_course_authoring_guide. An invalid quiz, exam or mermaid block is refused with the block number and reason.`,
     input: z.strictObject({
       topicId: kId('Topic'),
       body: z
@@ -1288,7 +1288,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         .trim()
         .min(1)
         .max(REEL_MAX_LENGTH)
-        .superRefine(refineExamBlocks)
+        .superRefine(refineReelBlocks)
         .describe(
           'Markdown, with ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
         ),
@@ -1309,7 +1309,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     name: 'update_knowledge_reel',
     title: 'Update a knowledge reel',
     description:
-      'Changes the Markdown body or the position of a reel. The body may hold ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.',
+      'Changes the Markdown body or the position of a reel. The body may hold ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide. An invalid quiz, exam or mermaid block is refused with the block number and reason.',
     input: z
       .strictObject({
         id: kId('Reel'),
@@ -1318,7 +1318,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
           .trim()
           .min(1)
           .max(REEL_MAX_LENGTH)
-          .superRefine(refineExamBlocks)
+          .superRefine(refineReelBlocks)
           .optional(),
         position: kPosition().optional(),
       })

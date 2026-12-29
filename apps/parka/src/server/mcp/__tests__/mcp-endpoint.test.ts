@@ -1811,6 +1811,55 @@ describe('mcp knowledge', () => {
     expect(json.result.isError).not.toBe(true);
   });
 
+  it.each([
+    [
+      'quiz',
+      '```quiz\ntype: single\nquestion: q?\n- [ ] a\n- [ ] b\n```',
+      'Quiz block 1: question 1 needs a correct option',
+    ],
+    [
+      'diagram',
+      '```mermaid\nflowchart LR\n A[--> \n```',
+      'Mermaid block 1: Error at line 2',
+    ],
+  ])(
+    'refuses a broken %s on every save and names the block and reason',
+    async (_name, body, reason) => {
+      const { rpc, calls } = setup();
+
+      const reel = await call(rpc, 'create_knowledge_reel', {
+        topicId: K.topic,
+        body,
+      });
+      const update = await call(rpc, 'update_knowledge_reel', {
+        id: K.reel,
+        body,
+      });
+      const lesson = await call(rpc, 'create_knowledge_lesson', {
+        catalogId: K.catalog,
+        title: 'Lesson',
+        reels: ['fine', body],
+      });
+
+      for (const { json } of [reel, update, lesson]) {
+        expect(json.result.isError).toBe(true);
+        expect(JSON.stringify(json.result)).toContain(reason);
+      }
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it('accepts a valid quiz and diagram', async () => {
+    const { rpc } = setup();
+
+    const { json } = await call(rpc, 'create_knowledge_reel', {
+      topicId: K.topic,
+      body: '```quiz\ntype: text\nquestion: a?\nanswer: b\n```\n```mermaid\nflowchart LR\n A-->B\n```',
+    });
+
+    expect(json.result.isError).not.toBe(true);
+  });
+
   it('deletes a knowledge item only when confirmed', async () => {
     const { rpc, calls } = setup();
 

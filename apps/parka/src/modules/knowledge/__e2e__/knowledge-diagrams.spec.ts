@@ -6,8 +6,8 @@ import { APP_ROUTER } from '@/shared/router/routes';
 import { topicMore, topicPlay, topicReels } from './locators';
 
 /**
- * Mermaid diagrams in the built app: the library loads on demand, the drawing
- * ends up in an image and a source it cannot read stays visible as code.
+ * Mermaid diagrams in the built app: a source that cannot be read is refused on
+ * save, the library loads on demand and the drawing ends up in an image.
  */
 
 const EMAIL = `e2e-diagrams-${Date.now()}@parka.test`;
@@ -20,7 +20,6 @@ const REEL = [
     'flowchart LR\n  A[Rolka] --> B{Wykres}\n  B -->|tak| C[Rysuje się]\n  B -->|nie| D[Kod]',
   ),
   fence('sequenceDiagram\n  Uczeń->>Parka: Otwiera lekcję'),
-  fence('to nie jest diagram'),
   fence(
     'flowchart LR\n  accTitle: Droga lekcji\n  accDescr: Autor pisze, uczeń czyta\n  A[Autor] --> B[Uczeń]',
   ),
@@ -69,7 +68,13 @@ const commands = {
   }) => {
     await topicMore(getByE2ePrefix, FIRST).click();
     await topicReels(getByE2ePrefix).click();
-    await getByE2ePrefix('knowledge:reel-body:').first().fill(REEL);
+    const body = getByE2ePrefix('knowledge:reel-body:').first();
+    await body.fill(fence('to nie jest diagram'));
+    await expect(page.getByRole('alert')).toContainText(
+      'Diagram Mermaid 1 ma błąd',
+    );
+    await expect(getByE2e('knowledge:reels-save')).toBeDisabled();
+    await body.fill(REEL);
     const sent = page.waitForResponse((r) => r.request().method() === 'PUT');
     await getByE2e('knowledge:reels-save').click();
     expect((await sent).ok()).toBe(true);
@@ -98,12 +103,6 @@ const commands = {
         exact: true,
       }),
     ).toBeVisible();
-  },
-
-  'i can still read the diagram that cannot be drawn': async ({ getByE2e }) => {
-    await expect(getByE2e('knowledge:viewer-stage')).toContainText(
-      'to nie jest diagram',
-    );
   },
 
   'the diagrams fit the reel on a small phone': async (ctx) => {
@@ -139,7 +138,6 @@ test.describe('knowledge diagrams', () => {
     await interpreter(commands, e2e)(
       ['i write diagrams into the first reel of a lesson'],
       ['i see the flowchart and the sequence diagram with their labels'],
-      ['i can still read the diagram that cannot be drawn'],
       ['i hear what the described diagram shows'],
       ['the diagrams fit the reel on a small phone'],
       ['i get darker diagrams in dark mode'],

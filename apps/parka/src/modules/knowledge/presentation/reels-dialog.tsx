@@ -28,11 +28,12 @@ import { Skeleton } from '@/shared/ui/skeleton';
 import { REEL_MAX_LENGTH } from '../configuration/constraints';
 import type { Reel, Topic } from '../domain/models';
 import { useContext } from './context';
-import { examProblem } from './exam-errors';
+import { blockProblem } from './block-errors';
 import { FieldError } from './field-error';
 import { Markdown } from './markdown';
 import { deleteModal, reelMediaDeleteModal } from './modal-ids';
 import { ReelMediaView } from './reel-media';
+import { useDiagramProblems } from './use-diagram-problems';
 import { ModalShell } from './modal-shell';
 
 const ICON_BUTTON =
@@ -45,10 +46,12 @@ const ReelEditor = ({
   neighbours,
   body,
   onBody,
+  diagramProblem,
 }: {
   reel: Reel;
   index: number;
   body: string;
+  diagramProblem: string | null | undefined;
   onBody: (value: string) => void;
   neighbours: { prev?: Reel; next?: Reel };
 }) => {
@@ -186,8 +189,8 @@ const ReelEditor = ({
         )}
       </Field>
       <FieldError
-        id={`reel-${reel.id}-exam-error`}
-        message={examProblem(body)}
+        id={`reel-${reel.id}-block-error`}
+        message={blockProblem(body) ?? diagramProblem ?? null}
       />
       <div className="flex items-center gap-1">
         <button
@@ -259,8 +262,13 @@ export const ReelsDialog = ({
     const text = edits[reel.id]?.trim();
     return text !== undefined && text !== '' && text !== reel.body;
   });
+  const diagramProblem = useDiagramProblems([
+    ...(own ?? []).map((reel) => edits[reel.id] ?? reel.body),
+    draft,
+  ]);
+  // A check still running (`undefined`) blocks too.
   const invalid = [...changed.map((reel) => edits[reel.id]!), draft].some(
-    (text) => examProblem(text) !== null,
+    (text) => blockProblem(text) !== null || diagramProblem(text) !== null,
   );
   const canSave = (changed.length > 0 || draft.trim() !== '') && !invalid;
 
@@ -297,6 +305,7 @@ export const ReelsDialog = ({
                 reel={reel}
                 index={index}
                 body={edits[reel.id] ?? reel.body}
+                diagramProblem={diagramProblem(edits[reel.id] ?? reel.body)}
                 onBody={(value) =>
                   setEdits((all) => ({ ...all, [reel.id]: value }))
                 }
@@ -318,7 +327,10 @@ export const ReelsDialog = ({
             onChange={(e) => setDraft(e.target.value)}
           />
         </Field>
-        <FieldError id="reel-new-exam-error" message={examProblem(draft)} />
+        <FieldError
+          id="reel-new-block-error"
+          message={blockProblem(draft) ?? diagramProblem(draft) ?? null}
+        />
         <ModalFooter className="flex justify-end">
           <Button
             type="submit"
