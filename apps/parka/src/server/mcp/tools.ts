@@ -5,6 +5,12 @@ import {
   ATTACHMENT_MIME_TYPES,
   attachmentRejection,
 } from '@/shared/attachments/rules';
+import {
+  KNOWLEDGE_DESCRIPTION_MAX_LENGTH,
+  REEL_MAX_LENGTH,
+} from '@/shared/server-contracts/schemas/knowledge';
+import { TASK_DESCRIPTION_MAX_LENGTH } from '@/shared/server-contracts/schemas/general';
+import { COMMENT_MAX_LENGTH } from '@/shared/server-contracts/schemas/time';
 import { API_ROUTER } from '@/shared/router/routes';
 import { refineExamBlocks } from '@/shared/knowledge-blocks/exam-parse';
 import { isDay } from '@/shared/period/period';
@@ -129,7 +135,7 @@ const day = () => z.string().refine(isDay, 'Expected a day as YYYY-MM-DD');
 const at = () =>
   z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Expected a time as HH:MM');
 const title = () => z.string().trim().min(1).max(160);
-const description = () => z.string().trim().max(5000);
+const description = () => z.string().trim().max(TASK_DESCRIPTION_MAX_LENGTH);
 const ref = (what: string) =>
   z.string().trim().min(1).max(100).describe(`${what} id or name`);
 const taskStatus = () =>
@@ -592,7 +598,7 @@ const CORE_TOOLS: readonly RegisteredTool[] = [
       'Adds a comment under a task. It is shown to the owner as written by this bot, signed with the name of the token you are connected with. A task takes at most 200 comments.',
     input: z.strictObject({
       taskId: id(),
-      body: z.string().trim().min(1).max(2000),
+      body: z.string().trim().min(1).max(COMMENT_MAX_LENGTH),
     }),
     output: comment(),
     annotations: WRITE,
@@ -836,7 +842,6 @@ const deleted = () => z.object({ id: z.string(), deleted: z.literal(true) });
 
 const KNOWLEDGE = { domain: 'knowledge' } as const;
 
-const MAX_REEL_LENGTH = 8000;
 const MAX_LESSON_REELS = 30;
 
 /** Deleting tool of one knowledge item; `what` names it in messages. */
@@ -948,7 +953,12 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     input: z.strictObject({
       name: kName(80),
       categoryId: kId('Category').nullable().default(null),
-      description: z.string().trim().max(500).nullable().default(null),
+      description: z
+        .string()
+        .trim()
+        .max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH)
+        .nullable()
+        .default(null),
     }),
     output: knowledgeCatalog(),
     annotations: WRITE,
@@ -968,7 +978,11 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
       .strictObject({
         id: kId('Catalog'),
         name: kName(80).optional(),
-        description: z.string().trim().max(500).optional(),
+        description: z
+          .string()
+          .trim()
+          .max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH)
+          .optional(),
         categoryId: kId('Category').nullable().optional(),
         position: kPosition().optional(),
       })
@@ -1105,7 +1119,12 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
-      description: z.string().trim().max(500).nullable().default(null),
+      description: z
+        .string()
+        .trim()
+        .max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH)
+        .nullable()
+        .default(null),
       studyDay: day()
         .nullable()
         .default(null)
@@ -1163,11 +1182,16 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_lesson',
     title: 'Create a knowledge lesson',
-    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${MAX_REEL_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
+    description: `Creates a lesson (topic) with all its reels in one atomic call: everything or nothing. Reels keep the order given. \`tags\` are names; missing ones are created. Without \`studyDay\` (or with \`inBacklog: true\`) the lesson lands in the backlog. Up to ${MAX_LESSON_REELS} reels of 1 to ${REEL_MAX_LENGTH} characters per call. A reel may hold \`\`\`quiz, \`\`\`exam (a graded quiz: \`attempts:\`, \`duration:\` and \`question-time:\` are required), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks. An invalid exam block is refused with the reason. Read get_course_authoring_guide first.`,
     input: z.strictObject({
       catalogId: kId('Catalog'),
       title: kName(120),
-      description: z.string().trim().max(500).nullable().default(null),
+      description: z
+        .string()
+        .trim()
+        .max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH)
+        .nullable()
+        .default(null),
       studyDay: day()
         .nullable()
         .default(null)
@@ -1183,7 +1207,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
             .string()
             .trim()
             .min(1)
-            .max(MAX_REEL_LENGTH)
+            .max(REEL_MAX_LENGTH)
             .superRefine(refineExamBlocks)
             .describe(
               'Markdown of one reel, may hold ```quiz, ```exam, ```mermaid, ```slideshow, ```timeline blocks',
@@ -1217,7 +1241,11 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
         id: kId('Topic'),
         catalogId: kId('Catalog').optional(),
         title: kName(120).optional(),
-        description: z.string().trim().max(500).optional(),
+        description: z
+          .string()
+          .trim()
+          .max(KNOWLEDGE_DESCRIPTION_MAX_LENGTH)
+          .optional(),
         studyDay: day()
           .nullable()
           .optional()
@@ -1247,15 +1275,14 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
     ...KNOWLEDGE,
     name: 'create_knowledge_reel',
     title: 'Create a knowledge reel',
-    description:
-      'Adds a reel (one short portion of Markdown, 1 to 8000 characters) at the end of a topic. Besides Markdown it renders ```quiz, ```exam (graded quiz with required `attempts:`, `duration:`, `question-time:`), ```mermaid, ```slideshow and ```timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.',
+    description: `Adds a reel (one short portion of Markdown, 1 to ${REEL_MAX_LENGTH} characters) at the end of a topic. Besides Markdown it renders \`\`\`quiz, \`\`\`exam (graded quiz with required \`attempts:\`, \`duration:\`, \`question-time:\`), \`\`\`mermaid, \`\`\`slideshow and \`\`\`timeline blocks: syntax in get_course_authoring_guide. An invalid exam block is refused with the reason.`,
     input: z.strictObject({
       topicId: kId('Topic'),
       body: z
         .string()
         .trim()
         .min(1)
-        .max(8000)
+        .max(REEL_MAX_LENGTH)
         .superRefine(refineExamBlocks)
         .describe(
           'Markdown, with ```quiz, ```exam, ```mermaid, ```slideshow and ```timeline blocks (see get_course_authoring_guide)',
@@ -1285,7 +1312,7 @@ const KNOWLEDGE_TOOLS: readonly RegisteredTool[] = [
           .string()
           .trim()
           .min(1)
-          .max(8000)
+          .max(REEL_MAX_LENGTH)
           .superRefine(refineExamBlocks)
           .optional(),
         position: kPosition().optional(),

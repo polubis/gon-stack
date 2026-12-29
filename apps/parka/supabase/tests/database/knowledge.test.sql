@@ -49,8 +49,8 @@ select throws_ok(
   $$insert into public.knowledge_reels (user_id, topic_id, body) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001', '   ')$$,
   '23514', null, 'blank reel is refused');
 select throws_ok(
-  $$insert into public.knowledge_reels (user_id, topic_id, body) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001', repeat('x', 8001))$$,
-  '23514', null, 'reel over 8000 characters is refused');
+  $$insert into public.knowledge_reels (user_id, topic_id, body) values ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000d001', repeat('x', 12001))$$,
+  '23514', null, 'reel over 12000 characters is refused');
 select throws_ok(
   $$insert into public.knowledge_categories (user_id, name, color) values ('00000000-0000-0000-0000-0000000000a1', 'Zly', 'red')$$,
   '23514', null, 'category color must be hex');

@@ -58,7 +58,7 @@ describe('task description field', () => {
 
     await user.type(form.getByLabelText('Opis (opcjonalnie)'), 'Dwa słowa');
 
-    expect(form.getByText(/^9\/5000/)).toBeVisible();
+    expect(form.getByText(/^9\/7500/)).toBeVisible();
   });
 
   it('saves the description with the task', async () => {
@@ -88,15 +88,15 @@ describe('task description field', () => {
     expect(backend.writes()[0]!.body).toMatchObject({ description: null });
   });
 
-  it('limits the description to 5000 characters', async () => {
+  it('limits the description to 7500 characters', async () => {
     const user = userEvent.setup();
     const form = await openNewTask(user);
     const field = form.getByLabelText('Opis (opcjonalnie)');
 
     await user.click(field);
-    await user.paste('a'.repeat(5100));
+    await user.paste('a'.repeat(7600));
 
-    expect(field).toHaveValue('a'.repeat(5000));
+    expect(field).toHaveValue('a'.repeat(7500));
   });
 
   it('offers no x button while the description is empty', async () => {

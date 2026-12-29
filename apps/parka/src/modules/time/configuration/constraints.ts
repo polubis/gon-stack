@@ -38,7 +38,7 @@ export const NAME_MAX_LENGTH = 40;
 /** Longer than a name: a task title may be a whole sentence. */
 export const TASK_TITLE_MAX_LENGTH = 160;
 
-export const TASK_DESCRIPTION_MAX_LENGTH = 5000;
+export const TASK_DESCRIPTION_MAX_LENGTH = 7500;
 
 /** Colour presets of a category (same palette as the finance categories). */
 export const CATEGORY_COLORS = [
@@ -91,7 +91,7 @@ export const ERROR_CODES = {
   render: 'TIME_RENDER',
 } as const;
 
-export const COMMENT_MAX_LENGTH = 2000;
+export const COMMENT_MAX_LENGTH = 3000;
 
 /** Height of the day view task box: a bit taller than other primary lists. */
 export const DAY_LIST_BOX = 'h-[calc(var(--list-h)+--spacing(16))]';

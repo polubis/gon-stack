@@ -261,7 +261,7 @@ describe('task comment editor', () => {
 
     await startComposing(user, details);
 
-    expect(details.getByText(/^0\/2000/)).toBeVisible();
+    expect(details.getByText(/^0\/3000/)).toBeVisible();
   });
 
   it('counts characters up to the 2000 limit', async () => {
@@ -272,8 +272,8 @@ describe('task comment editor', () => {
 
     await user.type(input, 'abc');
 
-    expect(details.getByText(/^3\/2000/)).toBeVisible();
-    expect(input).toHaveAttribute('maxlength', '2000');
+    expect(details.getByText(/^3\/3000/)).toBeVisible();
+    expect(input).toHaveAttribute('maxlength', '3000');
   });
 
   it('shows the comment as saving until the server answers', async () => {

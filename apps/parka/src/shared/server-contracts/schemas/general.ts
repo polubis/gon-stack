@@ -7,6 +7,8 @@ import { RECURRING_SCOPES } from '../../recurring/occurrences';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+export const TASK_DESCRIPTION_MAX_LENGTH = 7500;
+
 /**
  * Per-entity shapes shared across the per-entity REST schemas. Kept as
  * factory functions so each call site gets its own zod instance rather than
@@ -56,7 +58,12 @@ export const timeTask = () =>
     key: z.string().min(1).nullable().default(null),
     title: z.string().trim().min(1).max(160),
     /** Longer notes; `null` when there are none. */
-    description: z.string().trim().max(5000).nullable().default(null),
+    description: z
+      .string()
+      .trim()
+      .max(TASK_DESCRIPTION_MAX_LENGTH)
+      .nullable()
+      .default(null),
     categoryId: z.string().min(1),
     priorityId: z.string().min(1),
     day: z.string().refine(isDay, 'Invalid day'),
@@ -90,7 +97,12 @@ export const timeBacklogTask = () =>
     /** Unique readable key (`ABC-7`); server-set, `null` until the server answers. */
     key: z.string().min(1).nullable().default(null),
     title: z.string().trim().min(1).max(160),
-    description: z.string().trim().max(5000).nullable().default(null),
+    description: z
+      .string()
+      .trim()
+      .max(TASK_DESCRIPTION_MAX_LENGTH)
+      .nullable()
+      .default(null),
     categoryId: z.string().min(1),
     priorityId: z.string().min(1),
     /** Device the task was created from; `null` for older tasks. */
@@ -102,7 +114,12 @@ export const timeTemplate = () =>
   z.object({
     id: z.string().min(1),
     title: z.string().trim().min(1).max(160),
-    description: z.string().trim().max(5000).nullable().default(null),
+    description: z
+      .string()
+      .trim()
+      .max(TASK_DESCRIPTION_MAX_LENGTH)
+      .nullable()
+      .default(null),
     categoryId: z.string().min(1),
     priorityId: z.string().min(1),
     /** `HH:MM`; `null` lasts the whole day. */
@@ -117,7 +134,12 @@ export const timeRecurring = () =>
   z.object({
     id: z.string().min(1),
     title: z.string().trim().min(1).max(160),
-    description: z.string().trim().max(5000).nullable().default(null),
+    description: z
+      .string()
+      .trim()
+      .max(TASK_DESCRIPTION_MAX_LENGTH)
+      .nullable()
+      .default(null),
     categoryId: z.string().min(1),
     priorityId: z.string().min(1),
     /** `HH:MM`; `null` lasts the whole day. */

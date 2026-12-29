@@ -13,8 +13,8 @@ import {
 import { handleMcpMessage, MCP_ERROR, MCP_PROTOCOL_VERSIONS } from './protocol';
 import { createRateLimiter, type RateLimiter } from './rate-limit';
 
-/** JSON-RPC messages are small: files never travel through them. */
-const MAX_BODY_BYTES = 1024 * 1024;
+/** Files never travel through JSON-RPC; the largest message is a whole lesson (30 reels of text). */
+const MAX_BODY_BYTES = 1.5 * 1024 * 1024;
 const UPLOAD_TICKET = /^parka_up_[0-9a-f]{64}$/;
 const WINDOW_MS = 60_000;
 const REQUESTS_PER_TOKEN = 120;
