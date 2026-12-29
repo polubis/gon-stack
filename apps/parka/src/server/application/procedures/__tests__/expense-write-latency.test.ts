@@ -1,11 +1,14 @@
 // @vitest-environment node
 import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { roundTrips } from './round-trips';
 
 type Result = { data: unknown; error: null };
 
 const ME = 'u-1';
 const LATENCY_MS = 25;
+const CREATE_TRIPS = 4;
+const UPDATE_TRIPS = 5;
 
 const EXPENSE = {
   id: 'e-1',
@@ -102,12 +105,6 @@ const body = {
   device: null,
 };
 
-const timed = async <T>(run: () => Promise<T>) => {
-  const start = performance.now();
-  const response = await run();
-  return { response, ms: performance.now() - start };
-};
-
 beforeEach(() => {
   calls = [];
   rows = {
@@ -120,11 +117,11 @@ beforeEach(() => {
 
 describe('expense writes', () => {
   it('creates an expense and returns it', async () => {
-    const { response, ms } = await timed(() =>
+    const { response, trips } = await roundTrips(LATENCY_MS, () =>
       createExpense(async () => body, context),
     );
 
-    console.info(`create-expense: ${Math.round(ms)} ms, ${calls.length} calls`);
+    console.info(`create-expense: ${trips} trips, ${calls.length} calls`);
     expect(response).toMatchObject({
       code: 201,
       data: {
@@ -135,15 +132,15 @@ describe('expense writes', () => {
         items: body.items,
       },
     });
-    expect(ms).toBeLessThan(LATENCY_MS * 6);
+    expect(trips).toBeLessThanOrEqual(CREATE_TRIPS);
   });
 
   it('updates an expense and returns it', async () => {
-    const { response, ms } = await timed(() =>
+    const { response, trips } = await roundTrips(LATENCY_MS, () =>
       updateExpense(async () => body, context),
     );
 
-    console.info(`update-expense: ${Math.round(ms)} ms, ${calls.length} calls`);
+    console.info(`update-expense: ${trips} trips, ${calls.length} calls`);
     expect(response).toMatchObject({
       code: 200,
       data: {
@@ -154,6 +151,6 @@ describe('expense writes', () => {
         items: body.items,
       },
     });
-    expect(ms).toBeLessThan(LATENCY_MS * 8);
+    expect(trips).toBeLessThanOrEqual(UPDATE_TRIPS);
   });
 });

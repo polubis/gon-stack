@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { roundTrips } from './round-trips';
 
 type Result = { data: unknown; error: null };
 
@@ -124,17 +125,17 @@ describe('update expense with products', () => {
   });
 
   it('records the change once, while the products are still rewritten', async () => {
-    const start = performance.now();
-    await updateExpense(async () => body, context);
-    const ms = performance.now() - start;
+    const { trips } = await roundTrips(LATENCY_MS, () =>
+      updateExpense(async () => body, context),
+    );
 
-    console.info(`update-expense notify: ${Math.round(ms)} ms`);
+    console.info(`update-expense notify: ${trips} trips`);
     expect(log.filter((c) => c === 'insert:notifications')).toHaveLength(1);
     expect(log.indexOf('insert:notifications')).toBeLessThan(
       log.indexOf('insert:receipt_items'),
     );
     // previous, update, wipe, insert, limits: notification rides along the rewrite
-    expect(ms).toBeLessThan(LATENCY_MS * 5.6);
+    expect(trips).toBe(5);
   });
 
   it('reads limits only after the change is recorded and products stored', async () => {

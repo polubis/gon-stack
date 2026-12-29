@@ -32,7 +32,10 @@ const commands = {
   'i open profile setup': (page) => page.goto('/user-profile-setup/'),
   'i press': (page, name: string) => button(page, name).click(),
   'i press with the keyboard': async (page, name: string) => {
+    // A disabled button (still loading) takes no focus: the key would be lost.
+    await expect(button(page, name)).toBeEnabled();
     await button(page, name).focus();
+    await expect(button(page, name)).toBeFocused();
     await page.keyboard.press('Enter');
   },
   'i answer': (page, value: string) => page.getByRole('textbox').fill(value),

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { roundTrips } from './round-trips';
 
 type Result = { data: unknown; error: null };
 
@@ -106,16 +107,14 @@ beforeEach(() => {
 });
 
 const measure = async (name: string, run: () => Promise<unknown>) => {
-  const start = performance.now();
-  const response = await run();
-  const ms = performance.now() - start;
-  console.info(`${name}: ${Math.round(ms)} ms, ${calls.length} calls`);
-  return { response, ms };
+  const { response, trips } = await roundTrips(LATENCY_MS, run);
+  console.info(`${name}: ${trips} trips, ${calls.length} calls`);
+  return { response, trips };
 };
 
 describe('time task writes', () => {
   it('creates a task without waiting for profiles after the write', async () => {
-    const { response, ms } = await measure('create-time-task', () =>
+    const { response, trips } = await measure('create-time-task', () =>
       createTimeTask(async () => timed, context),
     );
 
@@ -124,36 +123,36 @@ describe('time task writes', () => {
       data: { id: 't-1', title: 'Zadzwonić' },
     });
     expect(calls).toHaveLength(2);
-    expect(ms).toBeLessThan(LATENCY_MS * 1.8);
+    expect(trips).toBe(1);
   });
 
   it('creates a backlog task without waiting for profiles after the write', async () => {
-    const { response, ms } = await measure('create-time-backlog-task', () =>
+    const { response, trips } = await measure('create-time-backlog-task', () =>
       createTimeBacklogTask(async () => backlog, context),
     );
 
     expect(response).toMatchObject({ code: 201, data: { id: 't-1' } });
     expect(calls).toHaveLength(2);
-    expect(ms).toBeLessThan(LATENCY_MS * 1.8);
+    expect(trips).toBe(1);
   });
 
   it('updates a backlog task without waiting for profiles after the write', async () => {
-    const { response, ms } = await measure('update-time-backlog-task', () =>
+    const { response, trips } = await measure('update-time-backlog-task', () =>
       updateTimeBacklogTask(async () => backlog, context),
     );
 
     expect(response).toMatchObject({ code: 200, data: { id: 't-1' } });
     expect(calls).toHaveLength(2);
-    expect(ms).toBeLessThan(LATENCY_MS * 1.8);
+    expect(trips).toBe(1);
   });
 
   it('sends a task to the backlog without waiting for profiles after the write', async () => {
-    const { response, ms } = await measure('send-time-task-to-backlog', () =>
+    const { response, trips } = await measure('send-time-task-to-backlog', () =>
       sendTimeTaskToBacklog(async () => ({ id: 't-1' }), context),
     );
 
     expect(response).toMatchObject({ code: 200, data: { id: 't-1' } });
     expect(calls).toHaveLength(2);
-    expect(ms).toBeLessThan(LATENCY_MS * 1.8);
+    expect(trips).toBe(1);
   });
 });

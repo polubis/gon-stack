@@ -1,6 +1,7 @@
 // @vitest-environment node
 import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { roundTrips } from './round-trips';
 
 type Result = { data: unknown; error: null };
 
@@ -93,18 +94,17 @@ beforeEach(() => {
 
 describe('update time task', () => {
   it('updates a task and returns it without waiting for profiles after the write', async () => {
-    const start = performance.now();
-    const response = await updateTimeTask(async () => body, context);
-    const ms = performance.now() - start;
-
-    console.info(
-      `update-time-task: ${Math.round(ms)} ms, ${calls.length} calls`,
+    const { response, trips } = await roundTrips(LATENCY_MS, () =>
+      updateTimeTask(async () => body, context),
     );
+
+    console.info(`update-time-task: ${trips} trips, ${calls.length} calls`);
     expect(response).toMatchObject({
       code: 200,
       data: { id: 't-1', title: 'Zadzwonić', categoryId: 'work' },
     });
     expect(calls).toHaveLength(3);
-    expect(ms).toBeLessThan(LATENCY_MS * 2.8);
+    // previous, then the write; profiles ride along
+    expect(trips).toBe(2);
   });
 });
