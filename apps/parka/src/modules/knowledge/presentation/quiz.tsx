@@ -24,7 +24,10 @@ export const isCorrect = (
   );
 };
 
-/** Input of one question: a text field, radios or checkboxes. */
+/**
+ * Input of one question: a text field, radios or checkboxes. Options are shown
+ * in random order; `picked` and `onToggle` keep their positions in the source.
+ */
 export const AnswerFields = ({
   item,
   number,
@@ -55,25 +58,64 @@ export const AnswerFields = ({
           onChange={(e) => onText(e.target.value)}
         />
       ) : (
-        item.options.map((option, at) => (
-          <label
-            key={at}
-            className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
-          >
-            <input
-              type={item.type === 'single' ? 'radio' : 'checkbox'}
-              name={`${id}-q`}
-              checked={picked.includes(at)}
-              disabled={disabled}
-              onChange={() => onToggle(at)}
-              className="size-4 shrink-0 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            />
-            <span className="min-w-0 break-words">{option.text}</span>
-          </label>
-        ))
+        <Choices
+          // Edited options (a live preview) get a fresh order of their own.
+          key={item.options.map((o) => o.text).join('\n')}
+          type={item.type}
+          options={item.options}
+          name={`${id}-q`}
+          picked={picked}
+          onToggle={onToggle}
+          disabled={disabled}
+        />
       )}
     </>
   );
+};
+
+/** Positions 0..length-1 in random order (Fisher-Yates). */
+const shuffledPositions = (length: number): number[] => {
+  const order = Array.from({ length }, (_, at) => at);
+  for (let last = length - 1; last > 0; last--) {
+    const other = Math.floor(Math.random() * (last + 1));
+    [order[last], order[other]] = [order[other]!, order[last]!];
+  }
+  return order;
+};
+
+/** The order is drawn once per mount, so it never moves under the reader. */
+const Choices = ({
+  type,
+  options,
+  name,
+  picked,
+  onToggle,
+  disabled,
+}: {
+  type: 'single' | 'multiple';
+  options: Extract<QuizItem, { options: unknown }>['options'];
+  name: string;
+  picked: number[];
+  onToggle: (at: number) => void;
+  disabled?: boolean;
+}) => {
+  const [order] = useState(() => shuffledPositions(options.length));
+  return order.map((at) => (
+    <label
+      key={at}
+      className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1 hover:bg-hover-soft"
+    >
+      <input
+        type={type === 'single' ? 'radio' : 'checkbox'}
+        name={name}
+        checked={picked.includes(at)}
+        disabled={disabled}
+        onChange={() => onToggle(at)}
+        className="size-4 shrink-0 accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+      />
+      <span className="min-w-0 break-words">{options[at]!.text}</span>
+    </label>
+  ));
 };
 
 const QuizQuestion = ({ item, number }: { item: QuizItem; number: number }) => {

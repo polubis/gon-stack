@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Markdown } from '../presentation/markdown';
 
 describe('Markdown', () => {
@@ -261,6 +261,84 @@ describe('Markdown', () => {
       expect(screen.getByRole('status')).toHaveTextContent(
         'Poprawna odpowiedź',
       );
+    });
+
+    describe('shuffled options', () => {
+      const source = quiz(
+        'type: multiple\nquestion: Parzyste?\n- [x] 2\n- [ ] 3\n- [x] 4',
+      );
+      // 0 rotates the three options by one, just under 1 keeps the source order.
+      const draw = (value: number) =>
+        vi.spyOn(Math, 'random').mockReturnValue(value);
+      const shown = () =>
+        screen
+          .getAllByRole('checkbox')
+          .map((box) => box.closest('label')!.textContent);
+
+      afterEach(() => vi.restoreAllMocks());
+
+      it('shows the options in a random order and grades the picked texts', async () => {
+        draw(0);
+        const user = userEvent.setup();
+        render(<Markdown source={source} />);
+        expect(shown()).toEqual(['3', '4', '2']);
+
+        await user.click(screen.getByRole('checkbox', { name: '2' }));
+        await user.click(screen.getByRole('checkbox', { name: '4' }));
+        await user.click(screen.getByRole('button', { name: 'Sprawdź' }));
+
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Poprawna odpowiedź',
+        );
+        await user.click(screen.getByRole('checkbox', { name: '3' }));
+        await user.click(screen.getByRole('button', { name: 'Sprawdź' }));
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Niepoprawna odpowiedź',
+        );
+      });
+
+      it('keeps the order while answering and draws a new one next time', async () => {
+        draw(0);
+        const user = userEvent.setup();
+        const { rerender, unmount } = render(<Markdown source={source} />);
+
+        draw(0.99);
+        await user.click(screen.getByRole('checkbox', { name: '2' }));
+        await user.click(screen.getByRole('button', { name: 'Sprawdź' }));
+        rerender(<Markdown source={source} />);
+        expect(shown()).toEqual(['3', '4', '2']);
+
+        unmount();
+        render(<Markdown source={source} />);
+        expect(shown()).toEqual(['2', '3', '4']);
+      });
+
+      it('follows the keyboard in the order on screen', async () => {
+        draw(0);
+        const user = userEvent.setup();
+        render(<Markdown source={source} />);
+
+        await user.tab();
+        expect(screen.getByRole('checkbox', { name: '3' })).toHaveFocus();
+        await user.tab();
+        await user.keyboard(' ');
+
+        expect(screen.getByRole('checkbox', { name: '4' })).toBeChecked();
+      });
+
+      it('shows the new options when the quiz text changes', () => {
+        const { rerender } = render(<Markdown source={source} />);
+
+        rerender(
+          <Markdown
+            source={quiz(
+              'type: multiple\nquestion: Parzyste?\n- [x] 6\n- [ ] 7',
+            )}
+          />,
+        );
+
+        expect(shown().sort()).toEqual(['6', '7']);
+      });
     });
 
     it('does not keep answers after remount', async () => {
