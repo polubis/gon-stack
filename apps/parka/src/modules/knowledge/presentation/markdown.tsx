@@ -4,15 +4,18 @@ import { MermaidBlock } from './mermaid-block';
 import { parseQuiz } from '@/shared/knowledge-blocks/quiz-parse';
 import type { ExamHost } from '../integration/exams';
 import { Exam } from './exam';
+import { LIST_ITEM } from './media-source';
 import { Quiz } from './quiz';
 import { Slideshow } from './slideshow';
 import { Timeline } from './timeline';
+
+type List = { ordered: boolean; items: { text: string; lists: List[] }[] };
 
 type Block =
   | { type: 'heading'; level: 1 | 2 | 3; text: string }
   | { type: 'code'; text: string; lang: string }
   | { type: 'quote'; text: string }
-  | { type: 'list'; ordered: boolean; items: string[] }
+  | ({ type: 'list' } & List)
   | { type: 'table'; head: string[]; rows: string[][] }
   | { type: 'rule' }
   | { type: 'paragraph'; text: string };
@@ -20,8 +23,8 @@ type Block =
 const SAFE_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
 const FENCE = /^(`{3,}|~{3,})\s*([\w+-]*)[^`]*$/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
-const BULLET = /^\s*[-*+]\s+(.*)$/;
-const NUMBERED = /^\s*\d+[.)]\s+(.*)$/;
+// Levels past this join the deepest one, so text keeps its width on a phone.
+const MAX_LIST_DEPTH = 5;
 const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 
 const safeHref = (raw: string): string | undefined => {
@@ -45,10 +48,59 @@ const startsBlock = (line: string, next: string | undefined): boolean =>
   FENCE.test(line) ||
   HEADING.test(line) ||
   line.startsWith('>') ||
-  BULLET.test(line) ||
-  NUMBERED.test(line) ||
+  LIST_ITEM.test(line) ||
   /^\s*([-*_])(\s*\1){2,}\s*$/.test(line) ||
   (line.includes('|') && next !== undefined && TABLE_RULE.test(next));
+
+// Indentation in columns; a tab jumps to the next multiple of 4.
+const columns = (indent: string): number =>
+  Array.from(indent).reduce(
+    (at, char) => (char === '\t' ? at + 4 - (at % 4) : at + 1),
+    0,
+  );
+
+/**
+ * Reads one list from `start`. An item indented 2+ columns past the one above
+ * nests under it; on the way back it returns to the level it lines up with.
+ */
+const parseList = (
+  lines: string[],
+  start: number,
+): { list: List; end: number } => {
+  const root: List = { ordered: false, items: [] };
+  const open = [{ list: root, indent: 0 }];
+  let i = start;
+  for (; i < lines.length; i++) {
+    const match = LIST_ITEM.exec(lines[i]!);
+    if (!match) break;
+    const indent = columns(match[1]!);
+    const ordered = match[2] === undefined;
+    const item = { text: match[3]!, lists: [] };
+    if (i === start) {
+      root.ordered = ordered;
+      root.items.push(item);
+      open[0]!.indent = indent;
+      continue;
+    }
+    while (open.length > 1 && indent < open.at(-2)!.indent + 2) open.pop();
+    const level = open.at(-1)!;
+    if (indent >= level.indent + 2 && open.length < MAX_LIST_DEPTH) {
+      const list: List = { ordered, items: [item] };
+      level.list.items.at(-1)!.lists.push(list);
+      open.push({ list, indent });
+      continue;
+    }
+    if (level.list.ordered !== ordered) {
+      // At the top a new marker type starts a separate block.
+      if (open.length === 1) break;
+      level.list = { ordered, items: [] };
+      open.at(-2)!.list.items.at(-1)!.lists.push(level.list);
+    }
+    level.list.items.push(item);
+    level.indent = indent;
+  }
+  return { list: root, end: i };
+};
 
 const parse = (source: string): Block[] => {
   const lines = source.replace(/\r\n?/g, '\n').split('\n');
@@ -97,16 +149,10 @@ const parse = (source: string): Block[] => {
       blocks.push({ type: 'quote', text: quote.join('\n') });
       continue;
     }
-    const list = BULLET.test(line)
-      ? BULLET
-      : NUMBERED.test(line)
-        ? NUMBERED
-        : null;
-    if (list) {
-      const items: string[] = [];
-      while (i < lines.length && list.test(lines[i]!))
-        items.push(list.exec(lines[i++]!)![1]!);
-      blocks.push({ type: 'list', ordered: list === NUMBERED, items });
+    if (LIST_ITEM.test(line)) {
+      const { list, end } = parseList(lines, i);
+      blocks.push({ type: 'list', ...list });
+      i = end;
       continue;
     }
     if (line.includes('|') && lines[i + 1] && TABLE_RULE.test(lines[i + 1]!)) {
@@ -210,6 +256,25 @@ const lineBreaks = (text: string, key: string): ReactNode[] =>
       ...inline(line, `${key}l${at}`),
     ]);
 
+const renderList = (list: List, key: string, nested = false): ReactNode => {
+  const Tag = list.ordered ? 'ol' : 'ul';
+  return (
+    <Tag
+      key={key}
+      className={`flex flex-col gap-1 ${nested ? 'mt-1 pl-5' : 'pl-6'} ${list.ordered ? 'list-decimal' : 'list-disc'}`}
+    >
+      {list.items.map((item, at) => (
+        <li key={at}>
+          {inline(item.text, `${key}-${at}`)}
+          {item.lists.map((child, n) =>
+            renderList(child, `${key}-${at}s${n}`, true),
+          )}
+        </li>
+      ))}
+    </Tag>
+  );
+};
+
 const render = (
   block: Block,
   key: number,
@@ -253,19 +318,8 @@ const render = (
           {lineBreaks(block.text, `q${key}`)}
         </blockquote>
       );
-    case 'list': {
-      const Tag = block.ordered ? 'ol' : 'ul';
-      return (
-        <Tag
-          key={key}
-          className={`flex flex-col gap-1 pl-6 ${block.ordered ? 'list-decimal' : 'list-disc'}`}
-        >
-          {block.items.map((item, at) => (
-            <li key={at}>{inline(item, `i${key}-${at}`)}</li>
-          ))}
-        </Tag>
-      );
-    }
+    case 'list':
+      return renderList(block, `i${key}`);
     case 'table':
       return (
         <div key={key} className="overflow-x-auto overscroll-x-contain">
@@ -307,7 +361,7 @@ const render = (
 /**
  * Safe Markdown: parsed into React elements, never HTML. Raw tags show as
  * text, only `http(s)` and `mailto` links are kept (opened with `noopener`).
- * Supports headings, lists, bold/italic, inline code, fenced code,
+ * Supports headings, nested lists, bold/italic, inline code, fenced code,
  * blockquotes, tables, rules and links. Fences tagged `slideshow` and
  * `timeline` render as a slide carousel and a staged timeline; `exam` is a
  * quiz with attempts and time limits, saved through `exam`.

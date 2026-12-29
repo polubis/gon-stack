@@ -14,6 +14,7 @@ const REAL_BACKEND_SPECS = [
   '**/modules/knowledge/__e2e__/knowledge-catalog-picking.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-viewer.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-diagrams.spec.ts',
+  '**/modules/knowledge/__e2e__/knowledge-nested-lists.spec.ts',
   '**/modules/knowledge/__e2e__/mcp-live-refresh.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-share.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-touch-scroll.spec.ts',
