@@ -60,6 +60,7 @@ Use only where it helps; plain markdown otherwise.
 - [ ] Specific names only as illustration. No internal ticket ids, no private data.
 - [ ] All source sections covered. Nothing invented; extras marked unverified.
 - [ ] Quiz blocks valid, answers correct vs source.
+- [ ] No quiz/exam option depends on its place ("all of the above", "A and B"): options are shuffled.
 - [ ] Exam blocks (only if asked): all three header lines present and in range, questions valid, values from the dev or source.
 - [ ] Mermaid/slideshow/timeline syntax valid, no `---` inside block code.
 - [ ] Reels <= 12000 chars, <= 30. Order simple → complex. Goal first, summary last.

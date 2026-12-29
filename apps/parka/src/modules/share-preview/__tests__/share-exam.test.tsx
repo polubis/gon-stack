@@ -10,6 +10,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { Main } from '../presentation/main';
 
@@ -88,7 +89,10 @@ const server = setupServer(
 );
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  server.resetHandlers();
+  vi.restoreAllMocks();
+});
 afterAll(() => server.close());
 beforeEach(() => {
   protectedLink = false;
@@ -132,6 +136,17 @@ describe('exam in a shared link', () => {
     });
     expect(String(saveCalls[0]!.session)).toMatch(/^[0-9a-f]{48}$/);
     expect(saveCalls[0]).not.toHaveProperty('password');
+  });
+
+  it('scores the picked answer of an anonymous visitor when the options are shuffled', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const user = userEvent.setup();
+    render(<Main />);
+
+    await takeExam(user);
+
+    await waitFor(() => expect(saveCalls).toHaveLength(1));
+    expect(saveCalls[0]).toMatchObject({ score: 1, total: 1 });
   });
 
   it('reuses the device id kept in the browser', async () => {
