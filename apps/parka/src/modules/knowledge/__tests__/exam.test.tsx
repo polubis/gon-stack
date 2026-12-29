@@ -66,6 +66,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   server.resetHandlers();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 afterAll(() => server.close());
 beforeEach(() => {
@@ -182,6 +183,30 @@ describe('exam block', () => {
     expect(saveCalls[0]).toMatchObject({ slug: 'kurs-sql', score: 1 });
     expect(saveCalls[1]!.session).toBe(saveCalls[0]!.session);
     expect(attemptCalls[0]).toMatchObject({ slug: 'kurs-sql' });
+  });
+
+  it('shuffles the options anew on every attempt and still scores the right one', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const user = userEvent.setup();
+    render(<Markdown source={SOURCE} exam={host} />);
+    const shown = () =>
+      screen
+        .getAllByRole('radio')
+        .map((radio) => radio.closest('label')!.textContent);
+
+    await startExam(user);
+    expect(shown()).toEqual(['4', '5']);
+    await solve(user, { first: '4', second: 'x' });
+    random.mockReturnValue(0);
+    await user.click(
+      await screen.findByRole('button', { name: /Spróbuj ponownie/ }),
+    );
+    expect(shown()).toEqual(['5', '4']);
+    await solve(user, { first: '4', second: 'Warsaw' });
+
+    expect(await screen.findByText('Wynik: 2/2')).toBeVisible();
+    await waitFor(() => expect(saveCalls).toHaveLength(2));
+    expect(saveCalls.map((c) => c.score)).toEqual([1, 2]);
   });
 
   it('offers another attempt until the limit and then closes the exam', async () => {

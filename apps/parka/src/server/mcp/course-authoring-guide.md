@@ -33,6 +33,7 @@ A fenced block with the language `quiz` becomes interactive in the reel. Questio
 - `type: single`: one correct option. Options are `- [x] correct` and `- [ ] wrong`, exactly one `[x]`.
 - `type: multiple`: several correct options, at least one `[x]`. Every correct one must be picked.
 - At least two options for `single` and `multiple`.
+- Options of `single` and `multiple` are shown to the reader in random order (quiz and exam). Never write an option that depends on its place: no "all of the above", "none of the above", "A and B", "as above" or numbered order. Name the content instead ("all of these roles").
 
 An invalid block (missing `question:`, no correct option, two correct in `single`) shows as plain code, so check the shape before saving. Answers are never stored. Plain text only inside the block, no Markdown formatting.
 
