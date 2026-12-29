@@ -3,6 +3,7 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import {
   COOKIE_CONSENT_STORAGE_KEY,
   seedAcceptedConsent,
+  seedDeclinedConsent,
 } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
 import { viewports } from '@/__e2e__/visual';
@@ -44,6 +45,8 @@ const commands = {
     ),
   'i have already accepted all cookies': ({ page }) =>
     seedAcceptedConsent(page),
+  'i have already rejected optional cookies': ({ page }) =>
+    seedDeclinedConsent(page),
 
   'the cookie banner should be visible': ({ getByE2e }) =>
     expect(getByE2e('cookies:banner')).toBeVisible({ timeout: 8000 }),
@@ -362,6 +365,50 @@ describe('cookies consent dialog behaviour', () => {
       ['the performance category should be unchecked'],
       ['i click save preferences'],
       ['no optional category should be stored as accepted'],
+    );
+  });
+
+  test('forgets an unsaved switch-on after going back', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already rejected optional cookies'],
+      ['im on the home page'],
+      ['the cookie reopen trigger should be visible'],
+      ['i click the reopen trigger'],
+      ['i toggle the performance category'],
+      ['i click back'],
+      ['i click the reopen trigger'],
+      ['the performance category should be unchecked'],
+      ['i click save preferences'],
+      ['no optional category should be stored as accepted'],
+    );
+  });
+
+  test('forgets an unsaved switch-off after going back', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already accepted all cookies'],
+      ['im on the home page'],
+      ['the cookie reopen trigger should be visible'],
+      ['i click the reopen trigger'],
+      ['i toggle the performance category'],
+      ['i click back'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
+      ['i click save preferences'],
+      ['all cookie categories should be stored as accepted'],
+    );
+  });
+
+  test('forgets unsaved switches after going back to the banner', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click customize'],
+      ['i toggle the performance category'],
+      ['i click back'],
+      ['i click customize'],
+      ['the performance category should be unchecked'],
     );
   });
 
