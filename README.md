@@ -83,7 +83,7 @@ pnpm --filter <app> dev           # one app
 | Unit tests        | `pnpm test`                        | Behavior, not internals       |
 | E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, all run in PR CI; flaky fails |
 | Lint + types      | `pnpm lint && pnpm check-types`    | Strict TypeScript             |
-| Commit hook       | `pnpm ci:affected`                 | Lint, types, test, build of what the commit touches |
+| Commit hook       | `pnpm ci:format && pnpm ci:affected` | Format, lint, types of what the commit touches; tests and build in PR CI |
 | Full CI locally   | `pnpm audit:check && pnpm ci:verify && pnpm ci:e2e` | Everything, as PR CI runs it |
 | Rules in sync     | `pnpm nitpick:check`               | Docs match code               |
 | Format            | `pnpm format`                      | Prettier + Tailwind plugin    |
