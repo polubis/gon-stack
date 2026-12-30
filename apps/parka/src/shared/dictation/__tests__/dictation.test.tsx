@@ -301,17 +301,69 @@ describe('voice dictation into a text field', () => {
     expect(field()).toHaveValue('kup mleko i chleb');
   });
 
-  it('respects the field max length', async () => {
+  const dictateNote = async (spoken: string) => {
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Dyktuj: Treść' }),
+    );
+    say(spoken);
+    await userEvent.click(screen.getByRole('button', { name: 'Wstaw' }));
+  };
+  const note = () => screen.getByLabelText('Treść');
+
+  it('cuts at the field limit and says how much was left out', async () => {
     installMic();
     render(<Note initial="abc" max={8} />);
+
+    await dictateNote('defghijkl');
+
+    expect(note()).toHaveValue('abc defg');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'DICTATION_LIMIT_EXCEEDED',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Limit znaków w polu „Treść”: 8. Pominięto znaków: 5.',
+    );
+  });
+
+  it('stays quiet when the text fits exactly', async () => {
+    installMic();
+    render(<Note initial="abc" max={8} />);
+
+    await dictateNote('defg');
+
+    expect(note()).toHaveValue('abc defg');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('never shortens text already past the limit', async () => {
+    installMic();
+    render(<Note initial="abcdefghij" max={8} />);
+
+    await dictateNote('klm');
+
+    expect(note()).toHaveValue('abcdefghij');
+    expect(screen.getByRole('alert')).toHaveTextContent('Pominięto znaków: 4.');
+  });
+
+  it('does not cut an emoji in half', async () => {
+    installMic();
+    render(<Note initial="abc" max={5} />);
+
+    await dictateNote('😀');
+
+    expect(note()).toHaveValue('abc');
+  });
+
+  it('drops the limit notice on the next dictation', async () => {
+    installMic();
+    render(<Note initial="abc" max={8} />);
+    await dictateNote('defghijkl');
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Dyktuj: Treść' }),
     );
-    say('defghijkl');
-    await userEvent.click(screen.getByRole('button', { name: 'Wstaw' }));
 
-    expect(screen.getByLabelText('Treść')).toHaveValue('abc defg');
+    expect(screen.queryByText('DICTATION_LIMIT_EXCEEDED')).toBeNull();
   });
 
   it('blocks the page while dictating', async () => {

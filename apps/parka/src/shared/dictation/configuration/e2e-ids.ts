@@ -3,4 +3,5 @@ export type DictationE2eId =
   | 'dictation:toggle'
   | 'dictation:cancel'
   | 'dictation:insert'
+  | 'dictation:limit'
   | `dictation:start:${string}`;

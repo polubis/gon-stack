@@ -24,9 +24,23 @@ const joinText = (base: string, text: string) =>
     : `${base} ${text}`;
 
 /**
+ * Cuts `next` to `max` characters (negative = no limit). `base` is never
+ * shortened and no surrogate pair is split.
+ */
+const fit = (base: string, next: string, max: number) => {
+  if (max < 0 || next.length <= max) return next;
+  const cut = next
+    .slice(0, max)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .trimEnd();
+  return cut.length > base.length ? cut : base;
+};
+
+/**
  * Mic that opens a dictation preview: speech is shown live in the overlay and
  * written into `target` (appended to its text, once, via the normal change
- * event) only when the user accepts. Renders nothing where speech recognition
+ * event) only when the user accepts. Text over the field's `maxLength` is left
+ * out and announced. Renders nothing where speech recognition
  * is unavailable. The overlay is a URL modal (`dictation:<label>`): native
  * Back closes only it, never the modal under it.
  */
@@ -34,6 +48,7 @@ export const DictationButton = ({ target, label, className }: Props) => {
   const modal = `dictation:${label}`;
   const [error, setError] = useState<DictationError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [cut, setCut] = useState<{ max: number; left: number } | null>(null);
   const dictation = useDictation({
     lang: DICTATION_LANG,
     onError: (e) => {
@@ -60,6 +75,7 @@ export const DictationButton = ({ target, label, className }: Props) => {
   const begin = () => {
     if (open) return;
     setError(null);
+    setCut(null);
     openModal(modal);
     dictation.start();
   };
@@ -72,7 +88,10 @@ export const DictationButton = ({ target, label, className }: Props) => {
     const el = target.current;
     if (el) {
       const next = joinText(el.value, dictation.transcript);
-      setNativeValue(el, el.maxLength > 0 ? next.slice(0, el.maxLength) : next);
+      const value = fit(el.value, next, el.maxLength);
+      setNativeValue(el, value);
+      if (value !== next)
+        setCut({ max: el.maxLength, left: next.length - value.length });
     }
     close();
   };
@@ -127,6 +146,21 @@ export const DictationButton = ({ target, label, className }: Props) => {
                 },
               }}
               onClose={() => setError(null)}
+            />,
+            document.body,
+          )
+        : null}
+      {cut
+        ? createPortal(
+            <Toast
+              data-e2e="dictation:limit"
+              notice={{
+                tone: 'error',
+                title: 'Nie wstawiono całego tekstu',
+                code: 'DICTATION_LIMIT_EXCEEDED',
+                description: `Limit znaków w polu „${label}”: ${cut.max}. Pominięto znaków: ${cut.left}.`,
+              }}
+              onClose={() => setCut(null)}
             />,
             document.body,
           )
