@@ -24,6 +24,8 @@ permissions:
 jobs:
   verify:
     name: verify
+    # Push to main skips verify: PR CI already gated the merge. Manual runs still verify.
+    if: github.event_name == 'workflow_dispatch'
     timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
@@ -52,6 +54,8 @@ jobs:
     name: deploy
     timeout-minutes: 15
     needs: verify
+    # Skipped verify (push) must not skip deploy; failed or cancelled verify or run must block it.
+    if: ${{ !cancelled() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: production
     permissions:
