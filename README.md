@@ -49,7 +49,7 @@ gon-stack is a **generic ecosystem for full stack AI development**, working as a
 | nitpick   | `packages/nitpick`        | Keeps rule docs in sync with code, runs project checks           |
 | vibe-test | `packages/vibe-test`      | E2E lib with type-safe selectors                                 |
 | evidence  | `.claude/skills/evidence` | Proof videos and screenshots per task                            |
-| decisions | `decisions/`              | One decision entry per session                                   |
+| decisions | `decisions/`              | One decision entry per commit                                    |
 
 ---
 
@@ -153,7 +153,7 @@ Shared packages stay available: use them, swap them or delete them.
 1. **Tracker key first.** Every change maps to a task (`VYB-245`) used in commits, decisions and evidence.
 2. **Rules are code.** `.claude/rules/` holds tagged rules: `A` always, `I` infer, `O` optional, `D` on request. `nitpick` checks them.
 3. **Rich commits.** `type(scope): title`, blank line, `- ` change list. Scope is required, `!` marks a breaking change.
-4. **One decision per session.** A new file in `decisions/YYYYMMDD-HHmmss-<ticket>-<slug>.md` records what changed and why.
+4. **One decision per commit.** A new file in `decisions/YYYYMMDD-HHmmss-<ticket>-<slug>.md` records what changed and why.
 5. **Proof, not claims.** Cheapest sufficient evidence (test, screenshot, video) saved under `.evidences/<KEY>/`, never committed.
 6. **CI gate.** `ci:verify` runs format, lint, types, unit tests and build; Husky runs it before commit. E2E runs before push and only locally (needs Playwright browsers and local Supabase).
 
@@ -193,7 +193,7 @@ Shared packages stay available: use them, swap them or delete them.
 ```
 apps/        your apps, any web stack (sample apps included)
 packages/    shared libraries and configs
-decisions/   one decision entry per session
+decisions/   one decision entry per commit
 scripts/     repo tooling
 assets/      README brand assets
 .claude/     rules, skills, agents, references
@@ -213,7 +213,7 @@ Defaults, all replaceable: Turborepo, pnpm workspaces, TypeScript, Astro, React,
 
 ## 🤝 Contributing
 
-Create a branch from `main`, keep changes minimal, follow nearby conventions, run `pnpm ci:verify`, add one decision entry, open a PR. CI must pass.
+Create a branch from `main`, keep changes minimal, follow nearby conventions, run `pnpm ci:verify`, add one decision entry per commit, open a PR. CI must pass.
 
 ---
 
