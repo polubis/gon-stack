@@ -100,5 +100,5 @@ Same 1080x1350. From stills: Playwright page with one `<img>` per page, `page.pd
 ## 11. Rules
 
 - Never commit media (MP4/PDF/PNG) -> `rules/git.md` 3.
-- Session end: one decision entry (`rules/general.md` 3).
+- Each commit: one new decision entry (`rules/decision-log.md`).
 - Report: skeleton table, output path, ffprobe line, verified sources, proof frames.
