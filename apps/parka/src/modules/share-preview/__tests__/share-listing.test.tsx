@@ -63,11 +63,10 @@ beforeEach(() => {
 });
 
 const row = (title: string) =>
-  screen.getByRole('button', { name: `Otwórz lekcję: ${title}` });
-const rowNames = () =>
-  screen
-    .getAllByRole('button', { name: /^Otwórz lekcję/ })
-    .map((button) => button.getAttribute('aria-label'));
+  screen.getByRole('button', {
+    name: new RegExp(`^Otwórz lekcję: ${title} `),
+  });
+const rows = () => screen.getAllByRole('button', { name: /^Otwórz lekcję/ });
 const shown = () =>
   screen.findByRole('button', { name: /^Otwórz lekcję: Joiny/ });
 
@@ -85,11 +84,17 @@ describe('listing of a shared link', () => {
     // Closing the panel goes back in history: the choice must outlive it.
     await waitFor(() => expect(window.location.search).toContain('sort=title'));
 
-    expect(rowNames()).toEqual([
-      'Otwórz lekcję: Agregaty',
-      'Otwórz lekcję: Joiny',
-    ]);
+    expect(rows()).toEqual([row('Agregaty'), row('Joiny')]);
     expect(row('Agregaty')).toHaveAccessibleDescription('Numer 2');
+  });
+
+  it('names a lesson after the text its row shows', async () => {
+    sql = [{ ...lesson('t-1', 'Joiny', 2), description: 'Łączenie tabel' }];
+    render(<Main />);
+
+    expect(await shown()).toHaveAccessibleName(
+      'Otwórz lekcję: Joiny Łączenie tabel 0/2 rolek',
+    );
   });
 
   it('offers no owner filters and no editing', async () => {
@@ -120,7 +125,7 @@ describe('listing of a shared link', () => {
     await user.click(screen.getByRole('button', { name: 'Filtry' }));
     await user.click(screen.getByRole('radio', { name: 'Ukończone' }));
     await user.click(screen.getByRole('button', { name: 'Pokaż tematy: 1' }));
-    expect(rowNames()).toEqual(['Otwórz lekcję: Agregaty']);
+    expect(rows()).toEqual([row('Agregaty')]);
 
     await user.click(
       screen.getByRole('button', { name: 'Filtry 1 (aktywne)' }),
@@ -132,7 +137,7 @@ describe('listing of a shared link', () => {
     ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: /Wyczyść/ }));
-    expect(rowNames()).toHaveLength(2);
+    expect(rows()).toHaveLength(2);
   });
 
   it('keeps the controls of the only catalog disabled, in the list and the filters', async () => {
@@ -195,7 +200,7 @@ describe('listing of a shared link', () => {
     await shown();
     expect(screen.getByText('Rolek na temat')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Otwórz lekcję: Gałęzie' }),
+      screen.queryByRole('button', { name: /^Otwórz lekcję: Gałęzie / }),
     ).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Następny katalog' }));

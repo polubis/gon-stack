@@ -97,10 +97,10 @@ const SharedRow = ({
       number={number}
       isNew={isNew}
       description={topic.description}
+      openPrefix="Otwórz lekcję:"
       progressE2e={`share-preview:topic-progress:${topic.id}`}
       open={{
         ref: openButton,
-        'aria-label': `Otwórz lekcję: ${topic.title}`,
         'data-e2e': `share-preview:open:${topic.id}`,
         onClick: () => openModal(reelViewerModal(topic.id)),
       }}

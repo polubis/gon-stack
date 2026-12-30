@@ -151,7 +151,7 @@ describe('public preview of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await user.click(
-      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
     );
 
     const player = await screen.findByRole('dialog', { name: 'Joiny' });
@@ -168,7 +168,7 @@ describe('public preview of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await user.click(
-      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
     );
     const player = await screen.findByRole('dialog', { name: 'Joiny' });
 
@@ -202,7 +202,7 @@ describe('public preview of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await user.click(
-      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
     );
     const player = await screen.findByRole('dialog', { name: 'Joiny' });
     await user.click(
@@ -232,7 +232,7 @@ describe('public preview of a shared link', () => {
     render(<Main />);
 
     expect(
-      await screen.findByRole('button', { name: 'Otwórz lekcję: Indeksy' }),
+      await screen.findByRole('button', { name: /^Otwórz lekcję: Indeksy / }),
     ).toBeDisabled();
   });
 
@@ -284,7 +284,7 @@ describe('public preview of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await user.click(
-      await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+      await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
     );
     const player = await screen.findByRole('dialog', { name: 'Joiny' });
 

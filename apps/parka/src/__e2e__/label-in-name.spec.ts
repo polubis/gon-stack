@@ -132,6 +132,27 @@ const SHARES = {
   ],
 };
 
+const SHARED = {
+  name: 'Kurs dla zespołu',
+  expiresAt: null,
+  remainingViews: null,
+  catalogs: [
+    {
+      id: 'c-1',
+      name: 'SQL',
+      description: '',
+      topics: [
+        {
+          id: 't-1',
+          title: 'Joiny',
+          description: 'Łączenie tabel',
+          reels: [{ id: 'r-1', body: 'Joiny' }],
+        },
+      ],
+    },
+  ],
+};
+
 const openMenu = (page: Page) =>
   page
     .getByRole('button', { name: 'Dodaj', exact: true })
@@ -249,6 +270,32 @@ const commands = {
     ).toHaveAccessibleName(/^\S+\s+1 zadanie$/);
   },
 
+  'i open the month view': async ({ page }) => {
+    await page.goto(APP_ROUTER.timeMonth({ date: TODAY }));
+  },
+  'the day is named with the task titles it shows': async ({ getByE2e }) => {
+    await expect(getByE2e(`time:month-open:${TODAY}`)).toHaveAccessibleName(
+      /: pokaż 1 zadanie\s+Raport$/,
+    );
+  },
+
+  'a shared link holds a lesson': async ({ page }) => {
+    await stub(page, API_ROUTER.shareOpen(), SHARED);
+    await stub(page, API_ROUTER.shareProgress(), {
+      done: [],
+      savedTo: 'device',
+    });
+    await stub(page, API_ROUTER.shareRating(), { ratings: {} });
+  },
+  'i open the shared link': async ({ page }) => {
+    await page.goto('/share/kurs/');
+  },
+  'the lesson is named with all its row shows': async ({ getByE2e }) => {
+    await expect(getByE2e('share-preview:open:t-1')).toHaveAccessibleName(
+      /^Otwórz lekcję:\s+Joiny\s+Łączenie tabel\s+0\/1 rolek$/,
+    );
+  },
+
   'i open the knowledge': async ({ page }) => {
     await page.goto(APP_ROUTER.knowledge());
   },
@@ -327,6 +374,18 @@ test.describe('label in name', () => {
       ['the page has no a11y violations'],
       ['i open the year view'],
       ['the month is named with its task count'],
+      ['the page has no a11y violations'],
+      ['i open the month view'],
+      ['the day is named with the task titles it shows'],
+      ['the page has no a11y violations'],
+    );
+  });
+
+  test('shared link lessons', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['a shared link holds a lesson'],
+      ['i open the shared link'],
+      ['the lesson is named with all its row shows'],
       ['the page has no a11y violations'],
     );
   });
