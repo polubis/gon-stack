@@ -87,12 +87,13 @@ describe('time loading', () => {
   });
 
   it('shows no loading bar on the first load', async () => {
-    backend.state.delayMs = 50;
+    const answer = backend.holdReads();
     renderTime();
     await waitFor(() => expect(backend.reads()).toHaveLength(1));
 
     expect(screen.queryByText('Ładowanie danych')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Brak zadań' })).toBeNull();
+    answer();
     expect(
       await screen.findByRole('heading', { name: 'Brak zadań' }),
     ).toBeVisible();
@@ -102,11 +103,12 @@ describe('time loading', () => {
     const user = userEvent.setup();
     renderTime('day', '2026-12-31');
     await screen.findByRole('heading', { name: 'Brak zadań' });
-    backend.state.delayMs = 50;
+    const answer = backend.holdReads();
 
     await user.click(screen.getByRole('button', { name: 'Następny okres' }));
 
     expect(await screen.findByText('Ładowanie danych')).toBeInTheDocument();
+    answer();
     await waitFor(() =>
       expect(screen.queryByText('Ładowanie danych')).toBeNull(),
     );
