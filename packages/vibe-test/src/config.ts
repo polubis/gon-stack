@@ -38,7 +38,10 @@ export const createPlaywrightConfig = ({
     // server, so one worker per core cuts wall time without loosening any test.
     workers: Math.max(2, availableParallelism()),
     forbidOnly: !!process.env.CI,
+    // CI retries to record a trace of the second try, yet a test that only
+    // passes on retry still fails the run.
     retries: process.env.CI ? 2 : 0,
+    failOnFlakyTests: !!process.env.CI,
     reporter: 'html',
     use: {
       baseURL,
