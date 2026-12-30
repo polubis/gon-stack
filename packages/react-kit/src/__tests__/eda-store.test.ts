@@ -1,6 +1,7 @@
-import { assertType, expectTypeOf } from 'vitest';
+import { expectTypeOf } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { store } from '../eda-store.js';
+import { deferred, typeOnly } from './support.js';
 
 type CounterState = {
   count: number;
@@ -36,6 +37,10 @@ let instance: ReturnType<typeof createStore>;
 
 beforeEach(() => {
   instance = createStore();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('EDA store state', () => {
@@ -117,30 +122,20 @@ describe('EDA store computed values', () => {
 });
 
 describe('EDA store state safety', () => {
-  it('rejects a value of the wrong type when updating a single value', () => {
+  it('rejects values of the wrong type at compile time', () => {
     // @ts-expect-error count is a number, not a string
-    instance.set.count('nope');
-
-    expect(instance.get.count() as unknown).toBe('nope');
-  });
-
-  it('rejects a value of the wrong type when updating several values at once', () => {
+    typeOnly(() => instance.set.count('nope'));
     // @ts-expect-error step is a number, not a string
-    instance.set({ step: 'nope' });
-
-    expect(instance.get.step() as unknown).toBe('nope');
+    typeOnly(() => instance.set({ step: 'nope' }));
+    // @ts-expect-error unknownKey is not part of CounterState
+    typeOnly(() => instance.get.unknownKey());
   });
 
-  it('rejects a value that is not part of the state when updating several values at once', () => {
+  it('ignores a value that is not part of the state', () => {
     // @ts-expect-error unknownKey is not part of CounterState
     instance.set({ unknownKey: 1 });
 
     expect(instance.get()).toEqual({ count: 0, step: 1, isPositive: false });
-  });
-
-  it('rejects reading a value that is not part of the state', () => {
-    // @ts-expect-error unknownKey is not part of CounterState
-    expect(instance.get.unknownKey).toBeUndefined();
   });
 });
 
@@ -211,11 +206,6 @@ describe('EDA store inferred types', () => {
       step?: number;
     }>();
     expectTypeOf(instance.set).parameter(0).not.toHaveProperty('isPositive');
-  });
-
-  it('rejects a value of the wrong type at the call site', () => {
-    // @ts-expect-error count is a number, not a string
-    assertType(instance.set.count('nope'));
   });
 });
 
@@ -364,9 +354,7 @@ describe('EDA store event notifications', () => {
   });
 
   it('when a listener throws, it still notifies the remaining listeners and lets the event settle', async () => {
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const calls: string[] = [];
     instance.on.NOOP(() => {
       throw new Error('listener boom');
@@ -376,7 +364,6 @@ describe('EDA store event notifications', () => {
     await expect(instance.NOOP()).resolves.toBeUndefined();
 
     expect(calls).toEqual(['second listener']);
-    consoleError.mockRestore();
   });
 
   it('when a global listener throws, it still notifies the next one and lets the event settle', async () => {
@@ -393,7 +380,6 @@ describe('EDA store event notifications', () => {
 
     expect(calls).toEqual(['second global listener']);
     expect(consoleError).toHaveBeenCalledTimes(1);
-    consoleError.mockRestore();
   });
 
   it('does not fire for actions or for direct state changes', async () => {
@@ -513,7 +499,7 @@ describe('EDA store subscriptions', () => {
 
   it('rejects a listener with the wrong value type for a single key at the call site', () => {
     // @ts-expect-error count's listener receives a number, not a string
-    assertType(instance.subscribe.count((value: string) => value));
+    typeOnly(() => instance.subscribe.count((value: string) => value));
   });
 });
 
@@ -619,6 +605,87 @@ describe('EDA store reserved-key guards', () => {
       // @ts-expect-error "BUMP" is already registered
       builder.event('BUMP', () => ({})),
     ).toThrow(/already registered/);
+  });
+});
+
+// Handlers take `unknown` args: the builder cannot infer typed ones today.
+const createSearch = (search: (term: string) => Promise<string[]>) =>
+  store(
+    () => ({ term: '', results: [] as string[] }),
+    () => ({}),
+  )
+    .event('SEARCH', async ({ set }, ...args: unknown[]) => {
+      const term = String(args[0]);
+      set.term(term);
+      return { results: await search(term) };
+    })
+    .event(
+      'PREVIEW',
+      (_ctx, ...args: unknown[]) => ({
+        results: [`preview ${String(args[0])}`],
+      }),
+      { public: false },
+    )
+    .event('PEEK', ({ event, set }, ...args: unknown[]) => {
+      const patch = event.PREVIEW(...args) as { results: string[] };
+      set.term(patch.results.join());
+    })
+    .build();
+
+describe('EDA store async events with arguments', () => {
+  it('when a search is pending, the term shows and results wait', async () => {
+    const answer = deferred<string[]>();
+    const search = createSearch(() => answer.promise);
+
+    const dispatch = search.SEARCH('ada');
+
+    expect(search.get()).toEqual({ term: 'ada', results: [] });
+    answer.resolve(['Ada Lovelace']);
+    await dispatch;
+    expect(search.get.results()).toEqual(['Ada Lovelace']);
+  });
+
+  it('tells listeners which arguments were dispatched', async () => {
+    const search = createSearch(async () => []);
+    const listener = vi.fn();
+    search.on.SEARCH(listener);
+
+    await search.SEARCH('ada');
+
+    expect(listener).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'SEARCH', args: ['ada'] }),
+    );
+  });
+
+  it('gives every dispatch its own id', async () => {
+    const search = createSearch(async () => []);
+    const ids: string[] = [];
+    search.on((event) => ids.push(event.meta.id));
+
+    await search.SEARCH('ada');
+    await search.SEARCH('ada');
+
+    expect(new Set(ids).size).toBe(2);
+  });
+
+  it('when a search fails, the earlier results stay', async () => {
+    const search = createSearch(async (term) => {
+      if (term === 'bad') throw new Error('Network down');
+      return ['Ada Lovelace'];
+    });
+    await search.SEARCH('ada');
+
+    await expect(search.SEARCH('bad')).rejects.toThrow('Network down');
+
+    expect(search.get.results()).toEqual(['Ada Lovelace']);
+  });
+
+  it('when an event calls another one, its patch is not applied', async () => {
+    const search = createSearch(async () => []);
+
+    await search.PEEK('ada');
+
+    expect(search.get()).toEqual({ term: 'preview ada', results: [] });
   });
 });
 

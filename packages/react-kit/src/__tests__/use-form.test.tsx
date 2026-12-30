@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useForm, FormError } from '../use-form.js';
-import type { SubmitResult } from '../use-form.js';
+import type { FormState, SubmitResult } from '../use-form.js';
+import { deferred, typeOnly } from './support.js';
 
 type LoginValues = {
   email: string;
@@ -8,16 +9,6 @@ type LoginValues = {
 };
 
 const INITIAL: LoginValues = { email: '', password: '' };
-
-const deferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-};
 
 describe('Form utility', () => {
   it('when mounted, it starts with the initial field values', () => {
@@ -178,34 +169,32 @@ describe('Form utility', () => {
     expect(result.current.state).toEqual({ is: 'ok' });
   });
 
-  it('when an earlier overlapping submission fails, it keeps the latest successful outcome', async () => {
+  it('when the latest overlapping submission fails, an earlier success does not hide it', async () => {
     const first = deferred<void>();
     const second = deferred<void>();
-    let calls = 0;
-    const onSubmit = vi.fn(async () => {
-      calls += 1;
-      return calls === 1 ? first.promise : second.promise;
-    });
-
+    const onSubmit = vi
+      .fn<() => Promise<void>>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
     const { result } = renderHook(() =>
-      useForm({
-        initialValues: INITIAL,
-        onSubmit,
-      }),
+      useForm({ initialValues: INITIAL, onSubmit }),
     );
 
     await act(async () => {
       const firstSubmit = result.current.submit();
       const secondSubmit = result.current.submit();
 
-      second.resolve();
+      second.reject(new Error('Second failed'));
       await secondSubmit;
 
-      first.reject(new Error('First failed'));
+      first.resolve();
       await firstSubmit;
     });
 
-    expect(result.current.state).toEqual({ is: 'ok' });
+    expect(result.current.state).toMatchObject({
+      is: 'fail',
+      error: { message: 'Second failed' },
+    });
   });
 
   it('when submission completes, it reports success', async () => {
@@ -223,6 +212,88 @@ describe('Form utility', () => {
 
     expect(submitResult).toEqual({ is: 'ok' });
     expect(result.current.state).toEqual({ is: 'ok' });
+  });
+});
+
+describe('Form retry', () => {
+  it('when submission fails, the typed values stay', async () => {
+    const { result } = renderHook(() =>
+      useForm({
+        initialValues: INITIAL,
+        onSubmit: async () => {
+          throw new Error('Invalid credentials');
+        },
+      }),
+    );
+    act(() => result.current.set('email', 'user@example.com'));
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(result.current.values.email).toBe('user@example.com');
+  });
+
+  it('when the user retries after a failure, the error gives way to success', async () => {
+    const onSubmit = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() =>
+      useForm({ initialValues: INITIAL, onSubmit }),
+    );
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(result.current.state).toEqual({ is: 'ok' });
+  });
+
+  it('when the initial values prop changes, reset returns to the first ones', () => {
+    const { result, rerender } = renderHook(
+      (email: string) =>
+        useForm({
+          initialValues: { ...INITIAL, email },
+          onSubmit: () => {},
+        }),
+      { initialProps: 'first@example.com' },
+    );
+    rerender('second@example.com');
+
+    act(() => result.current.reset());
+
+    expect(result.current.values.email).toBe('first@example.com');
+  });
+
+  it('when the handler is synchronous, submission succeeds', async () => {
+    const { result } = renderHook(() =>
+      useForm({ initialValues: INITIAL, onSubmit: () => {} }),
+    );
+
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(result.current.state).toEqual({ is: 'ok' });
+  });
+});
+
+describe('Form types', () => {
+  it('ties field names and values to the initial values', () => {
+    const { result } = renderHook(() =>
+      useForm({ initialValues: INITIAL, onSubmit: () => {} }),
+    );
+
+    expectTypeOf(result.current.values).toEqualTypeOf<LoginValues>();
+    expectTypeOf(result.current.state).toEqualTypeOf<FormState>();
+    // @ts-expect-error unknown field
+    typeOnly(() => result.current.set('name', 'Ada'));
+    // @ts-expect-error email is a string
+    typeOnly(() => result.current.set('email', 1));
   });
 });
 

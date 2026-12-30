@@ -26,6 +26,34 @@ describe('value actions', () => {
   });
 });
 
+describe('failed async actions', () => {
+  it('keeps the value and rejects', async () => {
+    const count$ = value(1);
+    const { load } = actions(count$, {
+      load: async () => {
+        throw new Error('Network down');
+      },
+    });
+
+    await expect(load()).rejects.toThrow('Network down');
+
+    expect(count$.get()).toBe(1);
+  });
+
+  it('applies the result only once it resolves', async () => {
+    const count$ = value(1);
+    const { addLater } = actions(count$, {
+      addLater: async (current, by: number) => current + by,
+    });
+
+    const pending = addLater(2);
+
+    expect(count$.get()).toBe(1);
+    await pending;
+    expect(count$.get()).toBe(3);
+  });
+});
+
 describe('store actions', () => {
   it('patches only returned keys', () => {
     const s = store({ count: 1, name: 'a' });
@@ -81,5 +109,25 @@ describe('forward', () => {
     source$.set(4);
 
     expect(s.get()).toEqual({ count: 4, name: 'a' });
+  });
+
+  it('leaves the target alone until the source changes', () => {
+    const source$ = value(1);
+    const target$ = value(0);
+
+    forward(source$, target$);
+
+    expect(target$.get()).toBe(0);
+  });
+
+  it('stops patching the store when stopped', () => {
+    const source$ = value(1);
+    const s = store({ count: 0, name: 'a' });
+
+    const stop = forwardPatch(source$, s, (count) => ({ count }));
+    stop();
+    source$.set(4);
+
+    expect(s.get()).toEqual({ count: 0, name: 'a' });
   });
 });

@@ -25,3 +25,25 @@ describe('Class name merge utility', () => {
     expect(cn('p-2', 'p-4')).toBe('p-4');
   });
 });
+
+describe('Class name overrides', () => {
+  it('when a caller adds a class, it beats the component default', () => {
+    const className = 'bg-blue-500';
+
+    const merged = cn('rounded bg-red-500', className);
+
+    expect(merged).toBe('rounded bg-blue-500');
+  });
+
+  it('when a shorthand follows a single side, it replaces the side', () => {
+    expect(cn('pl-2', 'p-4')).toBe('p-4');
+  });
+
+  it('when a single side follows a shorthand, it keeps both', () => {
+    expect(cn('p-4', 'pl-2')).toBe('p-4 pl-2');
+  });
+
+  it('when classes differ only by variant, it keeps both', () => {
+    expect(cn('p-2', 'hover:p-4', 'dark:p-6')).toBe('p-2 hover:p-4 dark:p-6');
+  });
+});
