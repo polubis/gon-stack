@@ -44,7 +44,7 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
-      # e2e stays local-only (pnpm test:e2e).
+      # e2e runs on the pull request (PR CI), not again before deploy.
       - name: Verify (format, lint, types, tests) - polubinski-dev and its deps
         run: pnpm exec turbo run //#format:check lint check-types test --filter=polubinski-dev... --filter=// --ui=stream
 
