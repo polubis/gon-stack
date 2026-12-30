@@ -173,13 +173,22 @@ Show dev adequate evidence the problem is solved, e.g.:
       frontmatter: {
         name: 'factory',
         description:
-          'Cyclic backlog worker — each run takes one tagged Parka task, implements it, opens PR, uploads evidence, cleans up. Loop is external.',
+          'Cyclic backlog worker — each run takes one tagged Parka task, implements it, opens PR, uploads evidence, cleans up. Loop is external. Batch mode: given tasks in a given worktree, one commit each, no push or PR.',
       },
       doc: ({ ref }) => `# Factory
 
 Cyclic worker. Run = ONE task from Parka MCP. Loop is external (\`/loop\`, cron): factory never loops itself. Next run take next task. Talk and write caveman (${ref('caveman')}).
 
+## Modes
+
+Pick once, from caller input.
+
+- **single-task** (default) — **tag** given, no task ids. One picked task, own branch, own PR: Input, Single-task flow, rules and output.
+- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses and Batch mode; single-task sections apply only where Batch mode names a step.
+
 ## Input
+
+Single-task mode. Batch input: see Batch mode.
 
 - **tag** (required) — Parka category name. Missing → error, stop.
 - **details** (optional) — dev hints: narrow pick (priority, keyword), extra constraints. Never widen scope.
@@ -198,7 +207,7 @@ Unmerged PR is never **finished**, whatever checks and evidence say. No **review
 
 Several statuses fit one meaning (custom ones) → pick the closest to the flow order. No status fits → comment the gap, continue with closest, report it.
 
-## Flow
+## Single-task flow
 
 ### 1. Guard — first, always
 
@@ -271,7 +280,7 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - Remove \`.evidences/<task-id>/\` and \`.evidences/factory.lock\`, scratch files.
 - Stop dev servers / ports started.
 
-## Rules
+## Single-task rules
 
 - One task per run. Never loop, never pick second task.
 - Never worktree. Stash only for evidence BEFORE, always named \`factory:<task-id>\`. Never pop, drop or apply a stash not named \`factory:*\`.
@@ -279,13 +288,68 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - Never hide failure, never **review** without PR and evidence, never **finished** without merged PR.
 - Error = plain message to dev: what, why, task id, state left behind (should be none).
 
-## Output
+## Single-task output
 
 - Task id + title, branch, PR link.
 - Tasks the sweep moved to **finished**.
 - Status changes, comments count, backlog tasks created.
 - Evidence uploaded.
 - Or: error + reason. Or: "no tasks".
+
+## Batch mode
+
+Input:
+
+- **tasks** (required) — Parka task ids or keys, in work order. Only these: no tag, pick, sweep, lock file or second look at the backlog.
+- **worktree** (required) — path of an existing git worktree on its own branch, made by caller. All tasks commit to that branch.
+- **details** (optional) — constraints. Never widen scope.
+
+Never merge, never push to \`main\` (both modes).
+
+### Start
+
+- Every command runs inside the worktree. Main checkout may sit on any branch: never touch it.
+- Worktree missing, on \`main\` or dirty → **error**, touch nothing.
+- No \`node_modules\` → \`pnpm worktree:setup\`. Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
+- Branch is given: no checkout, pull, rebase or switch.
+
+### Shared machine
+
+Parallel workers share ports, one local Supabase and one git stash.
+
+- Lock: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` around every command that runs Playwright, a dev or preview server, migrations, \`db:reset\`, DB tests or \`git commit\` (hooks build and test). Caller names another lock file → use it. Hold for that command only.
+- Server starts and stops inside the same locked command. Stop only own processes, by PID. No Playwright MCP browser (shared): write Playwright scripts.
+- Supabase running → use it. Needed and not running → \`db:start\` under lock, leave it running, report it. Never \`db:stop\`, never \`db:reset\`. Own migration → \`db:migration:up\`. Unknown extra migration = other worker's, leave it; generated types keep only own changes.
+- Never \`git stash\`. Capture evidence BEFORE ahead of the first edit; missed → say so.
+- Commit is slow: Bash timeout 600000. Moved to background → wait, never start a second one.
+
+### Per task
+
+One at a time, in given order.
+
+1. \`get_task\` + \`list_task_comments\` (owner comments win). Not about this repo or unclear → blocker.
+2. Set **started** (\`update_task\` day first if needed). Comment plan.
+3. Work as in Single-task flow (step 5): rules, tests, checks, comments. Differences: Supabase as above; no \`create_task\`, side finds go to the report.
+4. Evidence: skill ${ref('evidence')}, BEFORE and AFTER, out \`.evidences/<key>/\` (no key → task id). Upload as in Single-task flow (step 7). Several UI changes → one labeled image. Copy final files to \`<main checkout>/.evidences/batch-<YYYY-MM-DD>/<key>/\` (main checkout = first entry of \`git worktree list\`).
+5. Exactly ONE commit per task, with its decision entry, rich commit, subject \`type(scope): <key> title\`. No \`--no-verify\`, no push, no PR, no new worktree.
+6. Comment: commit sha, what proof shows, limits. Status stays **started**.
+
+### Review status
+
+Caller that opens the PR sets **review** on every task in it, right after the PR exists, and comments the PR link. PR names each task id or key, so a later sweep can set **finished**. Batch worker never sets **review** or **finished**.
+
+### Flaky test
+
+Fails, looks unrelated to own change → run once more. Passes → flaky: do not fix, do not file; report test name, command, error. Caller schedules it. Commit hook failed the same way → commit once more. Fails twice → blocker.
+
+### Blocker
+
+Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (else **todo**). Undo only own uncommitted changes of that task: no half commit. Go to next task unless it depends on this one. Personal or sensitive data → stop all tasks.
+
+### Finish and report
+
+- Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout) and scratch files. Keep worktree and branch.
+- Report per task: key, done or blocked, commit sha, files changed, checks and results, evidence paths, uploaded yes/no, migrations added, flaky tests, side finds, workflow friction.
 `,
     },
     merger: {
