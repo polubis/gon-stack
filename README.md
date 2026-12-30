@@ -81,7 +81,7 @@ pnpm --filter <app> dev           # one app
 | ----------------- | ---------------------------------- | ----------------------------- |
 | Run everything    | `pnpm dev`                         | One command, all apps         |
 | Unit tests        | `pnpm test`                        | Behavior, not internals       |
-| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, all run in PR CI |
+| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, all run in PR CI; flaky fails |
 | Lint + types      | `pnpm lint && pnpm check-types`    | Strict TypeScript             |
 | Commit hook       | `pnpm ci:affected`                 | Lint, types, test, build of what the commit touches |
 | Full CI locally   | `pnpm ci:verify && pnpm ci:e2e`    | Everything, as PR CI runs it  |
@@ -98,6 +98,17 @@ pnpm worktree:setup   # install, build packages, Astro sync, rules sync
 ```
 
 Claude Code worktrees start from the current branch commit (`worktree.baseRef: "head"`) and get the gitignored env files listed in `.worktreeinclude`. Run `pnpm nitpick:sync` in the main checkout once so the setting applies.
+
+</details>
+
+<details>
+<summary><b>Flaky e2e tests</b></summary>
+
+<br>
+
+In CI (`CI` set) a failed test is retried twice, so the report holds a trace of the retry. A test that fails and then passes still **fails the run** (`failOnFlakyTests` in `@repo/vibe-test`): the PR check is red, the log ends with a `flaky` count and test names, and the Playwright report is uploaded as an artifact. Fix the test, do not re-run until green.
+
+Locally there are no retries, except `parka`, which retries twice and lists such tests as `flaky` without failing.
 
 </details>
 
