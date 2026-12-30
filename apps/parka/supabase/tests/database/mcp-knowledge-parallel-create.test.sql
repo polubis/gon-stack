@@ -1,11 +1,12 @@
--- Parallel creation safety (VYB-1443): topic creation queues on its catalog and
+-- Parallel creation safety (VYB-1443, VYB-1467): topic creation queues on its
+-- catalog, reels on their topic, categories and catalogs on their owner, and
 -- lessons take tags by name whatever their case, order or repetition. The race
 -- itself needs several connections: `knowledge-parallel-create.spec.ts`.
 -- Run: `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists pgrowlocks with schema extensions;
-select plan(6);
+select plan(12);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -56,6 +57,46 @@ select is(
   (select count(*)::int from public.knowledge_tags
    where user_id = '00000000-0000-0000-0000-0000000000a1'),
   2, 'no second tag of the same name');
+
+create function pg_temp.holds(p_key text)
+returns boolean language sql as $$
+  with k as (
+    select hashtextextended(
+      p_key || ':00000000-0000-0000-0000-0000000000a1', 0) as key)
+  select exists (
+    select 1 from pg_locks l, k
+    where l.locktype = 'advisory' and l.pid = pg_backend_pid()
+      and l.classid = ((k.key >> 32) & 4294967295)::oid
+      and l.objid = (k.key & 4294967295)::oid);
+$$;
+
+create function pg_temp.reel()
+returns jsonb language sql as $$
+  select public.mcp_create_knowledge_reel(
+    'secret-token-aaaaaaaaaaaa',
+    (select id from public.knowledge_topics
+     where user_id = '00000000-0000-0000-0000-0000000000a1' and title = 'A'),
+    'rolka');
+$$;
+
+select is((pg_temp.reel()->>'position')::int, 0, 'the first reel starts the topic');
+select ok(
+  exists (
+    select 1 from extensions.pgrowlocks('public.knowledge_topics') l
+    join public.knowledge_topics t on t.ctid = l.locked_row
+    where t.title = 'A'
+      and t.user_id = '00000000-0000-0000-0000-0000000000a1'
+      and 'For No Key Update' = any (l.modes)),
+  'creating a reel locks its topic until commit');
+
+select ok(not pg_temp.holds('knowledge_categories'), 'no category lock yet');
+select public.mcp_create_knowledge_category('secret-token-aaaaaaaaaaaa', 'Obszar');
+select ok(pg_temp.holds('knowledge_categories'),
+  'creating a category queues creations of its owner until commit');
+select ok(not pg_temp.holds('knowledge_catalogs'), 'no catalog lock yet');
+select public.mcp_create_knowledge_catalog('secret-token-aaaaaaaaaaaa', 'Nowy');
+select ok(pg_temp.holds('knowledge_catalogs'),
+  'creating a catalog queues creations of its owner until commit');
 
 select * from finish();
 rollback;
