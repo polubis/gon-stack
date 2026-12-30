@@ -1066,6 +1066,9 @@ importers:
       '@astrojs/react':
         specifier: 'catalog:'
         version: 7.1.11(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(astro@7.5.3(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@repo/ports':
+        specifier: workspace:*
+        version: link:../../packages/ports
       '@repo/uih':
         specifier: workspace:*
         version: link:../../packages/uih
@@ -1160,6 +1163,10 @@ importers:
         version: 7.1.2
 
   packages/astro-config:
+    dependencies:
+      '@repo/ports':
+        specifier: workspace:*
+        version: link:../ports
     devDependencies:
       '@astrojs/cloudflare':
         specifier: 'catalog:'
@@ -1483,6 +1490,10 @@ importers:
         version: 5.1.2(patch_hash=5eeb5139476550987ef3dd2013e7b9eb928058738cc8f923ec282381e30f9fbe)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@noble/hashes@1.8.0))(msw@3.0.13(@types/node@26.6.12)(graphql@16.14.2)(supports-color@10.2.2)(typescript@7.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/vibe-test:
+    dependencies:
+      '@repo/ports':
+        specifier: workspace:*
+        version: link:../ports
     devDependencies:
       '@playwright/test':
         specifier: 'catalog:'

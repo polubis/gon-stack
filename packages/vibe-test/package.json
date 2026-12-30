@@ -27,5 +27,8 @@
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@repo/ports": "workspace:*"
   }
 }
