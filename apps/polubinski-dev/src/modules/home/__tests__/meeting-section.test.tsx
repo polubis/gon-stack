@@ -110,6 +110,17 @@ describe('Meeting plan picker', () => {
     );
   });
 
+  it('tells the visitor the calendar button by its real label', async () => {
+    await pick('Senior w Rok');
+
+    expect(bookingLink()).toHaveAccessibleName(
+      `Umów spotkanie ${calendarContext}`,
+    );
+    expect(
+      screen.getByText('Umów spotkanie', { selector: 'strong' }),
+    ).toBeInTheDocument();
+  });
+
   it('arranges a custom plan over LinkedIn', async () => {
     await pick('Własny Plan');
 
