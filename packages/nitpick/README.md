@@ -143,10 +143,13 @@ Root scripts:
 ```json
 {
   "nitpick": "nitpick",
-  "nitpick:sync": "pnpm nitpick --sync",
-  "nitpick:check": "pnpm nitpick --check"
+  "nitpick:build": "turbo run build --filter=@repo/nitpick --ui=stream",
+  "nitpick:sync": "pnpm nitpick:build && pnpm nitpick --sync",
+  "nitpick:check": "pnpm nitpick:build && pnpm nitpick --check"
 }
 ```
+
+The CLI runs from `dist`, so `nitpick:sync` / `nitpick:check` build the package first. A bare `pnpm nitpick` does not: its output can be stale.
 
 - Loads `<cwd>/.nitpick/config.ts`.
 - `--sync`: validates config, writes docs and knowledge files. Does not run `check`.
