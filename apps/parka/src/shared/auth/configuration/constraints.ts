@@ -15,4 +15,6 @@ export const LOGOUT_ALL_MODAL = 'logout-all';
 
 export const MIN_PASSWORD_LENGTH = 6;
 
+export const PROFILE_NAME_MAX_LENGTH = 100;
+
 export const INVALID_CREDENTIALS_MESSAGE = `Podaj poprawny e-mail i hasło (min. ${MIN_PASSWORD_LENGTH} znaków).`;

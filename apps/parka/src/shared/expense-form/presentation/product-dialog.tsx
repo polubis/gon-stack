@@ -7,6 +7,7 @@ import { Button, Field, Select } from '@/shared/ui/controls';
 import { NumberInput } from '@/shared/ui/number-input';
 import type { Category, Product } from '../domain/models';
 import { ModalFooter, MODAL_PADDING } from '@/shared/ui/modal-footer';
+import { PRODUCT_NAME_MAX_LENGTH } from '../configuration/constraints';
 
 type Props = {
   product: Product;
@@ -65,6 +66,7 @@ export const ProductDialog = ({
                 hint={invalid ? 'Podaj nazwę produktu.' : undefined}
               >
                 <ClearableInput
+                  maxLength={PRODUCT_NAME_MAX_LENGTH}
                   value={product.name}
                   required
                   aria-invalid={invalid}

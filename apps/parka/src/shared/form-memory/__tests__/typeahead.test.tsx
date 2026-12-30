@@ -277,3 +277,13 @@ describe('typeahead on a phone', () => {
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 });
+
+describe('typeahead length', () => {
+  it('stops typing at the longest value the server remembers', async () => {
+    const { user, input } = setup([], 'a'.repeat(99));
+
+    await user.type(input, 'bc');
+
+    expect((input as HTMLInputElement).value).toBe(`${'a'.repeat(99)}b`);
+  });
+});

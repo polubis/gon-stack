@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { ModalFooter, MODAL_PADDING } from '@/shared/ui/modal-footer';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { PROFILE_MODAL } from '@/shared/auth/configuration/constraints';
+import {
+  PROFILE_MODAL,
+  PROFILE_NAME_MAX_LENGTH,
+} from '@/shared/auth/configuration/constraints';
 import { setProfileSummary } from '@/shared/auth/presentation/profile-summary';
 import { fetchAvatar } from '@/shared/avatar/integration/fetch-avatar';
 import {
@@ -47,6 +50,7 @@ const ProfileForm = ({
       <Field label="Imię i nazwisko" required>
         <ClearableInput
           value={name}
+          maxLength={PROFILE_NAME_MAX_LENGTH}
           autoComplete="name"
           data-e2e="settings:profile-name"
           onChange={(e) => setName(e.target.value)}

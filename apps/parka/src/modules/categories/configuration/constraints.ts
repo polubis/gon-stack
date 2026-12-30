@@ -45,3 +45,6 @@ export const ERROR_CODES = {
   render: 'CATEGORIES_RENDER',
   notFound: 'CATEGORY_NOT_FOUND',
 } as const;
+
+/** Icon search phrase, as long as other search phrases. */
+export const QUERY_MAX_LENGTH = 100;

@@ -29,6 +29,7 @@ const INTERVALS: { value: RecurringInterval; label: string }[] = [
 import { useContext } from './context';
 import { manageCategories } from './manage-categories';
 import { ModalFooter } from '@/shared/ui/modal-footer';
+import { SUGGESTION_MAX_LENGTH } from '@/shared/form-memory/configuration/constraints';
 
 /**
  * Recurring expense: a rule, not an expense. A payment becomes an expense
@@ -104,6 +105,7 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
           <Field label="Nazwa" required>
             <ClearableInput
               required
+              maxLength={SUGGESTION_MAX_LENGTH}
               value={name}
               placeholder="np. Netflix"
               data-e2e="expenses-management:recurring-name"
@@ -194,6 +196,7 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
           </Field>
           <Field label="Metoda płatności">
             <ClearableInput
+              maxLength={SUGGESTION_MAX_LENGTH}
               value={method}
               placeholder="np. Karta"
               data-e2e="expenses-management:recurring-method"

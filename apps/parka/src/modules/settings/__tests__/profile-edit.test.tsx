@@ -137,4 +137,14 @@ describe('profile edit', () => {
     expect(screen.queryByRole('link', { name: /Powiadomienia/ })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Kategorie' })).toBeNull();
   });
+
+  it('stops the name at 100 characters', async () => {
+    openProfile();
+    const name = await nameField();
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'a'.repeat(101));
+
+    expect(name).toHaveValue('a'.repeat(100));
+  });
 });

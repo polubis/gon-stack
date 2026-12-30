@@ -5,6 +5,7 @@ import {
   normalizeAnswer,
   type QuizItem,
 } from '@/shared/knowledge-blocks/quiz-parse';
+import { REEL_MAX_LENGTH } from '../configuration/constraints';
 
 /** Whether an answer (text, or picked option indexes) solves the item. */
 export const isCorrect = (
@@ -51,6 +52,8 @@ export const AnswerFields = ({
       {item.type === 'text' ? (
         <ClearableInput
           type="text"
+          // An accepted answer sits in the reel body, so it is never longer.
+          maxLength={REEL_MAX_LENGTH}
           value={text}
           disabled={disabled}
           aria-label={`Odpowiedź ${number}`}

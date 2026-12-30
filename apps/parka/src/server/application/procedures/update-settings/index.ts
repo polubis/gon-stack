@@ -1,9 +1,29 @@
 import { updateSettingsSchema } from '@schemas/settings';
+import { PROFILE_NAME_MAX_LENGTH } from '@/shared/auth/configuration/constraints';
 import type { SupabaseServer } from '@/shared/data-sources/supabase-server';
 
 import { withZodSchema } from '../../adapter/zod';
 import { privateProcedure } from '../../core/procedure';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { BadRequest } from '../../core/error-handling';
+
+/**
+ * A name stored before the limit existed comes back with every save of the
+ * settings, so only a changed name has to fit.
+ */
+const assertNameFits = async (db: SupabaseServer, name: string) => {
+  if (name.length <= PROFILE_NAME_MAX_LENGTH) return;
+  const { data, error } = await db
+    .from('profiles')
+    .select('name')
+    .maybeSingle();
+  if (error) throw fromSupabaseError(error);
+  if (data?.name !== name)
+    throw new BadRequest(
+      undefined,
+      `Name is longer than ${PROFILE_NAME_MAX_LENGTH} characters`,
+    );
+};
 
 const getOwnDeviceIds = async (db: SupabaseServer): Promise<string[]> => {
   const [expenses, tasks] = await Promise.all([
@@ -24,6 +44,7 @@ export const updateSettings = privateProcedure({
 })({
   handler: async (input, { db, user }) => {
     const uid = user.id;
+    await assertNameFits(db, input.profile.name);
     // Independent writes and the device ids read share one round trip. The
     // first failure in this order is raised, as when they ran one by one.
     const [profile, prefs, push, owned] = await Promise.all([

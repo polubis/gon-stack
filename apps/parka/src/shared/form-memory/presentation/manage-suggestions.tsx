@@ -20,6 +20,7 @@ import {
 } from '../domain/suggestions';
 import type { useSuggestions } from './use-suggestions';
 import { ModalFooter, MODAL_PADDING } from '@/shared/ui/modal-footer';
+import { SUGGESTION_MAX_LENGTH } from '../configuration/constraints';
 
 const COPY: Record<
   SuggestionField,
@@ -172,7 +173,7 @@ const ManageDialog = ({
                         <div className="min-w-0 flex-1">
                           <ClearableInput
                             value={draft}
-                            maxLength={100}
+                            maxLength={SUGGESTION_MAX_LENGTH}
                             aria-label={`Nowa nazwa: ${row.value}`}
                             aria-invalid={showError && error ? true : undefined}
                             data-e2e="form-memory:manage-edit-input"

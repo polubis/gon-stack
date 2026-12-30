@@ -11,6 +11,7 @@ const deviceUse = base.projects![0]!.use;
 const REAL_BACKEND_SPECS = [
   '**/__e2e__/backend.spec.ts',
   '**/__e2e__/accounts.spec.ts',
+  '**/__e2e__/dictation-field-limits.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-catalog-picking.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-viewer.spec.ts',
   '**/modules/knowledge/__e2e__/knowledge-diagrams.spec.ts',

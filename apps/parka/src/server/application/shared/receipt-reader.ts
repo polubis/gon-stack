@@ -1,6 +1,7 @@
 import OpenAI from 'openai';
 import { zodTextFormat } from 'openai/helpers/zod';
 import z from 'zod';
+import { PRODUCT_NAME_MAX_LENGTH } from '@/shared/expense-form/configuration/constraints';
 import { detectImageType } from '@/shared/image-processing/detect-image-type';
 import { InternalServer } from '../core/error-handling';
 
@@ -29,7 +30,7 @@ const modelOutput = z.object({
 const LIMITS = {
   merchant: 100,
   paymentMethod: 50,
-  itemName: 200,
+  itemName: PRODUCT_NAME_MAX_LENGTH,
   category: 50,
   items: 100,
   amount: 1_000_000,
