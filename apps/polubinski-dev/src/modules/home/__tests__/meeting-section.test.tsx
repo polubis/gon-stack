@@ -121,6 +121,14 @@ describe('Meeting plan picker', () => {
     ).toBeInTheDocument();
   });
 
+  it('tells the visitor that only calendar plans open the calendar', () => {
+    renderSection([]);
+
+    expect(
+      screen.getByText(/Dla pozostałych opcji przycisk prowadzi na LinkedIn/),
+    ).toBeInTheDocument();
+  });
+
   it('arranges a custom plan over LinkedIn', async () => {
     await pick('Własny Plan');
 
