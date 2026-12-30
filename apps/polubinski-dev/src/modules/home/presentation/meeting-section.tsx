@@ -120,7 +120,7 @@ const MeetingSection = () => {
         >
           Wybierz plan, który najbardziej odpowiada Twoim potrzebom. Po
           kliknięciu w przycisk{' '}
-          <strong className="font-500">Zarezerwuj spotkanie</strong>, zostaniesz
+          <strong className="font-500">Umów spotkanie</strong>, zostaniesz
           przekierowany do{' '}
           <strong className="font-500">kalendarza Google</strong>, gdzie możesz
           wybrać datę i czas spotkania.
