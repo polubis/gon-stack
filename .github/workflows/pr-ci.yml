@@ -136,6 +136,11 @@ jobs:
         working-directory: apps/parka
         run: pnpm exec supabase start -x studio,postgres-meta,logflare,vector,edge-runtime
 
+      # pgTAP, includes RLS. Before E2E: fresh database, fails fast.
+      - name: DB tests - parka
+        working-directory: apps/parka
+        run: pnpm exec supabase test db
+
       - name: E2E - parka (stubbed and real backend)
         run: pnpm ci:e2e --filter=parka --ui=stream
 
