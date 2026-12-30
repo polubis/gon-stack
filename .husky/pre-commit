@@ -1,3 +1,2 @@
 pnpm ci:format
-pnpm audit:check
 pnpm ci:affected
