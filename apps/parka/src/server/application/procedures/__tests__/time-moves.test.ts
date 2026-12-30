@@ -1,91 +1,87 @@
 // @vitest-environment node
-import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { call, db, ME, OTHER, type Row } from './fake-db';
 
-type Result = { data: unknown; error: { code: string } | null };
-
-const ME = 'u-1';
-
-let result: Result = { data: [], error: null };
-let calls: [string, ...unknown[]][] = [];
-
-const query = () => {
-  const chain: Record<string, unknown> = {};
-  for (const name of ['select', 'eq', 'not', 'gte', 'lt', 'order', 'limit']) {
-    chain[name] = (...args: unknown[]) => {
-      calls.push([name, ...args]);
-      return chain;
-    };
-  }
-  chain.then = (resolve: (value: Result) => unknown) =>
-    Promise.resolve(result).then(resolve);
-  return chain;
-};
-
-vi.mock('@/shared/data-sources/supabase-server', () => ({
-  supabaseServer: () => ({
-    auth: {
-      getUser: async () => ({
-        data: { user: { id: ME, email: 'anna@parka.test', user_metadata: {} } },
-        error: null,
-      }),
-    },
-    from: query,
-  }),
-}));
+vi.mock('@/shared/data-sources/supabase-server', async () => {
+  const { supabaseServerMock } = await import('./fake-db');
+  return supabaseServerMock;
+});
 
 const { listTimeMoves } = await import('../list-time-moves');
 
-const context = {
-  request: new Request('http://localhost/api/'),
-  cookies: {},
-} as unknown as APIContext;
-
-const run = (input: unknown) =>
-  (
-    listTimeMoves as unknown as (
-      read: () => Promise<unknown>,
-      context: APIContext,
-    ) => Promise<unknown>
-  )(async () => input, context);
-
-beforeEach(() => {
-  result = { data: [], error: null };
-  calls = [];
+const move = (task_id: string, over: Row = {}): Row => ({
+  task_id,
+  user_id: ME,
+  kind: 'updated',
+  field: 'day',
+  old_value: '2026-10-19',
+  new_value: '2026-10-21',
+  created_at: '2026-10-20T08:00:00.000Z',
+  ...over,
 });
 
+type Moves = { code: number; data: { items: { taskId: string }[] } };
+
+const moves = (from = '2026-10-19', to = '2026-10-25') =>
+  call<Moves>(listTimeMoves, { from, to });
+
+beforeEach(() => db.reset());
+
 describe('list time moves', () => {
-  it('lists own day changes of tasks as task and instant', async () => {
-    result = {
-      data: [{ task_id: 't-1', created_at: '2026-10-20T08:00:00.000Z' }],
-      error: null,
-    };
+  it('lists day changes as task and instant, newest first', async () => {
+    db.seed(
+      'time_task_history',
+      move('t-1'),
+      move('t-2', { created_at: '2026-10-22T08:00:00.000Z' }),
+    );
 
-    const response = await run({ from: '2026-10-19', to: '2026-10-25' });
-
-    expect(response).toEqual({
+    expect(await moves()).toEqual({
       code: 200,
-      data: { items: [{ taskId: 't-1', at: '2026-10-20T08:00:00.000Z' }] },
+      data: {
+        items: [
+          { taskId: 't-2', at: '2026-10-22T08:00:00.000Z' },
+          { taskId: 't-1', at: '2026-10-20T08:00:00.000Z' },
+        ],
+      },
     });
-    expect(calls).toContainEqual(['eq', 'user_id', ME]);
-    expect(calls).toContainEqual(['eq', 'field', 'day']);
   });
 
-  it('answers a failed read with an error code', async () => {
-    result = { data: null, error: { code: '42501' } };
+  it.each([
+    ['planning a backlog task', { old_value: null }],
+    ['sending a task to the backlog', { new_value: null }],
+    ['a change of another field', { field: 'title' }],
+    ['the creation of a task', { kind: 'created' }],
+    ['a move by someone else', { user_id: OTHER }],
+  ])('does not count %s as a move', async (_label, over: Row) => {
+    db.seed('time_task_history', move('t-1', over));
 
-    const response = (await run({ from: '2026-10-19', to: '2026-10-25' })) as {
-      code: number;
-    };
+    expect((await moves()).data.items).toEqual([]);
+  });
 
-    expect(response.code).not.toBe(200);
+  it('keeps a day of slack around the range and nothing further', async () => {
+    db.seed(
+      'time_task_history',
+      move('before', { created_at: '2026-10-17T23:59:59.000Z' }),
+      move('eve', { created_at: '2026-10-18T00:00:00.000Z' }),
+      move('after', { created_at: '2026-10-26T23:59:59.000Z' }),
+      move('later', { created_at: '2026-10-27T00:00:00.000Z' }),
+    );
+
+    expect((await moves()).data.items.map((m) => m.taskId)).toEqual([
+      'after',
+      'eve',
+    ]);
+  });
+
+  it('answers a failed read with an error', async () => {
+    db.fail('time_task_history', '42501');
+
+    expect(await moves()).toMatchObject({ code: 500 });
   });
 
   it('refuses a range that ends before it starts', async () => {
-    const response = (await run({ from: '2026-10-25', to: '2026-10-19' })) as {
-      code: number;
-    };
-
-    expect(response.code).toBe(400);
+    expect(await moves('2026-10-25', '2026-10-19')).toMatchObject({
+      code: 400,
+    });
   });
 });

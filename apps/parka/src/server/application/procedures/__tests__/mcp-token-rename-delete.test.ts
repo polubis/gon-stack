@@ -1,87 +1,100 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeDb, ME, ok, ROW, run, TOKEN_ID } from './mcp-token-db';
+import { call, db, ME, OTHER, type Row } from './fake-db';
 
 vi.mock('@/shared/data-sources/supabase-server', async () => {
-  const { supabaseServerMock } = await import('./mcp-token-db');
+  const { supabaseServerMock } = await import('./fake-db');
   return supabaseServerMock;
 });
 
 const { renameMcpToken } = await import('../rename-mcp-token');
 const { deleteMcpToken } = await import('../delete-mcp-token');
 
-beforeEach(() => fakeDb.reset());
+const ID = '0b9a4a52-1111-4111-8111-111111111111';
+
+const token = (over: Row = {}): Row => ({
+  id: ID,
+  user_id: ME,
+  name: 'Claude Desktop',
+  token_hash: 'old-hash',
+  token_hint: 'Zq8x',
+  token_tail: 'Yb6k',
+  ttl_days: 30,
+  expires_at: '2099-01-01T00:00:00.000Z',
+  revoked_at: null,
+  rotated_at: null,
+  last_used_at: null,
+  created_at: '2026-10-24T10:00:00.000Z',
+  ...over,
+});
+
+const stored = () => db.rows('mcp_tokens')[0]!;
+
+const rename = (name: string) => call(renameMcpToken, { id: ID, name });
+
+beforeEach(() => db.reset());
 
 describe('rename mcp token', () => {
-  it('changes only the label of an own token', async () => {
-    fakeDb.results.update = ok({ ...ROW, name: 'Cursor' });
+  it('changes only the label', async () => {
+    db.seed('mcp_tokens', token());
 
-    const response = await run(renameMcpToken, {
-      id: TOKEN_ID,
-      name: ' Cursor ',
-    });
+    const response = await rename(' Cursor ');
 
-    const update = fakeDb.on('update')[0]!;
-    expect(update.payload).toEqual({ name: 'Cursor' });
-    expect(update.eq).toEqual([
-      ['id', TOKEN_ID],
-      ['user_id', ME],
-    ]);
     expect(response).toMatchObject({ code: 200, data: { name: 'Cursor' } });
+    expect(stored()).toEqual(token({ name: 'Cursor' }));
   });
 
   it('answers not found for a token of someone else', async () => {
-    fakeDb.results.update = ok(null);
+    db.seed('mcp_tokens', token({ user_id: OTHER }));
 
-    expect(
-      await run(renameMcpToken, { id: TOKEN_ID, name: 'Cursor' }),
-    ).toMatchObject({ code: 404 });
+    expect(await rename('Cursor')).toMatchObject({ code: 404 });
+    expect(stored().name).toBe('Claude Desktop');
   });
 
   it.each([
     ['blank', ' '],
     ['too long', 'x'.repeat(61)],
-  ])('refuses a %s name before touching data', async (_label, name) => {
-    expect(await run(renameMcpToken, { id: TOKEN_ID, name })).toMatchObject({
-      code: 400,
-    });
-    expect(fakeDb.calls).toHaveLength(0);
+  ])('refuses a %s name', async (_label, name) => {
+    db.seed('mcp_tokens', token());
+
+    expect(await rename(name)).toMatchObject({ code: 400 });
+    expect(stored().name).toBe('Claude Desktop');
   });
 });
 
 describe('delete mcp token', () => {
-  it('deletes an own token', async () => {
-    fakeDb.results.delete = ok([{ id: TOKEN_ID }]);
+  it('removes an own token', async () => {
+    db.seed('mcp_tokens', token());
 
-    const response = await run(deleteMcpToken, { id: TOKEN_ID });
-
-    expect(response).toEqual({ code: 200, ok: true });
-    expect(fakeDb.on('delete')[0]!.eq).toEqual([
-      ['id', TOKEN_ID],
-      ['user_id', ME],
-    ]);
+    expect(await call(deleteMcpToken, { id: ID })).toEqual({
+      code: 200,
+      ok: true,
+    });
+    expect(db.rows('mcp_tokens')).toEqual([]);
   });
 
-  it('answers not found when no token was deleted', async () => {
-    fakeDb.results.delete = ok([]);
+  it('answers not found and keeps a token of someone else', async () => {
+    db.seed('mcp_tokens', token({ user_id: OTHER }));
 
-    expect(await run(deleteMcpToken, { id: TOKEN_ID })).toMatchObject({
+    expect(await call(deleteMcpToken, { id: ID })).toMatchObject({
       code: 404,
     });
+    expect(db.rows('mcp_tokens')).toHaveLength(1);
   });
 
   it('refuses an id that is not a uuid', async () => {
-    expect(await run(deleteMcpToken, { id: 'nope' })).toMatchObject({
+    expect(await call(deleteMcpToken, { id: 'nope' })).toMatchObject({
       code: 400,
     });
-    expect(fakeDb.calls).toHaveLength(0);
   });
 
   it('refuses a signed-out visitor', async () => {
-    fakeDb.signedIn = false;
+    db.seed('mcp_tokens', token());
+    db.signedIn = false;
 
-    expect(await run(deleteMcpToken, { id: TOKEN_ID })).toMatchObject({
+    expect(await call(deleteMcpToken, { id: ID })).toMatchObject({
       code: 401,
     });
+    expect(db.rows('mcp_tokens')).toHaveLength(1);
   });
 });
