@@ -60,7 +60,8 @@ select throws_ok(
   'anonymous cannot read the table');
 reset role;
 select is(
-  (select count(*)::int from public.knowledge_share_ratings), 1,
+  (select count(*)::int from public.knowledge_share_ratings
+   where reel_owner = '00000000-0000-0000-0000-0000000000a1'), 1,
   'one row per device and reel');
 
 -- Signing in on the same device takes the anonymous rating over.
@@ -77,7 +78,8 @@ select is(
   'ok', 'another device of the same account changes the same rating');
 reset role;
 select is(
-  (select array_agg(category || ':' || coalesce(user_id::text, 'anon')) from public.knowledge_share_ratings),
+  (select array_agg(category || ':' || coalesce(user_id::text, 'anon')) from public.knowledge_share_ratings
+   where reel_owner = '00000000-0000-0000-0000-0000000000a1'),
   array['ugly:00000000-0000-0000-0000-0000000000b2'], 'still one row, now of the account');
 
 -- Signing out does not give a second vote.

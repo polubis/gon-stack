@@ -279,7 +279,9 @@ select is(
   (select count(*)::int from public.knowledge_share_items i join public.knowledge_shares s on s.id = i.share_id where s.slug = 'one-reel'),
   0, 'deleting the topic removes its reel items');
 delete from auth.users where id = '00000000-0000-0000-0000-0000000000a1';
-select is((select count(*)::int from public.knowledge_shares), 0, 'deleting the owner removes the links');
+select is(
+  (select count(*)::int from public.knowledge_shares where user_id = '00000000-0000-0000-0000-0000000000a1'),
+  0, 'deleting the owner removes the links');
 
 select * from finish();
 rollback;
