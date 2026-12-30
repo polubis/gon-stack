@@ -18,6 +18,7 @@ import {
   type Suggestion,
   type SuggestionField,
 } from '../domain/suggestions';
+import { SUGGESTION_MAX_LENGTH } from '../configuration/constraints';
 
 type Props = Omit<
   ComponentProps<typeof ClearableInput>,
@@ -150,6 +151,7 @@ export const Typeahead = ({
     <div ref={wrapRef} className="relative" onBlur={focusOut}>
       <ClearableInput
         {...props}
+        maxLength={SUGGESTION_MAX_LENGTH}
         value={value}
         disabled={disabled}
         readOnly={readOnly}
@@ -245,6 +247,7 @@ export const Typeahead = ({
               aria-label={`Szukaj: ${label}`}
               placeholder="Szukaj"
               autoComplete="off"
+              maxLength={SUGGESTION_MAX_LENGTH}
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
             />

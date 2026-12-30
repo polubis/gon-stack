@@ -1,11 +1,13 @@
 import z from 'zod';
+import { SUGGESTION_MAX_LENGTH } from '../../form-memory/configuration/constraints';
 import { conflictOut, errorOut, notFoundOut } from './general';
 
 export const SUGGESTION_FIELDS = ['merchant', 'paymentMethod'] as const;
 
 const suggestionField = () => z.enum(SUGGESTION_FIELDS);
 
-const suggestionValue = () => z.string().trim().min(1).max(100);
+const suggestionValue = () =>
+  z.string().trim().min(1).max(SUGGESTION_MAX_LENGTH);
 
 const suggestion = () =>
   z.object({

@@ -40,6 +40,9 @@ export const TASK_TITLE_MAX_LENGTH = 160;
 
 export const TASK_DESCRIPTION_MAX_LENGTH = 7500;
 
+/** Search phrases, as in the finance and knowledge searches. */
+export const QUERY_MAX_LENGTH = 100;
+
 /** Colour presets of a category (same palette as the finance categories). */
 export const CATEGORY_COLORS = [
   '#0f7a4f',

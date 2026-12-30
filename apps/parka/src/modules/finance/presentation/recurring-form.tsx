@@ -15,6 +15,7 @@ import type {
 import { useContext } from './context';
 import { DialogActions } from './detail-dialog';
 import { intervalLabel } from './selectors';
+import { SUGGESTION_MAX_LENGTH } from '@/shared/form-memory/configuration/constraints';
 
 const INTERVALS: RecurringInterval[] = ['weekly', 'monthly', 'yearly'];
 
@@ -91,6 +92,7 @@ export const RecurringForm = ({
       <Field label="Nazwa" required>
         <ClearableInput
           required
+          maxLength={SUGGESTION_MAX_LENGTH}
           value={name}
           placeholder="np. Netflix"
           data-e2e="finance:recurring-form-name"
@@ -170,6 +172,7 @@ export const RecurringForm = ({
       </Field>
       <Field label="Metoda płatności">
         <ClearableInput
+          maxLength={SUGGESTION_MAX_LENGTH}
           value={method}
           placeholder="np. Karta"
           data-e2e="finance:recurring-form-method"

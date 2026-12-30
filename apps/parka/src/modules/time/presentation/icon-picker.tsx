@@ -10,6 +10,7 @@ import { EmptyState } from '@/shared/ui/empty-state';
 import { SelectPopover } from '@/shared/ui/select-popover';
 import { ICON_CATALOG, ICON_GROUPS } from '../configuration/icon-catalog';
 import type { IconGroup } from '../configuration/icon-catalog';
+import { QUERY_MAX_LENGTH } from '../configuration/constraints';
 
 type Props = {
   value: CategoryIconId;
@@ -54,6 +55,7 @@ const Panel = ({ value, color, onChange, close }: PanelProps) => {
           />
         }
         type="search"
+        maxLength={QUERY_MAX_LENGTH}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Szukaj, np. kawa"

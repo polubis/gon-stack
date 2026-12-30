@@ -27,6 +27,7 @@ import { priorityLevel } from '../domain/priority';
 import { stepName, workflow } from '../domain/status';
 
 import { SortDirectionRadios } from '@/shared/ui/sort-direction';
+import { QUERY_MAX_LENGTH } from '../configuration/constraints';
 
 const CHIP =
   'pressable inline-flex min-h-9 items-center rounded-full border px-3.5 py-1.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-brand';
@@ -237,6 +238,7 @@ export const FiltersDrawer = ({
               data-e2e="time:filter-query"
               aria-label="Szukaj w zadaniach"
               placeholder="Szukaj w nazwie i opisie"
+              maxLength={QUERY_MAX_LENGTH}
               value={filters.query}
               onChange={(e) =>
                 setFilters({ ...filters, query: e.target.value })
