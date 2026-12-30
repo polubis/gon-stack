@@ -1,8 +1,11 @@
 import cloudflare from '@astrojs/cloudflare';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
+import { devPort } from '@repo/ports/worktree';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { basename } from 'node:path';
+import process from 'node:process';
 
 export type CreateAstroConfigOptions = {
   /** Canonical site URL used by sitemap and absolute URL generation. */
@@ -14,9 +17,14 @@ export type CreateAstroConfigOptions = {
 export const createAstroConfig = ({
   site,
   sitemap: sitemapOptions,
-}: CreateAstroConfigOptions) =>
-  defineConfig({
+}: CreateAstroConfigOptions) => {
+  // Astro runs from the app folder, named after the app.
+  const port = devPort(basename(process.cwd()), process.cwd());
+
+  return defineConfig({
     site,
+    // Linked git worktree only; `--port` still wins.
+    ...(port && { server: { port } }),
     trailingSlash: 'always',
 
     output: 'server',
@@ -66,3 +74,4 @@ export const createAstroConfig = ({
       },
     },
   });
+};

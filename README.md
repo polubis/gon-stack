@@ -102,6 +102,27 @@ Claude Code worktrees start from the current branch commit (`worktree.baseRef: "
 </details>
 
 <details>
+<summary><b>Dev and e2e ports per worktree</b></summary>
+
+<br>
+
+The main checkout keeps the usual ports: e2e `4321`-`4327`, dev `4321` (next free one if taken).
+
+A linked git worktree (its `.git` is a file) gets its own block, picked from a hash of its path, so e2e runs in several worktrees at once:
+
+| Server | Port                           |
+| ------ | ------------------------------ |
+| dev    | `10000 + slot * 20 + app`      |
+| e2e    | `10000 + slot * 20 + 10 + app` |
+
+`slot` is `0`-`499`. `app` is `1`-`7`: for e2e the main port minus `4320`, for dev the `@repo/ports` app index plus one. `astro dev` prints its URL; for e2e, `DEBUG=pw:webserver` shows it.
+
+- A worktree never reuses a running e2e server: a busy port fails the run instead of testing another build. Two worktrees on the same slot (rare): rename one folder.
+- The local Supabase stays shared by all worktrees. Auth redirects work on any `localhost` port; `AUTH_CALLBACK_URL` (OAuth in `romantic-app`, `talent-orbit`) still points at `4321`.
+
+</details>
+
+<details>
 <summary><b>Apps with Supabase (Docker needed)</b></summary>
 
 <br>

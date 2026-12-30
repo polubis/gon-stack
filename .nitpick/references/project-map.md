@@ -1,6 +1,6 @@
 ## Project map
 
-pnpm+turbo monorepo. `apps/*`, `packages/*`. Root: `pnpm dev|build|lint|check-types|test|test:e2e`, `pnpm --filter <app>`. Astro apps: React, Tailwind, Cloudflare adapter (`@repo/astro-config`, `prerender: true` = static). Dev `localhost:4321`. E2E: Playwright (`@repo/vibe-test`) on built `dist`, build first.
+pnpm+turbo monorepo. `apps/*`, `packages/*`. Root: `pnpm dev|build|lint|check-types|test|test:e2e`, `pnpm --filter <app>`. Astro apps: React, Tailwind, Cloudflare adapter (`@repo/astro-config`, `prerender: true` = static). Dev `localhost:4321`. E2E: Playwright (`@repo/vibe-test`) on built `dist`, build first. Ports below = main checkout; linked git worktree gets own (README).
 
 ### Apps
 
