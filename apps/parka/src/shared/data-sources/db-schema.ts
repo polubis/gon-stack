@@ -1564,6 +1564,10 @@ export type Database = {
         Args: { p_password: string; p_reel: string; p_slug: string };
         Returns: Json;
       };
+      knowledge_demo_create: {
+        Args: { p_course: Json };
+        Returns: Json;
+      };
       knowledge_exam_attempts: {
         Args: {
           p_exam: number;
