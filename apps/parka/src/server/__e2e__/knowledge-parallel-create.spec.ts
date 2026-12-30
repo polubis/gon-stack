@@ -5,8 +5,9 @@ import { registerAndConfirm } from '@/__e2e__/mailbox';
 import { API_ROUTER } from '@/shared/router/routes';
 
 /**
- * Agents write courses in parallel: every call must succeed, topics of one
- * catalog must take distinct positions and a new tag must be stored once.
+ * Agents write courses in parallel: every call must succeed, topics, reels,
+ * categories and catalogs must take distinct positions and a new tag must be
+ * stored once.
  * Against the real Supabase backend, where the race lives.
  */
 
@@ -17,10 +18,16 @@ const EMAIL = `e2e-knowledge-parallel-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
 const TOPICS = 12;
 const ROUNDS = 8;
+const PARALLEL = 12;
 
 const secrets = new WeakMap<Page, string>();
 
 const range = (length: number) => Array.from({ length }, (_, i) => i);
+
+type Positioned = { position: number };
+
+const positions = (items: Positioned[]) =>
+  items.map((item) => item.position).sort((a, b) => a - b);
 
 type ToolResult = { isError?: boolean; content: { text: string }[] };
 
@@ -79,6 +86,45 @@ const commands = {
     );
   },
 
+  'reels created at once take distinct positions': async ({ page }) => {
+    const catalogId = await createCatalog(page, 'Rolki');
+    const topic = await call<{ id: string }>(page, 'create_knowledge_topic', {
+      catalogId,
+      title: 'Temat',
+    });
+    await Promise.all(
+      range(PARALLEL).map((n) =>
+        call(page, 'create_knowledge_reel', {
+          topicId: topic.id,
+          body: `rolka ${n}`,
+        }),
+      ),
+    );
+    const { reels } = await call<{ reels: Positioned[] }>(
+      page,
+      'get_knowledge_topic',
+      { id: topic.id },
+    );
+    expect(positions(reels)).toEqual(range(PARALLEL));
+  },
+
+  'categories and catalogs created at once take distinct positions': async ({
+    page,
+  }) => {
+    for (const kind of ['category', 'catalog'] as const) {
+      const list = `list_knowledge_${kind === 'category' ? 'categories' : 'catalogs'}`;
+      const before = await call<{ items: Positioned[] }>(page, list, {});
+      await Promise.all(
+        range(PARALLEL).map((n) =>
+          call(page, `create_knowledge_${kind}`, { name: `Naraz ${n}` }),
+        ),
+      );
+      const after = await call<{ items: Positioned[] }>(page, list, {});
+      expect(after.items.length).toBe(before.items.length + PARALLEL);
+      expect(positions(after.items), kind).toEqual(range(after.items.length));
+    }
+  },
+
   'lessons sharing new tags in two catalogs at once all succeed': async ({
     page,
   }) => {
@@ -115,6 +161,8 @@ test('parallel mcp creates keep positions and tags unique', async ({ e2e }) => {
   await interpreter(commands, e2e)(
     ['i register and issue an mcp token'],
     ['topics and lessons created at once take distinct positions'],
+    ['reels created at once take distinct positions'],
+    ['categories and catalogs created at once take distinct positions'],
     ['lessons sharing new tags in two catalogs at once all succeed'],
   );
 });
