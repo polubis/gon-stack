@@ -86,6 +86,32 @@ describe('time loading', () => {
     expect(screen.getByRole('button', { name: 'Dodaj zadanie' })).toBeVisible();
   });
 
+  it('shows no loading bar on the first load', async () => {
+    backend.state.delayMs = 50;
+    renderTime();
+    await waitFor(() => expect(backend.reads()).toHaveLength(1));
+
+    expect(screen.queryByText('Ładowanie danych')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Brak zadań' })).toBeNull();
+    expect(
+      await screen.findByRole('heading', { name: 'Brak zadań' }),
+    ).toBeVisible();
+  });
+
+  it('shows the loading bar while reading past the year', async () => {
+    const user = userEvent.setup();
+    renderTime('day', '2026-12-31');
+    await screen.findByRole('heading', { name: 'Brak zadań' });
+    backend.state.delayMs = 50;
+
+    await user.click(screen.getByRole('button', { name: 'Następny okres' }));
+
+    expect(await screen.findByText('Ładowanie danych')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('Ładowanie danych')).toBeNull(),
+    );
+  });
+
   it('explains why loading failed', async () => {
     backend.state.failReads = true;
 

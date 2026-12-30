@@ -149,7 +149,8 @@ const Screen = ({ kind, children }: Props) => {
       {...staticProps}
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
-      <LoadingBanner active={isLoading} />
+      {/* Reload over shown data only; on the first load the skeleton says it. */}
+      <LoadingBanner active={isLoading && loaded} />
       <div className="px-gutter-inset">
         <ScreenHeader
           title="Czas"
