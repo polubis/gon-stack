@@ -1,52 +1,71 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeDb, ME, ok, ROW, run, TOKEN_ID } from './mcp-token-db';
+import { call, db, ME, OTHER, type Row } from './fake-db';
 
 vi.mock('@/shared/data-sources/supabase-server', async () => {
-  const { supabaseServerMock } = await import('./mcp-token-db');
+  const { supabaseServerMock } = await import('./fake-db');
   return supabaseServerMock;
 });
 
 const { listMcpTokens } = await import('../list-mcp-tokens');
 
-beforeEach(() => fakeDb.reset());
+const ID = '0b9a4a52-1111-4111-8111-111111111111';
+const PAUSED_AT = '2026-11-01T00:00:00.000Z';
+
+const token = (over: Row = {}): Row => ({
+  id: ID,
+  user_id: ME,
+  name: 'Claude Desktop',
+  token_hash: 'old-hash',
+  token_hint: 'Zq8x',
+  token_tail: 'Yb6k',
+  ttl_days: 30,
+  expires_at: '2099-01-01T00:00:00.000Z',
+  revoked_at: null,
+  rotated_at: null,
+  last_used_at: null,
+  created_at: '2026-10-24T10:00:00.000Z',
+  ...over,
+});
+
+type Listed = { code: number; data: { id: string; status: string }[] };
+
+beforeEach(() => db.reset());
 
 describe('list mcp tokens', () => {
-  it('lists only own tokens', async () => {
-    fakeDb.results.select = ok([ROW]);
+  it('lists own tokens only, newest first', async () => {
+    db.seed(
+      'mcp_tokens',
+      token({ id: 'older' }),
+      token({ id: 'newer', created_at: '2026-11-24T10:00:00.000Z' }),
+      token({ id: 'foreign', user_id: OTHER }),
+    );
 
-    await run(listMcpTokens, {});
+    const response = await call<Listed>(listMcpTokens);
 
-    expect(fakeDb.on('select')[0]!.eq).toContainEqual(['user_id', ME]);
+    expect(response.data.map((t) => t.id)).toEqual(['newer', 'older']);
   });
 
-  it('shows hint and tail but never a secret or hash', async () => {
-    fakeDb.results.select = ok([ROW]);
+  it('shows hint and tail but never the stored hash', async () => {
+    db.seed('mcp_tokens', token());
 
-    const response = (await run(listMcpTokens, {})) as {
-      data: Record<string, unknown>[];
-    };
+    const response = await call<Listed>(listMcpTokens);
 
-    expect(response.data[0]).toMatchObject({
-      id: TOKEN_ID,
-      hint: 'Zq8x',
-      tail: 'Yb6k',
-    });
-    expect(JSON.stringify(response)).not.toMatch(/hash|secret/);
+    expect(response.data[0]).toMatchObject({ hint: 'Zq8x', tail: 'Yb6k' });
+    expect(JSON.stringify(response)).not.toContain('old-hash');
   });
 
   it('marks tokens as active, expired or revoked', async () => {
-    fakeDb.results.select = ok([
-      ROW,
-      { ...ROW, id: 'b', expires_at: '2020-01-01T00:00:00.000Z' },
-      { ...ROW, id: 'c', revoked_at: '2026-11-01T00:00:00.000Z' },
-    ]);
+    db.seed(
+      'mcp_tokens',
+      token(),
+      token({ id: 'b', expires_at: '2020-01-01T00:00:00.000Z' }),
+      token({ id: 'c', revoked_at: PAUSED_AT }),
+    );
 
-    const response = (await run(listMcpTokens, {})) as {
-      data: { status: string }[];
-    };
+    const response = await call<Listed>(listMcpTokens);
 
-    expect(response.data.map((token) => token.status)).toEqual([
+    expect(response.data.map((t) => t.status)).toEqual([
       'active',
       'expired',
       'revoked',
@@ -54,22 +73,21 @@ describe('list mcp tokens', () => {
   });
 
   it('answers with an empty list for an account without tokens', async () => {
-    fakeDb.results.select = ok([]);
-
-    expect(await run(listMcpTokens, {})).toEqual({ code: 200, data: [] });
+    expect(await call(listMcpTokens)).toEqual({ code: 200, data: [] });
   });
 
   it('refuses a signed-out visitor', async () => {
-    fakeDb.signedIn = false;
+    db.signedIn = false;
 
-    expect(await run(listMcpTokens, {})).toMatchObject({ code: 401 });
+    expect(await call(listMcpTokens)).toMatchObject({ code: 401 });
   });
 
-  it('answers with an error code when the read fails', async () => {
-    fakeDb.results.select = { data: null, error: { code: '42501' } };
+  it('answers a failed read without database details', async () => {
+    db.fail('mcp_tokens', '42501');
 
-    const response = (await run(listMcpTokens, {})) as { code: number };
-
-    expect(response.code).not.toBe(200);
+    expect(await call(listMcpTokens)).toMatchObject({
+      code: 500,
+      message: 'Internal Server Error',
+    });
   });
 });

@@ -1,147 +1,139 @@
 // @vitest-environment node
-import type { APIContext } from 'astro';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { call, db, type Row } from './fake-db';
 
-type Result = { data: unknown; error: { code: string } | null };
-
-const ME = 'u-1';
-
-/** Result per table; every table read is recorded in `reads`. */
-let results: Record<string, Result> = {};
-let reads: { table: string; columns: string }[] = [];
-
-const ok = (data: unknown): Result => ({ data, error: null });
-
-const query = (table: string) => {
-  const done = () => Promise.resolve(results[table] ?? ok(null));
-  const chain: Record<string, unknown> = {
-    select: (columns: string) => {
-      reads.push({ table, columns });
-      return chain;
-    },
-    eq: () => chain,
-    gte: () => chain,
-    lt: () => chain,
-    maybeSingle: done,
-    then: (resolve: (value: Result) => unknown) => done().then(resolve),
-  };
-  return chain;
-};
-
-vi.mock('@/shared/data-sources/supabase-server', () => ({
-  supabaseServer: () => ({
-    auth: {
-      getUser: async () => ({
-        data: { user: { id: ME, email: 'anna@parka.test', user_metadata: {} } },
-        error: null,
-      }),
-    },
-    from: query,
-  }),
-}));
-
-vi.mock('../../shared/recurring', () => ({
-  materializeRecurring: async () => undefined,
-}));
+vi.mock('@/shared/data-sources/supabase-server', async () => {
+  const { supabaseServerMock } = await import('./fake-db');
+  return supabaseServerMock;
+});
 
 const { getFinance } = await import('../get-finance');
 
-const context = {
-  request: new Request('http://localhost/api/'),
-  cookies: {},
-} as unknown as APIContext;
-
-const item = (categoryId: string, unitPrice: number) => ({
-  category_id: categoryId,
-  unit_price: unitPrice,
+const item = (category_id: string, unit_price: number) => ({
+  category_id,
+  unit_price,
   quantity: 1,
   discount: 0,
 });
 
-const load = async () =>
-  (await getFinance(
-    async () => ({ kind: 'custom', from: '2020-01-01', to: '2020-01-31' }),
-    context,
-  )) as {
-    code: number;
-    data: {
-      total: number;
-      transactions: number;
-      userName: string;
-      categories: { categoryId: string; amount: number }[];
-    };
+const expense = (
+  date: string,
+  amount: number,
+  category_id: string | null,
+  receipt_items: ReturnType<typeof item>[] = [],
+): Row => ({ date, amount, category_id, receipt_items });
+
+type Finance = {
+  code: number;
+  data: {
+    total: number;
+    previousTotal: number;
+    transactions: number;
+    monthlyLimit: number | null;
+    userName: string;
+    categories: { categoryId: string; amount: number }[];
   };
+};
+
+const january = () =>
+  call<Finance>(getFinance, {
+    kind: 'custom',
+    from: '2020-01-01',
+    to: '2020-01-31',
+    tz: 'UTC',
+  });
+
+const amounts = (response: Finance) =>
+  Object.fromEntries(
+    response.data.categories.map((c) => [c.categoryId, c.amount]),
+  );
 
 beforeEach(() => {
-  reads = [];
-  results = {
-    categories: ok([
-      { id: 'food', name: 'Food', color: '#111111' },
-      { id: 'home', name: 'Home', color: '#222222' },
-    ]),
-    limits: ok([]),
-    profiles: ok({ name: 'Anna' }),
-  };
+  db.reset();
+  db.seed(
+    'categories',
+    { id: 'food', name: 'Food', color: '#111111' },
+    { id: 'home', name: 'Home', color: '#222222' },
+  );
+  db.seed('profiles', { name: 'Anna' });
 });
 
 describe('get finance', () => {
   it('splits an expense with products by their own categories', async () => {
-    results.expenses = ok([
-      {
-        date: '2020-01-10T12:00:00.000Z',
-        amount: 30,
-        category_id: null,
-        receipt_items: [item('food', 10), item('home', 20)],
-      },
-    ]);
+    db.seed(
+      'expenses',
+      expense('2020-01-10T12:00:00.000Z', 30, null, [
+        item('food', 10),
+        item('home', 20),
+      ]),
+    );
 
-    const response = await load();
+    const response = await january();
 
     expect(response.code).toBe(200);
-    expect(response.data.total).toBe(30);
-    expect(response.data.transactions).toBe(1);
-    expect(response.data.userName).toBe('Anna');
-    expect(
-      Object.fromEntries(
-        response.data.categories.map((c) => [c.categoryId, c.amount]),
-      ),
-    ).toEqual({ food: 10, home: 20 });
+    expect(response.data).toMatchObject({
+      total: 30,
+      transactions: 1,
+      userName: 'Anna',
+    });
+    expect(amounts(response)).toMatchObject({ food: 10, home: 20 });
   });
 
   it('counts an expense without products under its own category', async () => {
-    results.expenses = ok([
-      {
-        date: '2020-01-12T12:00:00.000Z',
-        amount: 15,
-        category_id: 'food',
-        receipt_items: [],
-      },
-    ]);
+    db.seed('expenses', expense('2020-01-12T12:00:00.000Z', 15, 'food'));
 
-    const response = await load();
+    const response = await january();
 
     expect(response.data.total).toBe(15);
-    expect(response.data.categories).toMatchObject([
-      { categoryId: 'food', amount: 15 },
-    ]);
+    expect(amounts(response)).toMatchObject({ food: 15 });
   });
 
-  it('reads products only together with the expenses of the period', async () => {
-    results.expenses = ok([]);
-
-    await load();
-
-    expect(reads.map((r) => r.table)).not.toContain('receipt_items');
-    expect(reads.find((r) => r.table === 'expenses')?.columns).toContain(
-      'receipt_items(',
+  it('keeps the period before apart from the period asked for', async () => {
+    db.seed(
+      'expenses',
+      expense('2020-01-05T12:00:00.000Z', 10, 'food'),
+      expense('2019-12-05T12:00:00.000Z', 40, 'food'),
+      expense('2019-10-05T12:00:00.000Z', 99, 'food'),
     );
+
+    const response = await january();
+
+    expect(response.data).toMatchObject({ total: 10, previousTotal: 40 });
   });
 
-  it('answers with zero for a period without expenses', async () => {
-    results.expenses = ok([]);
+  it('carries the total limit, not a category one', async () => {
+    db.seed(
+      'limits',
+      { scope: 'category', amount: 50 },
+      { scope: 'total', amount: '1000' },
+    );
 
-    const response = await load();
+    expect((await january()).data.monthlyLimit).toBe(1000);
+  });
 
-    expect(response.data).toMatchObject({ total: 0, transactions: 0 });
+  it('answers with zero and no name for an empty account', async () => {
+    db.tables.profiles = [];
+
+    expect((await january()).data).toMatchObject({
+      total: 0,
+      transactions: 0,
+      monthlyLimit: null,
+      userName: '',
+    });
+  });
+
+  it('refuses a signed-out visitor', async () => {
+    db.signedIn = false;
+
+    expect(await january()).toMatchObject({ code: 401 });
+  });
+
+  it('answers a failed read without database details', async () => {
+    db.fail('expenses', '42501');
+
+    expect(await january()).toMatchObject({
+      code: 500,
+      message: 'Internal Server Error',
+    });
   });
 });

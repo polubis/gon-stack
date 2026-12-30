@@ -34,6 +34,7 @@ const REAL_BACKEND_SPECS = [
   '**/server/__e2e__/knowledge-parallel-create.spec.ts',
   '**/server/__e2e__/token-clock-skew.spec.ts',
   '**/server/__e2e__/data-export-pdf.spec.ts',
+  '**/server/__e2e__/time-metadata.spec.ts',
 ];
 
 // One worker per core shares those cores with the preview server and Supabase,

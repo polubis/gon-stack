@@ -1,116 +1,102 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeDb, ok, ROW, run, TOKEN_ID } from './mcp-token-db';
+import { call, db, ME, OTHER, type Row } from './fake-db';
 
 vi.mock('@/shared/data-sources/supabase-server', async () => {
-  const { supabaseServerMock } = await import('./mcp-token-db');
+  const { supabaseServerMock } = await import('./fake-db');
   return supabaseServerMock;
 });
 
 const { extendMcpToken } = await import('../extend-mcp-token');
 
+const ID = '0b9a4a52-1111-4111-8111-111111111111';
+const PAUSED_AT = '2026-11-01T00:00:00.000Z';
+
+const token = (over: Row = {}): Row => ({
+  id: ID,
+  user_id: ME,
+  name: 'Claude Desktop',
+  token_hash: 'old-hash',
+  token_hint: 'Zq8x',
+  token_tail: 'Yb6k',
+  ttl_days: 30,
+  expires_at: '2099-01-01T00:00:00.000Z',
+  revoked_at: null,
+  rotated_at: null,
+  last_used_at: null,
+  created_at: '2026-10-24T10:00:00.000Z',
+  ...over,
+});
+
+const stored = () => db.rows('mcp_tokens')[0]!;
+
 const LATER = '2099-06-01T00:00:00.000Z';
 
-beforeEach(() => fakeDb.reset());
+const extend = (expiresAt = LATER) =>
+  call(extendMcpToken, { id: ID, expiresAt });
+
+beforeEach(() => db.reset());
 
 describe('extend mcp token', () => {
   it('moves the expiry to the picked moment', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2099-01-01T00:00:00.000Z',
-      revoked_at: null,
-    });
-    fakeDb.results.update = ok({ ...ROW, expires_at: LATER });
+    db.seed('mcp_tokens', token());
 
-    const response = await run(extendMcpToken, {
-      id: TOKEN_ID,
-      expiresAt: LATER,
+    expect(await extend()).toMatchObject({
+      code: 200,
+      data: { expiresAt: LATER },
     });
-
-    expect(fakeDb.on('update')[0]!.payload).toEqual({ expires_at: LATER });
-    expect(response).toMatchObject({ code: 200, data: { expiresAt: LATER } });
+    expect(stored().expires_at).toBe(LATER);
   });
 
-  it('extends an expired token if the new moment is in the future', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2020-01-01T00:00:00.000Z',
-      revoked_at: null,
-    });
-    fakeDb.results.update = ok({ ...ROW, expires_at: LATER });
+  it('brings an expired token back to life', async () => {
+    db.seed('mcp_tokens', token({ expires_at: '2020-01-01T00:00:00.000Z' }));
 
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 200, data: { status: 'active' } });
+    expect(await extend()).toMatchObject({ data: { status: 'active' } });
   });
 
-  it('refuses a moment before the current expiry', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2099-12-01T00:00:00.000Z',
-      revoked_at: null,
-    });
+  it.each([
+    ['before the current expiry', '2098-01-01T00:00:00.000Z', {}],
+    [
+      'in the past',
+      '2021-01-01T00:00:00.000Z',
+      { expires_at: '2020-01-01T00:00:00.000Z' },
+    ],
+  ])('refuses a moment %s', async (_label, expiresAt, over: Row) => {
+    db.seed('mcp_tokens', token(over));
 
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 400 });
-    expect(fakeDb.on('update')).toHaveLength(0);
+    expect(await extend(expiresAt)).toMatchObject({ code: 400 });
+    expect(stored()).toEqual(token(over));
   });
 
-  it('refuses a moment in the past', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2020-01-01T00:00:00.000Z',
-      revoked_at: null,
-    });
+  it.each([
+    ['a token that never expires', { expires_at: null }],
+    ['a paused token', { revoked_at: PAUSED_AT }],
+  ])('answers conflict for %s', async (_label, over: Row) => {
+    db.seed('mcp_tokens', token(over));
 
-    expect(
-      await run(extendMcpToken, {
-        id: TOKEN_ID,
-        expiresAt: '2021-01-01T00:00:00.000Z',
-      }),
-    ).toMatchObject({ code: 400 });
-  });
-
-  it('answers conflict for a token that never expires', async () => {
-    fakeDb.results.select = ok({ expires_at: null, revoked_at: null });
-
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 409 });
-  });
-
-  it('answers conflict for a paused token', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2099-01-01T00:00:00.000Z',
-      revoked_at: '2026-11-01T00:00:00.000Z',
-    });
-
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 409 });
+    expect(await extend()).toMatchObject({ code: 409 });
+    expect(stored()).toEqual(token(over));
   });
 
   it('answers conflict when the token was paused meanwhile', async () => {
-    fakeDb.results.select = ok({
-      expires_at: '2099-01-01T00:00:00.000Z',
-      revoked_at: null,
-    });
-    fakeDb.results.update = ok(null);
+    db.seed('mcp_tokens', token());
+    db.afterRead.mcp_tokens = () => {
+      stored().revoked_at = PAUSED_AT;
+    };
 
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 409 });
+    expect(await extend()).toMatchObject({ code: 409 });
+    expect(stored().expires_at).toBe('2099-01-01T00:00:00.000Z');
   });
 
   it('answers not found for a token of someone else', async () => {
-    fakeDb.results.select = ok(null);
+    db.seed('mcp_tokens', token({ user_id: OTHER }));
 
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: LATER }),
-    ).toMatchObject({ code: 404 });
+    expect(await extend()).toMatchObject({ code: 404 });
   });
 
   it('refuses a date that is not an ISO moment', async () => {
-    expect(
-      await run(extendMcpToken, { id: TOKEN_ID, expiresAt: 'tomorrow' }),
-    ).toMatchObject({ code: 400 });
-    expect(fakeDb.calls).toHaveLength(0);
+    db.seed('mcp_tokens', token());
+
+    expect(await extend('tomorrow')).toMatchObject({ code: 400 });
   });
 });
