@@ -27,6 +27,7 @@ export const LessonRow = ({
   number,
   isNew,
   description,
+  openPrefix,
   open,
   progressE2e,
   actions,
@@ -39,6 +40,8 @@ export const LessonRow = ({
   isNew: boolean;
   /** Line under the title, for readers who cannot open the lesson's form. */
   description?: string;
+  /** Read before the row's own text in the button's name; not shown. */
+  openPrefix?: string;
   /** The button that starts the lesson. */
   open: ComponentProps<'button'> & { 'data-e2e': OpenE2eId };
   progressE2e?: `share-preview:topic-progress:${string}`;
@@ -69,6 +72,7 @@ export const LessonRow = ({
         >
           {number}
         </span>
+        {openPrefix ? <span className="sr-only">{openPrefix}</span> : null}{' '}
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="flex items-start gap-2">
             <span className="min-w-0 flex-1 break-words text-sm font-medium">
@@ -80,7 +84,7 @@ export const LessonRow = ({
             <span className="truncate text-xs text-ink-soft">
               {description}
             </span>
-          ) : null}
+          ) : null}{' '}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
             <span
               data-e2e={progressE2e}

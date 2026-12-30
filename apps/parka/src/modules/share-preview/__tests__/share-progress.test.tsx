@@ -94,7 +94,7 @@ beforeEach(() => {
 
 const openLesson = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
-    await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
   );
   return screen.findByRole('dialog', { name: 'Joiny' });
 };
@@ -214,7 +214,7 @@ describe('finished reels in a shared link', () => {
     await waitFor(() => expect([...done]).toEqual([FIRST, SECOND]));
     await waitFor(() =>
       expect(
-        screen.getByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+        screen.getByRole('button', { name: /^Otwórz lekcję: Joiny / }),
       ).toHaveFocus(),
     );
 
@@ -294,12 +294,12 @@ describe('finished reels in a shared link', () => {
       // Leaving: still on screen for a moment, but no longer operable.
       expect(screen.queryByText('Joiny') === null).toBe(reduce);
       expect(
-        screen.queryByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+        screen.queryByRole('button', { name: /^Otwórz lekcję: Joiny / }),
       ).toBeNull();
       await waitFor(() => expect(screen.queryByText('Joiny')).toBeNull());
       await waitFor(() =>
         expect(
-          screen.getByRole('button', { name: 'Otwórz lekcję: Indeksy' }),
+          screen.getByRole('button', { name: /^Otwórz lekcję: Indeksy / }),
         ).toHaveFocus(),
       );
     },

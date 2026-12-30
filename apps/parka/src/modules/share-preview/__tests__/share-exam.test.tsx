@@ -104,7 +104,7 @@ beforeEach(() => {
 
 const takeExam = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
-    await screen.findByRole('button', { name: 'Otwórz lekcję: Lekcja' }),
+    await screen.findByRole('button', { name: /^Otwórz lekcję: Lekcja / }),
   );
   await user.click(await screen.findByText('1. 2+2?'));
   await user.click(

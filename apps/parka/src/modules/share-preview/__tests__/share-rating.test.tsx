@@ -136,7 +136,7 @@ const setup = () => userEvent.setup({ pointerEventsCheck: 0 });
 
 const openLesson = async (user: User) => {
   await user.click(
-    await screen.findByRole('button', { name: 'Otwórz lekcję: Joiny' }),
+    await screen.findByRole('button', { name: /^Otwórz lekcję: Joiny / }),
   );
   return screen.findByRole('dialog', { name: 'Joiny' });
 };

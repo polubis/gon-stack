@@ -73,19 +73,20 @@ export const Main = () => {
                 <button
                   type="button"
                   aria-haspopup="dialog"
-                  aria-label={`${fullDate(day)}: pokaż ${taskCount(marks.length)}`}
                   data-e2e={`time:month-open:${day}`}
                   onClick={() => openModal(periodModal(day, day))}
                   className="flex w-full min-w-0 flex-1 flex-col items-center gap-1 rounded-md text-left font-normal text-ink hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:items-stretch"
                 >
-                  <span
-                    className="flex flex-wrap items-center justify-center gap-1 md:hidden"
-                    aria-hidden="true"
-                  >
+                  {/* Named by the content, so the shown titles are in it (WCAG 2.5.3). */}
+                  <span className="sr-only">
+                    {`${fullDate(day)}: pokaż ${taskCount(marks.length)}`}
+                  </span>{' '}
+                  <span className="flex flex-wrap items-center justify-center gap-1 md:hidden">
                     {marks.slice(0, MAX_DOTS).map((task) => (
                       <span
                         key={task.id}
                         className="h-2 w-2 rounded-full"
+                        aria-hidden="true"
                         style={{ backgroundColor: colorOf(task.categoryId) }}
                       />
                     ))}
@@ -95,10 +96,7 @@ export const Main = () => {
                       </span>
                     ) : null}
                   </span>
-                  <span
-                    className="hidden min-w-0 flex-col gap-0.5 md:flex"
-                    aria-hidden="true"
-                  >
+                  <span className="hidden min-w-0 flex-col gap-0.5 md:flex">
                     {marks.slice(0, MAX_TITLES).map((task) => (
                       <span
                         key={task.id}
@@ -107,9 +105,10 @@ export const Main = () => {
                       >
                         <span
                           className="h-1.5 w-1.5 shrink-0 rounded-full"
+                          aria-hidden="true"
                           style={{ backgroundColor: colorOf(task.categoryId) }}
                         />
-                        <span className="truncate">{task.title}</span>
+                        <span className="truncate">{task.title}</span>{' '}
                       </span>
                     ))}
                     {marks.length > MAX_TITLES ? (

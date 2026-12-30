@@ -73,6 +73,17 @@ describe('period list', () => {
     expect(list.queryByText('Pranie')).not.toBeInTheDocument();
   });
 
+  it('names a day of the month view after the titles it shows', async () => {
+    seed();
+    renderTime('month', '2026-03-05');
+
+    expect(
+      await screen.findByRole('button', {
+        name: /^poniedziałek, 2 marca: pokaż/,
+      }),
+    ).toHaveAccessibleName('poniedziałek, 2 marca: pokaż 1 zadanie Raport');
+  });
+
   it('says on top that the filters narrow the list and resets them', async () => {
     const user = userEvent.setup();
     seed();
