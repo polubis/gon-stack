@@ -30,6 +30,7 @@ const REAL_BACKEND_SPECS = [
   '**/server/__e2e__/rest-endpoints.spec.ts',
   '**/server/__e2e__/recurring-scope.spec.ts',
   '**/server/__e2e__/recurring-parallel.spec.ts',
+  '**/server/__e2e__/knowledge-parallel-create.spec.ts',
   '**/server/__e2e__/token-clock-skew.spec.ts',
   '**/server/__e2e__/data-export-pdf.spec.ts',
 ];
