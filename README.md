@@ -81,9 +81,10 @@ pnpm --filter <app> dev           # one app
 | ----------------- | ---------------------------------- | ----------------------------- |
 | Run everything    | `pnpm dev`                         | One command, all apps         |
 | Unit tests        | `pnpm test`                        | Behavior, not internals       |
-| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, on pre-push     |
+| E2E tests         | `pnpm pw:install && pnpm test:e2e` | Built worker, all run in PR CI |
 | Lint + types      | `pnpm lint && pnpm check-types`    | Strict TypeScript             |
-| Full CI locally   | `pnpm ci:verify`                   | Format, lint, types, test, build (pre-commit) |
+| Commit hook       | `pnpm ci:affected`                 | Lint, types, test, build of what the commit touches |
+| Full CI locally   | `pnpm ci:verify && pnpm ci:e2e`    | Everything, as PR CI runs it  |
 | Rules in sync     | `pnpm nitpick:check`               | Docs match code               |
 | Format            | `pnpm format`                      | Prettier + Tailwind plugin    |
 
@@ -155,7 +156,7 @@ Shared packages stay available: use them, swap them or delete them.
 3. **Rich commits.** `type(scope): title`, blank line, `- ` change list. Scope is required, `!` marks a breaking change.
 4. **One decision per commit.** A new file in `decisions/YYYYMMDD-HHmmss-<ticket>-<slug>.md` records what changed and why.
 5. **Proof, not claims.** Cheapest sufficient evidence (test, screenshot, video) saved under `.evidences/<KEY>/`, never committed.
-6. **CI gate.** `ci:verify` runs format, lint, types, unit tests and build; Husky runs it before commit. E2E runs before push and only locally (needs Playwright browsers and local Supabase).
+6. **CI gate.** PR CI runs the audit, `ci:verify` (format, lint, types, unit tests, build) and every e2e suite, parka on a local Supabase. Husky formats staged files, audits and checks only the workspaces a commit touches. It is not a full check, and no hook runs on push.
 
 ---
 

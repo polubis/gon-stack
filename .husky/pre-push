@@ -1,1 +1,0 @@
-pnpm ci:e2e --ui=stream
