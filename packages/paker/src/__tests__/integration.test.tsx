@@ -97,24 +97,34 @@ const Users = ({ app }: { app: ReturnType<typeof createApp> }) => {
   );
 };
 
+const running: (() => void)[] = [];
+const start = (app: { register(): () => void }) => {
+  running.push(app.register());
+};
+
+afterEach(() => {
+  running.splice(0).forEach((stop) => stop());
+});
+
 describe('paker full flow', () => {
   it('user fetches users and sees them listed', async () => {
     const app = createApp(async () => USERS);
-    const unregister = app.register();
+    start(app);
     render(<Users app={app} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Fetch users' }));
 
-    expect(await screen.findByText('Linus')).toBeInTheDocument();
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('list', { name: 'Users' })).toHaveTextContent(
+      'AdaLinus',
+    );
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    unregister();
   });
 
   it('user sees loading while users are on the way', async () => {
     const { promise, resolve } = deferred();
     const app = createApp(() => promise);
-    const unregister = app.register();
+    start(app);
     render(<Users app={app} />);
 
     await userEvent.click(screen.getByRole('button', { name: 'Fetch users' }));
@@ -122,14 +132,13 @@ describe('paker full flow', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading');
     await act(async () => resolve(USERS));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    unregister();
   });
 
   it('second fetch while loading is skipped', async () => {
     const { promise, resolve } = deferred();
     const api = vi.fn(() => promise);
     const app = createApp(api);
-    const unregister = app.register();
+    start(app);
     render(<Users app={app} />);
     const button = screen.getByRole('button', { name: 'Fetch users' });
 
@@ -138,39 +147,35 @@ describe('paker full flow', () => {
     await act(async () => resolve(USERS));
 
     expect(api).toHaveBeenCalledOnce();
-    unregister();
   });
 
   it('forwarded event updates counter through an action', async () => {
     const app = createApp(async () => USERS);
-    const unregister = app.register();
+    start(app);
 
     app.emit('FETCH');
     await vi.waitFor(() => expect(app.count$.get()).toBe(2));
 
     expect(app.get()).toEqual({ users: USERS, count: 2, loading: false });
-    unregister();
   });
 
   it('async action applies its patch', async () => {
     const app = createApp(async () => USERS);
-    const unregister = app.register();
+    start(app);
 
     app.emit('FETCH_LATER');
 
     await vi.waitFor(() => expect(app.users$.get()).toEqual(USERS));
     expect(app.count$.get()).toBe(0);
-    unregister();
   });
 
   it('handler can emit another event', async () => {
     const app = createApp(async () => USERS);
-    const unregister = app.register();
+    start(app);
 
     app.emit('RETRY');
 
     await vi.waitFor(() => expect(app.users$.get()).toEqual(USERS));
-    unregister();
   });
 
   it('events are ignored after unregister', () => {
@@ -181,6 +186,19 @@ describe('paker full flow', () => {
     app.emit('FETCH');
 
     expect(api).not.toHaveBeenCalled();
+  });
+
+  it('user can fetch again after registering anew', async () => {
+    const api = vi.fn(async () => USERS);
+    const app = createApp(api);
+    app.register()();
+    start(app);
+    render(<Users app={app} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fetch users' }));
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    expect(api).toHaveBeenCalledOnce();
   });
 
   it('atomic key hook ignores changes of other keys', () => {
@@ -243,25 +261,23 @@ describe('value with actions and rxjs', () => {
     const counter = createCounter();
     const listener = vi.fn();
     counter.subscribe(listener);
-    const unregister = counter.register();
+    start(counter);
 
     counter.emit('ADD', 5);
 
     expect(counter.get()).toBe(15);
     expect(listener).toHaveBeenCalledExactlyOnceWith(15, 10);
-    unregister();
   });
 
   it('counters from separate instances stay independent', () => {
     const first = createCounter();
     const second = createCounter();
-    const unregister = first.register();
+    start(first);
 
     first.emit('ADD', 1);
 
     expect(first.get()).toBe(11);
     expect(second.get()).toBe(10);
-    unregister();
   });
 
   it('hook shows the value', () => {

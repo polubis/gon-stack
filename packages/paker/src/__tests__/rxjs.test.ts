@@ -49,4 +49,19 @@ describe('rxjs adapter', () => {
 
     expect(received).toEqual([2]);
   });
+
+  it('gives each subscriber only later changes', () => {
+    const count$ = value(1);
+    count$.set(2);
+    const listener = vi.fn();
+
+    const subscription = events(count$).subscribe(listener);
+    count$.set(3);
+    subscription.unsubscribe();
+
+    expect(listener).toHaveBeenCalledExactlyOnceWith({
+      current: 3,
+      previous: 2,
+    });
+  });
 });

@@ -119,4 +119,45 @@ describe('store', () => {
 
     expect(result.current).toBe(4);
   });
+
+  it('keeps other key subscribers quiet', () => {
+    const s = create();
+    const listener = vi.fn();
+    s.name$.subscribe(listener);
+
+    s.count$.set(2);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('notifies once on reset', () => {
+    const s = create();
+    s.set({ count: 9, name: 'z' });
+    const listener = vi.fn();
+    s.subscribe(listener);
+
+    s.reset();
+
+    expect(listener).toHaveBeenCalledExactlyOnceWith(
+      { count: 1, name: 'a' },
+      { count: 9, name: 'z' },
+    );
+  });
+
+  it('keeps the initial state after changes', () => {
+    const s = create();
+
+    s.set({ count: 9, name: 'z' });
+
+    expect(s.getInitial()).toEqual({ count: 1, name: 'a' });
+  });
+
+  it('keeps separate stores independent', () => {
+    const first = create();
+    const second = create();
+
+    first.count$.set(7);
+
+    expect(second.get()).toEqual({ count: 1, name: 'a' });
+  });
 });

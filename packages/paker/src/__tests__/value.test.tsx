@@ -218,3 +218,45 @@ describe('computed value', () => {
     expect(result.current).toBe(4);
   });
 });
+
+describe('value edge behaviour', () => {
+  it('keeps the same object when a key updater returns the current item', () => {
+    const user$ = value({ name: 'a' });
+    const before = user$.get();
+
+    user$.setKey('name', (name) => name);
+
+    expect(user$.get()).toBe(before);
+  });
+
+  it('stops notifying a key subscriber after unsubscribe', () => {
+    const user$ = value({ name: 'a' });
+    const listener = vi.fn();
+
+    user$.subscribeKey('name', listener)();
+    user$.setKey('name', 'b');
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps separate values independent', () => {
+    const first$ = value(1);
+    const second$ = value(1);
+
+    first$.set(2);
+
+    expect(second$.get()).toBe(1);
+  });
+
+  it('follows a computed of a computed', () => {
+    const count$ = value(1);
+    const double$ = value([count$], (n) => n * 2);
+    const label$ = value([double$], (n) => `total ${n}`);
+    const listener = vi.fn();
+    label$.subscribe(listener);
+
+    count$.set(3);
+
+    expect(listener).toHaveBeenCalledExactlyOnceWith('total 6', 'total 2');
+  });
+});

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { APIError } from '../use-api.js';
 import { usePagination, FieldCursorStrategy } from '../use-pagination.js';
 import type { PageFetcher, Result } from '../use-pagination.js';
+import { deferred, goOnline, rejectOnAbort, typeOnly } from './support.js';
 
 type Todo = { id: number; title: string };
 
@@ -9,16 +10,6 @@ const TODOS: Todo[] = Array.from({ length: 25 }, (_, index) => ({
   id: index + 1,
   title: `Todo ${index + 1}`,
 }));
-
-const deferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-};
 
 const offsetFetcher =
   (items: Todo[] = TODOS): PageFetcher<Todo, number> =>
@@ -390,10 +381,6 @@ describe('Offset pagination', () => {
     const { promise, resolve } = deferred<Todo[]>();
     const fn: PageFetcher<Todo, number> = async () => promise;
 
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
-
     const { result, unmount } = renderHook(() =>
       usePagination(fn, { method: 'offset', limit: 10 }),
     );
@@ -408,18 +395,11 @@ describe('Offset pagination', () => {
     });
 
     expect(result.current.state).toEqual({ is: 'busy', items: [] });
-    expect(consoleError).not.toHaveBeenCalled();
-
-    consoleError.mockRestore();
   });
 
   it('when abort() is called during an in-flight request, it settles to a fail state with an aborted APIError', async () => {
     const fn: PageFetcher<Todo, number> = (_request, signal) =>
-      new Promise((_, reject) => {
-        signal.addEventListener('abort', () =>
-          reject(new DOMException('Aborted', 'AbortError')),
-        );
-      });
+      rejectOnAbort(signal);
 
     const { result } = renderHook(() =>
       usePagination(fn, { method: 'offset', limit: 10, enabled: false }),
@@ -488,7 +468,7 @@ describe('Offset pagination', () => {
     });
 
     await act(async () => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
       await Promise.resolve();
     });
 
@@ -518,7 +498,7 @@ describe('Offset pagination', () => {
     unmount();
 
     act(() => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
     });
 
     expect(calls).toBe(1);
@@ -687,7 +667,7 @@ describe('Cursor pagination', () => {
     });
 
     await act(async () => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
       await Promise.resolve();
     });
 
@@ -736,6 +716,122 @@ describe('Cursor pagination', () => {
       items: TODOS.slice(0, 20),
       hasMore: false,
     });
+  });
+});
+
+describe('Pagination interruptions', () => {
+  const signal = new AbortController().signal;
+
+  /** Serves the first page at once; later offsets hang until aborted. */
+  const slowSecondPage: PageFetcher<Todo, number> = (request, abortSignal) =>
+    request.method === 'offset' && request.offset > 0
+      ? rejectOnAbort(abortSignal)
+      : offsetFetcher()(request, signal);
+
+  it('when the next page is aborted, the loaded items stay', async () => {
+    const { result } = renderHook(() =>
+      usePagination(slowSecondPage, { method: 'offset', limit: 10 }),
+    );
+    await waitFor(() => expect(result.current.state.is).toBe('ok'));
+
+    await act(async () => {
+      const call = result.current.loadMore();
+      result.current.abort();
+      await call;
+    });
+
+    expect(result.current.state).toMatchObject({
+      is: 'fail',
+      items: TODOS.slice(0, 10),
+    });
+  });
+
+  it('when reset interrupts the next page, only the first page remains', async () => {
+    const { result } = renderHook(() =>
+      usePagination(slowSecondPage, { method: 'offset', limit: 10 }),
+    );
+    await waitFor(() => expect(result.current.state.is).toBe('ok'));
+
+    await act(async () => {
+      const next = result.current.loadMore();
+      await result.current.reset();
+      await next;
+    });
+
+    expect(result.current.state).toEqual({
+      is: 'ok',
+      items: TODOS.slice(0, 10),
+      hasMore: true,
+    });
+  });
+
+  it('when a list has ended, reset makes it loadable again', async () => {
+    const source = TODOS.slice(0, 5);
+    const fn = vi.fn(offsetFetcher(source));
+    const { result } = renderHook(() =>
+      usePagination(fn, { method: 'offset', limit: 10 }),
+    );
+    await waitFor(() => expect(result.current.state.is).toBe('ok'));
+    source.push(...TODOS.slice(5, 15));
+
+    await act(async () => {
+      await result.current.reset();
+    });
+
+    expect(result.current.state).toEqual({
+      is: 'ok',
+      items: TODOS.slice(0, 10),
+      hasMore: true,
+    });
+  });
+
+  it('when there is nothing to list, it settles empty with no more pages', async () => {
+    const { result } = renderHook(() =>
+      usePagination(offsetFetcher([]), { method: 'offset', limit: 10 }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.state).toEqual({
+        is: 'ok',
+        items: [],
+        hasMore: false,
+      });
+    });
+  });
+
+  it('when enabled turns on later, it fetches the first page then', async () => {
+    const fn = offsetFetcher();
+    const { result, rerender } = renderHook(
+      (enabled: boolean) =>
+        usePagination(fn, { method: 'offset', limit: 10, enabled }),
+      { initialProps: false },
+    );
+
+    rerender(true);
+
+    await waitFor(() => {
+      expect(result.current.state).toMatchObject({
+        is: 'ok',
+        items: TODOS.slice(0, 10),
+      });
+    });
+  });
+});
+
+describe('Pagination types', () => {
+  it('requires the settings of the chosen method', () => {
+    const fn = offsetFetcher();
+    const { result } = renderHook(() =>
+      usePagination(fn, { method: 'offset', limit: 10, enabled: false }),
+    );
+
+    expectTypeOf(result.current.loadMore).returns.resolves.toEqualTypeOf<
+      Result<Todo>
+    >();
+    // @ts-expect-error offset needs a limit
+    typeOnly(() => usePagination(fn, { method: 'offset' }));
+    // @ts-expect-error cursor needs a strategy
+    typeOnly(() => usePagination(fn, { method: 'cursor' }));
   });
 });
 

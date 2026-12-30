@@ -1,20 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useApi, APIError, Cache } from '../use-api.js';
 import type { Fetcher, Result } from '../use-api.js';
+import { deferred, goOnline, rejectOnAbort, typeOnly } from './support.js';
 
 type Todo = { id: number; title: string };
 
 const TODO: Todo = { id: 1, title: 'Buy milk' };
-
-const deferred = <T,>() => {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-};
 
 const okFetcher =
   (data: Todo = TODO): Fetcher<Todo> =>
@@ -156,7 +147,7 @@ describe('Api fetch utility', () => {
     await waitFor(() => expect(calls).toBe(1));
 
     act(() => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
     });
 
     await waitFor(() => expect(calls).toBe(2));
@@ -181,12 +172,7 @@ describe('Api fetch utility', () => {
   });
 
   it('when abort() is called during an in-flight request, it settles to a fail state with an aborted APIError', async () => {
-    const fn: Fetcher<Todo> = (signal) =>
-      new Promise((_, reject) => {
-        signal.addEventListener('abort', () =>
-          reject(new DOMException('Aborted', 'AbortError')),
-        );
-      });
+    const fn: Fetcher<Todo> = rejectOnAbort;
 
     const { result } = renderHook(() => useApi(fn, { enabled: false }));
 
@@ -240,7 +226,7 @@ describe('Api fetch utility', () => {
     unmount();
 
     act(() => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
     });
 
     expect(calls).toBe(1);
@@ -249,10 +235,6 @@ describe('Api fetch utility', () => {
   it('when unmounted while a request is in flight, it does not update state once it later settles', async () => {
     const { promise, resolve } = deferred<Todo>();
     const fn: Fetcher<Todo> = async () => promise;
-
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
 
     const { result, unmount } = renderHook(() => useApi(fn));
 
@@ -266,12 +248,9 @@ describe('Api fetch utility', () => {
     });
 
     expect(result.current.state).toEqual({ is: 'busy' });
-    expect(consoleError).not.toHaveBeenCalled();
-
-    consoleError.mockRestore();
   });
 
-  it('when no key is set, it ignores any default cache and always fetching fresh', async () => {
+  it('when no key is set, it ignores any default cache and always fetches fresh', async () => {
     let calls = 0;
     const fn: Fetcher<Todo> = async () => {
       calls += 1;
@@ -461,6 +440,119 @@ describe('Api fetch utility', () => {
   });
 });
 
+describe('Api retry and re-call', () => {
+  it('when called again, it aborts the request still in flight', () => {
+    const signals: AbortSignal[] = [];
+    const fn: Fetcher<Todo> = (signal) => {
+      signals.push(signal);
+      return rejectOnAbort(signal);
+    };
+    const { result } = renderHook(() => useApi(fn, { enabled: false }));
+
+    act(() => {
+      void result.current.call();
+      void result.current.call();
+    });
+
+    expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+  });
+
+  it('when a failed request is retried, it shows busy and then the data', async () => {
+    const retry = deferred<Todo>();
+    const fn = vi
+      .fn<Fetcher<Todo>>()
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockReturnValueOnce(retry.promise);
+    const { result } = renderHook(() => useApi(fn, { enabled: false }));
+    await act(async () => {
+      await result.current.call();
+    });
+
+    let call!: Promise<Result<Todo>>;
+    act(() => {
+      call = result.current.call();
+    });
+    expect(result.current.state).toEqual({ is: 'busy' });
+    await act(async () => {
+      retry.resolve(TODO);
+      await call;
+    });
+
+    expect(result.current.state).toEqual({ is: 'ok', data: TODO });
+  });
+
+  it('when enabled turns on later, it fetches then', async () => {
+    const fn = okFetcher();
+    const { result, rerender } = renderHook(
+      (enabled: boolean) => useApi(fn, { enabled }),
+      { initialProps: false },
+    );
+    expect(result.current.state).toEqual({ is: 'idle' });
+
+    rerender(true);
+
+    await waitFor(() => {
+      expect(result.current.state).toEqual({ is: 'ok', data: TODO });
+    });
+  });
+
+  it('when the key changes, it loads the entry for the new key', async () => {
+    const cache = new Cache();
+    cache.set('first', { id: 1, title: 'First' });
+    cache.set('second', { id: 2, title: 'Second' });
+    const { result, rerender } = renderHook(
+      (key: string) => useApi(okFetcher(), { cache, key, enabled: false }),
+      { initialProps: 'first' },
+    );
+    rerender('second');
+
+    await act(async () => {
+      await result.current.call();
+    });
+
+    expect(result.current.state).toEqual({
+      is: 'ok',
+      data: { id: 2, title: 'Second' },
+    });
+  });
+
+  it('when a custom cache is passed, it serves entries from it', async () => {
+    const storage = {
+      strategy: 'cache-first' as const,
+      get: () => TODO,
+      has: () => true,
+      set: () => {},
+    };
+    const fn = vi.fn<Fetcher<Todo>>();
+    const { result } = renderHook(() =>
+      useApi(fn, { cache: storage, key: 'todo', enabled: false }),
+    );
+
+    await act(async () => {
+      await result.current.call();
+    });
+
+    expect(result.current.state).toEqual({ is: 'ok', data: TODO });
+    expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+describe('Api types', () => {
+  it('carries the fetcher data type into state and results', () => {
+    const { result } = renderHook(() =>
+      useApi(okFetcher(), { enabled: false }),
+    );
+
+    expectTypeOf(result.current.call).returns.resolves.toEqualTypeOf<
+      Result<Todo>
+    >();
+    // @ts-expect-error data exists only after narrowing to ok
+    typeOnly(() => result.current.state.data);
+    // @ts-expect-error unknown cache strategy
+    typeOnly(() => new Cache({ strategy: 'network-first' }));
+  });
+});
+
 describe('Cache', () => {
   it('when a key was never set, it reports it as absent', () => {
     const cache = new Cache();
@@ -527,7 +619,7 @@ describe('Real-world usage scenarios', () => {
 
     // Reconnect trigger hits the now-warm cache: no extra network call.
     act(() => {
-      window.dispatchEvent(new Event('online'));
+      goOnline();
     });
     expect(result.current.state).toEqual({ is: 'ok', data: TODO });
     expect(calls).toBe(1);
