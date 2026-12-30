@@ -118,12 +118,12 @@ const MeetingSection = () => {
           id="meeting-form-description"
           className="text-regular font-300 mt-8 mb-8"
         >
-          Wybierz plan, który najbardziej odpowiada Twoim potrzebom. Po
-          kliknięciu w przycisk{' '}
-          <strong className="font-500">Umów spotkanie</strong>, zostaniesz
-          przekierowany do{' '}
+          Wybierz plan, który najbardziej odpowiada Twoim potrzebom. Przy
+          planach z kalendarzem przycisk{' '}
+          <strong className="font-500">Umów spotkanie</strong> przeniesie Cię do{' '}
           <strong className="font-500">kalendarza Google</strong>, gdzie możesz
-          wybrać datę i czas spotkania.
+          wybrać datę i czas spotkania. Dla pozostałych opcji przycisk prowadzi
+          na LinkedIn.
         </p>
         <Select.Root
           value={selectedPlan}
