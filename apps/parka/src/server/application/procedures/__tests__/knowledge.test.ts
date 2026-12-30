@@ -82,6 +82,7 @@ vi.mock('@/shared/data-sources/supabase-server', () => ({
           : { data: { user: null }, error: null },
     },
     from: query,
+    rpc: async (name: string) => results[`${name}.rpc`] ?? ok(null),
   }),
 }));
 
@@ -397,23 +398,25 @@ describe('knowledge study days', () => {
 });
 
 describe('knowledge demo course', () => {
-  it('reports the existing course without writing anything', async () => {
-    results['knowledge_catalogs.select'] = ok({
-      id: CATALOG,
-      category_id: TAG,
-      knowledge_topics: [
-        { id: REEL2, position: 1 },
-        { id: ID, position: 0 },
-      ],
-    });
+  const stored = { categoryId: TAG, catalogId: CATALOG, topicIds: [ID, REEL2] };
+
+  it.each([
+    [true, 201],
+    [false, 200],
+  ])('answers created=%s with %i', async (created, code) => {
+    results['knowledge_demo_create.rpc'] = ok({ created, ...stored });
 
     const response = await run(createKnowledgeDemo, {});
 
-    expect(response).toMatchObject({
-      code: 200,
-      data: { categoryId: TAG, catalogId: CATALOG, topicIds: [ID, REEL2] },
-    });
-    expect(writes).toEqual({});
+    expect(response).toMatchObject({ code, data: stored });
+  });
+
+  it('maps a database refusal without leaking it', async () => {
+    results['knowledge_demo_create.rpc'] = fail('23503');
+
+    const response = await run(createKnowledgeDemo, {});
+
+    expect(response).toMatchObject({ code: 409 });
   });
 });
 

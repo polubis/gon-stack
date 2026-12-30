@@ -7,7 +7,7 @@ import { API_ROUTER } from '@/shared/router/routes';
 /**
  * Agents write courses in parallel: every call must succeed, topics, reels,
  * categories and catalogs must take distinct positions and a new tag must be
- * stored once.
+ * stored once. The web demo course started twice is stored once too.
  * Against the real Supabase backend, where the race lives.
  */
 
@@ -19,6 +19,7 @@ const PASSWORD = 'secret123';
 const TOPICS = 12;
 const ROUNDS = 8;
 const PARALLEL = 12;
+const DEMO_TOPICS = 10;
 
 const secrets = new WeakMap<Page, string>();
 
@@ -50,9 +51,46 @@ const call = async <T>(page: Page, name: string, args: unknown): Promise<T> => {
 const createCatalog = async (page: Page, name: string) =>
   (await call<{ id: string }>(page, 'create_knowledge_catalog', { name })).id;
 
+/** Starts the sample course twice at once, as two open tabs would. */
+const createDemoTwice = async (page: Page) => {
+  const responses = await Promise.all(
+    range(2).map(() =>
+      page.request.post(API_ROUTER.knowledgeDemo(), {
+        headers: { Origin: new URL(page.url()).origin },
+        data: {},
+      }),
+    ),
+  );
+  return Promise.all(
+    responses.map(async (response) => ({
+      status: response.status(),
+      body: (await response.json()) as {
+        data?: { catalogId: string; topicIds: string[] };
+      },
+    })),
+  );
+};
+
+/** One run created the course, the other reported it; one catalog is stored. */
+const expectOneDemoCourse = async (page: Page) => {
+  const results = await createDemoTwice(page);
+
+  expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([
+    200, 201,
+  ]);
+  expect(results[0]!.body.data).toEqual(results[1]!.body.data);
+  expect(results[0]!.body.data!.topicIds).toHaveLength(DEMO_TOPICS);
+  const { items } = await call<{ items: { name: string }[] }>(
+    page,
+    'list_knowledge_catalogs',
+    {},
+  );
+  expect(items.map((c) => c.name)).toEqual(['Nauka Supabase']);
+};
+
 const commands = {
-  'i register and issue an mcp token': async (ctx) => {
-    await registerAndConfirm(ctx, EMAIL, PASSWORD);
+  'i register and issue an mcp token': async (ctx, email: string) => {
+    await registerAndConfirm(ctx, email, PASSWORD);
     const res = await ctx.page.request.post(API_ROUTER.mcpTokens(), {
       data: { name: 'Parallel', ttlDays: 7 },
     });
@@ -125,6 +163,15 @@ const commands = {
     }
   },
 
+  'the demo course started twice at once is stored once': async ({ page }) => {
+    await expectOneDemoCourse(page);
+  },
+
+  'i already have the demo category and tags': async ({ page }) => {
+    await call(page, 'create_knowledge_category', { name: 'Bazy danych' });
+    await call(page, 'create_knowledge_tag', { name: 'Supabase' });
+  },
+
   'lessons sharing new tags in two catalogs at once all succeed': async ({
     page,
   }) => {
@@ -159,10 +206,27 @@ const commands = {
 
 test('parallel mcp creates keep positions and tags unique', async ({ e2e }) => {
   await interpreter(commands, e2e)(
-    ['i register and issue an mcp token'],
+    ['i register and issue an mcp token', EMAIL],
     ['topics and lessons created at once take distinct positions'],
     ['reels created at once take distinct positions'],
     ['categories and catalogs created at once take distinct positions'],
     ['lessons sharing new tags in two catalogs at once all succeed'],
+  );
+});
+
+test('parallel demo creations of a new account both succeed', async ({
+  e2e,
+}) => {
+  await interpreter(commands, e2e)(
+    ['i register and issue an mcp token', `demo-${EMAIL}`],
+    ['the demo course started twice at once is stored once'],
+  );
+});
+
+test('parallel demo creations reuse stored metadata', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
+    ['i register and issue an mcp token', `reuse-${EMAIL}`],
+    ['i already have the demo category and tags'],
+    ['the demo course started twice at once is stored once'],
   );
 });
