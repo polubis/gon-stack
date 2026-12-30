@@ -94,6 +94,8 @@ export const setupTimeBackend = () => {
     deviceProfile: null as Json | null,
     failReads: false,
     delayMs: 0,
+    /** Reads wait for this; set it with `holdReads`. */
+    readGate: null as Promise<void> | null,
     /** Slows task creation, to see the app before the server answers. */
     createDelayMs: 0,
     /** Slows task updates, to see the app before the server answers. */
@@ -166,6 +168,7 @@ export const setupTimeBackend = () => {
     http.get('/api/time/', async ({ request }) => {
       await record(request);
       if (state.delayMs) await delay(state.delayMs);
+      await state.readGate;
       if (state.failReads) return HttpResponse.json(FAILURE);
       const url = new URL(request.url);
       const from = url.searchParams.get('from');
@@ -478,6 +481,7 @@ export const setupTimeBackend = () => {
     state.deviceProfile = null;
     state.failReads = false;
     state.delayMs = 0;
+    state.readGate = null;
     state.attachments = {};
     state.failAttachmentReads = false;
     state.failAttachmentWrites = false;
@@ -511,6 +515,12 @@ export const setupTimeBackend = () => {
       state.backlog = [...tasks];
     },
     calls,
+    /** Keeps reads unanswered until the returned function is called. */
+    holdReads: (): (() => void) => {
+      const gate = Promise.withResolvers<void>();
+      state.readGate = gate.promise;
+      return () => gate.resolve();
+    },
     writes: () => calls.filter((call) => call.method !== 'GET'),
     reads: () => calls.filter((call) => call.method === 'GET'),
   };
