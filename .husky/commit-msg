@@ -1,2 +1,1 @@
-pnpm turbo run build --filter=@repo/nitpick --ui=stream
-pnpm nitpick --check --commit-msg "$1"
+pnpm nitpick:check --commit-msg "$1"
