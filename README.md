@@ -97,6 +97,8 @@ pnpm --filter <app> dev           # one app
 pnpm worktree:setup   # install, build packages, Astro sync, rules sync
 ```
 
+Run it first: a new worktree has no `.claude/` (rules, skills) until then.
+
 Claude Code worktrees start from the current branch commit (`worktree.baseRef: "head"`) and get the gitignored env files listed in `.worktreeinclude`. Run `pnpm nitpick:sync` in the main checkout once so the setting applies.
 
 </details>

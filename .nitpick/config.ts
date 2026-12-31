@@ -327,7 +327,9 @@ Never merge, never push to \`main\` (both modes).
 
 - Every command runs inside the worktree. Main checkout may sit on any branch: never touch it.
 - Worktree missing, on \`main\` or dirty → **error**, touch nothing.
-- No \`node_modules\` → \`pnpm worktree:setup\`. Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
+- First step, before reading any task, rule or skill: \`pnpm worktree:setup\`, always. A new worktree has no \`.claude/\` (gitignored) and no \`node_modules\`.
+- Then read rules and skills from the worktree's \`.claude/\`, not the main checkout's. Setup failed or no \`.claude/skills/evidence/SKILL.md\` → **error**.
+- Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
 - Branch is given: no checkout, pull, rebase or switch.
 - Never \`pnpm clean:tmp\`: caller ran it once before parallel work.
 
@@ -475,6 +477,9 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
       },
       'way-of-work-clean-tmp': {
         doc: 'Before starting work run `pnpm clean:tmp` once, before any parallel work. Subagents and batch workers never run it',
+      },
+      'way-of-work-worktree-setup': {
+        doc: 'In a new git worktree run `pnpm worktree:setup` before any work: `.claude/` (rules, skills) is gitignored and missing until then',
       },
       'way-of-work-conventions': {
         doc: 'During modification follow conventions/style around',

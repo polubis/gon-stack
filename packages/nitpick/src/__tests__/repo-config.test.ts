@@ -123,6 +123,21 @@ describe('Repo config works when', () => {
     expect(factory.match(/own scratch directory/g)).toHaveLength(2);
   });
 
+  it('has a new worktree set up before any work', async () => {
+    const { read } = await built();
+    const factory = String(read('.claude', 'agents', 'factory.md'));
+
+    expect(factory).toContain(
+      'First step, before reading any task, rule or skill: `pnpm worktree:setup`',
+    );
+    expect(factory.indexOf('pnpm worktree:setup')).toBeLessThan(
+      factory.indexOf('### Per task'),
+    );
+    expect(read('.claude', 'rules', 'way-of-work.md')).toContain(
+      'run `pnpm worktree:setup` before any work',
+    );
+  });
+
   it('has agents clean temporary files once, never from batch workers', async () => {
     const { read } = await built();
     expect(read('.claude', 'rules', 'way-of-work.md')).toContain(
