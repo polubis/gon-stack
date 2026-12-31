@@ -1,7 +1,11 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { decisionLog, validateDecisionLog } from '../rules/decision-log.js';
+import {
+  decisionLog,
+  decisionLogTemplateReference,
+  validateDecisionLog,
+} from '../rules/decision-log.js';
 import { run } from '../run.js';
 import {
   captureOutput,
@@ -450,5 +454,21 @@ describe('Decision entry guidance works when', () => {
     expect(rule.fix).toContain(
       `Allowed scopes: ${OPTIONS.scopes.map(String).join(' ')}`,
     );
+  });
+});
+
+describe('Decision entry template', () => {
+  it('lists exactly the verbs the validator allows', async () => {
+    const template = await readFile(decisionLogTemplateReference, 'utf8');
+    const listed = (/allowed verbs: (.+)\./.exec(template)?.[1] ?? '')
+      .split(', ')
+      .map((verb) => verb.replaceAll('`', ''));
+    const rejection = problemsOf(
+      doc(),
+      'decisions/20261011-120000-none-parka-thing-added.md',
+    );
+    const allowed = /imperative verb \(([^)]+)\)/.exec(rejection)?.[1];
+
+    expect(listed.join(', ')).toBe(allowed);
   });
 });

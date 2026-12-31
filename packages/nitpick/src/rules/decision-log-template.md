@@ -6,7 +6,8 @@ Path `decisions/YYYYMMDD-HHmmss-<ticket>-<scope-prefix>-<verb>-<object>.md`:
 
 - `YYYYMMDD-HHmmss`: real local datetime when the entry is written. No `NNNN` numbers: parallel PRs never clash on a number, so rebasing never renames entries.
 - `<ticket>`: same as frontmatter `ticket` (`none` or `ABC-123`).
-- slug: kebab-case `[a-z0-9-]`, 8-60 chars. Starts with first `scope` segment (`parka/dashboard` -> `parka-`), then imperative verb from allow-list, then object.
+- slug: kebab-case `[a-z0-9-]`, 8-60 chars. Starts with first `scope` segment (`parka/dashboard` -> `parka-`), then imperative verb from the list below, then object.
+  - allowed verbs: `add`, `allow`, `animate`, `apply`, `audit`, `block`, `build`, `bump`, `cap`, `clarify`, `clean`, `derive`, `drop`, `extract`, `fetch`, `fix`, `flatten`, `float`, `follow`, `format`, `harden`, `hold`, `isolate`, `layer`, `limit`, `load`, `make`, `mark`, `match`, `merge`, `migrate`, `move`, `normalize`, `order`, `pass`, `pin`, `place`, `redesign`, `redirect`, `reduce`, `refresh`, `reload`, `remember`, `remove`, `rename`, `replace`, `require`, `restore`, `restrict`, `revert`, `rewrite`, `run`, `save`, `scan`, `scope`, `serialize`, `set`, `share`, `shorten`, `show`, `simplify`, `skip`, `slim`, `split`, `stack`, `store`, `stub`, `trim`, `tweak`, `unify`, `update`, `use`, `wait`, `wire`.
 - no two entries share the same `ticket` and slug, whatever the datetime.
 
 Content: YAML frontmatter, blank line, nested `- ` list. Nothing else (no heading, prose, code fence, blank line).

@@ -363,7 +363,7 @@ const validateSlug = (
   const [verb = '', ...object] = slug.slice(prefix.length).split('-');
   if (!VERBS.includes(verb))
     problems.push(
-      `slug "${slug}": after "${prefix}" put an imperative verb (${VERBS.slice(0, 6).join(', ')}, ...), found "${verb}"`,
+      `slug "${slug}": after "${prefix}" put an imperative verb (${VERBS.join(', ')}), found "${verb}"`,
     );
   if (object.length === 0)
     problems.push(`slug "${slug}": add an object after the verb "${verb}"`);
