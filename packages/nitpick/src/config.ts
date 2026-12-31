@@ -57,7 +57,9 @@ type Output = {
   toc?: { agents?: boolean; skills?: boolean; rules?: boolean; refs?: boolean };
 };
 
-export type RefSource = string | { file: string; listed?: boolean };
+/** `values` fill the `{{value:name}}` placeholders of the file. */
+export type RefSource =
+  string | { file: string; listed?: boolean; values?: Record<string, string> };
 
 export type RuleUnit<I extends string = never, K extends string = never> = {
   doc: Doc<I, K>;

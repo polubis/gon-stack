@@ -111,16 +111,21 @@ export const reportsOf = async (
   {
     sources = {},
     messages = [],
-  }: { sources?: Record<string, string>; messages?: string[] },
+    staged = {},
+  }: {
+    sources?: Record<string, string>;
+    messages?: string[];
+    staged?: Record<string, string>;
+  },
 ): Promise<string[]> => {
   const reports: string[] = [];
   const context: CheckContext = {
     files: Object.keys(sources),
-    readText: async (file) => sources[file] ?? '',
+    readText: async (file) => ({ ...sources, ...staged })[file] ?? '',
     git: {
       commitMessages: messages,
-      stagedAddedFiles: [],
-      stagedFiles: [],
+      stagedAddedFiles: Object.keys(staged),
+      stagedFiles: Object.keys(staged),
       lastCommitMessages: async () => [],
     },
     report: (problem) => reports.push(problem),

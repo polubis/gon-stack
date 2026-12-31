@@ -1,10 +1,11 @@
+import { readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { config } from '../config.js';
-import type { Config } from '../config.js';
+import type { Config, RuleUnit } from '../config.js';
 import { buildDocs } from '../docs.js';
-import { posixPaths, tempDir } from './support.js';
+import { posixPaths, reportsOf, tempDir } from './support.js';
 
 const configDir = join(import.meta.dirname, '..', '..', '..', '..', '.nitpick');
 const { default: repo } = (await import(
@@ -46,6 +47,32 @@ describe('Repo config works when', () => {
     });
 
     expect(broken).toEqual([]);
+  });
+
+  it('takes every app as a decision scope and lists it in the template', async () => {
+    const apps = readdirSync(join(configDir, '..', 'apps'), {
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    const template = String(
+      (await built()).read('.claude', 'references', 'decision-log-template.md'),
+    );
+    const listed = [...template.matchAll(/`\/(\^.+?\$)\/`/g)].map(
+      ([, source]) => new RegExp(source!),
+    );
+
+    expect(apps).not.toEqual([]);
+    for (const scope of [...apps, 'repo', 'claude', 'nitpick', 'uih']) {
+      const name = `decisions/20261011-120000-none-${scope}-add-thing.md`;
+      const entry = `---\nticket: none\nscope: ${scope}\nsummary: Add a small thing\nwhy: Every app needs a scope\n---\n\n- x\n`;
+      expect(
+        await reportsOf(repo.rules.git!['decision-log']! as RuleUnit, {
+          staged: { [name]: entry },
+        }),
+      ).toEqual([]);
+      expect(listed.some((pattern) => pattern.test(scope))).toBe(true);
+    }
   });
 
   it('renders worker with frontmatter', async () => {
