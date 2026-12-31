@@ -1,0 +1,46 @@
+name: Cache prune
+
+# Keeps the Actions cache under 10 GB: above it GitHub evicts entries, also the
+# Turbo cache of `main`. CodeQL default setup saves its own caches and never
+# drops old ones. Rules: `scripts/prune-caches.mjs`.
+on:
+  push:
+    branches:
+      - main
+  # CodeQL saves after the push run above has finished.
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: true
+
+concurrency:
+  group: cache-prune
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+jobs:
+  prune:
+    name: prune
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+
+      - name: Delete superseded caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node scripts/prune-caches.mjs $DRY_RUN
