@@ -153,6 +153,11 @@ describe('finance filters', () => {
     await userEvent.type(panel.getByRole('searchbox'), 'xyz');
 
     expect(await screen.findByText('Brak wyników dla „xyz”')).toBeVisible();
+    expect(
+      screen.getByText(
+        /^Żaden wydatek w okresie „.+” nie pasuje do filtrów\.$/,
+      ),
+    ).toBeInTheDocument();
     await userEvent.click(panel.getByRole('button', { name: 'Wyczyść' }));
     const list = within(
       screen.getByRole('region', { name: 'Wydatki', hidden: true }),

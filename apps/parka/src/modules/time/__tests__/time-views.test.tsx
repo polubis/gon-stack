@@ -111,6 +111,24 @@ describe('time reloading', () => {
 });
 
 describe('time add on list item', () => {
+  it('names each day in the form that follows "na"', async () => {
+    backend.seed([task({ day: '2026-10-21' })]);
+    renderTime('week');
+    await screen.findAllByRole('button', {
+      name: 'Szczegóły zadania: Raport miesięczny',
+    });
+
+    for (const day of [
+      'poniedziałek, 19 października',
+      'środę, 21 października',
+      'sobotę, 24 października',
+      'niedzielę, 25 października',
+    ])
+      expect(
+        screen.getAllByRole('button', { name: `Dodaj zadanie na ${day}` })[0],
+      ).toBeInTheDocument();
+  });
+
   it('opens the form with the day of the item and whole day checked', async () => {
     const user = userEvent.setup();
     backend.seed([task({ day: '2026-10-21' })]);

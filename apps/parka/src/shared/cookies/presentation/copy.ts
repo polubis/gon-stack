@@ -1,50 +1,54 @@
 export const copy = {
   banner: {
-    title: 'We use cookies',
+    title: 'Używamy plików cookie',
     description:
-      'We use essential cookies to keep Parka secure and working. Optional cookies help us understand how Parka is used and personalize your experience.',
-    dismissLabel: 'Dismiss cookie notice',
-    managePreferences: 'Manage preferences',
-    privacyPolicyLabel: 'Read our Privacy Policy',
-    rejectOptional: 'Reject optional',
-    acceptAll: 'Accept all',
+      'Niezbędne pliki cookie zapewniają bezpieczne działanie Parki. Opcjonalne pomagają nam zrozumieć, jak jest używana, i dopasować ją do Ciebie.',
+    dismissLabel: 'Zamknij informację o plikach cookie',
+    managePreferences: 'Zarządzaj zgodami',
+    privacyPolicyLabel: 'Przeczytaj politykę prywatności',
+    rejectOptional: 'Odrzuć opcjonalne',
+    acceptAll: 'Akceptuj wszystkie',
   },
 
   preferences: {
-    title: 'Cookie preferences',
-    description: "You're in control. Choose which optional cookies we can use.",
-    backLabel: 'Back to cookie notice',
-    closeLabel: 'Close cookie preferences',
-    alwaysActive: 'Always active',
-    rejectOptional: 'Reject optional',
-    savePreferences: 'Save preferences',
-    acceptAll: 'Accept all',
+    title: 'Ustawienia plików cookie',
+    description:
+      'Ty decydujesz. Wybierz, z których opcjonalnych plików cookie możemy korzystać.',
+    backLabel: 'Wróć do informacji o plikach cookie',
+    closeLabel: 'Zamknij ustawienia plików cookie',
+    alwaysActive: 'Zawsze aktywne',
+    rejectOptional: 'Odrzuć opcjonalne',
+    savePreferences: 'Zapisz wybór',
+    acceptAll: 'Akceptuj wszystkie',
     categories: {
       essential: {
-        title: 'Essential',
-        description: 'Required for core site functionality and security.',
+        title: 'Niezbędne',
+        description:
+          'Wymagane do podstawowego działania i bezpieczeństwa strony.',
       },
       analytics: {
-        title: 'Analytics',
-        description: 'Helps us understand how you use Parka.',
+        title: 'Analityczne',
+        description: 'Pomagają nam zrozumieć, jak korzystasz z Parki.',
       },
       personalization: {
-        title: 'Personalization',
-        description: 'Remembers your preferences and tailors your experience.',
+        title: 'Personalizacja',
+        description:
+          'Zapamiętuje Twoje preferencje i dopasowuje do nich aplikację.',
       },
       marketing: {
-        title: 'Marketing',
-        description: 'Used to show relevant content and measure campaigns.',
+        title: 'Marketingowe',
+        description:
+          'Służą do wyświetlania trafnych treści i mierzenia kampanii.',
       },
     },
   },
 
   saved: {
-    message: 'Preferences saved',
-    dismissLabel: 'Dismiss',
+    message: 'Zapisano wybór',
+    dismissLabel: 'Zamknij',
   },
 
   reopenTrigger: {
-    ariaLabel: 'Cookie settings',
+    ariaLabel: 'Ustawienia cookie',
   },
 } as const;

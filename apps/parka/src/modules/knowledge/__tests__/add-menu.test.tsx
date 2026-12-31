@@ -86,6 +86,11 @@ describe('add menu', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Nowy temat' }),
     ).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Edytuj na pełnym ekranie: Opis tematu',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('opens a list, not a form, for the structure options', async () => {

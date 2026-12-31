@@ -6,10 +6,12 @@ import { CookieConsent } from '../presentation/cookie-consent';
 const renderConsent = () =>
   render(<CookieConsent privacyPolicyUrl="/privacy" />);
 
-const banner = () => screen.queryByRole('region', { name: 'We use cookies' });
+const banner = () =>
+  screen.queryByRole('region', { name: 'Używamy plików cookie' });
 const preferences = () =>
-  screen.queryByRole('dialog', { name: 'Cookie preferences' });
-const reopen = () => screen.queryByRole('button', { name: 'Cookie settings' });
+  screen.queryByRole('dialog', { name: 'Ustawienia plików cookie' });
+const reopen = () =>
+  screen.queryByRole('button', { name: 'Ustawienia cookie' });
 const toggle = (name: string) => screen.getByRole('switch', { name });
 
 describe('cookie consent', () => {
@@ -21,10 +23,10 @@ describe('cookie consent', () => {
     renderConsent();
 
     expect(
-      await screen.findByRole('region', { name: 'We use cookies' }),
+      await screen.findByRole('region', { name: 'Używamy plików cookie' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: /privacy policy/i }),
+      screen.getByRole('link', { name: /politykę prywatności/i }),
     ).toHaveAttribute('href', '/privacy');
     expect(reopen()).not.toBeInTheDocument();
   });
@@ -33,10 +35,12 @@ describe('cookie consent', () => {
     const user = userEvent.setup();
     renderConsent();
 
-    await user.click(await screen.findByRole('button', { name: 'Accept all' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Akceptuj wszystkie' }),
+    );
 
     expect(banner()).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Preferences saved');
+    expect(screen.getByRole('status')).toHaveTextContent('Zapisano wybór');
     expect(reopen()).toBeVisible();
   });
 
@@ -44,7 +48,7 @@ describe('cookie consent', () => {
     const user = userEvent.setup();
     const first = renderConsent();
     await user.click(
-      await screen.findByRole('button', { name: 'Reject optional' }),
+      await screen.findByRole('button', { name: 'Odrzuć opcjonalne' }),
     );
     first.unmount();
 
@@ -59,14 +63,16 @@ describe('cookie consent', () => {
     const first = renderConsent();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Dismiss cookie notice' }),
+      await screen.findByRole('button', {
+        name: 'Zamknij informację o plikach cookie',
+      }),
     );
 
     expect(banner()).not.toBeInTheDocument();
     first.unmount();
     renderConsent();
     expect(
-      await screen.findByRole('region', { name: 'We use cookies' }),
+      await screen.findByRole('region', { name: 'Używamy plików cookie' }),
     ).toBeVisible();
   });
 
@@ -75,14 +81,14 @@ describe('cookie consent', () => {
     renderConsent();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Manage preferences' }),
+      await screen.findByRole('button', { name: 'Zarządzaj zgodami' }),
     );
 
     expect(
-      await screen.findByRole('dialog', { name: 'Cookie preferences' }),
+      await screen.findByRole('dialog', { name: 'Ustawienia plików cookie' }),
     ).toBeVisible();
-    expect(screen.getByText('Always active')).toBeVisible();
-    for (const name of ['Analytics', 'Personalization', 'Marketing']) {
+    expect(screen.getByText('Zawsze aktywne')).toBeVisible();
+    for (const name of ['Analityczne', 'Personalizacja', 'Marketingowe']) {
       expect(toggle(name)).toHaveAttribute('aria-checked', 'false');
     }
   });
@@ -91,68 +97,72 @@ describe('cookie consent', () => {
     const user = userEvent.setup();
     const first = renderConsent();
     await user.click(
-      await screen.findByRole('button', { name: 'Manage preferences' }),
+      await screen.findByRole('button', { name: 'Zarządzaj zgodami' }),
     );
 
-    await user.click(toggle('Analytics'));
-    expect(toggle('Analytics')).toHaveAttribute('aria-checked', 'true');
-    await user.click(screen.getByRole('button', { name: 'Save preferences' }));
+    await user.click(toggle('Analityczne'));
+    expect(toggle('Analityczne')).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('button', { name: 'Zapisz wybór' }));
 
     await waitFor(() => expect(preferences()).not.toBeInTheDocument());
     first.unmount();
     renderConsent();
     await user.click(
-      await screen.findByRole('button', { name: 'Cookie settings' }),
+      await screen.findByRole('button', { name: 'Ustawienia cookie' }),
     );
-    expect(toggle('Analytics')).toHaveAttribute('aria-checked', 'true');
-    expect(toggle('Marketing')).toHaveAttribute('aria-checked', 'false');
+    expect(toggle('Analityczne')).toHaveAttribute('aria-checked', 'true');
+    expect(toggle('Marketingowe')).toHaveAttribute('aria-checked', 'false');
   });
 
   it('turns every optional category off when rejected from preferences', async () => {
     const user = userEvent.setup();
     const first = renderConsent();
-    await user.click(await screen.findByRole('button', { name: 'Accept all' }));
     await user.click(
-      await screen.findByRole('button', { name: 'Cookie settings' }),
+      await screen.findByRole('button', { name: 'Akceptuj wszystkie' }),
     );
-    expect(toggle('Marketing')).toHaveAttribute('aria-checked', 'true');
+    await user.click(
+      await screen.findByRole('button', { name: 'Ustawienia cookie' }),
+    );
+    expect(toggle('Marketingowe')).toHaveAttribute('aria-checked', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Reject optional' }));
+    await user.click(screen.getByRole('button', { name: 'Odrzuć opcjonalne' }));
 
     await waitFor(() => expect(preferences()).not.toBeInTheDocument());
     first.unmount();
     renderConsent();
     await user.click(
-      await screen.findByRole('button', { name: 'Cookie settings' }),
+      await screen.findByRole('button', { name: 'Ustawienia cookie' }),
     );
-    expect(toggle('Marketing')).toHaveAttribute('aria-checked', 'false');
+    expect(toggle('Marketingowe')).toHaveAttribute('aria-checked', 'false');
   });
 
   it('drops unsaved toggles when the preferences are closed', async () => {
     const user = userEvent.setup();
     renderConsent();
     await user.click(
-      await screen.findByRole('button', { name: 'Manage preferences' }),
+      await screen.findByRole('button', { name: 'Zarządzaj zgodami' }),
     );
-    await user.click(toggle('Marketing'));
+    await user.click(toggle('Marketingowe'));
 
     await user.click(
-      screen.getByRole('button', { name: 'Close cookie preferences' }),
+      screen.getByRole('button', { name: 'Zamknij ustawienia plików cookie' }),
     );
     await waitFor(() => expect(preferences()).not.toBeInTheDocument());
     await user.click(
-      await screen.findByRole('button', { name: 'Manage preferences' }),
+      await screen.findByRole('button', { name: 'Zarządzaj zgodami' }),
     );
 
-    expect(toggle('Marketing')).toHaveAttribute('aria-checked', 'false');
+    expect(toggle('Marketingowe')).toHaveAttribute('aria-checked', 'false');
   });
 
   it('dismisses the saved message on demand', async () => {
     const user = userEvent.setup();
     renderConsent();
-    await user.click(await screen.findByRole('button', { name: 'Accept all' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Akceptuj wszystkie' }),
+    );
 
-    await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+    await user.click(screen.getByRole('button', { name: 'Zamknij' }));
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
@@ -166,7 +176,7 @@ describe('cookie consent', () => {
     renderConsent();
 
     expect(
-      await screen.findByRole('region', { name: 'We use cookies' }),
+      await screen.findByRole('region', { name: 'Używamy plików cookie' }),
     ).toBeVisible();
   });
 
@@ -176,7 +186,7 @@ describe('cookie consent', () => {
     renderConsent();
 
     expect(
-      await screen.findByRole('dialog', { name: 'Cookie preferences' }),
+      await screen.findByRole('dialog', { name: 'Ustawienia plików cookie' }),
     ).toBeVisible();
   });
 });

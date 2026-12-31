@@ -39,6 +39,22 @@ const addCatalog = async (user: User, name: string) => {
 };
 
 describe('catalogs management', () => {
+  it.each([
+    ['Katalogi', 'Dodaj pierwszy katalog.'],
+    ['Tagi', 'Dodaj pierwszy tag.'],
+    ['Kategorie', 'Dodaj pierwszą kategorię.'],
+  ])('%s: invites to add the first item in its gender', async (name, hint) => {
+    const user = userEvent.setup();
+    backend.state.catalogs = [];
+    backend.state.categories = [];
+    backend.state.tags = [];
+    renderKnowledge();
+
+    const list = await openList(user, name);
+
+    expect(list.getByText(hint)).toBeVisible();
+  });
+
   it('shows each catalog with its category or a note that it has none', async () => {
     const user = userEvent.setup();
     seed();
