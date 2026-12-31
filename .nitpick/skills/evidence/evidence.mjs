@@ -1,9 +1,11 @@
 #!/usr/bin/env node
-// Evidence runner: labeled UI image or trimmed/slowed video. Usage: see SKILL.md.
+// Evidence runner: labeled UI image, trimmed/slowed video, or labeled sheet of
+// images (compare, sheet). Usage: see SKILL.md.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
+  readFileSync,
   rmSync,
   copyFileSync,
   appendFileSync,
@@ -11,16 +13,20 @@ import {
   existsSync,
   readdirSync,
 } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { resolve, join, extname } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { legendPage, overlay, place } from './labels.mjs';
+import { sheetPage } from './sheet.mjs';
 
 const { values: a } = parseArgs({
   options: {
     scenario: { type: 'string' },
-    mode: { type: 'string', default: 'image' }, // image | video
+    mode: { type: 'string', default: 'image' }, // image | video | compare | sheet
+    before: { type: 'string' }, // compare
+    after: { type: 'string' }, // compare
+    part: { type: 'string', multiple: true, default: [] }, // sheet: label=file
     url: { type: 'string' },
     viewport: { type: 'string', default: '390x844' },
     out: { type: 'string', default: 'evidence' },
@@ -31,10 +37,15 @@ const { values: a } = parseArgs({
     'slow-factor': { type: 'string', default: '3' },
   },
 });
-if (!a.scenario) throw new Error('--scenario required');
-if (!['image', 'video'].includes(a.mode)) throw new Error('bad --mode');
-if (!a.url) throw new Error('--url required');
+if (!['image', 'video', 'compare', 'sheet'].includes(a.mode))
+  throw new Error('bad --mode');
+const composes = a.mode === 'compare' || a.mode === 'sheet';
+if (!composes && !a.scenario) throw new Error('--scenario required');
+if (!composes && !a.url) throw new Error('--url required');
 if (!a['out-dir']) throw new Error('--out-dir required');
+if (a.mode === 'compare' && !(a.before && a.after))
+  throw new Error('--before and --after required');
+if (a.mode === 'sheet' && !a.part.length) throw new Error('--part required');
 
 const outDir = resolve(a['out-dir']);
 mkdirSync(outDir, { recursive: true });
@@ -47,6 +58,44 @@ const { chromium } = createRequire(
 )('@playwright/test');
 
 const COLORS = { bad: '#dc2626', good: '#16a34a', info: '#2563eb' };
+const TYPES = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+};
+
+// ---------- compare / sheet: existing images side by side (page: sheet.mjs) ----------
+const part = (label, file, color) => {
+  const type = TYPES[extname(file).toLowerCase()];
+  if (!type) throw new Error(`not a png, jpg or webp: ${file}`);
+  const image = `data:${type};base64,${readFileSync(file).toString('base64')}`;
+  return { label, file: resolve(file), image, color };
+};
+const readParts = () =>
+  a.mode === 'compare'
+    ? [
+        part('BEFORE', a.before, COLORS.bad),
+        part('AFTER', a.after, COLORS.good),
+      ]
+    : a.part.map((value) => {
+        const at = value.indexOf('=');
+        if (at < 1) throw new Error(`--part needs label=file: ${value}`);
+        return part(value.slice(0, at), value.slice(at + 1), COLORS.info);
+      });
+
+const compose = async (browser, parts) => {
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 900 },
+  });
+  await page.setContent(sheetPage({ parts, wrap: a.mode === 'sheet' }));
+  await page.evaluate(() =>
+    Promise.all([...document.images].map((image) => image.decode())),
+  );
+  await page.locator('main').screenshot({ path: join(outDir, `${a.out}.png`) });
+  for (const { label, file } of parts)
+    appendFileSync(logPath, `${label}=${JSON.stringify(file)}\n`);
+};
 
 // ---------- labels (placement: labels.mjs) ----------
 const mark = async (page, loc, caption, kind = 'good') => {
@@ -240,10 +289,13 @@ const run = async (browser, baseUrl, scenario) => {
 };
 
 // ---------- main ----------
-const scenario = await import(pathToFileURL(resolve(a.scenario)).href);
+const parts = composes ? readParts() : [];
+const scenario =
+  !composes && (await import(pathToFileURL(resolve(a.scenario)).href));
 const browser = await chromium.launch();
 try {
-  await run(browser, a.url, scenario);
+  if (composes) await compose(browser, parts);
+  else await run(browser, a.url, scenario);
   console.log(`done. log: ${logPath}`);
 } finally {
   await browser.close();
