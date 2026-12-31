@@ -36,6 +36,10 @@ overrides:
   # domutils <4.1.0 is vulnerable and has no patched 3.x; latest svgo (via astro)
   # still pins css-select ^6 (domutils ^3). css-select 7 uses domutils 4
   css-select@>=6.0.0 <7.0.0: 7.0.0
+  # Security: parents pin vulnerable versions exactly (miniflare and
+  # @cloudflare/vite-plugin pin ws, @mdxeditor/editor pins js-yaml)
+  ws@>=8.0.0 <8.23.4: 8.23.4
+  js-yaml@>=4.0.0 <4.3.3: 4.3.3
 
 # Single version source for shared deps (use "catalog:" in package.json)
 catalog:
