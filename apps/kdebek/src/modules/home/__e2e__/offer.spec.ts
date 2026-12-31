@@ -20,6 +20,25 @@ const commands = {
     getByE2e(`home:offer-tab:${tab}`).click(),
   'i press enter on the offer tab': ({ getByE2e }, tab: Tab) =>
     getByE2e(`home:offer-tab:${tab}`).press('Enter'),
+  'i focus the offer tab': ({ getByE2e }, tab: Tab) =>
+    getByE2e(`home:offer-tab:${tab}`).focus(),
+  'i press the key': ({ page }, key: string) => page.keyboard.press(key),
+  'the offer tab should have focus': ({ getByE2e }, tab: Tab) =>
+    expect(getByE2e(`home:offer-tab:${tab}`)).toBeFocused(),
+  'the offer tab should be the only stop in the tab order': async (
+    { getByE2e },
+    tab: Tab,
+  ) => {
+    const other: Tab = tab === 'private' ? 'company' : 'private';
+    await expect(getByE2e(`home:offer-tab:${tab}`)).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
+    await expect(getByE2e(`home:offer-tab:${other}`)).toHaveAttribute(
+      'tabindex',
+      '-1',
+    );
+  },
   'i expand the service': ({ page }, title: string) =>
     toggle(page, title).click(),
   'i collapse the service': ({ page }, title: string) =>
@@ -141,6 +160,33 @@ describe('home offer', () => {
       ['i have already declined optional cookies'],
       ['im on the home page'],
       ['i press enter on the offer tab', 'company'],
+      ['the offer tab should be selected', 'company'],
+    );
+  });
+
+  test('arrow keys, Home and End move and select the offer tabs', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['i focus the offer tab', 'private'],
+      ['the offer tab should be the only stop in the tab order', 'private'],
+      ['i press the key', 'ArrowRight'],
+      ['the offer tab should have focus', 'company'],
+      ['the offer tab should be selected', 'company'],
+      ['the offer tab should be the only stop in the tab order', 'company'],
+      ['i press the key', 'ArrowRight'],
+      ['the offer tab should have focus', 'private'],
+      ['the offer tab should be selected', 'private'],
+      ['i press the key', 'ArrowLeft'],
+      ['the offer tab should have focus', 'company'],
+      ['the offer tab should be selected', 'company'],
+      ['i press the key', 'Home'],
+      ['the offer tab should have focus', 'private'],
+      ['the offer tab should be selected', 'private'],
+      ['i press the key', 'End'],
+      ['the offer tab should have focus', 'company'],
       ['the offer tab should be selected', 'company'],
     );
   });
