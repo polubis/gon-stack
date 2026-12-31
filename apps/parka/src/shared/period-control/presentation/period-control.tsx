@@ -234,7 +234,7 @@ export const PeriodControl = ({
     <div
       role="group"
       aria-label="Zakres czasu"
-      className="mx-auto flex w-full max-w-sm items-center gap-2 p-1"
+      className="mx-auto flex w-full max-w-sm items-center gap-2 p-1 md:max-w-lg"
     >
       <button
         type="button"
