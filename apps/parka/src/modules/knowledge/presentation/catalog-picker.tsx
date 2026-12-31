@@ -39,6 +39,7 @@ export const CatalogPicker = ({
   onPick,
   inFilters = false,
   loading = false,
+  failed = false,
   withNew,
 }: {
   catalogs: readonly Catalog[];
@@ -49,13 +50,17 @@ export const CatalogPicker = ({
   inFilters?: boolean;
   /** Catalogs not read yet: a placeholder stands in for the name, never "no catalogs". */
   loading?: boolean;
+  /** Catalogs could not be read: says so, never "no catalogs". */
+  failed?: boolean;
   /** Catalogs holding something new since the last visit. */
   withNew?: ReadonlySet<CatalogId>;
 }) => {
   const newElsewhere = catalogs.some(
     (c) => c.id !== catalog?.id && withNew?.has(c.id),
   );
-  const typedName = useTypedText(catalog?.name ?? 'Brak katalogów');
+  const shownName =
+    catalog?.name ?? (failed ? 'Nie wczytano katalogów' : 'Brak katalogów');
+  const typedName = useTypedText(shownName);
   const { open, setOpen } = usePopoverOpen(
     inFilters ? 'knowledge:filters-catalog-picker' : 'knowledge:catalog-picker',
   );
@@ -84,7 +89,7 @@ export const CatalogPicker = ({
               ? 'knowledge:filters-catalog-picker'
               : 'knowledge:catalog-picker'
           }
-          aria-label={`Wybierz katalog: ${catalog?.name ?? 'brak'}${newElsewhere ? ', nowe w innych katalogach' : ''}`}
+          aria-label={`Wybierz katalog: ${loading ? 'wczytywanie' : shownName}${newElsewhere ? ', nowe w innych katalogach' : ''}`}
           aria-busy={loading}
           className="pressable flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold shadow-card enabled:hover:bg-hover-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
         >

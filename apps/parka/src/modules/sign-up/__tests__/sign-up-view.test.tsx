@@ -19,6 +19,14 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe('sign up form', () => {
+  it('puts the whole card in the main landmark', () => {
+    open();
+
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByRole('heading', { level: 1, name: 'Załóż konto' }),
+    );
+  });
+
   it('invites to create an account with nothing filled in or reported', () => {
     const { email, password } = open();
 

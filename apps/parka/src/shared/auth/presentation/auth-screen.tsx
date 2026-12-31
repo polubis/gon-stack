@@ -63,7 +63,7 @@ export const AuthScreen = (props: Props) => {
   };
 
   return (
-    <div
+    <main
       data-e2e="auth:main"
       className="flex w-full flex-1 flex-col justify-center px-gutter py-8 md:items-center md:py-16"
     >
@@ -132,7 +132,7 @@ export const AuthScreen = (props: Props) => {
 
         <p className="mt-6 text-center text-sm text-ink-soft">{props.footer}</p>
       </div>
-    </div>
+    </main>
   );
 };
 

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderKnowledge } from './render-knowledge';
@@ -98,6 +98,25 @@ describe('add menu', () => {
     expect(await screen.findByRole('dialog', { name: 'Tagi' })).toBeVisible();
     expect(screen.queryByRole('dialog', { name: 'Nowy tag' })).toBeNull();
   });
+
+  it.each(['Temat N', 'Tagi'])(
+    'returns focus to Dodaj after closing what %s opened',
+    async (option) => {
+      const user = userEvent.setup();
+      backend.state.catalogs = [catalog()];
+      renderKnowledge();
+      const trigger = (
+        await screen.findAllByRole('button', { name: 'Dodaj' })
+      )[0]!;
+      const menu = await openMenu(user);
+
+      await user.click(menu.getByRole('menuitem', { name: option }));
+      await screen.findByRole('dialog');
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+    },
+  );
 
   it('closes on Escape without opening anything', async () => {
     const user = userEvent.setup();

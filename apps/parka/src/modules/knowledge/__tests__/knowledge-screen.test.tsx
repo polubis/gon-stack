@@ -410,6 +410,12 @@ describe('knowledge screen', () => {
       await screen.findByText('Nie udało się wczytać wiedzy'),
     ).toBeVisible();
     expect(screen.getByText('KNOWLEDGE_LOAD')).toBeVisible();
+    expect(
+      screen.getByRole('button', {
+        name: 'Wybierz katalog: Nie wczytano katalogów',
+      }),
+    ).toBeDisabled();
+    expect(screen.queryByText('Brak katalogów')).toBeNull();
     backend.state.failReads = false;
     seed();
     await user.click(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
@@ -461,7 +467,12 @@ describe('knowledge screen with nothing to switch', () => {
   };
 
   it.each([
-    { case: 'no catalog', catalogs: [], name: 'brak', text: 'Brak katalogów' },
+    {
+      case: 'no catalog',
+      catalogs: [],
+      name: 'Brak katalogów',
+      text: 'Brak katalogów',
+    },
     {
       case: 'one catalog',
       catalogs: [catalog()],

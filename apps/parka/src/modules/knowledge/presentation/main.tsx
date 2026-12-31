@@ -150,6 +150,7 @@ const Screen = () => {
           catalogs={catalogs}
           catalog={catalog}
           loading={initializing}
+          failed={error !== null}
           withNew={withNew}
           onStep={(by) => {
             slide(by === 1);
