@@ -37,6 +37,7 @@
     "db:gen-types": "turbo run db:gen-types",
     "db:reset": "turbo run db:reset",
     "clean:modules": "bash scripts/clean-modules.sh",
+    "clean:tmp": "node scripts/clean-tmp.mjs",
     "clean:turbo": "bash scripts/clean-turbo.sh",
     "clean:all": "bash scripts/clean-all.sh",
     "clean:install": "bash scripts/clean-install.sh",

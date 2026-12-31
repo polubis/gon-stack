@@ -221,7 +221,7 @@ Several statuses fit one meaning (custom ones) → pick the closest to the flow 
 Task in progress locally = any of: lock file \`.evidences/factory.lock\` exists, git tree dirty, branch not \`main\`, \`git stash list\` has an entry named \`factory:*\`. Other stashes belong to the dev: ignore, never touch.
 
 - In progress → **error** "task in progress: <id from lock or branch>". Touch nothing. Stop.
-- Free → \`git fetch\`, local \`main\` = \`origin/main\`.
+- Free → \`git fetch\`, local \`main\` = \`origin/main\`, then \`pnpm clean:tmp\` once (temporary files, finished worktrees).
 
 ### 2. Sweep merged
 
@@ -320,6 +320,7 @@ Never merge, never push to \`main\` (both modes).
 - Worktree missing, on \`main\` or dirty → **error**, touch nothing.
 - No \`node_modules\` → \`pnpm worktree:setup\`. Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
 - Branch is given: no checkout, pull, rebase or switch.
+- Never \`pnpm clean:tmp\`: caller ran it once before parallel work.
 
 ### Shared machine
 
@@ -462,6 +463,9 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
       'way-of-work-caveman': {
         doc: ({ ref }) =>
           `For "document" creation and code comments use ${ref('caveman')}; same for communication.`,
+      },
+      'way-of-work-clean-tmp': {
+        doc: 'Before starting work run `pnpm clean:tmp` once, before any parallel work. Subagents and batch workers never run it',
       },
       'way-of-work-conventions': {
         doc: 'During modification follow conventions/style around',
