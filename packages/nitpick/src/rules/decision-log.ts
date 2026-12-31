@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { RuleUnit } from '../config.js';
+import type { CheckContext, RuleUnit } from '../config.js';
 
 type Options = { scopes: RegExp[] };
 type Fields = Record<string, string | string[]>;
@@ -399,6 +399,40 @@ export const validateDecisionLog = (
   return problems.map((problem) => `${file}: ${problem}`);
 };
 
+const checkStaged = async (
+  { files, git, readText, report }: CheckContext,
+  options: Options,
+): Promise<void> => {
+  for (const file of git.stagedAddedFiles.filter((item) =>
+    WRONG_LOCATION.test(item),
+  ))
+    report(
+      `${file}: decisions live in "${DIR}" at repo root, not in "__log__/"`,
+    );
+  const entries = git.stagedAddedFiles.filter((file) => file.startsWith(DIR));
+  if (entries.length > 1)
+    report(
+      `Exactly one new "${DIR}YYYYMMDD-HHmmss-<ticket>-<slug>.md" entry per commit, found ${entries.length}: ${entries.join(', ')}`,
+    );
+  const existing = files.filter(
+    (file) => file.startsWith(DIR) && !entries.includes(file),
+  );
+  for (const file of entries)
+    for (const problem of validateDecisionLog(
+      file,
+      await readText(file),
+      existing,
+      options,
+    ))
+      report(problem);
+  for (const file of existing)
+    for (const problem of nameProblems(
+      file,
+      existing.filter((other) => other !== file),
+    ))
+      report(`${file}: ${problem}`);
+};
+
 export const decisionLog = (options: Options): RuleUnit => ({
   fix: `Add exactly one new file to the commit and stage it (a commit that only moves or edits files in decisions/ needs none). Template:\n${TEMPLATE}\nSummary ${SUMMARY.min}-${SUMMARY.max} chars, why ${WHY.min}-${WHY.max} chars, slug ${SLUG.min}-${SLUG.max} chars, ${BULLETS.min}-${BULLETS.max} bullets of max ${LINE_MAX} chars. Allowed scopes: ${options.scopes.map(String).join(' ')}`,
   doc: {
@@ -407,43 +441,22 @@ export const decisionLog = (options: Options): RuleUnit => ({
   refs: {
     'decision-log-template': decisionLogTemplateReference,
   },
-  run: async ({ files, git, readText, report }) => {
-    for (const file of git.stagedAddedFiles.filter((item) =>
-      WRONG_LOCATION.test(item),
-    ))
-      report(
-        `${file}: decisions live in "${DIR}" at repo root, not in "__log__/"`,
-      );
-    const decisions = files.filter((file) => file.startsWith(DIR));
-    const entries = git.stagedAddedFiles.filter((file) => file.startsWith(DIR));
+  preCommit: (context) => checkStaged(context, options),
+  run: async (context) => {
+    const { git, report } = context;
     const decisionsOnly =
       git.stagedFiles.length > 0 &&
       git.stagedFiles.every(
         (file) => file.startsWith(DIR) || WRONG_LOCATION.test(file),
       );
-    if (entries.length === 0 && !decisionsOnly)
+    if (
+      !decisionsOnly &&
+      !git.stagedAddedFiles.some((file) => file.startsWith(DIR))
+    )
       report(
         `No new "${DIR}YYYYMMDD-HHmmss-<ticket>-<slug>.md" entry staged in this commit`,
       );
-    if (entries.length > 1)
-      report(
-        `Exactly one new "${DIR}YYYYMMDD-HHmmss-<ticket>-<slug>.md" entry per commit, found ${entries.length}: ${entries.join(', ')}`,
-      );
-    const existing = decisions.filter((file) => !entries.includes(file));
-    for (const file of entries)
-      for (const problem of validateDecisionLog(
-        file,
-        await readText(file),
-        existing,
-        options,
-      ))
-        report(problem);
-    for (const file of existing)
-      for (const problem of nameProblems(
-        file,
-        existing.filter((other) => other !== file),
-      ))
-        report(`${file}: ${problem}`);
+    await checkStaged(context, options);
   },
 });
 

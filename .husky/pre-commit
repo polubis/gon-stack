@@ -1,2 +1,4 @@
+# decision entry first: a bad name must not cost the whole run
+pnpm nitpick:check --pre-commit
 pnpm ci:format
 pnpm ci:affected

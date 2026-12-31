@@ -15,7 +15,7 @@ import { buildDocs } from './docs.js';
 import { createSnapshot } from './snapshot.js';
 
 const USAGE =
-  'Usage: nitpick [--sync | --check] [--commit-msg <file>] [--range <a..b>]';
+  'Usage: nitpick [--sync | --check] [--commit-msg <file>] [--range <a..b>] [--pre-commit]';
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
@@ -87,6 +87,7 @@ export const run = async (
         check: { type: 'boolean' },
         'commit-msg': { type: 'string' },
         range: { type: 'string' },
+        'pre-commit': { type: 'boolean' },
       },
     }));
   } catch (error) {
@@ -128,7 +129,9 @@ export const run = async (
   }
 
   const problems: string[] = [];
-  for (const [file, content] of docs.files) {
+  const preCommit = values['pre-commit'];
+  // docs sync is left to the full check
+  for (const [file, content] of preCommit ? [] : docs.files) {
     const actual = await readOrNull(file);
     if (actual === null || !actual.equals(Buffer.from(content))) {
       problems.push(
@@ -137,7 +140,7 @@ export const run = async (
     }
   }
 
-  for (const file of await staleFiles(docs, projectRoot)) {
+  for (const file of preCommit ? [] : await staleFiles(docs, projectRoot)) {
     problems.push(
       `[sync] ${relative(projectRoot, file)} is stale, run nitpick --sync`,
     );
@@ -148,6 +151,7 @@ export const run = async (
     snapshot = await createSnapshot(projectRoot, {
       commitMsgFile: values['commit-msg'],
       range: values.range,
+      preCommit,
     });
   } catch (error) {
     return print(EXIT_USAGE, [`Cannot read input: ${messageOf(error)}`]);
@@ -155,7 +159,7 @@ export const run = async (
   for (const rule of listRules(config)) {
     const before = problems.length;
     try {
-      await rule.run?.(
+      await (preCommit ? rule.preCommit : rule.run)?.(
         snapshot.contextFor(rule, (message) => {
           problems.push(`[${rule.id}] ${message}`);
         }),
