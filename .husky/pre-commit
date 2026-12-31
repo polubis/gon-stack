@@ -1,4 +1,9 @@
 # stale .claude/ and a bad decision name first: neither may cost the whole run
 pnpm nitpick:check --pre-commit
-pnpm ci:format
+# lint-staged backs up to the git stash, shared by all worktrees, and drops it by position: one commit at a time
+if command -v flock >/dev/null; then
+  flock "$(git rev-parse --git-common-dir)/lint-staged.lock" pnpm ci:format
+else
+  pnpm ci:format
+fi
 pnpm ci:affected

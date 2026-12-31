@@ -89,6 +89,7 @@ describe('Repo config works when', () => {
       '.nitpick/skills/evidence/labels.mjs',
       'apps/parka/package.json',
       'scripts/clean-tmp.mjs',
+      '.husky/pre-commit',
     ])
       expect(
         covered.some((glob) => matchesGlob(file, glob)),
@@ -127,7 +128,7 @@ describe('Repo config works when', () => {
     expect(factory.match(/own scratch directory/g)).toHaveLength(2);
   });
 
-  it('has batch workers share a lock only for database work and commits', async () => {
+  it('has batch workers share a lock only for database work', async () => {
     const factory = String(
       (await built()).read('.claude', 'agents', 'factory.md'),
     );
@@ -140,6 +141,8 @@ describe('Repo config works when', () => {
     expect(lock('Shared')).toContain('only around database work');
     expect(lock('Shared')).toContain('real-backend E2E');
     expect(factory).toContain('run Playwright with `--workers=2`');
+    expect(lock('Worktree')).toContain('`git commit`');
+    expect(lock('Shared')).toContain('Never around `git commit`');
   });
 
   it('has a new worktree set up before any work', async () => {

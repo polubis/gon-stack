@@ -220,8 +220,8 @@ Parallel workers share one local Supabase, one git stash and the CPU. Build outp
 
 Two locks, each held for that command only:
 
-- **Worktree lock**: \`flock "$(git rev-parse --git-dir)/factory-worktree.lock" <cmd>\` around builds, dev or preview servers and Playwright without a database. Never waits for another worktree.
-- **Shared lock**: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` only around database work (\`db:start\`, migrations, DB tests, type generation, real-backend E2E, any run which reads or writes local Supabase) and \`git commit\`. Caller names another shared lock file → use it.
+- **Worktree lock**: \`flock "$(git rev-parse --git-dir)/factory-worktree.lock" <cmd>\` around \`git commit\`, builds, dev or preview servers and Playwright without a database. Never waits for another worktree.
+- **Shared lock**: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` only around database work (\`db:start\`, migrations, DB tests, type generation, real-backend E2E, any run which reads or writes local Supabase). Never around \`git commit\`: the hooks use no database and lock their one shared step (lint-staged stash) themselves. Caller names another shared lock file → use it.
 
 - Command with both kinds (\`pnpm --filter parka test:e2e\` ends on the real backend) → shared lock.
 - Other worktrees run at the same time on the same CPU: run Playwright with \`--workers=2\`.
