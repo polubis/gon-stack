@@ -165,7 +165,7 @@
 
 @keyframes gauge-rise {
   from {
-    transform: scaleY(0);
+    transform: translateY(100%);
   }
 }
 
@@ -174,7 +174,6 @@
 }
 .gauge-rise {
   transform-box: fill-box;
-  transform-origin: bottom;
   animation: gauge-rise 2s linear;
 }
 .gauge-glow {
