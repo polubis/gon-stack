@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubBrowserApis } from '@/__tests__/browser-stubs';
@@ -48,6 +48,24 @@ describe('Articles', () => {
         name: 'Przeczytaj publikację: First article',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('can be paused by the visitor', () => {
+    renderSection();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Zatrzymaj przewijanie artykułów' }),
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Wznów przewijanie artykułów' }),
+    ).toBeVisible();
+  });
+
+  it('offer no pause when there is nothing to scroll', () => {
+    renderInHome(<ArticlesSection />, { articles: articles.slice(0, 1) });
+
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('open in a new tab', () => {

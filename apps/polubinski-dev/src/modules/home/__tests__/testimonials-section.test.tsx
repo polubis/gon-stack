@@ -42,6 +42,23 @@ describe('Opinions', () => {
     });
   });
 
+  it('can be paused and resumed by the visitor', () => {
+    renderInHome(<TestimonialsSection />, {
+      testimonials: testimonialFixtures,
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Zatrzymaj przewijanie opinii' }),
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Wznów przewijanie opinii' }),
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Zatrzymaj przewijanie opinii' }),
+    ).toBeVisible();
+  });
+
   it('show author photo when there is one', () => {
     renderInHome(<TestimonialsSection />, {
       testimonials: [
