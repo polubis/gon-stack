@@ -1,8 +1,17 @@
+import { useState } from 'react';
 import type { Testimonial as TestimonialData } from '../domain/models';
 
 type TestimonialProps = TestimonialData & {
   className?: string;
   contentClassName?: string;
+};
+
+// An image can fail before React listens (server rendered page): asking for it
+// again fires the error once more.
+const retryIfBroken = (img: HTMLImageElement | null) => {
+  if (img?.complete && !img.naturalWidth) {
+    img.setAttribute('src', img.getAttribute('src')!);
+  }
 };
 
 const Testimonial = ({
@@ -13,6 +22,9 @@ const Testimonial = ({
   className,
   contentClassName,
 }: TestimonialProps) => {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const photo = avatar?.url !== failedUrl ? avatar : undefined;
+
   return (
     <figure className={className}>
       <blockquote>
@@ -37,12 +49,14 @@ const Testimonial = ({
         </p>
       </blockquote>
       <figcaption className="flex items-center gap-5 mt-6">
-        {avatar?.url ? (
+        {photo?.url ? (
           <img
-            className="rounded-full w-12 h-12 object-cover"
-            src={avatar.url}
-            alt={avatar.alt}
-            title={avatar.title}
+            ref={retryIfBroken}
+            onError={() => setFailedUrl(photo.url)}
+            className="rounded-full w-12 h-12 object-cover shrink-0"
+            src={photo.url}
+            alt={photo.alt}
+            title={photo.title}
             width={48}
             height={48}
             loading="lazy"

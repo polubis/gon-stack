@@ -3,7 +3,8 @@ export const prerender = true;
 
 import MainLayout from "@/core/layouts/main.astro";
 import { Module } from "@/core/modules/home";
-import { getTestimonialsData, getArticles } from "@/modules/home/integration/repository";
+import { getArticles } from "@/modules/home/integration/repository";
+import { getPublishedTestimonials } from "@/modules/home/integration/avatars";
 import type { Article, ScoreStats, Testimonial } from "@/modules/home/domain/models";
 
 // `site` is configured in astro.config.mjs, so `Astro.site` is always defined.
@@ -15,7 +16,7 @@ let scoreStats: ScoreStats | null = null;
 let articles: Article[] = [];
 
 try {
-  const testimonialsData = await getTestimonialsData();
+  const testimonialsData = await getPublishedTestimonials();
   testimonials = testimonialsData.testimonials;
   scoreStats = testimonialsData.stats;
 } catch {
