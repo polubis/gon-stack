@@ -5,9 +5,16 @@ import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeEach, vi } from 'vitest';
 import type { CheckContext, Config, RuleUnit } from '../config.js';
 import { buildDocs } from '../docs.js';
-import { run } from '../run.js';
+import { run as runNitpick } from '../run.js';
 
 export type Files = Record<string, string | Buffer>;
+
+/**
+ * Nitpick run with amend detection off: the outer git process of the test run
+ * (a `git commit --amend` hook) must not change what the checks see.
+ */
+export const run = (argv: string[], projectRoot: string): Promise<number> =>
+  runNitpick(argv, projectRoot, { amending: () => Promise.resolve(false) });
 
 const created: string[] = [];
 afterAll(async () => {

@@ -12,7 +12,10 @@ import { pathToFileURL } from 'node:url';
 import { listRules } from './config.js';
 import type { Config } from './config.js';
 import { buildDocs } from './docs.js';
+import type { isAmending } from './amend.js';
 import { createSnapshot } from './snapshot.js';
+
+type RunOptions = { amending?: typeof isAmending };
 
 const USAGE =
   'Usage: nitpick [--sync | --check] [--commit-msg <file>] [--range <a..b>] [--pre-commit]';
@@ -77,6 +80,7 @@ export const EXIT_CONFIG = 3;
 export const run = async (
   argv: string[],
   projectRoot: string,
+  { amending }: RunOptions = {},
 ): Promise<number> => {
   let values;
   try {
@@ -152,6 +156,7 @@ export const run = async (
       commitMsgFile: values['commit-msg'],
       range: values.range,
       preCommit,
+      amending,
     });
   } catch (error) {
     return print(EXIT_USAGE, [`Cannot read input: ${messageOf(error)}`]);
