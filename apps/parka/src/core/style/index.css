@@ -937,6 +937,11 @@
     @apply bg-aura text-ink font-sans antialiased;
   }
 
+  /* Sticky cookie banner: a focused or targeted field scrolls clear of it. */
+  html:has([data-cookie-banner]) {
+    scroll-padding-bottom: 50dvh;
+  }
+
   h1,
   h2,
   h3 {
