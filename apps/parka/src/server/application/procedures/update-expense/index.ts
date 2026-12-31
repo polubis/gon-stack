@@ -11,6 +11,7 @@ import {
 } from '../../shared/notifications';
 import { notifyReachedLimits } from '../../shared/limit-alerts';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { assertPositiveAmount } from '../../shared/amount';
 import { ruleTotals } from '../../shared/recurring';
 import {
   editExpenses,
@@ -35,6 +36,7 @@ export const updateExpense = privateProcedure({
       .maybeSingle();
     if (previousError) throw fromSupabaseError(previousError);
     if (!previous) throw new NotFound(undefined, 'Expense not found');
+    assertPositiveAmount(input.amount, Number(previous.amount));
 
     await assertTextsFit(
       {

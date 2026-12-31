@@ -1,4 +1,5 @@
 import { updateRecurringSchema } from '@schemas/recurring';
+import { MIN_AMOUNT } from '@/shared/expense-form/configuration/constraints';
 import { NotFound } from '../../core/error-handling';
 import { withZodSchema } from '../../adapter/zod';
 import { privateProcedure } from '../../core/procedure';
@@ -9,6 +10,7 @@ import {
   toRule,
 } from '../../shared/recurring';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { assertPositiveAmount } from '../../shared/amount';
 import {
   editExpenses,
   editSeriesRule,
@@ -29,6 +31,16 @@ export const updateRecurring = privateProcedure({
   handler: async (input, { db, user }) => {
     const { cost, categoryId } = ruleTotals(input);
     const { occurrenceDate } = input;
+    // Only a rule already stored with 0 may keep it: read just for that case.
+    if (cost < MIN_AMOUNT) {
+      const { data, error } = await db
+        .from('recurring_expenses')
+        .select('cost')
+        .eq('id', input.id)
+        .maybeSingle();
+      if (error) throw fromSupabaseError(error);
+      assertPositiveAmount(cost, data ? Number(data.cost) : undefined);
+    }
     await assertTextsFit(
       {
         name: [input.name],

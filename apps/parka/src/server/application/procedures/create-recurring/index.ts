@@ -4,6 +4,7 @@ import { withZodSchema } from '../../adapter/zod';
 import { privateProcedure } from '../../core/procedure';
 import { replaceRuleItems, ruleTotals, toRule } from '../../shared/recurring';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { assertPositiveAmount } from '../../shared/amount';
 import { assertTextsFit } from '../../shared/text-limits';
 
 export const createRecurring = privateProcedure({
@@ -11,6 +12,7 @@ export const createRecurring = privateProcedure({
 })({
   handler: async (input, { db, user }) => {
     const { cost, categoryId } = ruleTotals(input);
+    assertPositiveAmount(cost);
     await assertTextsFit({
       name: [input.name],
       paymentMethod: [input.paymentMethod],

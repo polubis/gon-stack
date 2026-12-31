@@ -156,6 +156,7 @@ describe('adding a manual expense with products', () => {
 
       await user.click(screen.getByRole('button', { name: /Dodaj produkt/ }));
       await user.type(screen.getByLabelText('Nazwa produktu'), 'Kino');
+      await user.type(screen.getByLabelText('Cena'), '5');
       await pickOption(
         user,
         screen.getByLabelText('Kategoria produktu'),
@@ -175,6 +176,7 @@ describe('adding a manual expense with products', () => {
 
       await user.click(screen.getByRole('button', { name: /Dodaj produkt/ }));
       await user.type(screen.getByLabelText('Nazwa produktu'), 'Chleb');
+      await user.type(screen.getByLabelText('Cena'), '5');
       await pickOption(
         user,
         screen.getByLabelText('Kategoria produktu'),

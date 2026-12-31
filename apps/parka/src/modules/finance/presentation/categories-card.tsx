@@ -15,6 +15,7 @@ import { periodTitle } from '../domain/period';
 import { Donut } from './charts';
 import { DetailDialog } from './detail-dialog';
 import { CATEGORIES_MODAL } from './modal-ids';
+import { useFilteredEmpty } from './use-filtered-empty';
 
 const NewCategory = ({ label = 'Dodaj' }: { label?: string }) => (
   <Button
@@ -36,6 +37,7 @@ export const CategoriesCard = ({
   summary: Summary;
 }) => {
   const all = useModal(CATEGORIES_MODAL);
+  const filtered = useFilteredEmpty(period);
   const slices = summary.categories.map((c) => ({
     label: categoryLabel(c.name),
     value: c.amount,
@@ -66,7 +68,10 @@ export const CategoriesCard = ({
           className="min-h-40"
           icon={ChartPie}
           title="Brak podziału na kategorie"
-          description={`Podział pojawi się po dodaniu wydatków: ${periodTitle(period)}.`}
+          description={
+            filtered ??
+            `Podział pojawi się po dodaniu wydatków: ${periodTitle(period)}.`
+          }
           action={<NewCategory label="Dodaj kategorię" />}
         />
       ) : (

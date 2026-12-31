@@ -1,3 +1,7 @@
+import {
+  AmountError,
+  amountErrorProps,
+} from '@/shared/expense-form/presentation/amount-error';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { useState, type FormEvent } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
@@ -56,6 +60,7 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
     submitted,
     hasProducts,
     total,
+    amountInvalid,
     derivedCategoryId,
     derivedCategoryName,
     validate,
@@ -122,9 +127,11 @@ export const RecurringForm = ({ draft }: { draft: ReceiptDraft | null }) => {
               value={total}
               readOnly={hasProducts}
               data-e2e="expenses-management:recurring-cost"
+              {...amountErrorProps(amountInvalid)}
               onValueChange={setCost}
             />
           </Field>
+          {amountInvalid ? <AmountError /> : null}
           <Field label="Częstotliwość">
             <Select
               value={frequency}

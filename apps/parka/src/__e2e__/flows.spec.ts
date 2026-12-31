@@ -394,6 +394,7 @@ const commands = {
 
     await getByE2e('expense-form:add-product').click();
     await getByE2ePrefix('expense-form:product-name:').fill('Bilet');
+    await getByE2ePrefix('expense-form:product-price:').fill('25');
     await getByE2e('expense-form:product-done').click();
     await expect(getByE2e('expense-form:category')).toHaveText('Rozrywka');
     await getByE2e('expense-form:add-product').click();

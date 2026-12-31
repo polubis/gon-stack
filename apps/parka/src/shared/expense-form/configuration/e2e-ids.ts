@@ -4,6 +4,7 @@ export const EXPENSE_FORM_E2E_IDS = [
   'expense-form:no-categories-add',
   'expense-form:merchant',
   'expense-form:amount',
+  'expense-form:amount-error',
   'expense-form:date',
   'expense-form:category',
   'expense-form:category-manage',

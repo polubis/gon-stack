@@ -83,6 +83,17 @@ const commands = {
       'Pokaż wydatki: 1',
     );
   },
+  'i open the finance with a phrase that matches nothing': async (ctx) => {
+    await open(ctx.page);
+    await ctx.page.goto(`${APP_ROUTER.finance()}?q=zzzqqq`);
+  },
+  'the category and chart cards name the phrase': async ({ getByE2e }) => {
+    for (const id of [
+      'finance:categories-empty',
+      'finance:chart-empty',
+    ] as const)
+      await expect(getByE2e(id).first()).toContainText('„zzzqqq”');
+  },
   'i close the filters panel': async ({ getByE2e }) => {
     await getByE2e('finance:filters-apply').click();
     await expect(getByE2e('finance:filters-drawer')).toBeHidden();
@@ -124,6 +135,15 @@ test.describe('finance filters', () => {
       ['the panel period is the shown month and counts its expenses'],
       ['i step the panel period back'],
       ['the panel counts the previous month'],
+    );
+  });
+
+  test('a phrase without matches is named on every empty card', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i open the finance with a phrase that matches nothing'],
+      ['the category and chart cards name the phrase'],
     );
   });
 });
