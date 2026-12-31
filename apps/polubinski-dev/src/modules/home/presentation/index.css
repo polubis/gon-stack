@@ -76,6 +76,12 @@
   animation: testimonial-slide-in 0.35s ease-out forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .testimonial-slide-in {
+    animation: none;
+  }
+}
+
 /* === Hero section === */
 @keyframes nova-boom {
   0% {
