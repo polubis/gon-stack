@@ -11,13 +11,12 @@ const START = new Date('2026-06-01T10:00:00.000Z');
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
     seedDeclinedConsent(page),
-  // Installed before the page loads, so the autoplay interval is controllable.
-  'i control the time': ({ page }) => page.clock.install({ time: START }),
+  // Frozen before the page loads: a running clock would outpace any later pause
+  // time on a slow load. Autoplay then moves only with 'seconds pass'.
+  'i freeze time': ({ page }) => page.clock.pauseAt(START),
   'im on the home page': async ({ page }) => {
     await page.goto('/');
   },
-  'time stands still': ({ page }) =>
-    page.clock.pauseAt(new Date(START.getTime() + 2000)),
   'seconds pass': ({ page }, seconds: number) =>
     page.clock.runFor(seconds * 1000),
 
@@ -60,9 +59,8 @@ describe('home about section', () => {
   test('gallery advances on its own and starts over', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
-      ['i control the time'],
+      ['i freeze time'],
       ['im on the home page'],
-      ['time stands still'],
       ['the gallery should show slide', 1],
       ['seconds pass', 5],
       ['the gallery should show slide', 2],
@@ -74,9 +72,8 @@ describe('home about section', () => {
   test('screen readers get only the picture on screen', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
-      ['i control the time'],
+      ['i freeze time'],
       ['im on the home page'],
-      ['time stands still'],
       ['only the picture of the slide should be announced', 1],
       ['seconds pass', 5],
       ['only the picture of the slide should be announced', 2],
@@ -86,9 +83,8 @@ describe('home about section', () => {
   test('visitor pauses and resumes the slideshow', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
-      ['i control the time'],
+      ['i freeze time'],
       ['im on the home page'],
-      ['time stands still'],
       ['i press the slideshow button'],
       ['the slideshow button should offer to', 'Wznów pokaz slajdów'],
       ['seconds pass', 15],
@@ -103,9 +99,8 @@ describe('home about section', () => {
   test('slideshow waits while visitor points at it', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
-      ['i control the time'],
+      ['i freeze time'],
       ['im on the home page'],
-      ['time stands still'],
       ['i point at the gallery'],
       ['seconds pass', 15],
       ['the gallery should show slide', 1],
