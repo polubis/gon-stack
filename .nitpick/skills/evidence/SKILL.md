@@ -39,7 +39,9 @@ export default async ({ page, mark, unmark, start, slow, hold, log }) => {
 };
 ```
 
-- `mark(locator, caption, kind)`: box + numbered label. Kind `good` green, `bad` red, `info` blue. Labels never overlap. Stays until `unmark()`.
+- `mark(locator, caption, kind)`: box + numbered label. Kind `good` green, `bad` red, `info` blue. Labels never cover text, media, controls or each other; boxes follow their element on scroll. Stays until `unmark()`.
+- No free spot next to a box: image gets a number in a left gutter + caption in a legend below the page; video puts the label at the nearest free spot, or shows the box only. Both logged as `no-room-for-label`.
+- Image with a box off screen: full-page shot.
 - `start()`: all before it cut from video. Call once, right before key part. No-op in image.
 - `slow(fn, factor?)`: CSS animations + `hold` run at `1/factor` inside `fn`. Default 3.
 - `hold(ms)`: pause so label readable.

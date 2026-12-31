@@ -7,6 +7,7 @@ import { resolve, join } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { legendPage, overlay, place } from './labels.mjs';
 
 const { values: a } = parseArgs({
   options: {
@@ -37,33 +38,30 @@ const { chromium } = createRequire(join(resolve(a['playwright-from']), 'package.
 
 const COLORS = { bad: '#dc2626', good: '#16a34a', info: '#2563eb' };
 
-// ---------- labels ----------
+// ---------- labels (placement: labels.mjs) ----------
 const mark = async (page, loc, caption, kind = 'good') => {
   const color = COLORS[kind] ?? COLORS.good;
   const el = await loc.first().elementHandle();
   await el.scrollIntoViewIfNeeded();
-  await page.evaluate(([el, caption, color]) => {
-    const r = el.getBoundingClientRect();
-    const used = (window.__hlUsed ??= []);
-    const box = document.createElement('div');
-    box.className = '__hl';
-    box.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px;border:3px solid ${color};border-radius:8px`;
-    const tag = document.createElement('div');
-    tag.className = '__hl';
-    tag.textContent = `${used.length + 1}. ${caption}`;
-    tag.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;max-width:95vw;background:${color};color:#fff;font:700 14px/1.2 system-ui;padding:4px 8px;border-radius:6px`;
-    document.body.append(box, tag);
-    const tw = tag.offsetWidth, th = tag.offsetHeight;
-    const left = Math.min(Math.max(4, r.left - 4), innerWidth - tw - 4);
-    let top = r.top < th + 12 ? r.bottom + 8 : r.top - th - 8;
-    // push down while overlapping an earlier label
-    for (let i = 0; i < 20 && used.some((u) => left < u.x + u.w && left + tw > u.x && top < u.y + u.h && top + th > u.y); i++) top += th + 4;
-    tag.style.left = `${left}px`;
-    tag.style.top = `${top}px`;
-    used.push({ x: left, y: top, w: tw, h: th });
-  }, [el, caption, color]);
+  if (!(await page.evaluate(() => Boolean(window.__hl)))) await page.evaluate(`(${overlay})(${place})`);
+  const placed = await page.evaluate(([el, caption, color, anywhere]) => window.__hl.mark(el, caption, color, anywhere), [el, caption, color, a.mode === 'video']);
+  if (!placed) {
+    appendFileSync(logPath, `no-room-for-label=${JSON.stringify(caption)} (${a.mode === 'video' ? 'box only' : 'gutter number + legend'})\n`);
+  }
 };
-const unmark = (page) => page.evaluate(() => { window.__hlUsed = []; document.querySelectorAll('.__hl').forEach((n) => n.remove()); });
+const unmark = (page) => page.evaluate(() => window.__hl?.remove());
+
+// full page when a box is off screen; labels without room go outside the page
+const shoot = async (browser, page, path) => {
+  const { fullPage = false, legend = [] } = (await page.evaluate(() => window.__hl?.finish())) ?? {};
+  const shot = await page.screenshot({ path, fullPage });
+  if (!legend.length) return;
+  const [width, height] = [shot.readUInt32BE(16), shot.readUInt32BE(20)]; // PNG header
+  const sheet = await browser.newPage({ viewport: { width: width + 32, height: 100 } });
+  await sheet.setContent(legendPage({ image: `data:image/png;base64,${shot.toString('base64')}`, width, height, legend }));
+  await sheet.screenshot({ path, fullPage: true });
+  await sheet.close();
+};
 
 // ---------- ffmpeg: trim + slow (no setpts needed: -itsscale) ----------
 const findFfmpeg = () => {
@@ -125,7 +123,7 @@ const run = async (browser, baseUrl, scenario) => {
     await page.goto(baseUrl);
     await scenario.default(helpers);
     tEnd = now();
-    if (!isVideo) await page.screenshot({ path: join(outDir, `${a.out}.png`) });
+    if (!isVideo) await shoot(browser, page, join(outDir, `${a.out}.png`));
   } finally {
     const video = page.video();
     await ctx.close();
