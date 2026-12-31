@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { Markdown } from '@/modules/knowledge/presentation/markdown';
 import { renderTime } from './render-time';
 import { setupTimeBackend, task } from './time-backend';
 
@@ -29,6 +30,15 @@ describe('task description view', () => {
     );
     expect(details.getByRole('heading', { name: 'Plan' })).toBeVisible();
     expect(details.getByRole('listitem')).toHaveTextContent('ważne testy');
+  });
+
+  it('previews the description exactly as a reel renders it', async () => {
+    const { details } = await openDetails();
+    const reel = render(<Markdown source={DESCRIPTION} />);
+
+    expect(details.getByRole('tabpanel').innerHTML).toBe(
+      reel.container.innerHTML,
+    );
   });
 
   it('switches to the Markdown text and back', async () => {

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { cn } from '@repo/react-kit/cn';
 import { CodeBlock } from './code-block';
 import { MermaidBlock } from './mermaid-block';
 import { parseQuiz } from '@/shared/knowledge-blocks/quiz-parse';
@@ -370,11 +369,8 @@ const render = (
 export const Markdown = ({
   source,
   exam,
-  className,
 }: {
   source: string;
-  /** Overrides the text size where the default is too large. */
-  className?: string;
   /** Where the reel lives, so an `exam` block can save its results; none = preview. */
   exam?: ExamHost;
 }) => {
@@ -383,12 +379,7 @@ export const Markdown = ({
     (block) => block.type === 'code' && block.lang === 'exam',
   );
   return (
-    <div
-      className={cn(
-        'flex flex-col gap-3 break-words text-base leading-relaxed text-ink',
-        className,
-      )}
-    >
+    <div className="flex flex-col gap-3 break-words text-base leading-relaxed text-ink">
       {blocks.map((block, key) =>
         render(block, key, {
           host: exam,

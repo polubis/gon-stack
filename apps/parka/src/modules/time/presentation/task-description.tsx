@@ -44,7 +44,7 @@ export const TaskDescription = ({ description }: { description: string }) => {
         className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
       >
         {view === 'preview' ? (
-          <Markdown source={description} className="text-sm" />
+          <Markdown source={description} />
         ) : (
           <p className="whitespace-pre-wrap break-words font-mono text-sm">
             {description}
