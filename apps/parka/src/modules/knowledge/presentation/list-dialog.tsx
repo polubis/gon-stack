@@ -32,6 +32,8 @@ const COPY: Record<
     empty: string;
     icon: LucideIcon;
     noun: string;
+    /** Empty list hint; the adjective follows the noun's gender. */
+    emptyHint: string;
   }
 > = {
   category: {
@@ -40,6 +42,7 @@ const COPY: Record<
     empty: 'Nie masz jeszcze kategorii',
     icon: Layers,
     noun: 'kategorię',
+    emptyHint: 'Dodaj pierwszą kategorię.',
   },
   catalog: {
     title: 'Katalogi',
@@ -47,6 +50,7 @@ const COPY: Record<
     empty: 'Nie masz jeszcze katalogów',
     icon: FolderTree,
     noun: 'katalog',
+    emptyHint: 'Dodaj pierwszy katalog.',
   },
   tag: {
     title: 'Tagi',
@@ -54,6 +58,7 @@ const COPY: Record<
     empty: 'Nie masz jeszcze tagów',
     icon: Tags,
     noun: 'tag',
+    emptyHint: 'Dodaj pierwszy tag.',
   },
 };
 
@@ -156,7 +161,7 @@ export const ListDialog = ({
         <EmptyState
           icon={copy.icon}
           title={copy.empty}
-          description={`Dodaj pierwszą ${copy.noun}.`}
+          description={copy.emptyHint}
           action={add}
         />
       ) : (

@@ -39,3 +39,7 @@ export const monthName = (monthIndex: number): string => {
   const name = monthNameLabel(monthIndex);
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
+
+/** `środę, 21 października`: `fullDate` after `na`, where feminine days change. */
+export const fullDateAfterNa = (day: string): string =>
+  fullDate(day).replace(/^(środ|sobot|niedziel)a/, '$1ę');

@@ -104,7 +104,7 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
         <Field label="Opis">
           <ExpandableTextarea
             modal="topic-description-editor"
-            title="Opis lekcji"
+            title="Opis tematu"
             data-e2e="knowledge:topic-description"
             rows={3}
             value={description}

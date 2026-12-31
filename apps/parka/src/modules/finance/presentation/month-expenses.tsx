@@ -435,7 +435,7 @@ export const MonthExpenses = ({
                 }
                 description={
                   narrowed
-                    ? `Żaden wydatek ${periodTitle(period)} nie pasuje do filtrów.`
+                    ? `Żaden wydatek w okresie „${periodTitle(period)}” nie pasuje do filtrów.`
                     : `Nie dodano jeszcze wydatków: ${periodTitle(period)}.`
                 }
                 action={
