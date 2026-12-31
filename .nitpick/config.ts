@@ -216,11 +216,17 @@ Never merge, never push to \`main\` (both modes).
 
 ### Shared machine
 
-Parallel workers share ports, one local Supabase and one git stash.
+Parallel workers share one local Supabase, one git stash and the CPU. Build output and ports are per worktree.
 
-- Lock: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` around every command that runs Playwright, a dev or preview server, migrations, \`db:reset\`, DB tests or \`git commit\` (hooks build and test). Caller names another lock file → use it. Hold for that command only.
-- Server starts and stops inside the same locked command. Stop only own processes, by PID. No Playwright MCP browser (shared): write Playwright scripts.
-- Supabase running → use it. Needed and not running → \`db:start\` under lock, leave it running, report it. Never \`db:stop\`, never \`db:reset\`. Own migration → \`db:migration:up\`. Unknown extra migration = other worker's, leave it; generated types keep only own changes.
+Two locks, each held for that command only:
+
+- **Worktree lock**: \`flock "$(git rev-parse --git-dir)/factory-worktree.lock" <cmd>\` around builds, dev or preview servers and Playwright without a database. Never waits for another worktree.
+- **Shared lock**: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` only around database work (\`db:start\`, migrations, DB tests, type generation, real-backend E2E, any run which reads or writes local Supabase) and \`git commit\`. Caller names another shared lock file → use it.
+
+- Command with both kinds (\`pnpm --filter parka test:e2e\` ends on the real backend) → shared lock.
+- Other worktrees run at the same time on the same CPU: run Playwright with \`--workers=2\`.
+- Servers use the worktree's own port (default of its e2e config), never a hand-picked one. Server starts and stops inside the same locked command. Stop only own processes, by PID. No Playwright MCP browser (shared): write Playwright scripts.
+- Supabase running → use it. Needed and not running → \`db:start\` under shared lock, leave it running, report it. Never \`db:stop\`, never \`db:reset\`. Own migration → \`db:migration:up\`. Unknown extra migration = other worker's, leave it; generated types keep only own changes.
 - Never \`git stash\`. Capture evidence BEFORE ahead of the first edit; missed → say so.
 - Commit is slow: Bash timeout 600000. Moved to background → wait, never start a second one.
 
