@@ -30,8 +30,9 @@ const findConfirmLink = async (
 /**
  * Registers `email` through the sign-up form, then follows the confirmation
  * link from the local mailbox in the same browser context (the PKCE verifier
- * cookie lives there) so the session lands on `/app/`. A new account opens
- * the one-time finance tour there; it is closed unless `keepTour` is set.
+ * cookie lives there) so the session lands on `/app/` of the same origin, also
+ * on a worktree port. A new account opens the one-time finance tour there; it is
+ * closed unless `keepTour` is set.
  */
 export const registerAndConfirm = async (
   { page, getByE2e }: Ctx,
@@ -41,6 +42,7 @@ export const registerAndConfirm = async (
 ): Promise<void> => {
   await page.goto(APP_ROUTER.signUp());
   await page.waitForLoadState('networkidle');
+  const { origin } = new URL(page.url());
   await getByE2e('auth:email').fill(email);
   await getByE2e('auth:password').fill(password);
   await getByE2e('auth:submit').click();
@@ -58,7 +60,10 @@ export const registerAndConfirm = async (
 
   await page.goto(link!);
   // The tour adds `?modal=tour` as soon as it opens.
-  await page.waitForURL(`**${APP_ROUTER.finance()}**`);
+  await page.waitForURL(
+    (url) =>
+      url.origin === origin && url.pathname.startsWith(APP_ROUTER.finance()),
+  );
   if (keepTour) return;
   await getByE2e('finance-tour:close').click();
   await expect(getByE2e('finance-tour:dialog')).toBeHidden();

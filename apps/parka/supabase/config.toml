@@ -158,12 +158,11 @@ enabled = true
 site_url = "http://localhost:4321"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
-# A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
+# URLs that auth providers are permitted to redirect to post authentication. `*` is any port:
+# main checkout (4321, 4325) and every git worktree. Local Supabase only.
 additional_redirect_urls = [
-  "http://localhost:4321/api/auth/callback/",
-  "http://localhost:4321/api/auth/confirm/",
-  "http://localhost:4325/api/auth/callback/",
-  "http://localhost:4325/api/auth/confirm/",
+  "http://localhost:*/api/auth/callback/",
+  "http://localhost:*/api/auth/confirm/",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
