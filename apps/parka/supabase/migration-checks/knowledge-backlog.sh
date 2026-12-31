@@ -10,10 +10,10 @@ dir="supabase/migration-checks"
 db="supabase_db_parka"
 before="20261211090000"
 
-pnpx supabase db reset --version "$before" >/dev/null
+pnpm exec supabase db reset --version "$before" >/dev/null
 docker exec -i "$db" psql -U postgres -v ON_ERROR_STOP=1 -q <"$dir/knowledge-backlog.legacy.sql"
-pnpx supabase migration up >/dev/null
+pnpm exec supabase migration up >/dev/null
 docker exec -i "$db" psql -U postgres -v ON_ERROR_STOP=1 -q <"$dir/knowledge-backlog.verify.sql"
 # Drop the seeded legacy rows: leave a clean, fully migrated local DB.
-pnpx supabase db reset >/dev/null
+pnpm exec supabase db reset >/dev/null
 echo "knowledge backlog migration: legacy rows migrated correctly"
