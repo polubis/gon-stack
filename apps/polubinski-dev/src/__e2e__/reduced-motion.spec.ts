@@ -59,6 +59,15 @@ const commands = {
     await page.goto(path);
     await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   },
+  // Carousels set up after hydration and shift their slides into place once.
+  // Positions read before that are not the ones the visitor is left with.
+  'carousels should be laid out': async ({ page }) => {
+    const tracks = page.locator('[data-slot="carousel-content"] > div');
+    await expect(tracks).toHaveCount(2);
+
+    for (const track of await tracks.all())
+      await expect(track).toHaveAttribute('style', /translate3d/);
+  },
   'nothing should be set to move': async ({ page }) =>
     expect(await findMotion(page)).toEqual([]),
   'carousels should stand still': async ({ page }) => {
@@ -126,6 +135,7 @@ describe('reduced motion', () => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
       ['i open the page', '/'],
+      ['carousels should be laid out'],
       ['carousels should stand still'],
       ['an arrow key should move slides at once'],
     );
