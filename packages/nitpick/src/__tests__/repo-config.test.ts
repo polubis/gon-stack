@@ -89,6 +89,7 @@ describe('Repo config works when', () => {
       '.nitpick/skills/evidence/labels.mjs',
       'apps/parka/package.json',
       'scripts/clean-tmp.mjs',
+      'scripts/agent-times.mjs',
       '.husky/pre-commit',
     ])
       expect(
@@ -167,6 +168,13 @@ describe('Repo config works when', () => {
     );
     expect(read('.claude', 'agents', 'factory.md')).toContain(
       'Never `pnpm clean:tmp`',
+    );
+  });
+
+  it('has factory take agent times from session logs, not by hand', async () => {
+    const { read } = await built();
+    expect(read('.claude', 'agents', 'factory.md')).toContain(
+      'pnpm agent:times',
     );
   });
 
