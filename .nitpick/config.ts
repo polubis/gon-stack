@@ -559,7 +559,7 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
     },
     security: {
       'security-no-vulnerabilities': {
-        doc: 'Zero known dependency vulnerabilities (`pnpm audit:check`, any severity, enforced in PR CI only). Fix via update/version up, else `overrides`',
+        doc: 'Zero known dependency vulnerabilities (`pnpm audit:check`, any severity, enforced in PR CI and by a daily run on `main`). Fix via update/version up, else `overrides`',
       },
       'security-sensitive-data': {
         doc: 'Yield and stop everything when any personal or sensitive data detected',
