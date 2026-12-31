@@ -37,6 +37,8 @@ export const useOverlayModal = (
 /**
  * Blocking centered popup card over a dimmed backdrop. Esc cancels (captured
  * before any dialog beneath it). Shared by the dictation and calculator popups.
+ * Sits on the popover layer: its field may live in a popover, and as the later
+ * portal it then paints over that popover.
  */
 export const OverlayDialog = ({
   label,
@@ -66,7 +68,7 @@ export const OverlayDialog = ({
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="pointer-events-auto fixed inset-0 z-(--z-modal) grid place-items-center bg-ink/40 p-4 backdrop-blur-sm animate-overlay-in motion-reduce:animate-none"
+      className="pointer-events-auto fixed inset-0 z-(--z-popover) grid place-items-center bg-ink/40 p-4 backdrop-blur-sm animate-overlay-in motion-reduce:animate-none"
     >
       <div
         className={cn(
