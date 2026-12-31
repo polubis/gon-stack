@@ -135,6 +135,9 @@
   --accent-soft: #eefbc8;
   --on-accent: #14170a;
 
+  /* White text on a solid colour fill (category tint progress), same in both themes. */
+  --on-fill: #ffffff;
+
   /* Obsidian hero card. */
   --hero: #121216;
   --hero-glow:
@@ -256,6 +259,9 @@
   --accent-soft: #2f3619;
   --on-accent: #12150a;
 
+  /* White text on a solid colour fill (category tint progress), same in both themes. */
+  --on-fill: #ffffff;
+
   --hero: #1c1c24;
   --hero-glow:
     radial-gradient(
@@ -335,6 +341,9 @@
 @theme inline {
   --font-sans: Outfit, ui-sans-serif, system-ui, sans-serif;
 
+  /* Offset of the timeline dot, hung off the stage line. Use via `left-*` / `-left-*`. */
+  --spacing-timeline-dot: 1.7rem;
+
   /* Softer corners app-wide: one radius scale. */
   --radius-md: 0.625rem;
   --radius-lg: 0.875rem;
@@ -374,6 +383,7 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
+  --color-on-fill: var(--on-fill);
   --color-hero: var(--hero);
   --color-on-hero: var(--on-hero);
   --color-on-hero-soft: var(--on-hero-soft);

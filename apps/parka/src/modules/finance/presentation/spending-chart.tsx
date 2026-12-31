@@ -105,7 +105,7 @@ const Chart = ({ period, summary }: { period: Period; summary: Summary }) => {
                           total > 0 && 'min-h-0.5',
                           kind === 'current' ? SOLID : GHOST,
                           // Emphasised period always sits on top.
-                          kind === 'current' ? 'z-(--z-raised)' : 'z-0',
+                          kind === 'current' && 'z-(--z-raised)',
                           series.length <= 12 && 'mx-auto max-w-10',
                         )}
                         style={{ height: `${percentOf(total, top)}%` }}

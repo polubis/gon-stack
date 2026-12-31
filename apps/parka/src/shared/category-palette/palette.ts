@@ -1,0 +1,22 @@
+/** Colour presets of a category, shared by every module that picks one. */
+export const CATEGORY_PALETTE = [
+  '#0f7a4f',
+  '#2563eb',
+  '#7c3aed',
+  '#c2410c',
+  '#be123c',
+  '#0891b2',
+  '#a16207',
+  '#4b5a52',
+  '#dc2626',
+  '#ea580c',
+  '#ca8a04',
+  '#65a30d',
+  '#0d9488',
+  '#0284c7',
+  '#4f46e5',
+  '#c026d3',
+  '#db2777',
+  '#57534e',
+  '#0f172a',
+] as const;

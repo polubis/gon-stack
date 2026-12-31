@@ -21,7 +21,7 @@ export const Timeline = ({ source }: { source: string }) => {
         >
           <span
             aria-hidden="true"
-            className="absolute -left-[1.7rem] top-1.5 size-3 rounded-full border-2 border-surface bg-brand"
+            className="absolute -left-timeline-dot top-1.5 size-3 rounded-full border-2 border-surface bg-brand"
           />
           <h4 className="text-base font-semibold">{stage.title}</h4>
           {stage.body ? (
