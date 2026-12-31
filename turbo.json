@@ -64,7 +64,8 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/.nitpick/**",
         "$TURBO_ROOT$/apps/*/package.json",
-        "$TURBO_ROOT$/scripts/clean-tmp.mjs"
+        "$TURBO_ROOT$/scripts/clean-tmp.mjs",
+        "$TURBO_ROOT$/.husky/pre-commit"
       ]
     },
     "test:watch": {
