@@ -55,6 +55,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "@repo/nitpick#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/clean-tmp.mjs"]
+    },
     "test:watch": {
       "cache": false,
       "persistent": true

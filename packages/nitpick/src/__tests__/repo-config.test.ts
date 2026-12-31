@@ -75,6 +75,16 @@ describe('Repo config works when', () => {
     expect(factory.match(/own scratch directory/g)).toHaveLength(2);
   });
 
+  it('has agents clean temporary files once, never from batch workers', async () => {
+    const { read } = await built();
+    expect(read('.claude', 'rules', 'way-of-work.md')).toContain(
+      'run `pnpm clean:tmp` once, before any parallel work',
+    );
+    expect(read('.claude', 'agents', 'factory.md')).toContain(
+      'Never `pnpm clean:tmp`',
+    );
+  });
+
   it('rejects a ref typo to a peer agent at compile time', () => {
     config({
       rules: { g: { r: { doc: 'r' } } },
