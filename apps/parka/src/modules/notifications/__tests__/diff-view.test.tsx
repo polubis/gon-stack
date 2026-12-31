@@ -29,7 +29,7 @@ describe('notification diff view', () => {
     expect(within(group).getByRole('insertion')).toHaveTextContent('Herbata');
   });
 
-  it('shows only added values for a created item', () => {
+  it('draws a new category look, printing neither icon id nor hex', () => {
     const n: Notification = {
       ...base,
       kind: 'category-created',
@@ -38,8 +38,9 @@ describe('notification diff view', () => {
 
     render(<DiffView notification={n} aria-label="Zmiany" />);
 
-    expect(screen.getAllByRole('insertion')).toHaveLength(3);
+    expect(screen.getByRole('insertion')).toHaveTextContent('nowa ikona');
     expect(screen.queryByRole('deletion')).not.toBeInTheDocument();
+    expect(screen.getByRole('group')).not.toHaveTextContent(/coffee|#|Kawa/);
   });
 
   it('shows only removed values for a deleted item', () => {
@@ -51,7 +52,7 @@ describe('notification diff view', () => {
 
     render(<DiffView notification={n} aria-label="Zmiany" />);
 
-    expect(screen.getAllByRole('deletion')).toHaveLength(3);
+    expect(screen.getByRole('deletion')).toHaveTextContent('poprzednia ikona');
     expect(screen.queryByRole('insertion')).not.toBeInTheDocument();
   });
 

@@ -80,7 +80,7 @@ describe('upcoming payment', () => {
     expect(within(row).getByText('Cykliczny, nadchodzący')).toBeInTheDocument();
     expect(row).toHaveAccessibleName(/nie wliczone do sumy/);
     expect(row).not.toHaveTextContent('-30,00');
-    expect(list.getByText(/^0 · /)).toBeVisible();
+    expect(list.getByText('0 wydatków')).toBeVisible();
     expect(list.queryByText('Brak wydatków w tym okresie.')).toBeNull();
   });
 

@@ -60,8 +60,6 @@ export const FINANCE_E2E_IDS = [
   'finance:toast',
   'finance:detail',
   'finance:detail-device-name',
-  'finance:detail-device-details',
-  'finance:detail-device-id',
   'finance:edit',
   'finance:delete',
   'finance:delete-dialog',

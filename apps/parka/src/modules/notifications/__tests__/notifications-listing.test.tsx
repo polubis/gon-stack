@@ -49,7 +49,9 @@ describe('notifications list', () => {
 
     const diff = await screen.findByRole('group', { name: /Zmiany:/ });
     expect(within(diff).queryByRole('deletion')).not.toBeInTheDocument();
-    expect(within(diff).getByText(/Kawa/)).toBeInTheDocument();
+    expect(within(diff).getByRole('insertion')).toBeInTheDocument();
+    // The name is the row's own line, not repeated in the diff.
+    expect(screen.getAllByText('Kawa')).toHaveLength(1);
   });
 
   it('summarises unfinished tasks and links to them, without a diff', async () => {

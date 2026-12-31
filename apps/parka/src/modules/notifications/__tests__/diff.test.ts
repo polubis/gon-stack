@@ -35,7 +35,9 @@ describe('diff of a notification', () => {
 
     const rows = diffRows(n);
 
-    expect(rows.every((r) => r.before === null && r.after !== null)).toBe(true);
+    expect(
+      rows.every((r) => 'before' in r && r.before === null && r.after !== null),
+    ).toBe(true);
     expect(rows.map((r) => r.label)).toContain('Sprzedawca');
   });
 
@@ -47,7 +49,9 @@ describe('diff of a notification', () => {
     };
 
     expect(
-      diffRows(n).every((r) => r.after === null && r.before !== null),
+      diffRows(n).every(
+        (r) => 'after' in r && r.after === null && r.before !== null,
+      ),
     ).toBe(true);
   });
 
@@ -88,7 +92,7 @@ describe('diff of a notification', () => {
 
     const days = diffRows(n).find((r) => r.label === 'Naliczone dni');
 
-    expect(days?.after).toBe('sob. 12 wrz 2026, pon. 12 paź 2026');
+    expect(days).toHaveProperty('after', 'sob. 12 wrz 2026, pon. 12 paź 2026');
   });
 
   it('shows spent, limit and threshold of a reached limit', () => {
@@ -107,7 +111,7 @@ describe('diff of a notification', () => {
     const rows = diffRows(n);
 
     expect(rows.map((r) => r.label)).toEqual(['Wydane', 'Limit', 'Próg']);
-    expect(rows.find((r) => r.label === 'Próg')?.after).toBe('50%');
+    expect(rows.find((r) => r.label === 'Próg')).toHaveProperty('after', '50%');
   });
 
   it('has no change rows for the unfinished tasks summary', () => {
@@ -147,21 +151,40 @@ describe('diff of a category notification', () => {
 
     expect(diffRows(n)).toEqual([
       { label: 'Nazwa', before: 'Kawa', after: 'Herbata' },
-      { label: 'Kolor', before: '#aabbcc', after: '#112233' },
+      {
+        label: 'Wygląd',
+        look: {
+          before: { icon: 'coffee', color: '#aabbcc' },
+          after: { icon: 'coffee', color: '#112233' },
+        },
+      },
     ]);
   });
 
-  it('shows every field of a deleted category as removed', () => {
+  it('shows only the name when an edit just renamed a category', () => {
+    const n: Notification = {
+      ...base,
+      kind: 'category-updated',
+      payload: { before: category(), after: category({ name: 'Herbata' }) },
+    };
+
+    expect(diffRows(n)).toEqual([
+      { label: 'Nazwa', before: 'Kawa', after: 'Herbata' },
+    ]);
+  });
+
+  it('shows the look of a deleted category without repeating its name', () => {
     const n: Notification = {
       ...base,
       kind: 'category-deleted',
       payload: { category: category() },
     };
 
-    expect(diffRows(n).map((r) => [r.label, r.before, r.after])).toEqual([
-      ['Nazwa', 'Kawa', null],
-      ['Ikona', 'coffee', null],
-      ['Kolor', '#aabbcc', null],
+    expect(diffRows(n)).toEqual([
+      {
+        label: 'Wygląd',
+        look: { before: { icon: 'coffee', color: '#aabbcc' }, after: null },
+      },
     ]);
   });
 });
@@ -172,8 +195,10 @@ describe('diff of expense details', () => {
     kind: 'expense-created',
     payload: { expense: expense(patch) },
   });
-  const valueOf = (n: Notification, label: string) =>
-    diffRows(n).find((r) => r.label === label)?.after;
+  const valueOf = (n: Notification, label: string) => {
+    const row = diffRows(n).find((r) => r.label === label);
+    return row && 'after' in row ? row.after : undefined;
+  };
 
   it('shows a dash when the payment method was left empty', () => {
     expect(valueOf(created({ paymentMethod: '' }), 'Płatność')).toBe('—');
@@ -220,7 +245,10 @@ describe('diff of expense details', () => {
       },
     };
 
-    expect(diffRows(n).find((r) => r.label === 'Cykl')?.after).toBe(label);
+    expect(diffRows(n).find((r) => r.label === 'Cykl')).toHaveProperty(
+      'after',
+      label,
+    );
   });
 });
 

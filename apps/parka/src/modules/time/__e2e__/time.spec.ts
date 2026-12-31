@@ -428,7 +428,8 @@ const commands = {
     await expect(getByE2e('time:task-row-device').first()).toBeVisible();
     await closeMenu();
     await editTask(getByE2ePrefix, 'Raport E2E');
-    await expect(getByE2e('time:task-device')).toContainText('device-');
+    await expect(getByE2e('time:task-device')).toContainText('Chrome');
+    await expect(getByE2e('time:task-device')).not.toContainText('device-');
     await getByE2e('time:task-cancel').click();
   },
 

@@ -1,8 +1,4 @@
-import {
-  deviceDetailsLine,
-  deviceLabel,
-  deviceShortId,
-} from '@/shared/device/domain/label';
+import { deviceLabel, deviceShortId } from '@/shared/device/domain/label';
 import type { Device } from '@/shared/device/domain/models';
 import { DeviceBubble } from '@/shared/device/presentation/device-bubble';
 
@@ -18,22 +14,16 @@ export const TaskDeviceBadge = ({ device }: { device: Device }) => (
   </span>
 );
 
-/** Device block of the task popup: name, what the browser reported, id. */
+/** Device block of the task popup: the device, named once. */
 export const TaskDeviceDetail = ({ device }: { device: Device }) => (
   <div
     className="flex items-center gap-2 rounded-xl border border-line p-3 text-sm"
     data-e2e="time:task-device"
   >
     <DeviceBubble device={device} className="h-8 w-8" iconClassName="h-4 w-4" />
-    <div className="min-w-0">
-      <p className="font-medium">
-        <span className="sr-only">Urządzenie: </span>
-        {deviceLabel(device)}
-      </p>
-      {deviceDetailsLine(device) ? (
-        <p className="text-xs text-ink-soft">{deviceDetailsLine(device)}</p>
-      ) : null}
-      <p className="font-mono text-xs break-all text-ink-soft">{device.id}</p>
-    </div>
+    <p className="min-w-0 font-medium">
+      <span className="sr-only">Urządzenie: </span>
+      {deviceLabel(device)}
+    </p>
   </div>
 );
