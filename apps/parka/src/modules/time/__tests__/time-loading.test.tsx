@@ -114,6 +114,37 @@ describe('time loading', () => {
     );
   });
 
+  // Each start date makes the next period the first one past the year.
+  it.each([
+    ['day', '2026-12-31'],
+    ['week', '2026-12-27'],
+    ['month', '2026-12-31'],
+    ['year', '2026-12-31'],
+  ] as const)(
+    'holds a placeholder while an empty %s past the year loads',
+    async (kind, start) => {
+      const user = userEvent.setup();
+      // Placeholders are hidden from assistive tech: count their rows.
+      const rows = () =>
+        screen.queryAllByRole('listitem', { hidden: true }).length;
+      renderTime(kind, start);
+      await screen.findByRole('heading', { name: 'Brak zadań' });
+      const emptyRows = rows();
+      const answer = backend.holdReads();
+
+      await user.click(screen.getByRole('button', { name: 'Następny okres' }));
+      await screen.findByText('Ładowanie danych');
+
+      expect(screen.queryByRole('heading', { name: 'Brak zadań' })).toBeNull();
+      expect(rows()).toBeGreaterThan(emptyRows);
+      answer();
+      expect(
+        await screen.findByRole('heading', { name: 'Brak zadań' }),
+      ).toBeVisible();
+      expect(rows()).toBe(emptyRows);
+    },
+  );
+
   it('explains why loading failed', async () => {
     backend.state.failReads = true;
 
