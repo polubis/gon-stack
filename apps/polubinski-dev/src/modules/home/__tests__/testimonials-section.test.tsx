@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { stubBrowserApis } from '@/__tests__/browser-stubs';
@@ -59,6 +59,23 @@ describe('Opinions', () => {
       'https://img.test/ada.png',
     );
     expect(screen.getByRole('figure')).toHaveTextContent('Frontend dev');
+  });
+
+  it('show author initial when the photo fails to load', () => {
+    renderInHome(<TestimonialsSection />, {
+      testimonials: [
+        {
+          content: 'Great',
+          name: 'Ada',
+          avatar: { url: '/avatars/gone.webp', alt: 'Ada', title: 'Ada' },
+        },
+      ],
+    });
+
+    fireEvent.error(screen.getByRole('img', { name: 'Ada' }));
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('figure')).getByText('A')).toBeVisible();
   });
 
   it('show author initial without a photo', () => {
