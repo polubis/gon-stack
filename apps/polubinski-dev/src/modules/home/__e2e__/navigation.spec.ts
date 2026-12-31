@@ -84,6 +84,18 @@ const commands = {
   },
   'the chosen plan should be': ({ getByE2e }, plan: string) =>
     expect(getByE2e('home:plan-select')).toHaveText(plan),
+  'nothing should be animating in the meeting section': async ({ page }) => {
+    const section = page.getByRole('region', {
+      name: 'Umów spotkanie',
+      exact: true,
+    });
+    await expect(section).toBeVisible();
+    expect(
+      await section.evaluate(
+        (node) => node.getAnimations({ subtree: true }).length,
+      ),
+    ).toBe(0);
+  },
   'a link should be named': ({ page }, name: string) =>
     expect(page.getByRole('link', { name, exact: true })).toHaveCount(1),
   'booking should lead to the calendar': ({ page }) =>
@@ -226,6 +238,16 @@ describe('home navigation - laptop', () => {
         'a link should be named',
         'Dowiedz się więcej (LinkedIn, otwiera się w nowej karcie)',
       ],
+    );
+  });
+
+  test('visitor asking for reduced motion sees a still testimonial', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['nothing should be animating in the meeting section'],
     );
   });
 
