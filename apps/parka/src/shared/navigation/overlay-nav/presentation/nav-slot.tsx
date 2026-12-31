@@ -64,6 +64,16 @@ export const NavSlot = ({ placement, children }: Props) => {
 };
 
 /**
+ * A page with a floating add button (see `FabRail`, below `md`) ends its scroll
+ * area above the button, so the button never lies on content: 4.5rem is the
+ * button plus its gap to the nav. With the nav away the area still reaches the
+ * screen bottom and pads by the same amount, so content does not move.
+ */
+const ABOVE_FAB = 'max-md:has-[~#fab-layer>*]:mb-18';
+const UNDER_FAB =
+  'max-md:has-[~#fab-layer>*]:pb-[calc(var(--bottom-nav-h,0px)+4.5rem)]';
+
+/**
  * Scroll area above the bottom nav (mobile). Its bottom edge fades into the
  * nav; while the nav is away the fade is off and the area grows over the empty
  * nav space (negative margin, equal padding: content does not move), so the
@@ -78,8 +88,11 @@ export const NavScroll = ({ children }: { children: ReactNode }) => {
       className={cn(
         'flex min-h-0 w-full flex-1 flex-col overflow-y-auto ease-out max-lg:[transition-duration:120ms] max-lg:[transition-property:margin,padding] motion-reduce:transition-none',
         rest
-          ? 'max-lg:mask-b-from-[calc(100%-1.25rem)]'
-          : 'max-lg:mb-[calc(-1*var(--bottom-nav-h,0px))] max-lg:pb-(--bottom-nav-h)',
+          ? cn('max-lg:mask-b-from-[calc(100%-1.25rem)]', ABOVE_FAB)
+          : cn(
+              'max-lg:mb-[calc(-1*var(--bottom-nav-h,0px))] max-lg:pb-(--bottom-nav-h)',
+              UNDER_FAB,
+            ),
       )}
     >
       {children}
