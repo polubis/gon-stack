@@ -656,6 +656,11 @@ const commands = {
     const description = getByE2e('time:description-full');
     const heading = description.getByRole('heading', { name: 'Plan' });
     await expect(heading).toBeVisible();
+    // Same reading size as a knowledge reel.
+    await expect(description.getByRole('paragraph')).toHaveCSS(
+      'font-size',
+      '16px',
+    );
     await getByE2e('time:description-view:markdown').click();
     await expect(description).toContainText('## Plan');
     await expect(heading).toHaveCount(0);
