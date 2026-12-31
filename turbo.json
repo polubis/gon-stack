@@ -20,7 +20,8 @@
         "**/*.{ts,tsx,json,yaml,css,js,jsx}",
         ".prettierrc*",
         ".prettierignore",
-        "!**/node_modules/**"
+        "!**/node_modules/**",
+        "!**/.turbo/**"
       ]
     },
     "build": {

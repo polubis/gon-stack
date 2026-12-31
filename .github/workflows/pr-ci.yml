@@ -19,6 +19,8 @@ permissions:
 
 # The commit hook checks only what the commit touches, so these jobs run
 # everything and are the gate before merge.
+# `env -u GITHUB_SHA`: `build` hashes it, so with it nothing that builds would
+# ever come from the Turbo cache. Only deploys need it.
 # Public values of the local Supabase stack, same as the apps' `.env.example`.
 env:
   CI: 'true'
@@ -29,8 +31,8 @@ env:
   PUBLIC_PARKA_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
 
 jobs:
-  verify:
-    name: verify
+  checks:
+    name: checks
     timeout-minutes: 20
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
@@ -66,8 +68,66 @@ jobs:
       - name: Audit (any vulnerability fails)
         run: pnpm audit:check
 
-      - name: Verify (format, lint, types, tests, build)
-        run: pnpm ci:verify
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: checks
+
+      - name: Format, lint, types, build
+        run: env -u GITHUB_SHA pnpm turbo run //#format:check lint check-types build --ui=stream
+
+      # Parka tests run in `test-parka`.
+      - name: Tests - every workspace except parka
+        run: env -u GITHUB_SHA pnpm turbo run test --filter='!parka' --ui=stream
+
+  test-parka:
+    name: test-parka (${{ matrix.shard }})
+    timeout-minutes: 15
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.1
+          cache: pnpm
+
+      - name: Install deps
+        run: pnpm install --frozen-lockfile
+
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: test-parka-${{ matrix.shard }}
+
+      - name: Tests - parka shard
+        run: env -u GITHUB_SHA pnpm turbo run test --filter=parka --ui=stream -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The one check the `main` ruleset requires. A skipped required check counts
+  # as passed, so `always()`: it must run and fail, not skip.
+  verify:
+    name: verify
+    needs: [checks, test-parka]
+    timeout-minutes: 5
+    if: always() && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: All checks and shards succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
 
   e2e:
     name: e2e
@@ -76,7 +136,9 @@ jobs:
     runs-on: ubuntu-latest
     # Screenshot baselines (`*-chromium-linux.png`) are rendered on Debian 13;
     # Ubuntu fonts differ by ~1% of pixels, so these suites run in the same OS.
-    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+    container: &e2e-image debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+    env:
+      E2E_IMAGE: *e2e-image
     steps:
       - name: Install OS tools
         run: |
@@ -107,8 +169,14 @@ jobs:
       - name: Install browser
         run: pnpm pw:install
 
+      # The image is not part of any Turbo hash, so it goes into the key.
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: e2e-${{ env.E2E_IMAGE }}
+
       - name: E2E - every workspace except parka
-        run: pnpm ci:e2e --filter=!parka --continue --ui=stream
+        run: env -u GITHUB_SHA pnpm ci:e2e --filter=!parka --continue --ui=stream
 
       - name: Upload Playwright reports
         if: failure()
@@ -144,6 +212,11 @@ jobs:
       - name: Install browser
         run: pnpm pw:install
 
+      - name: Turbo cache
+        uses: ./.github/actions/turbo-cache
+        with:
+          scope: e2e-parka
+
       # Real-backend specs need the local stack (migrations, auth, Mailpit).
       - name: Start Supabase
         working-directory: apps/parka
@@ -155,7 +228,7 @@ jobs:
         run: pnpm exec supabase test db
 
       - name: E2E - parka (stubbed and real backend)
-        run: pnpm ci:e2e --filter=parka --ui=stream
+        run: env -u GITHUB_SHA pnpm ci:e2e --filter=parka --ui=stream
 
       - name: Upload Playwright report
         if: failure()

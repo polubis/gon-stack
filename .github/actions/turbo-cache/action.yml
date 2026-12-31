@@ -1,0 +1,19 @@
+name: Turbo cache
+description: Keeps the local Turbo cache between CI runs.
+
+inputs:
+  scope:
+    description: Separates caches of jobs. Add whatever changes results but not Turbo hashes.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The commit part makes every run save; restore takes the newest match.
+    # Node version and `turbo.json` (read by a lint rule) start a new cache.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ inputs.scope }}-${{ hashFiles('.nvmrc', 'turbo.json') }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ inputs.scope }}-${{ hashFiles('.nvmrc', 'turbo.json') }}-
