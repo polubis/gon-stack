@@ -266,16 +266,23 @@ const MaterialsQualitySection = () => (
               rx="10"
               fill="#1a2520"
             />
-            <rect
-              className="gauge-rise"
-              x="60"
-              y="35"
-              width="20"
-              height="85"
-              rx="10"
-              fill="url(#gradient-vertical)"
-            />
+            {/* The bar slides up inside its resting shape: scaling it would
+                squash the rounded corners. */}
+            <g clipPath="url(#gauge-rise-clip)">
+              <rect
+                className="gauge-rise"
+                x="60"
+                y="35"
+                width="20"
+                height="85"
+                rx="10"
+                fill="url(#gradient-vertical)"
+              />
+            </g>
             <defs>
+              <clipPath id="gauge-rise-clip">
+                <rect x="60" y="35" width="20" height="85" rx="10" />
+              </clipPath>
               <linearGradient
                 id="gradient-vertical"
                 x1="0%"
