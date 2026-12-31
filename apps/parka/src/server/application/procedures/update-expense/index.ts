@@ -17,6 +17,7 @@ import {
   editSeriesRule,
   seriesExpenseIds,
 } from '../../shared/recurring-scope';
+import { assertTextsFit } from '../../shared/text-limits';
 
 export const updateExpense = privateProcedure({
   schema: withZodSchema({ schema: updateExpenseSchema }),
@@ -34,6 +35,26 @@ export const updateExpense = privateProcedure({
       .maybeSingle();
     if (previousError) throw fromSupabaseError(previousError);
     if (!previous) throw new NotFound(undefined, 'Expense not found');
+
+    await assertTextsFit(
+      {
+        merchant: [input.merchant],
+        paymentMethod: [input.paymentMethod],
+        productName: input.items.map((it) => it.name),
+      },
+      async () => {
+        const { data, error } = await db
+          .from('receipt_items')
+          .select('name')
+          .eq('expense_id', input.id);
+        if (error) throw fromSupabaseError(error);
+        return {
+          merchant: [previous.merchant],
+          paymentMethod: [previous.payment_method],
+          productName: data.map((it) => it.name),
+        };
+      },
+    );
 
     // The series is read from the stored row, never from the request.
     const anchor = previous.occurrence_date;

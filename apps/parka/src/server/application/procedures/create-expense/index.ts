@@ -11,6 +11,7 @@ import {
 } from '../../shared/notifications';
 import { notifyReachedLimits } from '../../shared/limit-alerts';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { assertTextsFit } from '../../shared/text-limits';
 
 export const createExpense = privateProcedure({
   schema: withZodSchema({ schema: createExpenseSchema }),
@@ -21,6 +22,11 @@ export const createExpense = privateProcedure({
     if (!categoryId && input.items.length === 0) {
       throw new BadRequest(undefined, 'Expense needs a category');
     }
+    await assertTextsFit({
+      merchant: [input.merchant],
+      paymentMethod: [input.paymentMethod],
+      productName: input.items.map((it) => it.name),
+    });
     const { data, error } = await db
       .from('expenses')
       .insert({

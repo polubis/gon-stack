@@ -2,13 +2,19 @@ import { updateRecurringSchema } from '@schemas/recurring';
 import { NotFound } from '../../core/error-handling';
 import { withZodSchema } from '../../adapter/zod';
 import { privateProcedure } from '../../core/procedure';
-import { replaceRuleItems, ruleTotals, toRule } from '../../shared/recurring';
+import {
+  loadRuleItems,
+  replaceRuleItems,
+  ruleTotals,
+  toRule,
+} from '../../shared/recurring';
 import { fromSupabaseError } from '../../adapter/supabase';
 import {
   editExpenses,
   editSeriesRule,
   seriesExpenseIds,
 } from '../../shared/recurring-scope';
+import { assertTextsFit } from '../../shared/text-limits';
 
 /**
  * Without `occurrenceDate` edits the rule only: expenses it already created
@@ -23,6 +29,30 @@ export const updateRecurring = privateProcedure({
   handler: async (input, { db, user }) => {
     const { cost, categoryId } = ruleTotals(input);
     const { occurrenceDate } = input;
+    await assertTextsFit(
+      {
+        name: [input.name],
+        paymentMethod: [input.paymentMethod],
+        productName: input.items.map((it) => it.name),
+      },
+      async () => {
+        const [{ data: rule, error }, items] = await Promise.all([
+          db
+            .from('recurring_expenses')
+            .select('name, payment_method')
+            .eq('id', input.id)
+            .maybeSingle(),
+          loadRuleItems(db, input.id),
+        ]);
+        if (error) throw fromSupabaseError(error);
+        if (!rule) throw new NotFound(undefined, 'Recurring expense not found');
+        return {
+          name: [rule.name],
+          paymentMethod: [rule.payment_method],
+          productName: items.map((it) => it.name),
+        };
+      },
+    );
     if (occurrenceDate !== undefined) {
       // Both are reads: one round trip. A missing rule still wins over the ids.
       const [{ data: found, error: foundError }, ids] = await Promise.all([
