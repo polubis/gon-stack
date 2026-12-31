@@ -120,11 +120,13 @@ export const Main = () => {
   const [value, setValue] = useState(markdown);
 
   return (
-    <MDXEditor
-      markdown={value}
-      plugins={ALL_PLUGINS}
-      onChange={setValue}
-      contentEditableClassName="prose max-w-none"
-    />
+    <div data-e2e="content-maker:editor">
+      <MDXEditor
+        markdown={value}
+        plugins={ALL_PLUGINS}
+        onChange={setValue}
+        contentEditableClassName="prose max-w-none"
+      />
+    </div>
   );
 };
