@@ -20,12 +20,22 @@ export const focusBack = (origin: Element | null): void => {
   (usable ? origin : topDialog())?.focus({ preventScroll: true });
 };
 
+/** A menu item leaves with its menu: the menu's trigger is the opener then. */
+const openerOf = (active: Element | null): Element | null => {
+  const popover = active
+    ?.closest('[role="menu"]')
+    ?.closest('[role="dialog"][id]');
+  const trigger =
+    popover && document.querySelector(`[aria-controls="${popover.id}"]`);
+  return trigger ?? active;
+};
+
 /**
  * `onCloseAutoFocus` for a dialog with no `Dialog.Trigger` (URL modals), which
  * Radix would leave on the page body. Remembers what was focused on mount.
  */
 export const useFocusReturn = () => {
-  const [opener] = useState(() => document.activeElement);
+  const [opener] = useState(() => openerOf(document.activeElement));
   return (event: Event) => {
     event.preventDefault();
     focusBack(opener);

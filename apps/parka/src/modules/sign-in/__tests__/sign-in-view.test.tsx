@@ -32,6 +32,14 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('sign in form', () => {
+  it('puts the whole card in the main landmark', () => {
+    open();
+
+    expect(screen.getByRole('main')).toContainElement(
+      screen.getByRole('heading', { level: 1, name: 'Witaj ponownie!' }),
+    );
+  });
+
   it('greets the returning user with both fields empty', () => {
     const { email, password } = open();
 

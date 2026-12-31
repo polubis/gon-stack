@@ -22,6 +22,7 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
     catalog,
     selectCatalog,
     initializing,
+    error,
   } = useContext();
   return (
     <FiltersPanel
@@ -34,6 +35,7 @@ export const FiltersDrawer = ({ modal }: { modal: string }) => {
           <CatalogPicker
             inFilters
             loading={initializing}
+            failed={error !== null}
             catalogs={catalogs}
             catalog={catalog}
             onStep={(by) => {
