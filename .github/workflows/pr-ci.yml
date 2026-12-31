@@ -66,10 +66,16 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.1
-          cache: pnpm
+
+      - name: pnpm store cache
+        uses: ./.github/actions/pnpm-store-cache
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
+
+      # `scripts/` is no workspace, so Turbo does not run it.
+      - name: Tests - cache pruning
+        run: node --test scripts/prune-caches.test.mjs
 
       # `main` is audited by `audit.yml`; failing here would also lose its cache.
       - name: Audit (any vulnerability fails)
@@ -108,7 +114,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.1
-          cache: pnpm
+
+      - name: pnpm store cache
+        uses: ./.github/actions/pnpm-store-cache
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
@@ -212,7 +220,9 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.22.1
-          cache: pnpm
+
+      - name: pnpm store cache
+        uses: ./.github/actions/pnpm-store-cache
 
       - name: Install deps
         run: pnpm install --frozen-lockfile
