@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
+import { imagesDecoded } from '@/__e2e__/images';
 import { test, type Ctx } from '@/__e2e__/test';
 import { viewports } from '@/__e2e__/viewports';
 
@@ -24,17 +25,7 @@ for (const [name, viewport] of Object.entries(viewports)) {
         expect(getByE2e('cookies:dialog')).toBeHidden(),
       'the cookie reopen trigger should appear': ({ getByE2e }) =>
         expect(getByE2e('cookies:reopen')).toBeVisible({ timeout: 8000 }),
-      'all images should be loaded': ({ page }) =>
-        Promise.race([
-          page.evaluate(() =>
-            Promise.all(
-              Array.from(document.images)
-                .filter((img) => img.getAttribute('aria-hidden') !== 'true')
-                .map((img) => img.decode().catch(() => undefined)),
-            ),
-          ),
-          page.waitForTimeout(8000),
-        ]),
+      'all images should be loaded': ({ page }) => imagesDecoded(page),
       'i should match the privacy policy page screenshot': ({ page }) =>
         expect(page).toHaveScreenshot(`privacy-policy-${name}.png`, {
           fullPage: true,

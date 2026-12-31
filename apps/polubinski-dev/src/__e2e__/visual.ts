@@ -51,17 +51,19 @@ export const stabilizeVisuals = (page: Page) =>
   });
 
 // decode() (unlike the load event) guarantees the browser has actually
-// rasterized the image. aria-hidden filters out inactive carousel slides.
-// page.waitForTimeout (not a page-side setTimeout) is the safety cap, since
-// page.clock also fakes any in-page setTimeout.
+// rasterized the image. It never settles for a lazy image which was not asked
+// for yet (far below the fold), so every one is made eager first: otherwise the
+// full page screenshot is what starts the download and races it. No time cap:
+// an image which never arrives has to fail the test. aria-hidden filters out
+// inactive carousel slides.
 export const imagesDecoded = (page: Page) =>
-  Promise.race([
-    page.evaluate(() =>
-      Promise.all(
-        Array.from(document.images)
-          .filter((img) => img.getAttribute('aria-hidden') !== 'true')
-          .map((img) => img.decode().catch(() => undefined)),
-      ),
+  page.evaluate(() =>
+    Promise.all(
+      Array.from(document.images)
+        .filter((img) => img.getAttribute('aria-hidden') !== 'true')
+        .map((img) => {
+          img.loading = 'eager';
+          return img.decode().catch(() => undefined);
+        }),
     ),
-    page.waitForTimeout(8000),
-  ]);
+  );
