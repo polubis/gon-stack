@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
+import { imagesDecoded } from '@/__e2e__/images';
 import { test, type Ctx } from '@/__e2e__/test';
 import { viewports } from '@/__e2e__/viewports';
 
@@ -17,24 +18,7 @@ for (const [name, viewport] of Object.entries(viewports)) {
       'i have already accepted cookies': ({ page }) =>
         seedAcceptedConsent(page),
       'im on the home page': ({ page }) => page.goto('/'),
-      // decode() (unlike the load event) guarantees the browser has
-      // actually rasterized the image and it's safe to paint - complete/
-      // load only confirm fetch, not that a frame has landed. aria-hidden
-      // filters out the about-gallery's inactive carousel slides, which
-      // stay lazy/unfetched forever once time is frozen. page.waitForTimeout
-      // (not a page-side setTimeout) is the safety cap, since page.clock
-      // also fakes any in-page setTimeout.
-      'all images should be loaded': ({ page }) =>
-        Promise.race([
-          page.evaluate(() =>
-            Promise.all(
-              Array.from(document.images)
-                .filter((img) => img.getAttribute('aria-hidden') !== 'true')
-                .map((img) => img.decode().catch(() => undefined)),
-            ),
-          ),
-          page.waitForTimeout(8000),
-        ]),
+      'all images should be loaded': ({ page }) => imagesDecoded(page),
       'i should match the home page screenshot': ({ page }) =>
         expect(page).toHaveScreenshot(`home-${name}.png`, {
           fullPage: true,
