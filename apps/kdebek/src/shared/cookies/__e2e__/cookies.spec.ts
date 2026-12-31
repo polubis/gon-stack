@@ -1,23 +1,10 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
-import {
-  COOKIE_CONSENT_STORAGE_KEY,
-  seedAcceptedConsent,
-} from '@/__e2e__/cookie-consent';
+import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { viewports } from '@/__e2e__/viewports';
 
 const { describe } = test;
-
-const categoryLabel = {
-  necessary: 'Niezbędne',
-  performance: 'Wydajnościowe',
-} as const;
-
-const readStoredPreferences = (page: Page) =>
-  page.evaluate((key) => {
-    const raw = window.localStorage.getItem(key);
-    return raw ? JSON.parse(raw).preferences : null;
-  }, COOKIE_CONSENT_STORAGE_KEY);
 
 type FocusableId = 'cookies:policy-link' | 'cookies:accept-all';
 
@@ -32,8 +19,8 @@ const commands = {
     expect(getByE2e('cookies:banner')).toBeVisible({ timeout: 8000 }),
   'the cookie preferences view should be visible': ({ getByE2e }) =>
     expect(getByE2e('cookies:preferences')).toBeVisible(),
-  'the cookie dialog should be closed': ({ page }) =>
-    expect(page.getByRole('dialog')).toHaveCount(0),
+  'the cookie dialog should be closed': ({ getByE2e }) =>
+    expect(getByE2e('cookies:dialog')).toBeHidden(),
   'the cookie reopen trigger should be visible': ({ getByE2e }) =>
     expect(getByE2e('cookies:reopen')).toBeVisible({ timeout: 8000 }),
 
@@ -42,50 +29,42 @@ const commands = {
   'i click reject all': ({ getByE2e }) =>
     getByE2e('cookies:reject-all').click(),
   'i click customize': ({ getByE2e }) => getByE2e('cookies:customize').click(),
-  'the policy link should point to the privacy policy page': ({ getByE2e }) =>
-    expect(getByE2e('cookies:policy-link')).toHaveAttribute(
-      'href',
-      '/polityka-prywatnosci/',
-    ),
   'i click back': ({ getByE2e }) => getByE2e('cookies:back').click(),
   'i click save preferences': ({ getByE2e }) =>
     getByE2e('cookies:save-preferences').click(),
   'i click the reopen trigger': ({ getByE2e }) =>
     getByE2e('cookies:reopen').click(),
 
-  'i toggle the performance category': ({ page }) =>
-    page.getByRole('switch', { name: categoryLabel.performance }).click(),
+  'i toggle the performance category': ({ getByE2e }) =>
+    getByE2e('cookies:toggle:performance').click(),
+  'i follow the policy link': ({ getByE2e }) =>
+    getByE2e('cookies:policy-link').click(),
+  'my browser blocks storage': ({ page }) =>
+    page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+    }),
 
-  'the necessary category should be checked and disabled': async ({ page }) => {
-    const toggle = page.getByRole('switch', {
-      name: categoryLabel.necessary,
-    });
-    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  'the necessary category should be checked and disabled': async ({
+    getByE2e,
+  }) => {
+    const toggle = getByE2e('cookies:toggle:necessary');
+    await expect(toggle).toBeChecked();
     await expect(toggle).toBeDisabled();
   },
-  'the performance category should be checked': ({ page }) =>
-    expect(
-      page.getByRole('switch', { name: categoryLabel.performance }),
-    ).toHaveAttribute('aria-checked', 'true'),
-  'no optional category should be stored as accepted': async ({ page }) => {
-    expect(await readStoredPreferences(page)).toEqual({
-      necessary: true,
-      performance: false,
-    });
-  },
-
-  'all cookie categories should be stored as accepted': async ({ page }) => {
-    expect(await readStoredPreferences(page)).toEqual({
-      necessary: true,
-      performance: true,
-    });
-  },
+  'the performance category should be checked': ({ getByE2e }) =>
+    expect(getByE2e('cookies:toggle:performance')).toBeChecked(),
   'i reload the page': ({ page }) => page.reload(),
   'i press': ({ page }, key: string) => page.keyboard.press(key),
-  'the performance category should be unchecked': ({ page }) =>
-    expect(
-      page.getByRole('switch', { name: categoryLabel.performance }),
-    ).toHaveAttribute('aria-checked', 'false'),
+  'the performance category should be unchecked': ({ getByE2e }) =>
+    expect(getByE2e('cookies:toggle:performance')).not.toBeChecked(),
+  'i should be on the privacy policy page': ({ page }) =>
+    expect(page).toHaveURL('/polityka-prywatnosci/'),
+  'the focus should be inside the dialog': ({ getByE2e }) =>
+    expect(getByE2e('cookies:dialog').locator(':focus')).toHaveCount(1),
   'the focus should be on': ({ getByE2e }, id: FocusableId) =>
     expect(getByE2e(id)).toBeFocused(),
   'the page behind should be unreachable': ({ page }) =>
@@ -102,13 +81,15 @@ describe('cookies consent navigation', () => {
     );
   });
 
-  test('links the banner policy link to the privacy policy page', async ({
+  test('takes visitor from the banner to the privacy policy', async ({
     e2e,
   }) => {
     await interpreter(commands, e2e)(
       ['im on the home page'],
       ['the cookie banner should be visible'],
-      ['the policy link should point to the privacy policy page'],
+      ['i follow the policy link'],
+      ['i should be on the privacy policy page'],
+      ['the cookie dialog should be closed'],
     );
   });
 
@@ -158,7 +139,9 @@ describe('cookies consent navigation', () => {
       ['i click accept all'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['all cookie categories should be stored as accepted'],
+      ['i reload the page'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
     );
   });
 
@@ -171,7 +154,9 @@ describe('cookies consent navigation', () => {
       ['i click reject all'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['no optional category should be stored as accepted'],
+      ['i reload the page'],
+      ['i click the reopen trigger'],
+      ['the performance category should be unchecked'],
     );
   });
 
@@ -184,7 +169,9 @@ describe('cookies consent navigation', () => {
       ['i click save preferences'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['all cookie categories should be stored as accepted'],
+      ['i reload the page'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
     );
   });
 
@@ -224,7 +211,9 @@ describe('cookies consent navigation', () => {
       ['i click save preferences'],
       ['the cookie dialog should be closed'],
       ['the cookie reopen trigger should be visible'],
-      ['all cookie categories should be stored as accepted'],
+      ['i reload the page'],
+      ['i click the reopen trigger'],
+      ['the performance category should be checked'],
     );
   });
 });
@@ -271,7 +260,32 @@ describe('cookies consent dialog behaviour', () => {
       ['i toggle the performance category'],
       ['the performance category should be unchecked'],
       ['i click save preferences'],
-      ['no optional category should be stored as accepted'],
+      ['i reload the page'],
+      ['i click the reopen trigger'],
+      ['the performance category should be unchecked'],
+    );
+  });
+
+  test('moves focus into preferences opened from the trigger', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already accepted all cookies'],
+      ['im on the home page'],
+      ['the cookie reopen trigger should be visible'],
+      ['i click the reopen trigger'],
+      ['the focus should be inside the dialog'],
+    );
+  });
+
+  test('lets visitor decide even when storage is blocked', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['my browser blocks storage'],
+      ['im on the home page'],
+      ['the cookie banner should be visible'],
+      ['i click reject all'],
+      ['the cookie dialog should be closed'],
+      ['the cookie reopen trigger should be visible'],
     );
   });
 
@@ -289,13 +303,6 @@ describe('cookies consent dialog behaviour', () => {
   });
 });
 
-const viewports = {
-  mobile: { width: 320, height: 568 },
-  tablet: { width: 768, height: 1024 },
-  laptop: { width: 1280, height: 800 },
-  desktop: { width: 1920, height: 1080 },
-};
-
 for (const [name, viewport] of Object.entries(viewports)) {
   describe(`cookies consent visuals - ${name}`, () => {
     test.use({ viewport });
@@ -305,14 +312,14 @@ for (const [name, viewport] of Object.entries(viewports)) {
     // sits behind the overlay never leaks into the baseline image.
     const visualCommands = {
       ...commands,
-      'the cookie banner should match its visual baseline': ({ page }) =>
-        expect(page.getByRole('dialog')).toHaveScreenshot(
+      'the cookie banner should match its visual baseline': ({ getByE2e }) =>
+        expect(getByE2e('cookies:dialog')).toHaveScreenshot(
           `cookies-banner-${name}.png`,
         ),
       'the cookie preferences view should match its visual baseline': ({
-        page,
+        getByE2e,
       }) =>
-        expect(page.getByRole('dialog')).toHaveScreenshot(
+        expect(getByE2e('cookies:dialog')).toHaveScreenshot(
           `cookies-preferences-${name}.png`,
         ),
     } satisfies CommandRegistry<Ctx>;

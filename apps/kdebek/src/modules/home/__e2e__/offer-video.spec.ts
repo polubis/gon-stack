@@ -2,30 +2,23 @@ import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
+import { stubYoutube } from '@/__e2e__/network';
 import { test, type Ctx } from '@/__e2e__/test';
 
 const viewports = [320, 480, 640, 768, 1024, 1280, 1440, 1920];
-
-const isYoutube = (url: URL) => /youtube|google|ytimg|ggpht/.test(url.href);
 
 const createCommands = () => {
   const youtubeRequests: string[] = [];
 
   return {
     'i have already accepted cookies': ({ page }) => seedAcceptedConsent(page),
-    'i track requests to youtube': async ({ page }) => {
-      // Stub the embed so the suite never depends on the network, but
-      // still records that a request was attempted.
-      await page.route(isYoutube, (route) => {
-        youtubeRequests.push(route.request().url());
-        return route.fulfill({ status: 200, body: '<html></html>' });
-      });
-    },
+    'i track requests to youtube': ({ page }) =>
+      stubYoutube(page, () => youtubeRequests.push(page.url())),
     'i prefer the dark color scheme': ({ page }) =>
       page.emulateMedia({ colorScheme: 'dark' }),
     'im on the home page': ({ page }) => page.goto('/'),
-    'i open the company offer': async ({ page }) => {
-      await page.getByRole('tab', { name: 'Dla firm' }).click();
+    'i open the company offer': async ({ page, getByE2e }) => {
+      await getByE2e('home:offer-tab:company').click();
       await expect(
         page.getByRole('button', { name: /^Masaż biurowy/, expanded: true }),
       ).toBeVisible();
@@ -67,6 +60,14 @@ const createCommands = () => {
       ),
     'the placeholder should be gone': ({ getByE2e }) =>
       expect(getByE2e('home:offer-video-placeholder')).toHaveCount(0),
+    'the video should be focused and titled': async ({ getByE2e }) => {
+      const frame = getByE2e('home:offer-video-frame');
+      await expect(frame).toBeFocused();
+      await expect(frame).toHaveAttribute(
+        'title',
+        'Masaż biurowy dla firm — Kacper Dębek',
+      );
+    },
     'it should have no wcag violations': ({ page }) =>
       expectNoA11yViolations(page),
   } satisfies CommandRegistry<Ctx>;
@@ -87,6 +88,17 @@ test.describe('home offer video consent', () => {
       ['i load the video'],
       ['the video iframe should appear'],
       ['the placeholder should be gone'],
+    );
+  });
+
+  test('hands focus to the loaded video', async ({ e2e }) => {
+    await interpreter(createCommands(), e2e)(
+      ['i have already accepted cookies'],
+      ['i track requests to youtube'],
+      ['im on the home page'],
+      ['i open the company offer'],
+      ['i load the video'],
+      ['the video should be focused and titled'],
     );
   });
 

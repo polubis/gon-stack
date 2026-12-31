@@ -1,15 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
+import { test, type Ctx } from '@/__e2e__/test';
+import { viewports } from '@/__e2e__/viewports';
 
 const { describe } = test;
-
-const viewports = {
-  mobile: { width: 320, height: 568 },
-  tablet: { width: 768, height: 1024 },
-  laptop: { width: 1280, height: 800 },
-  desktop: { width: 1920, height: 1080 },
-};
 
 for (const [name, viewport] of Object.entries(viewports)) {
   describe(name, () => {
@@ -18,9 +13,10 @@ for (const [name, viewport] of Object.entries(viewports)) {
     const commands = {
       // pauseAt (not install alone) actually freezes time, so the
       // about-gallery carousel's autoplay setInterval never fires
-      'i freeze time': (page) => page.clock.pauseAt(new Date()),
-      'i have already accepted cookies': (page) => seedAcceptedConsent(page),
-      'im on the home page': (page) => page.goto('/'),
+      'i freeze time': ({ page }) => page.clock.pauseAt(new Date()),
+      'i have already accepted cookies': ({ page }) =>
+        seedAcceptedConsent(page),
+      'im on the home page': ({ page }) => page.goto('/'),
       // decode() (unlike the load event) guarantees the browser has
       // actually rasterized the image and it's safe to paint - complete/
       // load only confirm fetch, not that a frame has landed. aria-hidden
@@ -28,7 +24,7 @@ for (const [name, viewport] of Object.entries(viewports)) {
       // stay lazy/unfetched forever once time is frozen. page.waitForTimeout
       // (not a page-side setTimeout) is the safety cap, since page.clock
       // also fakes any in-page setTimeout.
-      'all images should be loaded': (page) =>
+      'all images should be loaded': ({ page }) =>
         Promise.race([
           page.evaluate(() =>
             Promise.all(
@@ -39,15 +35,15 @@ for (const [name, viewport] of Object.entries(viewports)) {
           ),
           page.waitForTimeout(8000),
         ]),
-      'i should match the home page screenshot': (page) =>
+      'i should match the home page screenshot': ({ page }) =>
         expect(page).toHaveScreenshot(`home-${name}.png`, {
           fullPage: true,
           timeout: 15000,
         }),
-    } satisfies CommandRegistry<Page>;
+    } satisfies CommandRegistry<Ctx>;
 
-    test('home page matches visual baseline', async ({ page }) => {
-      await interpreter(commands, page)(
+    test('home page matches visual baseline', async ({ e2e }) => {
+      await interpreter(commands, e2e)(
         ['i freeze time'],
         ['i have already accepted cookies'],
         ['im on the home page'],

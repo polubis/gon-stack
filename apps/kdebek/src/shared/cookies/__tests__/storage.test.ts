@@ -65,6 +65,15 @@ describe('Stored cookie consent', () => {
     expect(readConsent()).toBeNull();
   });
 
+  it.each(['null', '[]', '"yes"', '{}'])(
+    'asks again when %s was stored instead of a choice',
+    (stored) => {
+      window.localStorage.setItem(STORAGE_KEY, stored);
+
+      expect(readConsent()).toBeNull();
+    },
+  );
+
   it('asks again when the stored date is unreadable', () => {
     store({
       version: CONSENT_VERSION,

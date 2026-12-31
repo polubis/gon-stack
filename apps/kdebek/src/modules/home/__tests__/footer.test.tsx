@@ -2,7 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Footer } from '../presentation/footer';
-import { BOOKING_URL } from '../presentation/links';
+import {
+  BOOKING_URL,
+  GOOGLE_REVIEWS_URL,
+  GREENON_URL,
+} from '../presentation/links';
 
 describe('Footer', () => {
   afterEach(() => {
@@ -65,10 +69,7 @@ describe('Footer', () => {
 
     const map = screen.getByRole('link', { name: 'Zobacz na mapie' });
 
-    expect(map).toHaveAttribute(
-      'href',
-      expect.stringContaining('maps.app.goo.gl'),
-    );
+    expect(map).toHaveAttribute('href', GOOGLE_REVIEWS_URL);
     expect(map).toHaveAttribute('target', '_blank');
   });
 
@@ -99,10 +100,20 @@ describe('Footer', () => {
     expect(link).not.toHaveAttribute('target');
   });
 
+  it('credits the studio that powers the site', () => {
+    render(<Footer />);
+
+    expect(
+      screen.getByRole('link', { name: 'Powered by GreenOn Software' }),
+    ).toHaveAttribute('href', GREENON_URL);
+  });
+
   it('has no link to a non-existent terms page', () => {
     render(<Footer />);
 
-    expect(screen.queryByRole('link', { name: 'Regulamin' })).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Regulamin' }),
+    ).not.toBeInTheDocument();
   });
 
   it('opens external links safely', () => {

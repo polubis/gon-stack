@@ -16,6 +16,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
   <div class="fixed inset-0 z-cookies bg-overlay"></div>
   <div
     id="cookies-dialog"
+    data-e2e="cookies:dialog"
     role="dialog"
     aria-modal="true"
     tabindex="-1"
@@ -112,6 +113,7 @@ const { privacyPolicyUrl, manual = false }: Props = Astro.props;
                   aria-label={category.title}
                   disabled={isNecessary}
                   data-category={id}
+                  data-e2e={`cookies:toggle:${id}`}
                 >
                   <span class={`js-cookie-toggle-thumb absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-card shadow-sm transition-transform${isNecessary ? ' translate-x-5' : ''}`} />
                 </button>

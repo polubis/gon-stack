@@ -2,15 +2,9 @@ import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedAcceptedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { viewports } from '@/__e2e__/viewports';
 
 const { describe } = test;
-
-const viewports = {
-  mobile: { width: 320, height: 568 },
-  tablet: { width: 768, height: 1024 },
-  laptop: { width: 1280, height: 800 },
-  desktop: { width: 1920, height: 1080 },
-};
 
 for (const [name, viewport] of Object.entries(viewports)) {
   describe(name, () => {
@@ -26,8 +20,8 @@ for (const [name, viewport] of Object.entries(viewports)) {
         seedAcceptedConsent(page),
       'im on the privacy policy page': ({ page }) =>
         page.goto('/polityka-prywatnosci/'),
-      'the cookie dialog should not appear': ({ page }) =>
-        expect(page.getByRole('dialog')).toHaveCount(0),
+      'the cookie dialog should not appear': ({ getByE2e }) =>
+        expect(getByE2e('cookies:dialog')).toBeHidden(),
       'the cookie reopen trigger should appear': ({ getByE2e }) =>
         expect(getByE2e('cookies:reopen')).toBeVisible({ timeout: 8000 }),
       'all images should be loaded': ({ page }) =>

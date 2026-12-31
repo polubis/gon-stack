@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { copy } from '@/modules/home/presentation/copy';
 
 const { describe } = test;
 
@@ -33,6 +34,20 @@ const commands = {
     expect(getByE2e('home:about-gallery-status')).toHaveText(
       `Slajd ${slide} z 4`,
     ),
+  'only the picture of the slide should be announced': async (
+    { getByE2e },
+    slide: number,
+  ) => {
+    const pictures = getByE2e('home:about-gallery').getByRole('img');
+    await expect(pictures).toHaveCount(1);
+    await expect(pictures).toHaveAccessibleName(
+      copy.aboutGallery.slides[slide - 1]!,
+    );
+  },
+  'the number should still wait at zero': ({ getByE2e }) =>
+    expect(
+      getByE2e('home:stats').getByText('0+', { exact: true }).first(),
+    ).toBeAttached(),
   'the slideshow button should offer to': ({ getByE2e }, name: string) =>
     expect(getByE2e('home:about-gallery-toggle')).toHaveAccessibleName(name),
   'the number should be shown': ({ getByE2e }, value: string) =>
@@ -53,6 +68,18 @@ describe('home about section', () => {
       ['the gallery should show slide', 2],
       ['seconds pass', 15],
       ['the gallery should show slide', 1],
+    );
+  });
+
+  test('screen readers get only the picture on screen', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['i control the time'],
+      ['im on the home page'],
+      ['time stands still'],
+      ['only the picture of the slide should be announced', 1],
+      ['seconds pass', 5],
+      ['only the picture of the slide should be announced', 2],
     );
   });
 
@@ -100,5 +127,20 @@ describe('home about section', () => {
       ['the number should be shown', '5.0/5'],
       ['the number should be shown', '10+'],
     );
+  });
+
+  describe('with motion allowed', () => {
+    test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+    test('numbers count up once visitor reaches them', async ({ e2e }) => {
+      await interpreter(commands, e2e)(
+        ['i have already declined optional cookies'],
+        ['im on the home page'],
+        ['the number should still wait at zero'],
+        ['i look at the numbers'],
+        ['the number should be shown', '1000+'],
+        ['the number should be shown', '5.0/5'],
+      );
+    });
   });
 });

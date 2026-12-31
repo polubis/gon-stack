@@ -2,6 +2,9 @@ import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { expectNoA11yViolations } from '@/__e2e__/axe';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { phone } from '@/__e2e__/viewports';
+
+const { describe } = test;
 
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
@@ -17,7 +20,7 @@ const commands = {
     expectNoA11yViolations(page),
 } satisfies CommandRegistry<Ctx>;
 
-test.describe('home page accessibility', () => {
+describe('home page accessibility', () => {
   test('has no automatic wcag violations', async ({ e2e }) => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
@@ -35,8 +38,8 @@ test.describe('home page accessibility', () => {
     );
   });
 
-  test.describe('on a phone', () => {
-    test.use({ viewport: { width: 375, height: 812 } });
+  describe('on a phone', () => {
+    test.use({ viewport: phone });
 
     test('open menu has no wcag violations', async ({ e2e }) => {
       await interpreter(commands, e2e)(
