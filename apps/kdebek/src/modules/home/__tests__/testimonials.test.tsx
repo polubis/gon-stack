@@ -19,6 +19,14 @@ describe('Testimonials', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows every opinion with the words of the patient', () => {
+    render(<Testimonials image={image} />);
+
+    screen
+      .getAllByRole('article')
+      .forEach((opinion) => expect(opinion).toHaveTextContent(/.{80,}/));
+  });
+
   it.each([
     ['52 opinii', GOOGLE_REVIEWS_URL],
     ['66 opinii', BOOKING_URL],

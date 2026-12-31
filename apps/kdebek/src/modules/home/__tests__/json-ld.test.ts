@@ -162,6 +162,19 @@ describe('Home structured data', () => {
     ).toBe(true);
   });
 
+  it('points search engines at the official profiles', () => {
+    const [business] = find('LocalBusiness');
+
+    expect(business?.sameAs).toEqual(expect.arrayContaining([BOOKING_URL]));
+    expect(business?.sameAs).toHaveLength(6);
+  });
+
+  it('names the business as publisher of the website', () => {
+    const [website] = find('WebSite');
+
+    expect(website?.publisher).toEqual({ '@id': `${DOMAIN}/#business` });
+  });
+
   it('describes the website in Polish', () => {
     const [website] = find('WebSite');
 

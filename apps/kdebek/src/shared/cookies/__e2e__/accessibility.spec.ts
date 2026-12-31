@@ -20,8 +20,8 @@ const commands = {
     expect(getByE2e('cookies:preferences')).toBeVisible(),
   'the cookie reopen trigger should be visible': ({ getByE2e }) =>
     expect(getByE2e('cookies:reopen')).toBeVisible({ timeout: 8000 }),
-  'the dialog should be announced as': ({ page }, name: string) =>
-    expect(page.getByRole('dialog')).toHaveAccessibleName(name),
+  'the dialog should be announced as': ({ getByE2e }, name: string) =>
+    expect(getByE2e('cookies:dialog')).toHaveAccessibleName(name),
 
   'it should have no wcag violations': ({ page }) =>
     expectNoA11yViolations(page),

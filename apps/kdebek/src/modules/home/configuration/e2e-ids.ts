@@ -9,6 +9,8 @@ export type HomeE2eId =
   | 'home:about-gallery-toggle'
   | 'home:about-gallery-status'
   | 'home:stats'
+  | 'home:faq'
+  | 'home:booking-cta'
   | 'home:opening-hours'
   | `home:offer-tab:${'private' | 'company'}`
   | `home:offer-service:${string}`

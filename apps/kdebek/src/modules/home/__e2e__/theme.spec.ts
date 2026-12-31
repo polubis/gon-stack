@@ -13,6 +13,19 @@ const commands = {
   'my system uses the scheme': ({ page }, colorScheme: Scheme) =>
     page.emulateMedia({ colorScheme }),
   'im on the home page': ({ page }) => page.goto('/'),
+  'im on the privacy policy page': ({ page }) =>
+    page.goto('/polityka-prywatnosci/'),
+  // Private modes and locked down browsers throw on any storage access.
+  'my browser blocks storage': ({ page }) =>
+    page.addInitScript(() => {
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      Storage.prototype.getItem = blocked;
+      Storage.prototype.setItem = blocked;
+    }),
+  'i reject all cookies': ({ getByE2e }) =>
+    getByE2e('cookies:reject-all').click(),
   'i reload the page': ({ page }) => page.reload(),
   'i activate the theme toggle by keyboard': ({ getByE2e }) =>
     getByE2e('home:theme-toggle').press('Enter'),
@@ -67,6 +80,32 @@ describe('home theme', () => {
       ['i activate the theme toggle by keyboard'],
       ['the page should use the theme', 'light'],
       ['i reload the page'],
+      ['the page should use the theme', 'light'],
+    );
+  });
+
+  test('chosen theme follows visitor to the privacy policy', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['my system uses the scheme', 'light'],
+      ['im on the home page'],
+      ['i activate the theme toggle by keyboard'],
+      ['im on the privacy policy page'],
+      ['the page should use the theme', 'dark'],
+    );
+  });
+
+  test('toggle still works when storage is blocked', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['my browser blocks storage'],
+      ['my system uses the scheme', 'dark'],
+      ['im on the home page'],
+      ['the page should use the theme', 'dark'],
+      // No stored choice can exist, so the dialog comes first.
+      ['i reject all cookies'],
+      ['i activate the theme toggle by keyboard'],
       ['the page should use the theme', 'light'],
     );
   });

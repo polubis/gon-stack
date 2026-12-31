@@ -58,6 +58,21 @@ describe('Hero', () => {
     ).toHaveAttribute('src', '/hero.webp');
   });
 
+  it('offers the portrait in sizes matching the screen', () => {
+    render(
+      <Hero
+        image={{ ...image, srcSet: '/hero-640.webp 640w', sizes: '100vw' }}
+      />,
+    );
+
+    const portrait = screen.getByRole('img', {
+      name: 'Kacper Dębek — masażysta',
+    });
+
+    expect(portrait).toHaveAttribute('srcset', '/hero-640.webp 640w');
+    expect(portrait).toHaveAttribute('sizes', '100vw');
+  });
+
   it('builds trust with ratings and experience', () => {
     render(<Hero image={image} />);
 

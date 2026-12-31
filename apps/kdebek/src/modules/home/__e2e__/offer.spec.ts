@@ -61,6 +61,13 @@ const commands = {
         name: 'Umów wizytę',
       }),
     ).toHaveAttribute('href', /^https:\/\/booksy\.com\//),
+  'the price list should lead to online booking': async ({ page }) => {
+    for (const name of ['UMÓW WIZYTĘ ONLINE', 'Zobacz pełen cennik']) {
+      await expect(
+        page.locator('#oferta').getByRole('link', { name }),
+      ).toHaveAttribute('href', /^https:\/\/booksy\.com\//);
+    }
+  },
   'the opening hours should cover the whole week': async ({ getByE2e }) => {
     const days = getByE2e('home:opening-hours').getByRole('listitem');
     await expect(days).toHaveCount(7);
@@ -135,6 +142,14 @@ describe('home offer', () => {
       ['im on the home page'],
       ['i press enter on the offer tab', 'company'],
       ['the offer tab should be selected', 'company'],
+    );
+  });
+
+  test('offers booking next to the price list', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['the price list should lead to online booking'],
     );
   });
 

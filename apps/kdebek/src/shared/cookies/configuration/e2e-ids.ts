@@ -1,5 +1,7 @@
 export type CookiesE2eId =
+  | 'cookies:dialog'
   | 'cookies:banner'
+  | `cookies:toggle:${'necessary' | 'performance'}`
   | 'cookies:preferences'
   | 'cookies:policy-link'
   | 'cookies:customize'

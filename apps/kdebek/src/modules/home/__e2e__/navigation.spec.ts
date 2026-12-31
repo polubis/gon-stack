@@ -2,6 +2,9 @@ import { expect } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { seedDeclinedConsent } from '@/__e2e__/cookie-consent';
 import { test, type Ctx } from '@/__e2e__/test';
+import { phone } from '@/__e2e__/viewports';
+
+const { describe } = test;
 
 const commands = {
   'i have already declined optional cookies': ({ page }) =>
@@ -22,6 +25,20 @@ const commands = {
   'i press enter on the menu toggle': ({ getByE2e }) =>
     getByE2e('home:nav-toggle').press('Enter'),
 
+  'the menu should offer online booking': ({ getByE2e }) =>
+    expect(
+      getByE2e('home:nav-menu-mobile').getByRole('link', {
+        name: 'Umów wizytę online',
+      }),
+    ).toHaveAttribute('target', '_blank'),
+  'every link to another site should open a safe new tab': async ({ page }) => {
+    const links = await page.locator('a[href^="http"]').all();
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+    }
+  },
   'i should see the heading': ({ page }, name: string | RegExp) =>
     expect(page.getByRole('heading', { name })).toBeInViewport(),
   'i should see the price list': ({ page }) =>
@@ -44,8 +61,18 @@ const commands = {
     expect(getByE2e('home:nav-menu-mobile')).toBeVisible(),
 } satisfies CommandRegistry<Ctx>;
 
-test.describe('home page navigation', () => {
-  test.describe('on a desktop', () => {
+describe('home page navigation', () => {
+  test('never loses the visitor when leaving for another site', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['im on the home page'],
+      ['every link to another site should open a safe new tab'],
+    );
+  });
+
+  describe('on a desktop', () => {
     test.use({ viewport: { width: 1440, height: 900 } });
 
     test('top menu takes visitor to each section', async ({ e2e }) => {
@@ -84,8 +111,8 @@ test.describe('home page navigation', () => {
     });
   });
 
-  test.describe('on a phone', () => {
-    test.use({ viewport: { width: 375, height: 812 } });
+  describe('on a phone', () => {
+    test.use({ viewport: phone });
 
     test('menu opens and closes by keyboard', async ({ e2e }) => {
       await interpreter(commands, e2e)(
@@ -99,6 +126,15 @@ test.describe('home page navigation', () => {
         ['i press enter on the menu toggle'],
         ['the menu toggle should offer to open the menu'],
         ['the mobile menu should be hidden'],
+      );
+    });
+
+    test('menu offers online booking', async ({ e2e }) => {
+      await interpreter(commands, e2e)(
+        ['i have already declined optional cookies'],
+        ['im on the home page'],
+        ['i press enter on the menu toggle'],
+        ['the menu should offer online booking'],
       );
     });
 

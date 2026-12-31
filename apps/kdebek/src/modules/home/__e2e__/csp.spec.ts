@@ -1,10 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
+import { ANALYTICS_SCRIPT, stubBeacon, stubYoutube } from '@/__e2e__/network';
 import { test, type Ctx } from '@/__e2e__/test';
-
-const BEACON_URL = 'https://static.cloudflareinsights.com/beacon.min.js';
-
-const isYoutube = (url: URL) => /youtube|google|ytimg|ggpht/.test(url.href);
 
 const violationsByPage = new WeakMap<Page, string[]>();
 const consoleErrorsByPage = new WeakMap<Page, string[]>();
@@ -35,16 +32,8 @@ const commands = {
     });
   },
   'i stub the analytics beacon and youtube': async ({ page }) => {
-    await page.route(BEACON_URL, (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/javascript',
-        body: 'export default {};',
-      }),
-    );
-    await page.route(isYoutube, (route) =>
-      route.fulfill({ status: 200, body: '<html></html>' }),
-    );
+    await stubBeacon(page);
+    await stubYoutube(page);
   },
   'im on the home page': ({ page }) => page.goto('/'),
   'im on the privacy policy page': ({ page }) =>
@@ -54,9 +43,9 @@ const commands = {
   'i click accept all': ({ getByE2e }) =>
     getByE2e('cookies:accept-all').click(),
   'the analytics script should be injected': ({ page }) =>
-    expect(page.locator('script#cloudflare-web-analytics')).toHaveCount(1),
-  'i open the company offer and load the video': async ({ page, getByE2e }) => {
-    await page.getByRole('tab', { name: 'Dla firm' }).click();
+    expect(page.locator(ANALYTICS_SCRIPT)).toHaveCount(1),
+  'i open the company offer and load the video': async ({ getByE2e }) => {
+    await getByE2e('home:offer-tab:company').click();
     await getByE2e('home:offer-video-load').click();
     await expect(getByE2e('home:offer-video-frame')).toHaveAttribute(
       'src',

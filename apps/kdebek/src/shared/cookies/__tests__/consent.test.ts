@@ -53,6 +53,13 @@ describe('Cookie consent', () => {
     expect(defaultPreferences).toEqual(before);
   });
 
+  it('accepts only known categories in its public types', () => {
+    // @ts-expect-error marketing cookies are not a category of this site
+    toggleCategoryPreference(defaultPreferences, 'marketing');
+    // @ts-expect-error a choice has to cover every category
+    createConsentRecord({ necessary: true });
+  });
+
   it('stamps a new record with current version and time', () => {
     const record = createConsentRecord(acceptAllPreferences());
 
