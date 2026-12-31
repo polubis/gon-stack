@@ -68,6 +68,8 @@ export const OverlayDialog = ({
       role="dialog"
       aria-modal="true"
       aria-label={label}
+      // Lifts the update banner above the backdrop.
+      data-popup=""
       className="pointer-events-auto fixed inset-0 z-(--z-popover) grid place-items-center bg-ink/40 p-4 backdrop-blur-sm animate-overlay-in motion-reduce:animate-none"
     >
       <div

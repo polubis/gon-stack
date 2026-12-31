@@ -18,7 +18,8 @@ const getHost = (): HTMLElement => {
   host.setAttribute('aria-live', 'polite');
   // An open modal sets pointer-events none on body; the banner stays clickable.
   host.style.pointerEvents = 'auto';
-  document.body.appendChild(host);
+  // First in body: on a shared layer, popovers and toasts paint over it.
+  document.body.insertBefore(host, document.body.firstChild);
   watchFloatingFocus(host);
   return host;
 };
@@ -26,7 +27,9 @@ const getHost = (): HTMLElement => {
 /**
  * Floating notice (overlays, so it never shifts the layout) offering a reload
  * when a newer version of the app has been deployed. Over a modal, Tab reaches
- * its buttons (see `floating-focus`).
+ * its buttons (see `floating-focus`). It sits on the popover layer, under
+ * popovers; while a popup (dictation, calculator) covers the page it moves to
+ * the toast layer, above the popup backdrop.
  */
 export const AppUpdateBanner = () => {
   const { outdated, dismiss } = useAppUpdate();
@@ -39,7 +42,7 @@ export const AppUpdateBanner = () => {
       // Keep an open modal from treating the banner as an outside click/focus.
       onPointerDown={(e) => e.stopPropagation()}
       onFocus={(e) => e.stopPropagation()}
-      className="fixed top-4 left-1/2 z-(--z-popover) flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 animate-item-in items-center gap-3 rounded-3xl border border-line bg-card p-3 shadow-popover motion-reduce:animate-none sm:p-4"
+      className="fixed top-4 left-1/2 z-(--z-popover) flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 animate-item-in items-center gap-3 rounded-3xl border border-line bg-card p-3 shadow-popover motion-reduce:animate-none sm:p-4 [body:has([data-popup])_&]:z-(--z-toast)"
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
         <RefreshCw className="h-5 w-5" aria-hidden="true" />
