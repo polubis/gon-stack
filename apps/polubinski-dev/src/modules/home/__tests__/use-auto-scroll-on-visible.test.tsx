@@ -4,13 +4,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CarouselApi } from '@/libs/ui/carousel';
 
-import { useAutoScrollOnVisible } from '../presentation/use-auto-scroll-on-visible';
+import {
+  createAutoScroll,
+  useAutoScrollOnVisible,
+} from '../presentation/use-auto-scroll-on-visible';
 
 let report: (isIntersecting: boolean) => void;
 const disconnect = vi.fn();
+const observe = vi.fn();
 
 const autoScroll = { play: vi.fn(), stop: vi.fn() };
+let reInit: () => void;
+const events = {
+  on: (_: string, handler: () => void) => {
+    reInit = handler;
+  },
+  off: () => {},
+};
 const carousel = {
+  ...events,
   plugins: () => ({ autoScroll }),
 } as unknown as CarouselApi;
 
@@ -35,7 +47,8 @@ describe('Carousel auto scroll', () => {
               this as unknown as IntersectionObserver,
             );
         }
-        observe() {}
+        observe = observe;
+        unobserve() {}
         disconnect = disconnect;
       },
     );
@@ -61,6 +74,14 @@ describe('Carousel auto scroll', () => {
     expect(autoScroll.stop).toHaveBeenCalledOnce();
   });
 
+  it('checks the screen again after the carousel sets itself up anew', () => {
+    render(<Section api={carousel} />);
+
+    act(() => reInit());
+
+    expect(observe).toHaveBeenCalledTimes(2);
+  });
+
   it('stops watching after the section is removed', () => {
     const { unmount } = render(<Section api={carousel} />);
 
@@ -70,11 +91,20 @@ describe('Carousel auto scroll', () => {
   });
 
   it('leaves a carousel without auto scroll alone', () => {
-    const plain = { plugins: () => ({}) } as unknown as CarouselApi;
+    const plain = { ...events, plugins: () => ({}) } as unknown as CarouselApi;
 
     render(<Section api={plain} />);
 
     expect(disconnect).not.toHaveBeenCalled();
     expect(autoScroll.play).not.toHaveBeenCalled();
+  });
+});
+
+describe('Auto scroll Embla never set up', () => {
+  it('ignores being told to run or pause', () => {
+    const autoScrollPlugin = createAutoScroll();
+
+    expect(() => autoScrollPlugin.play()).not.toThrow();
+    expect(() => autoScrollPlugin.stop()).not.toThrow();
   });
 });

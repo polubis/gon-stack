@@ -8,6 +8,8 @@ const { describe } = test;
 
 const pages = ['/', '/polityka-prywatnosci/'];
 
+type Motion = 'reduce' | 'no-preference';
+
 // Everything on the page that is set up to move, or is moving right now.
 const findMotion = (page: Page) =>
   page.evaluate(() => {
@@ -82,6 +84,26 @@ const commands = {
       expect(await slidePositions(page)).toEqual(before);
     }
   },
+  'carousels should scroll by themselves': async ({ page }) => {
+    const carousels = page.locator('[aria-roledescription="carousel"]');
+    await expect(carousels).toHaveCount(2);
+
+    for (const carousel of await carousels.all()) {
+      await carousel.scrollIntoViewIfNeeded();
+      const before = await slidePositions(page);
+      await expect.poll(() => slidePositions(page)).not.toEqual(before);
+    }
+  },
+  'i switch motion': async ({ page }, reducedMotion: Motion) => {
+    await page.emulateMedia({ reducedMotion });
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+        ),
+      )
+      .toBe(reducedMotion === 'reduce');
+  },
   'an arrow key should move slides at once': async ({ page }) => {
     const carousel = page.getByRole('region', {
       name: 'Lista opublikowanych artykułów',
@@ -141,6 +163,20 @@ describe('reduced motion', () => {
     );
   });
 
+  test('visitor changes the motion setting with the page open', async ({
+    e2e,
+  }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['i open the page', '/'],
+      ['carousels should stand still'],
+      ['i switch motion', 'no-preference'],
+      ['carousels should scroll by themselves'],
+      ['i switch motion', 'reduce'],
+      ['carousels should stand still'],
+    );
+  });
+
   test('visitor opens a question and the plan list without motion', async ({
     e2e,
   }) => {
@@ -167,5 +203,17 @@ describe('reduced motion', () => {
         ['nothing should be set to move'],
       );
     });
+  });
+});
+
+describe('normal motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('visitor sees carousels scrolling by themselves', async ({ e2e }) => {
+    await interpreter(commands, e2e)(
+      ['i have already declined optional cookies'],
+      ['i open the page', '/'],
+      ['carousels should scroll by themselves'],
+    );
   });
 });

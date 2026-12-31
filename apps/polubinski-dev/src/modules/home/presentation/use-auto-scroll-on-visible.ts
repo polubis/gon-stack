@@ -8,11 +8,30 @@ type UseAutoScrollOnVisibleOptions = {
 };
 
 // Embla scrolls from JS, out of CSS reach: the plugin is switched off instead.
-const createAutoScroll = () =>
-  AutoScroll({
+// Embla never initialises a switched off plugin but still hands it out, and
+// `play` on such a plugin throws: it only runs between `init` and `destroy`.
+const createAutoScroll = () => {
+  const plugin = AutoScroll({
     speed: 0.5,
     breakpoints: { '(prefers-reduced-motion: reduce)': { active: false } },
   });
+  let initialised = false;
+
+  return {
+    ...plugin,
+    init: (...args: Parameters<typeof plugin.init>) => {
+      initialised = true;
+      plugin.init(...args);
+    },
+    destroy: () => {
+      initialised = false;
+      plugin.destroy();
+    },
+    play: () => {
+      if (initialised) plugin.play();
+    },
+  };
+};
 
 const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
   options?: UseAutoScrollOnVisibleOptions,
@@ -46,8 +65,19 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
       },
     );
 
+    // A reInit (resize, motion preference) restarts the plugin even off screen:
+    // observing again reports where the section is now.
+    const sync = () => {
+      observer.unobserve(section);
+      observer.observe(section);
+    };
+
     observer.observe(section);
-    return () => observer.disconnect();
+    carouselApi.on('reInit', sync);
+    return () => {
+      carouselApi.off('reInit', sync);
+      observer.disconnect();
+    };
   }, [carouselApi, options?.threshold, options?.rootMargin]);
 
   return { sectionRef, setApi };
