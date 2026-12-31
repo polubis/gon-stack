@@ -169,6 +169,7 @@ describe('reduced motion', () => {
     await interpreter(commands, e2e)(
       ['i have already declined optional cookies'],
       ['i open the page', '/'],
+      ['carousels should be laid out'],
       ['carousels should stand still'],
       ['i switch motion', 'no-preference'],
       ['carousels should scroll by themselves'],
