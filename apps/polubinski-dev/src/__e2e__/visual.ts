@@ -35,8 +35,8 @@ export const seedRandomness = (page: Page) =>
   });
 
 // Jumps CSS animations to their end state, kills transitions and smooth scroll.
-export const stabilizeVisuals = async (page: Page) => {
-  await page.addStyleTag({
+export const stabilizeVisuals = (page: Page) =>
+  page.addStyleTag({
     content: `
       *, *::before, *::after {
         animation-duration: 0s !important;
@@ -49,14 +49,6 @@ export const stabilizeVisuals = async (page: Page) => {
       }
     `,
   });
-  // SMIL <animate> (the quality gauges) ignores CSS: seek past its end, stop.
-  await page.evaluate(() =>
-    document.querySelectorAll('svg').forEach((svg) => {
-      svg.setCurrentTime(60);
-      svg.pauseAnimations();
-    }),
-  );
-};
 
 // decode() (unlike the load event) guarantees the browser has actually
 // rasterized the image. aria-hidden filters out inactive carousel slides.

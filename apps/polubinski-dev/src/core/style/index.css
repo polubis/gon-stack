@@ -181,3 +181,20 @@
     @apply absolute bg-[#00ff9144] rounded-full blur-3xl;
   }
 }
+
+/* Reduced motion: every CSS animation jumps to its end state (0.01ms keeps the
+   `animationend` events and `forwards` fills), nothing transitions. In `base`,
+   so these `!important` rules beat every later layer and unlayered rule. */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

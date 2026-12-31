@@ -267,30 +267,14 @@ const MaterialsQualitySection = () => (
               fill="#1a2520"
             />
             <rect
+              className="gauge-rise"
               x="60"
               y="35"
               width="20"
               height="85"
               rx="10"
               fill="url(#gradient-vertical)"
-            >
-              <animate
-                attributeName="height"
-                from="0"
-                to="85"
-                dur="2s"
-                fill="freeze"
-                begin="0s"
-              />
-              <animate
-                attributeName="y"
-                from="120"
-                to="35"
-                dur="2s"
-                fill="freeze"
-                begin="0s"
-              />
-            </rect>
+            />
             <defs>
               <linearGradient
                 id="gradient-vertical"
