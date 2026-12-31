@@ -2,9 +2,14 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { matchesGlob, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { isAmending } from './amend.js';
 import type { CheckContext } from './config.js';
 
-type Options = { commitMsgFile?: string; range?: string };
+type Options = {
+  commitMsgFile?: string;
+  range?: string;
+  amending?: typeof isAmending;
+};
 
 const exec = promisify(execFile);
 
@@ -24,7 +29,7 @@ const stripComments = (message: string): string => {
 
 export const createSnapshot = async (
   projectRoot: string,
-  { commitMsgFile, range }: Options = {},
+  { commitMsgFile, range, amending = isAmending }: Options = {},
 ) => {
   const lines = async (args: string[]): Promise<string[]> =>
     (await git(projectRoot, ['ls-files', '-z', ...args]))
@@ -36,6 +41,14 @@ export const createSnapshot = async (
   ]
     .filter((file) => !deleted.has(file))
     .sort();
+  // an amend replaces HEAD: what it commits is the index against HEAD's parent
+  const amendBase = async (): Promise<string> =>
+    (
+      await git(projectRoot, ['rev-parse', '-q', '--verify', 'HEAD^']).catch(
+        () => git(projectRoot, ['hash-object', '-t', 'tree', '/dev/null']),
+      )
+    ).trim();
+  const base = commitMsgFile && (await amending()) ? [await amendBase()] : [];
   const staged = async (...extra: string[]): Promise<string[]> =>
     (
       await git(projectRoot, [
@@ -44,6 +57,7 @@ export const createSnapshot = async (
         '--name-only',
         ...extra,
         '-z',
+        ...base,
       ])
     )
       .split('\0')
