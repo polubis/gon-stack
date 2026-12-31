@@ -67,6 +67,23 @@ describe('adding a recurring expense', () => {
       expect(window.location.search).toBe('?type=recurring');
     });
 
+    it('refuses a rule without a cost', async () => {
+      const written = mockBackend();
+      const user = await open();
+      await user.click(screen.getByRole('tab', { name: 'Cykliczny' }));
+
+      await user.type(screen.getByLabelText('Nazwa'), 'Netflix');
+      await user.type(screen.getByLabelText('Koszt płatności'), '0');
+      await user.click(
+        screen.getByRole('button', { name: 'Dodaj wydatek cykliczny' }),
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Podaj kwotę większą od zera.',
+      );
+      expect(written).toHaveLength(0);
+    });
+
     it('opens on the recurring tab when the link asks for it', async () => {
       window.history.replaceState(
         null,

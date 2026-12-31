@@ -1,3 +1,7 @@
+import {
+  AmountError,
+  amountErrorProps,
+} from '@/shared/expense-form/presentation/amount-error';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Check, LoaderCircle } from 'lucide-react';
 import { categoryLabel } from '@/shared/i18n/category-label';
@@ -84,6 +88,7 @@ export const ExpenseForm = ({
     submitted,
     hasProducts,
     total,
+    amountInvalid,
     derivedCategoryId: derived,
     derivedCategoryName: derivedName,
     validate,
@@ -153,9 +158,11 @@ export const ExpenseForm = ({
                 value={total}
                 readOnly={hasProducts}
                 data-e2e="expense-form:amount"
+                {...amountErrorProps(amountInvalid)}
                 onValueChange={setAmount}
               />
             </Field>
+            {amountInvalid ? <AmountError /> : null}
             <Field label="Data i godzina" required>
               <Input
                 type="datetime-local"

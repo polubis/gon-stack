@@ -77,6 +77,24 @@ describe('adding a manual expense', () => {
       });
     });
 
+    it('refuses a zero amount with a field error until it is raised', async () => {
+      const written = mockBackend();
+      const user = await open();
+
+      await user.type(screen.getByLabelText('Sklep'), 'Piekarnia');
+      await user.type(screen.getByLabelText('Kwota'), '0');
+      await user.click(screen.getByRole('button', { name: /Dodaj wydatek/ }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Podaj kwotę większą od zera.',
+      );
+      expect(screen.getByLabelText('Kwota')).toBeInvalid();
+      expect(written).toHaveLength(0);
+
+      await user.type(screen.getByLabelText('Kwota'), '{Backspace}3');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('prefills the date and time with the current moment', async () => {
       mockBackend();
       const before = localInput(new Date());
@@ -234,6 +252,7 @@ describe('adding a manual expense', () => {
       await user.type(screen.getByLabelText('Sklep'), 'Piekarnia');
       await user.click(screen.getByRole('button', { name: /Dodaj produkt/ }));
       await user.type(screen.getByLabelText('Nazwa produktu'), 'Chleb');
+      await user.type(screen.getByLabelText('Cena'), '5');
       await closeProduct(user);
 
       await user.click(screen.getByRole('button', { name: 'Dodaj kategorię' }));

@@ -11,6 +11,7 @@ import {
 } from '../../shared/notifications';
 import { notifyReachedLimits } from '../../shared/limit-alerts';
 import { fromSupabaseError } from '../../adapter/supabase';
+import { assertPositiveAmount } from '../../shared/amount';
 import { assertTextsFit } from '../../shared/text-limits';
 
 export const createExpense = privateProcedure({
@@ -22,6 +23,7 @@ export const createExpense = privateProcedure({
     if (!categoryId && input.items.length === 0) {
       throw new BadRequest(undefined, 'Expense needs a category');
     }
+    assertPositiveAmount(input.amount);
     await assertTextsFit({
       merchant: [input.merchant],
       paymentMethod: [input.paymentMethod],

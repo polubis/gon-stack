@@ -214,4 +214,16 @@ describe('finance filters', () => {
       await panel.findByRole('button', { name: 'Pokaż wydatki: 1' }),
     ).toBeVisible();
   });
+
+  it('names the phrase on the empty category and chart cards', async () => {
+    window.history.replaceState(null, '', '/app/?q=zzzqqq');
+    render(<Main />);
+
+    const messages = await screen.findAllByText(
+      /Żaden wydatek nie pasuje do: „zzzqqq”\. Okres: /,
+    );
+
+    expect(messages).toHaveLength(2);
+    expect(screen.queryByText(/pojawi się po dodaniu/)).not.toBeInTheDocument();
+  });
 });

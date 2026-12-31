@@ -123,6 +123,22 @@ const commands = {
     expect((await res.json()).data.name).toBe('Sztuka');
   },
 
+  'an expense of zero is refused': async ({ page }) => {
+    const res = await page.request.post(API_ROUTER.expenses(), {
+      data: {
+        id: 'e2e-exp-zero',
+        merchant: 'Sklep E2E',
+        date: '2025-04-10',
+        amount: 0,
+        categoryId: categoryIdByPage.get(page)!,
+        paymentMethod: 'card',
+        isBill: false,
+        source: 'manual',
+        items: [],
+      },
+    });
+    expect(res.status()).toBe(400);
+  },
   'i create an expense with items': async ({ page }) => {
     const categoryId = categoryIdByPage.get(page)!;
     const res = await page.request.post(API_ROUTER.expenses(), {
@@ -740,6 +756,7 @@ test('REST endpoints CRUD each finance entity through Postgres', async ({
     ['a new account has no categories'],
     ['i create a category'],
     ['i rename the category'],
+    ['an expense of zero is refused'],
     ['i create an expense with items'],
     ['i update the expense removing its items'],
     ['the expense list reflects the update'],

@@ -18,6 +18,7 @@ import {
 } from '../domain/period';
 import { bucketModal } from './modal-ids';
 import { niceStep } from './selectors';
+import { useFilteredEmpty } from './use-filtered-empty';
 
 const percentOf = (value: number, top: number): number => (value / top) * 100;
 
@@ -186,6 +187,7 @@ export const SpendingChart = ({
   period: Period;
   summary: Summary;
 }) => {
+  const filtered = useFilteredEmpty(period);
   const empty = [...summary.series, ...summary.previousSeries].every(
     (d) => d.total === 0,
   );
@@ -203,7 +205,10 @@ export const SpendingChart = ({
           className="h-57 md:h-61"
           icon={ChartColumn}
           title="Brak danych do wykresu"
-          description={`Wykres pojawi się po dodaniu wydatków: ${periodTitle(period)}.`}
+          description={
+            filtered ??
+            `Wykres pojawi się po dodaniu wydatków: ${periodTitle(period)}.`
+          }
           action={
             <Button
               href={APP_ROUTER.newExpense()}

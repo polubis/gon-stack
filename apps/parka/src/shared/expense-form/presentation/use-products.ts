@@ -9,6 +9,7 @@ import {
   expenseCategoryId,
   productsTotal,
 } from '../domain/products';
+import { MIN_AMOUNT } from '../configuration/constraints';
 import type { Category, CategoryId, Product } from '../domain/models';
 import { productModal } from './product-modal-id';
 
@@ -32,14 +33,22 @@ export const useProducts = ({
   // Products made before the first category existed take it once it does.
   const products = adoptCategory(stored, categories);
   const [submitted, setSubmitted] = useState(false);
+  const [amountChecked, setAmountChecked] = useState(false);
 
   const hasProducts = products.length > 0;
   const derived = expenseCategoryId(products, manualCategoryId);
+  const total = hasProducts ? productsTotal(products) : manualAmount;
 
-  /** `true` when every product is named; else opens the editor of the first unnamed one. */
+  /**
+   * `true` when every product is named and the total is above zero; else opens
+   * the editor of the first unnamed one, or marks the amount.
+   */
   const validate = (): boolean => {
     const unnamed = products.find((p) => !p.name.trim());
-    if (!unnamed) return true;
+    if (!unnamed) {
+      setAmountChecked(true);
+      return total >= MIN_AMOUNT;
+    }
     setSubmitted(true);
     openModal(productModal(unnamed.id));
     return false;
@@ -50,7 +59,8 @@ export const useProducts = ({
     setProducts,
     submitted,
     hasProducts,
-    total: hasProducts ? productsTotal(products) : manualAmount,
+    total,
+    amountInvalid: amountChecked && total < MIN_AMOUNT,
     derivedCategoryId: derived,
     derivedCategoryName: derived
       ? categoryLabel(categories.find((c) => c.id === derived)?.name ?? '')
