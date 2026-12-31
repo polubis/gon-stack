@@ -135,7 +135,7 @@ Optional top-level `settings` (inline object only) generates Claude Code setting
 ## CLI
 
 ```text
-nitpick [--sync | --check] [--commit-msg <file>] [--range <a..b>]
+nitpick [--sync | --check] [--commit-msg <file>] [--range <a..b>] [--pre-commit]
 ```
 
 Root scripts:
@@ -155,6 +155,7 @@ The CLI runs from `dist`, so `nitpick:sync` / `nitpick:check` build the package 
 - `--sync`: validates config, writes docs and knowledge files. Does not run `check`.
 - `--check` (default): reports generated files that differ from disk (`[sync] ... is out of date, run nitpick --sync`), then runs each rule's `check`. Writes nothing.
 - `--sync` together with `--check` is a usage error.
+- `--pre-commit`: skips the docs sync check and runs only the `preCommit` part of rules (no commit message yet). `decisionLog` validates the staged entry there and leaves the missing-entry report to `commit-msg`.
 
 | Exit | Meaning                                                                                                        |
 | ---- | -------------------------------------------------------------------------------------------------------------- |

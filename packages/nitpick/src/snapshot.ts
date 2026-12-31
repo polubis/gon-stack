@@ -8,6 +8,7 @@ import type { CheckContext } from './config.js';
 type Options = {
   commitMsgFile?: string;
   range?: string;
+  preCommit?: boolean;
   amending?: typeof isAmending;
 };
 
@@ -29,7 +30,7 @@ const stripComments = (message: string): string => {
 
 export const createSnapshot = async (
   projectRoot: string,
-  { commitMsgFile, range, amending = isAmending }: Options = {},
+  { commitMsgFile, range, preCommit, amending = isAmending }: Options = {},
 ) => {
   const lines = async (args: string[]): Promise<string[]> =>
     (await git(projectRoot, ['ls-files', '-z', ...args]))
@@ -48,7 +49,10 @@ export const createSnapshot = async (
         () => git(projectRoot, ['hash-object', '-t', 'tree', '/dev/null']),
       )
     ).trim();
-  const base = commitMsgFile && (await amending()) ? [await amendBase()] : [];
+  const base =
+    (commitMsgFile || preCommit) && (await amending())
+      ? [await amendBase()]
+      : [];
   const staged = async (...extra: string[]): Promise<string[]> =>
     (
       await git(projectRoot, [

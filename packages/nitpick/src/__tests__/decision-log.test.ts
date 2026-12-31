@@ -150,6 +150,32 @@ describe('Decision entry rule accepts a commit that only', () => {
   });
 });
 
+describe('Decision entry rule before the commit message exists', () => {
+  const preCommit = async (staged: Record<string, string>) => {
+    const root = await project(CONFIG);
+    await run(['--sync'], root);
+    commit(root, 'init');
+    await writeFiles(root, staged);
+    git(root, 'add', '-A');
+    return run(['--pre-commit'], root);
+  };
+
+  it('rejects a staged entry with a bad name', async () => {
+    const bad = 'decisions/20261011-120000-none-parka-thing-added.md';
+
+    expect(await preCommit({ [bad]: doc() })).toBe(1);
+    expect(output()).toContain('put an imperative verb');
+  });
+
+  it('accepts a valid staged entry', async () => {
+    expect(await preCommit({ 'a.ts': 'x', [NAME]: doc() })).toBe(0);
+  });
+
+  it('leaves a missing entry to the commit message check', async () => {
+    expect(await preCommit({ 'a.ts': 'x' })).toBe(0);
+  });
+});
+
 describe('Decision entry rule rejects', () => {
   it('an edited decision next to other changes', async () => {
     expect(

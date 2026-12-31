@@ -44,9 +44,12 @@ type Ctx<I extends string, K extends string> = {
 type Doc<I extends string, K extends string> =
   string | { file: string } | ((ctx: Ctx<I, K>) => string);
 
+type CheckRun = (context: CheckContext) => void | Promise<void>;
+
+/** `preCommit` is the cheap part of a check, run before the commit message exists. */
 type Check =
-  | { run: (context: CheckContext) => void | Promise<void>; fix: string }
-  | { run?: undefined; fix?: string };
+  | { run: CheckRun; preCommit?: CheckRun; fix: string }
+  | { run?: undefined; preCommit?: undefined; fix?: string };
 
 type Output = {
   path: string;
