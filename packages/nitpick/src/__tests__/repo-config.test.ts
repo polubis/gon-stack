@@ -1,5 +1,5 @@
-import { readdirSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, matchesGlob, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { config } from '../config.js';
@@ -73,6 +73,27 @@ describe('Repo config works when', () => {
       ).toEqual([]);
       expect(listed.some((pattern) => pattern.test(scope))).toBe(true);
     }
+  });
+
+  it('reruns the package tests when a file they read outside it changes', () => {
+    const root = join(configDir, '..');
+    const { tasks } = JSON.parse(
+      readFileSync(join(root, 'turbo.json'), 'utf8'),
+    ) as { tasks: Record<string, { inputs: string[] }> };
+    const covered = tasks['@repo/nitpick#test']!.inputs.map((input) =>
+      input.replace('$TURBO_ROOT$/', ''),
+    );
+
+    for (const file of [
+      '.nitpick/config.ts',
+      '.nitpick/skills/evidence/labels.mjs',
+      'apps/parka/package.json',
+      'scripts/clean-tmp.mjs',
+    ])
+      expect(
+        covered.some((glob) => matchesGlob(file, glob)),
+        file,
+      ).toBe(true);
   });
 
   it('renders worker with frontmatter', async () => {
