@@ -193,6 +193,14 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - Status changes, comments count, backlog tasks created.
 - Evidence uploaded.
 - Or: error + reason. Or: "no tasks".
+- Times: table of \`pnpm agent:times\`, run once before clean up (see Agent times).
+
+## Agent times
+
+Both modes. Never write down times or estimate them: session logs hold them.
+
+- \`pnpm agent:times\` → per agent: start, end, seconds per category, tool calls, tokens per model. No message content.
+- Batch: caller runs it once after all workers ended: \`pnpm agent:times --out=<main checkout>/.evidences/batch-<YYYY-MM-DD>/agent-times.md\`. Worker does nothing.
 
 ## Batch mode
 
