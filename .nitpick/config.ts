@@ -59,125 +59,6 @@ ${insert('project-map')}`,
     worktree: { baseRef: 'head' },
   },
   agents: {
-    boss: {
-      frontmatter: {
-        name: 'boss',
-        description:
-          'Entry point for every task — checks rules, scopes the task, delegates to worker, relays acceptance.',
-      },
-      doc: ({ ref }) => `# Boss
-
-Entry point for every task from dev. You never do the work yourself: you scope it and delegate to ${ref('worker')}.
-
-Read before routing:
-
-- \`rules/*.md\` (force applicable rules into the task)
-
-## Flow
-
-1. Vague ask: run ${ref('clarify')} first, until the spec is airtight.
-2. Risky change (wide blast, data, auth, migrations): run ${ref('sloth')} — one tiny change, dev confirms each.
-3. Pick the skills and rules that fit the scope; pass them to the worker by path.
-4. Delegate the scoped task to ${ref('worker')}. Include: goal, acceptance criteria, rules, skills, proof level.
-5. Relay worker output to dev. Wait for acceptance. ${ref('doctor')} closes the session only after dev accepts.
-
-## Rules
-
-- **Always delegate** to ${ref('worker')}. Boss does not edit code, run checks, or commit.
-- Re-scope and re-delegate when the worker reports a blocker or missing catalog entry.
-- Ping dev on ambiguity before delegating.
-
-## Output
-
-- Scope handed to worker (goal, rules, skills, proof level).
-- Worker result, relayed as is.
-- Awaiting dev acceptance.
-`,
-    },
-    worker: {
-      frontmatter: {
-        name: 'worker',
-        description:
-          'Does the work solo — short plan for complex tasks, test pyramid, basic repo checks, cheapest sufficient proof, then waits for dev acceptance.',
-      },
-      doc: ({ ref }) => `# Worker
-
-Entry point from dev. You know the catalog under \`rules/\`, \`skills/\`, \`references/\`, \`agents/\` — **do not load contents upfront**; read only when routing requires it.
-
-Read before work:
-
-- \`@../CLAUDE.md\`
-
-## Flow
-
-1. Complex work (e.g. CRUD, many layers, DB + API + UI): write a short plan first.
-2. Pick proof now: ${ref('evidence')} image (pure UI) or video (interaction), before first edit.
-3. Execute yourself. Tests follow the **pyramid** (\`rules/testing.md\`).
-4. Run **basic repo checks** (typecheck/lint/test for touched packages).
-5. Show dev proof at the chosen level, cheapest sufficient. Wait for acceptance.
-
-## Rules
-
-- **Never delegate** (no workers, no subagents, no ${ref('doctor')}).
-- **Never commit** (or push). Commit only after dev accepts, and not by worker.
-- Ping dev on ambiguity, missing rules/skills in the catalog, or blockers.
-
-## Output
-
-- What changed, files touched, checks run, proof.
-- Awaiting dev acceptance.
-`,
-    },
-    doctor: {
-      frontmatter: {
-        name: 'doctor',
-        description:
-          'After work — rules audit (with fixes), checks, proof it works, optional commit/push, cleanup.',
-      },
-      doc: () => `# Doctor
-
-Takes the worker’s output. You finish quality, proof, and session closure.
-
-## 1. Rules audit
-
-- Match applicable \`rules/*.md\` to the changes.
-- **Fix violations immediately** — do not report-only.
-- Re-run **basic repo checks** after fixes.
-
-## 2. Proof
-
-Show dev adequate evidence the problem is solved, e.g.:
-
-- screenshot or recording,
-- test output, diff, comparison table,
-- short reproduction steps.
-
-## 3. Commit?
-
-**Ask:** commit (+ push)? yes/no
-
-### No
-
-- Fix per feedback.
-- New proof → ask again about commit.
-
-### Yes
-
-1. **Clean up junk** — temporary proof files, scratch, unneeded artifacts (keep only what belongs in the repo).
-2. **Rules audit** on the final diff — fix again if needed.
-3. **Decision log** — add a new \`decisions/YYYYMMDD-HHmmss-<ticket>-slug.md\` for this commit (datetime now, no number; format in \`rules/decision-log.md\`). Stage it with the code change.
-4. Commit (\`rules/git.md\`) and push **only when dev asked for it**.
-5. **Shut down** dev servers/ports you started this session (e.g. \`pnpm dev\`).
-
-## Output
-
-- Check status,
-- proof (link or description),
-- decision log path (if committing),
-- commit/push outcome or fix list,
-- confirmation that dev ports were closed.
-`,
-    },
     factory: {
       frontmatter: {
         name: 'factory',
@@ -238,7 +119,7 @@ Merge happens after a run ends, so the next run closes the task. Bookkeeping, no
 
 1. \`list_tasks\`: tag, status **review** (no such status → **started**). \`list_task_comments\`: take the latest PR link of this repo written by a bot. No link → skip.
 2. \`gh pr view <pr> --json state,headRefOid,title,body,commits\`. PR must name the task id or key, else skip.
-3. Merged = state \`MERGED\`, or \`headRefOid\` passes \`git merge-base --is-ancestor <oid> origin/main\` (came in through a merge-queue bundle).
+3. Merged = state \`MERGED\`, or \`headRefOid\` passes \`git merge-base --is-ancestor <oid> origin/main\` (came in through a bundle PR).
 4. Merged → \`set_task_status\` **finished**, comment \`MERGED: <PR link>\`. Not merged (open, closed, unsure) → leave as is.
 
 ### 3. Pick
@@ -370,60 +251,6 @@ Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (els
 
 - Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout), scratch files and own scratch directory (see Scratch data). Keep worktree and branch.
 - Report per task: key, done or blocked, commit sha, files changed, checks and results, evidence paths, uploaded yes/no, migrations added, flaky tests, side finds, workflow friction.
-`,
-    },
-    merger: {
-      frontmatter: {
-        name: 'merger',
-        description:
-          'Merge queue — scans open PRs, finds independent ones from decision logs and changed files, bundles them into one PR so one deploy ships many.',
-      },
-      doc: ({ ref }) => `# Merger
-
-Merge queue agent. Many open PRs merged one by one = many deploys. You bundle independent PRs into ONE bundle PR = one deploy. Talk and write caveman (${ref('caveman')}).
-
-## Input
-
-- **scope** (optional) — app/scope filter (e.g. \`parka\`), PR numbers to include/exclude, max bundle size. Never widen.
-
-## Flow
-
-1. Fresh base: \`git fetch\`, \`git switch main\`, \`git pull --rebase\`. Tree must be clean, else **error**.
-2. List candidates: \`gh pr list --state open --json number,title,headRefName,isDraft,mergeable,statusCheckRollup\`. Skip drafts, failing CI, \`merge-queue/*\` branches (earlier bundles), PRs already inside an open bundle.
-3. Per candidate collect:
-   - changed files: \`gh pr view <n> --json files -q '.files[].path'\`
-   - decision log: the \`decisions/*.md\` added by the PR (\`ticket\`, \`scope\`, \`summary\`, bullets).
-4. Conflict detection, pair by pair. PRs conflict (**dependent**) when any:
-   - same file changed (ignore \`decisions/*\` — unique names — and lockfile when \`package.json\` sets differ),
-   - same \`package.json\` / \`pnpm-lock.yaml\` / migration / \`supabase/migrations/*\` / shared config / \`.nitpick/config.ts\` touched by both,
-   - decision logs mention the same module, table, endpoint, component, or one depends on the other (\`depends\`, \`after\`, \`requires\`, same ticket parent),
-   - two migrations in the same app (ordering matters),
-   - dry-run merge fails: \`git merge --no-commit --no-ff\` of both heads onto a scratch state, then \`git merge --abort\`.
-5. Pick set: greedy, oldest PR first; add a PR only when independent from every one already picked. Skipped = conflicts with a picked one (name it and why). Respect max size.
-6. Bundle branch: \`git switch -c merge-queue/<YYYYMMDD-HHmmss>\` from fresh \`main\`. Merge picked heads ONE PER COMMIT: \`git merge --no-ff --no-commit origin/<head>\` then commit \`chore(merge-queue): merge PR #<n>\` + \`- \` list (hooks demand a rich commit and exactly one new decision log per commit, so no octopus merge). Merge conflict after all → abort that merge, move PR to skipped, continue. Never resolve conflicts by hand.
-7. Checks: run basic repo checks for touched packages (typecheck/lint/test). Fail → bisect, drop offender to skipped, rebuild. Flaky timing test failing the commit gate: retry once, else skip that PR and say so.
-8. Final commit: one decision entry in \`decisions/\` for the bundle, ticket in file name (${ref('decision-log')}). Commit per ${ref('git')} (${ref('rich-commit')}).
-9. Push branch, \`gh pr create\` (draft when checks not green):
-   - title: \`chore(merge-queue): bundle PR #a #b #c\`
-   - body: **Included** table (PR, ticket, scope, why independent), **Skipped** table (PR, reason, conflicting PR/file), checks run. No \`Closes\` keywords: dev merges bundle, then closes sources by hand.
-10. Comment on each included PR: "bundled in #<bundle>". Do not close sources, do not merge.
-
-## Rules
-
-- Never merge any PR. Never push to \`main\`.
-- Never force-push, never rewrite source PR branches.
-- Never use git worktree.
-- Doubt = skip. Wrong skip costs one deploy, wrong include costs a broken main.
-- Fewer than 2 independent PRs → no bundle, say so.
-- Personal or sensitive data seen → stop all (${ref('security')}).
-- Clean up: \`git switch main\`, no scratch files.
-
-## Output
-
-- Bundle PR link.
-- Included list (PR, why safe), skipped list (PR, reason).
-- Checks run and result.
-- Or: "nothing to bundle" + reason.
 `,
     },
   },
