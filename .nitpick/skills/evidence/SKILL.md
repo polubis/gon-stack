@@ -1,6 +1,6 @@
 ---
 name: evidence
-description: Visual proof of UI change via script. One labeled image for pure UI change, or labeled recording trimmed to key part and slowed at key moment. Use when dev asks for proof, evidence, "video", "dowod", "pokaz ze dziala".
+description: Visual proof of UI change via script. One labeled image for pure UI change, labeled recording trimmed to key part and slowed at key moment, or before/after and combined sheets of images. Use when dev asks for proof, evidence, "video", "dowod", "pokaz ze dziala".
 ---
 
 # Evidence
@@ -12,6 +12,7 @@ Script `evidence.mjs` does heavy lift. Agent writes tiny scenario.
 - Pure UI look (spacing, color, copy, layout): `--mode image`. One PNG, changed components boxed + numbered labels.
 - Interaction, animation, flow: `--mode video`. One `<out>.webm`, labeled, trimmed, slowed.
 - Image first. Video only if change needs time to be seen.
+- Before/after of two images: `--mode compare`. Several results in one PNG: `--mode sheet`.
 
 ## Run
 
@@ -22,6 +23,20 @@ node <skill>/evidence.mjs --scenario <file.mjs> --mode image|video --url <URL> -
 - `<KEY>`: tracker key, `none` or `pr-<id>`. Required. Missing -> ask.
 - One run on `--url`. Scenario does the change from prompt.
 - Output only to `--out-dir`. Scenario + temp files in scratch dir.
+
+## Compare and sheet
+
+Take finished images (png, jpg, webp). No scenario, no `--url`.
+
+```
+node <skill>/evidence.mjs --mode compare --before <file> --after <file> --out <name> --out-dir .evidences/<KEY>
+node <skill>/evidence.mjs --mode sheet --part <KEY-1>=<file> --part <KEY-2>=<file> --out <name> --out-dir .evidences/<KEY>
+```
+
+- compare: `BEFORE` (red) left, `AFTER` (green) right. Never wraps.
+- sheet: one `--part label=file` per result, label = task key (short note allowed). Given order, wraps to rows about 1600 wide.
+- Label sits in a strip above its image, never over it. Images keep own size.
+- Log lists each label with its source file.
 
 ## Scenario
 
@@ -50,6 +65,7 @@ export default async ({ page, mark, unmark, start, slow, hold, log }) => {
 ## Rules
 
 - Image: mark every changed component. Caption = short fact.
+- Compare: same viewport and data in both images.
 - Video: 1-3 moments, ~10 s. No login/navigation/idle in recording. Slow only the change.
 - JS-driven animation not slowed. Label it, `hold` longer.
 - Trim needs ffmpeg (`FFMPEG` env, PATH, or Playwright bundled). None -> untrimmed `.webm`, say so. Never fake `.mp4`.
