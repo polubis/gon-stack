@@ -1,6 +1,11 @@
 name: PR CI
 
+# `push` runs the same jobs on `main`: a PR can restore only its own caches and
+# those saved on `main`, and the same jobs give the same cache keys and paths.
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -12,7 +17,8 @@ on:
 
 concurrency:
   group: pr-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # A cancelled run saves no cache, so frequent merges must not cancel `main`.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -34,7 +40,7 @@ jobs:
   checks:
     name: checks
     timeout-minutes: 20
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -65,7 +71,9 @@ jobs:
       - name: Install deps
         run: pnpm install --frozen-lockfile
 
+      # `main` is audited by `audit.yml`; failing here would also lose its cache.
       - name: Audit (any vulnerability fails)
+        if: github.event_name == 'pull_request'
         run: pnpm audit:check
 
       - name: Turbo cache
@@ -83,7 +91,7 @@ jobs:
   test-parka:
     name: test-parka (${{ matrix.shard }})
     timeout-minutes: 15
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -119,7 +127,7 @@ jobs:
     name: verify
     needs: [checks, test-parka]
     timeout-minutes: 5
-    if: always() && github.event.pull_request.draft == false
+    if: always() && github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: All checks and shards succeeded
@@ -132,7 +140,7 @@ jobs:
   e2e:
     name: e2e
     timeout-minutes: 30
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     # Screenshot baselines (`*-chromium-linux.png`) are rendered on Debian 13;
     # Ubuntu fonts differ by ~1% of pixels, so these suites run in the same OS.
@@ -191,7 +199,7 @@ jobs:
   e2e-parka:
     name: e2e-parka
     timeout-minutes: 40
-    if: github.event.pull_request.draft == false
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -1,5 +1,5 @@
 name: Turbo cache
-description: Keeps the local Turbo cache between CI runs.
+description: Keeps the local Turbo cache between CI runs, saved by PRs and `main`.
 
 inputs:
   scope:
@@ -9,6 +9,11 @@ inputs:
 runs:
   using: composite
   steps:
+    # Every save on `main` builds on the previous one, so old entries are
+    # dropped or the cache only grows. Turbo evicts them at the start of a run.
+    - run: echo "TURBO_CACHE_MAX_AGE=7d" >> "$GITHUB_ENV"
+      shell: bash
+
     # The commit part makes every run save; restore takes the newest match.
     # Node version and `turbo.json` (read by a lint rule) start a new cache.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
