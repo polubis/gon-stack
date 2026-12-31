@@ -2,6 +2,9 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
   "agentGuidance": false,
+  "futureFlags": {
+    "affectedUsingTaskInputs": true
+  },
   "globalEnv": [
     "CI",
     "PUBLIC_SUPABASE_URL",
@@ -57,7 +60,12 @@
     },
     "@repo/nitpick#test": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/scripts/clean-tmp.mjs"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.nitpick/**",
+        "$TURBO_ROOT$/apps/*/package.json",
+        "$TURBO_ROOT$/scripts/clean-tmp.mjs"
+      ]
     },
     "test:watch": {
       "cache": false,

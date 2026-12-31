@@ -1,6 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
+// A commit hook exports the repository it runs in. Tests create their own
+// repositories and must never write into that one.
+for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX'])
+  delete process.env[name];
+
 export default defineConfig({
   resolve: {
     alias: [
