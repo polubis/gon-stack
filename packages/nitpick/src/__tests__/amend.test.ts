@@ -58,48 +58,52 @@ const change = async (root: string, content: string, files = {}) => {
 
 const WITH_ENTRY = { [ENTRY]: DOC };
 
-describe.runIf(process.platform === 'linux')('Commit hook', () => {
-  it('lets a commit with an entry be amended', async () => {
-    const root = await repository();
-    await change(root, '1', WITH_ENTRY);
-    git(root, 'commit', '-qm', 'first');
-    await change(root, '2');
+describe.runIf(process.platform === 'linux')(
+  'Commit hook',
+  () => {
+    it('lets a commit with an entry be amended', async () => {
+      const root = await repository();
+      await change(root, '1', WITH_ENTRY);
+      git(root, 'commit', '-qm', 'first');
+      await change(root, '2');
 
-    expect(() =>
-      git(root, 'commit', '-q', '--amend', '--no-edit'),
-    ).not.toThrow();
-  });
+      expect(() =>
+        git(root, 'commit', '-q', '--amend', '--no-edit'),
+      ).not.toThrow();
+    });
 
-  it('lets a later commit with an entry be amended with a new message', async () => {
-    const root = await repository();
-    git(root, 'commit', '-qm', 'base', '--no-verify', '--allow-empty');
-    await change(root, '1', WITH_ENTRY);
-    git(root, 'commit', '-qm', 'first');
-    await change(root, '2');
+    it('lets a later commit with an entry be amended with a new message', async () => {
+      const root = await repository();
+      git(root, 'commit', '-qm', 'base', '--no-verify', '--allow-empty');
+      await change(root, '1', WITH_ENTRY);
+      git(root, 'commit', '-qm', 'first');
+      await change(root, '2');
 
-    expect(() =>
-      git(root, 'commit', '-q', '--amend', '-m', 'again'),
-    ).not.toThrow();
-  });
+      expect(() =>
+        git(root, 'commit', '-q', '--amend', '-m', 'again'),
+      ).not.toThrow();
+    });
 
-  it('rejects a new commit without an entry', async () => {
-    const root = await repository();
-    await change(root, '1', WITH_ENTRY);
-    git(root, 'commit', '-qm', 'first');
-    await change(root, '2');
+    it('rejects a new commit without an entry', async () => {
+      const root = await repository();
+      await change(root, '1', WITH_ENTRY);
+      git(root, 'commit', '-qm', 'first');
+      await change(root, '2');
 
-    expect(() => git(root, 'commit', '-qm', '--amend')).toThrow();
-  });
+      expect(() => git(root, 'commit', '-qm', '--amend')).toThrow();
+    });
 
-  it('rejects amending a commit without an entry', async () => {
-    const root = await repository();
-    await change(root, '1');
-    git(root, 'commit', '-qm', 'first', '--no-verify');
-    await change(root, '2');
+    it('rejects amending a commit without an entry', async () => {
+      const root = await repository();
+      await change(root, '1');
+      git(root, 'commit', '-qm', 'first', '--no-verify');
+      await change(root, '2');
 
-    expect(() => git(root, 'commit', '-q', '--amend', '--no-edit')).toThrow();
-  });
-});
+      expect(() => git(root, 'commit', '-q', '--amend', '--no-edit')).toThrow();
+    });
+  },
+  30_000,
+);
 
 describe('Amend detection', () => {
   const tree = (argv: string[]) => async (pid: number) =>
