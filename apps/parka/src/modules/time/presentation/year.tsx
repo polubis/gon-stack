@@ -48,39 +48,43 @@ export const Main = () => {
               current && 'border-brand bg-brand-softer',
             )}
           >
-            <button
-              type="button"
-              aria-haspopup="dialog"
-              data-e2e={`time:year-open:${index}`}
-              onClick={() => {
-                const { from, to } = spanOf(anchor, index);
-                openModal(periodModal(from, to));
-              }}
-              className="flex w-full flex-col gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <h2
-                  className={cn(
-                    'text-base font-semibold',
-                    current && 'text-brand',
-                  )}
-                >
-                  {monthName(index)}
-                </h2>{' '}
-                <p className="text-xs tabular-nums text-ink-soft">
-                  {taskCount(count)}
-                </p>
-              </div>
-              <div
-                aria-hidden="true"
-                className="h-2 w-full overflow-hidden rounded-full bg-track"
+            {/* The heading wraps the button, never the other way round: a
+                button may hold phrasing content only. */}
+            <h2>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                data-e2e={`time:year-open:${index}`}
+                onClick={() => {
+                  const { from, to } = spanOf(anchor, index);
+                  openModal(periodModal(from, to));
+                }}
+                className="flex w-full flex-col gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
-                <div
-                  className="h-full rounded-full bg-brand"
-                  style={{ width: `${(count / peak) * 100}%` }}
-                />
-              </div>
-            </button>
+                <span className="flex items-baseline justify-between gap-2">
+                  <span
+                    className={cn(
+                      'text-base font-semibold',
+                      current && 'text-brand',
+                    )}
+                  >
+                    {monthName(index)}
+                  </span>{' '}
+                  <span className="text-xs tabular-nums text-ink-soft">
+                    {taskCount(count)}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="block h-2 w-full overflow-hidden rounded-full bg-track"
+                >
+                  <span
+                    className="block h-full rounded-full bg-brand"
+                    style={{ width: `${(count / peak) * 100}%` }}
+                  />
+                </span>
+              </button>
+            </h2>
           </Card>
         );
       })}

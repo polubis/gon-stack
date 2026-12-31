@@ -42,13 +42,26 @@ describe('time views', () => {
     renderTime('year');
 
     const october = (
-      await screen.findByRole('heading', { name: 'Październik' })
+      await screen.findByRole('heading', { name: /^Październik/ })
     ).parentElement!;
     expect(within(october).getByText('1 zadanie')).toBeVisible();
     const march = screen.getByRole('heading', {
-      name: 'Marzec',
+      name: /^Marzec/,
     }).parentElement!;
     expect(within(march).getByText('1 zadanie')).toBeVisible();
+  });
+
+  it('year months are headings that hold their button', async () => {
+    backend.seed([task()]);
+    renderTime('year');
+
+    const heading = await screen.findByRole('heading', {
+      name: 'Październik 1 zadanie',
+    });
+
+    expect(
+      within(heading).getByRole('button', { name: 'Październik 1 zadanie' }),
+    ).toBeVisible();
   });
 });
 
