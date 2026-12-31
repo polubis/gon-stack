@@ -20,6 +20,7 @@ type Output = {
 
 const DEFAULT_OUTPUT: Output[] = [{ path: '.ai', root: 'AGENTS.md' }];
 const REF = /\{\{ref:([^}\s]+)\}\}/g;
+const VALUE = /\{\{value:([^}\s]+)\}\}/g;
 
 const BACKSLASH = String.fromCharCode(92);
 
@@ -83,6 +84,23 @@ const findCycles = (graph: Map<string, string[]>): string[] => {
   };
   for (const key of graph.keys()) visit(key, []);
   return problems;
+};
+
+const fillValues = (
+  sources: Map<string, string>,
+  values: Map<string, Record<string, string>>,
+  problems: string[],
+): void => {
+  for (const [key, text] of sources)
+    sources.set(
+      key,
+      text.replace(VALUE, (placeholder, name: string) => {
+        const value = values.get(key)?.[name];
+        if (value !== undefined) return value;
+        problems.push(`Knowledge "${key}": no value "${name}"`);
+        return placeholder;
+      }),
+    );
 };
 
 const validateRefs = (
@@ -188,18 +206,20 @@ export const buildDocs = (
   const rules = listRules(config);
   const refs: Record<string, string> = {};
   const listedRefs = new Set<string>();
-  const refInfo = (value: RefSource): { file: string; listed: boolean } =>
-    typeof value === 'string'
-      ? { file: value, listed: false }
-      : { file: value.file, listed: value.listed ?? false };
+  const values = new Map<string, Record<string, string>>();
+  const refInfo = (key: string, value: RefSource) => {
+    const info = typeof value === 'string' ? { file: value } : value;
+    if (info.values) values.set(key, info.values);
+    return { file: info.file, listed: info.listed ?? false };
+  };
   for (const [key, value] of Object.entries(config.refs ?? {})) {
-    const { file, listed } = refInfo(value);
+    const { file, listed } = refInfo(key, value);
     refs[key] = file;
     if (listed) listedRefs.add(key);
   }
   for (const rule of rules)
     for (const [key, value] of Object.entries(rule.refs ?? {})) {
-      const { file, listed } = refInfo(value);
+      const { file, listed } = refInfo(key, value);
       if (key in refs && refs[key] !== file)
         problems.push(
           `Knowledge "${key}": rule "${rule.id}" and config point to different files`,
@@ -210,6 +230,7 @@ export const buildDocs = (
   const target = (key: string): string => posix.join('references', `${key}.md`);
 
   const sources = readSources(refs, configDir, problems);
+  fillValues(sources, values, problems);
   problems.push(...validateRefs(refs, sources));
 
   const [primary = DEFAULT_OUTPUT[0] as Output, ...others] =

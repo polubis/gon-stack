@@ -15,7 +15,7 @@ Content: YAML frontmatter, blank line, nested `- ` list. Nothing else (no headin
 Frontmatter, flat `key: value`. Plain scalar must not contain `: ` or ` #`, else use `"double quotes"`:
 
 - required `ticket`: `none` or id like `ABC-123`, equal to the file name part.
-- required `scope`: lowercase kebab segments joined by `/`, must match allowed patterns in `.nitpick/config.ts`.
+- required `scope`: lowercase kebab segments joined by `/`, must match one of the allowed patterns: {{value:scopes}}.
 - required `summary`: one line, 10-70 chars.
 - required `why`: one line, 10-200 chars.
 - optional `date`: `YYYY-MM-DD`.

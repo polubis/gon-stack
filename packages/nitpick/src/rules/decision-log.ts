@@ -439,7 +439,14 @@ export const decisionLog = (options: Options): RuleUnit => ({
     file: fileURLToPath(new URL('decision-log.md', import.meta.url)),
   },
   refs: {
-    'decision-log-template': decisionLogTemplateReference,
+    'decision-log-template': {
+      file: decisionLogTemplateReference,
+      values: {
+        scopes: options.scopes
+          .map((pattern) => `\`${String(pattern)}\``)
+          .join(', '),
+      },
+    },
   },
   preCommit: (context) => checkStaged(context, options),
   run: async (context) => {

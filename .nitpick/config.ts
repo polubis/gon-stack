@@ -1,9 +1,18 @@
+import { readdirSync } from 'node:fs';
 import { config } from '@repo/nitpick/config';
 import { decisionLog } from '@repo/nitpick/rules/decision-log';
 import { mswBackendMocks } from '@repo/nitpick/rules/msw-backend-mocks';
 import { supabaseErrorMapping } from '@repo/nitpick/rules/supabase-error-mapping';
 import { richCommit } from '@repo/nitpick/rules/rich-commit';
 import { statusLine } from '@repo/nitpick/plugins/statusline';
+
+/** Every app is a decision scope, so a new app needs no edit here. */
+const apps = readdirSync(new URL('../apps', import.meta.url), {
+  withFileTypes: true,
+})
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
 
 export default config({
   plugins: [statusLine({ limits: { daily: 20, weekly: 100 } })],
@@ -483,7 +492,7 @@ Merge queue agent. Many open PRs merged one by one = many deploys. You bundle in
         ...decisionLog({
           scopes: [
             /^(repo|claude|nitpick)$/,
-            /^(parka|uih)(\/[a-z][a-z0-9-]*)?$/,
+            new RegExp(`^(${[...apps, 'uih'].join('|')})(/[a-z][a-z0-9-]*)?$`),
           ],
         }),
         unlisted: false,

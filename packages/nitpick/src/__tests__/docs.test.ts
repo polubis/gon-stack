@@ -709,3 +709,22 @@ describe('Listed rule refs work when', () => {
     expect(read('.ai', 'references', 'quiet.md')).toBe('q');
   });
 });
+
+describe('Reference values work when', () => {
+  const build = (values?: Record<string, string>) =>
+    buildIn(
+      { rules: {}, refs: { k: { file: './k.md', values } } },
+      { 'k.md': 'Allowed: {{value:names}}\n' },
+    );
+
+  it('fill the placeholders of the file', async () => {
+    const { read, problems } = await build({ names: 'a, b' });
+    expect(problems).toEqual([]);
+    expect(read('.ai', 'references', 'k.md')).toBe('Allowed: a, b\n');
+  });
+
+  it('report a placeholder without a value', async () => {
+    const { problems } = await build();
+    expect(problems).toEqual(['Knowledge "k": no value "names"']);
+  });
+});
