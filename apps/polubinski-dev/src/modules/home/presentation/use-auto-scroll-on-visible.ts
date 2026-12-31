@@ -13,6 +13,9 @@ type UseAutoScrollOnVisibleOptions = {
 const createAutoScroll = () => {
   const plugin = AutoScroll({
     speed: 0.5,
+    // Only the observer below starts it: a set up (or set up anew after a resize)
+    // carousel must not move while the visitor has it paused.
+    playOnInit: false,
     breakpoints: { '(prefers-reduced-motion: reduce)': { active: false } },
   });
   let initialised = false;
@@ -39,6 +42,10 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
   const sectionRef = useRef<TSection>(null);
   const [carouselApi, setCarouselApi] = useState<CarouselApi | null>(null);
 
+  const [paused, setPaused] = useState(false);
+
+  const togglePaused = useCallback(() => setPaused((value) => !value), []);
+
   const setApi = useCallback((api: CarouselApi) => {
     setCarouselApi(api ?? null);
   }, []);
@@ -49,6 +56,10 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
 
     const autoScroll = carouselApi.plugins()?.autoScroll;
     if (!autoScroll) return;
+    if (paused) {
+      autoScroll.stop();
+      return;
+    }
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -78,9 +89,9 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
       carouselApi.off('reInit', sync);
       observer.disconnect();
     };
-  }, [carouselApi, options?.threshold, options?.rootMargin]);
+  }, [carouselApi, paused, options?.threshold, options?.rootMargin]);
 
-  return { sectionRef, setApi };
+  return { sectionRef, setApi, paused, togglePaused };
 };
 
 export { createAutoScroll, useAutoScrollOnVisible };

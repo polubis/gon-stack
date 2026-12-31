@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
 import type { PlanType } from '../domain/models';
 import { appConfig } from '../configuration/constraints';
 import { Testimonial } from './testimonial';
+import { RotationButton } from './rotation-button';
 import { useContext } from './context';
 import { useReducedMotion } from './use-reduced-motion';
 import { cn } from '@repo/react-kit/cn';
@@ -62,7 +62,6 @@ const MeetingSection = () => {
   const reducedMotion = useReducedMotion();
   const swappable = testimonials.length > 1;
   const rotating = swappable && !paused && !reducedMotion;
-  const RotationIcon = paused ? Play : Pause;
 
   useEffect(() => {
     if (!rotating) return;
@@ -113,17 +112,11 @@ const MeetingSection = () => {
           })}
         </div>
         {swappable && (
-          <button
-            type="button"
-            className="mt-6 flex cursor-pointer items-center gap-2 rounded-full border border-primary-500/20 bg-primary-500/5 px-4 py-2 text-small font-500 transition-colors hover:text-primary-500 motion-reduce:hidden"
-            onClick={() => setPaused((value) => !value)}
-          >
-            <RotationIcon
-              className="size-4 text-primary-500"
-              aria-hidden="true"
-            />
-            {paused ? 'Wznów zmienianie opinii' : 'Zatrzymaj zmienianie opinii'}
-          </button>
+          <RotationButton
+            paused={paused}
+            subject="zmienianie opinii"
+            onToggle={() => setPaused((value) => !value)}
+          />
         )}
       </div>
 

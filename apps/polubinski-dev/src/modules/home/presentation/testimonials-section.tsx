@@ -6,10 +6,11 @@ import {
   createAutoScroll,
   useAutoScrollOnVisible,
 } from './use-auto-scroll-on-visible';
+import { RotationButton } from './rotation-button';
 
 const TestimonialsSection = () => {
   const { testimonials } = useContext();
-  const { sectionRef, setApi } = useAutoScrollOnVisible();
+  const { sectionRef, setApi, paused, togglePaused } = useAutoScrollOnVisible();
 
   if (testimonials.length === 0) return null;
 
@@ -58,6 +59,14 @@ const TestimonialsSection = () => {
           aria-hidden="true"
         />
       </Carousel.Root>
+      {testimonials.length > 1 && (
+        <RotationButton
+          className="self-center"
+          paused={paused}
+          subject="przewijanie opinii"
+          onToggle={togglePaused}
+        />
+      )}
     </section>
   );
 };

@@ -4,6 +4,7 @@ import {
   createAutoScroll,
   useAutoScrollOnVisible,
 } from './use-auto-scroll-on-visible';
+import { RotationButton } from './rotation-button';
 import { useContext } from './context';
 import { appConfig } from '../configuration/constraints';
 import { cn } from '@repo/react-kit/cn';
@@ -14,7 +15,7 @@ type ArticlesSectionProps = {
 
 const ArticlesSection = ({ className }: ArticlesSectionProps) => {
   const { articles } = useContext();
-  const { sectionRef, setApi } = useAutoScrollOnVisible();
+  const { sectionRef, setApi, paused, togglePaused } = useAutoScrollOnVisible();
 
   if (articles.length === 0) return null;
 
@@ -70,6 +71,14 @@ const ArticlesSection = ({ className }: ArticlesSectionProps) => {
           aria-hidden="true"
         />
       </Carousel.Root>
+      {articles.length > 1 && (
+        <RotationButton
+          className="self-center"
+          paused={paused}
+          subject="przewijanie artykułów"
+          onToggle={togglePaused}
+        />
+      )}
     </section>
   );
 };

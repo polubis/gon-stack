@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,11 +27,17 @@ const carousel = {
 } as unknown as CarouselApi;
 
 const Section = ({ api }: { api: CarouselApi }) => {
-  const { sectionRef, setApi } = useAutoScrollOnVisible();
+  const { sectionRef, setApi, togglePaused } = useAutoScrollOnVisible();
 
   useEffect(() => setApi(api), [api, setApi]);
 
-  return <section ref={sectionRef} />;
+  return (
+    <section ref={sectionRef}>
+      <button type="button" onClick={togglePaused}>
+        toggle
+      </button>
+    </section>
+  );
 };
 
 describe('Carousel auto scroll', () => {
@@ -49,7 +55,11 @@ describe('Carousel auto scroll', () => {
         }
         observe = observe;
         unobserve() {}
-        disconnect = disconnect;
+        disconnect = () => {
+          disconnect();
+          // A disconnected observer reports nothing any more.
+          report = () => {};
+        };
       },
     );
   });
@@ -72,6 +82,27 @@ describe('Carousel auto scroll', () => {
     act(() => report(false));
 
     expect(autoScroll.stop).toHaveBeenCalledOnce();
+  });
+
+  it('stays paused when the section comes back on screen', () => {
+    render(<Section api={carousel} />);
+
+    fireEvent.click(screen.getByRole('button'));
+    act(() => report(false));
+    act(() => report(true));
+
+    expect(autoScroll.stop).toHaveBeenCalled();
+    expect(autoScroll.play).not.toHaveBeenCalled();
+  });
+
+  it('runs again once resumed', () => {
+    render(<Section api={carousel} />);
+
+    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button'));
+    act(() => report(true));
+
+    expect(autoScroll.play).toHaveBeenCalledOnce();
   });
 
   it('checks the screen again after the carousel sets itself up anew', () => {
