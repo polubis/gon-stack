@@ -154,8 +154,8 @@ describe('Skills sync and check work when', () => {
     expect(await run(['--check'], root)).toBe(1);
 
     expect(posixPaths(errors)).toEqual([
-      '[sync] .ai/skills/demo/f.bin is out of date, run nitpick --sync',
-      '[sync] .ai/skills/demo/new.md is out of date, run nitpick --sync',
+      '[sync] .ai/skills/demo/f.bin is out of date, run pnpm nitpick:sync',
+      '[sync] .ai/skills/demo/new.md is out of date, run pnpm nitpick:sync',
     ]);
   });
 
@@ -165,7 +165,7 @@ describe('Skills sync and check work when', () => {
 
     expect(await run(['--check'], root)).toBe(1);
     expect(posixPaths(errors)).toEqual([
-      '[sync] .ai/skills/demo/f.bin is stale, run nitpick --sync',
+      '[sync] .ai/skills/demo/f.bin is stale, run pnpm nitpick:sync',
     ]);
 
     await run(['--sync'], root);
