@@ -184,7 +184,14 @@ Cyclic worker. Run = ONE task from Parka MCP. Loop is external (\`/loop\`, cron)
 Pick once, from caller input.
 
 - **single-task** (default) — **tag** given, no task ids. One picked task, own branch, own PR: Input, Single-task flow, rules and output.
-- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses and Batch mode; single-task sections apply only where Batch mode names a step.
+- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses, Scratch data and Batch mode; single-task sections apply only where Batch mode names a step.
+
+## Scratch data
+
+Both modes. \`/tmp\` is a small tmpfs (RAM): one clone with install is about 1 GB and fills it (ENOSPC).
+
+- Repo clones, installs, build copies, other large files → on disk, in \`~/.cache/factory-scratch/<task-id or branch slug>/\`. Never under \`/tmp\` or a session scratchpad inside it.
+- End of run, success or error: remove the own directory (required). Never remove one of another run.
 
 ## Input
 
@@ -278,6 +285,7 @@ Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
 - \`git switch main\`, delete local work branch (pushed already or abandoned).
 - No \`factory:*\` stash left. Tree clean.
 - Remove \`.evidences/<task-id>/\` and \`.evidences/factory.lock\`, scratch files.
+- Remove own scratch directory (see Scratch data).
 - Stop dev servers / ports started.
 
 ## Single-task rules
@@ -348,7 +356,7 @@ Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (els
 
 ### Finish and report
 
-- Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout) and scratch files. Keep worktree and branch.
+- Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout), scratch files and own scratch directory (see Scratch data). Keep worktree and branch.
 - Report per task: key, done or blocked, commit sha, files changed, checks and results, evidence paths, uploaded yes/no, migrations added, flaky tests, side finds, workflow friction.
 `,
     },

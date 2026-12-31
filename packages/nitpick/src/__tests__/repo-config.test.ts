@@ -66,6 +66,15 @@ describe('Repo config works when', () => {
     expect(steps).toEqual(expect.arrayContaining(mentioned));
   });
 
+  it('tells both factory modes to keep scratch off /tmp and remove it', async () => {
+    const factory = String(
+      (await built()).read('.claude', 'agents', 'factory.md'),
+    );
+    expect(factory).toContain('~/.cache/factory-scratch/');
+    expect(factory).toContain('Follow ONLY Statuses, Scratch data and Batch');
+    expect(factory.match(/own scratch directory/g)).toHaveLength(2);
+  });
+
   it('rejects a ref typo to a peer agent at compile time', () => {
     config({
       rules: { g: { r: { doc: 'r' } } },
