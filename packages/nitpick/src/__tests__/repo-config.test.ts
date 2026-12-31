@@ -127,6 +127,21 @@ describe('Repo config works when', () => {
     expect(factory.match(/own scratch directory/g)).toHaveLength(2);
   });
 
+  it('has batch workers share a lock only for database work and commits', async () => {
+    const factory = String(
+      (await built()).read('.claude', 'agents', 'factory.md'),
+    );
+    const lock = (name: string) =>
+      factory.split('\n').find((line) => line.startsWith(`- **${name} lock**`));
+
+    expect(lock('Worktree')).toContain('--git-dir)/factory-worktree.lock');
+    expect(lock('Worktree')).toContain('Playwright without a database');
+    expect(lock('Shared')).toContain('--git-common-dir)/factory-machine.lock');
+    expect(lock('Shared')).toContain('only around database work');
+    expect(lock('Shared')).toContain('real-backend E2E');
+    expect(factory).toContain('run Playwright with `--workers=2`');
+  });
+
   it('has a new worktree set up before any work', async () => {
     const { read } = await built();
     const factory = String(read('.claude', 'agents', 'factory.md'));
