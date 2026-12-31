@@ -1,3 +1,4 @@
+import { CATEGORY_PALETTE } from '@/shared/category-palette/palette';
 import { weekdayNames } from '@/shared/date/date';
 import { APP_ROUTER } from '@/shared/router/routes';
 import type { TaskRecurringInterval } from '@/shared/recurring/occurrences';
@@ -44,27 +45,7 @@ export const TASK_DESCRIPTION_MAX_LENGTH = 7500;
 export const QUERY_MAX_LENGTH = 100;
 
 /** Colour presets of a category (same palette as the finance categories). */
-export const CATEGORY_COLORS = [
-  '#0f7a4f',
-  '#2563eb',
-  '#7c3aed',
-  '#c2410c',
-  '#be123c',
-  '#0891b2',
-  '#a16207',
-  '#4b5a52',
-  '#dc2626',
-  '#ea580c',
-  '#ca8a04',
-  '#65a30d',
-  '#0d9488',
-  '#0284c7',
-  '#4f46e5',
-  '#c026d3',
-  '#db2777',
-  '#57534e',
-  '#0f172a',
-] as const;
+export const CATEGORY_COLORS = CATEGORY_PALETTE;
 
 export const PRIORITY_VALUES: readonly number[] = Array.from(
   { length: 10 },

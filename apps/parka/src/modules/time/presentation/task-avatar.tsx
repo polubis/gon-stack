@@ -81,7 +81,7 @@ export const TaskAvatar = ({
         />
       ) : null}
       <span
-        className={cn('relative', fill >= 50 && 'text-white')}
+        className={cn('relative', fill >= 50 && 'text-on-fill')}
         style={{
           color: fill >= 50 ? undefined : category.color,
           filter: `drop-shadow(0 0 0.0625rem ${category.color})`,

@@ -1,30 +1,11 @@
+import { CATEGORY_PALETTE } from '@/shared/category-palette/palette';
 import type { CategoryIconId } from '@/shared/ui/category-icon-ids';
 
 export const FEATURE_NAME = 'Categories';
 
 export const NAME_MAX_LENGTH = 40;
 
-export const COLORS = [
-  '#0f7a4f',
-  '#2563eb',
-  '#7c3aed',
-  '#c2410c',
-  '#be123c',
-  '#0891b2',
-  '#a16207',
-  '#4b5a52',
-  '#dc2626',
-  '#ea580c',
-  '#ca8a04',
-  '#65a30d',
-  '#0d9488',
-  '#0284c7',
-  '#4f46e5',
-  '#c026d3',
-  '#db2777',
-  '#57534e',
-  '#0f172a',
-] as const;
+export const COLORS = CATEGORY_PALETTE;
 
 /** Suggested categories; `name` is stored as the `category.<slug>` symbol. */
 export const DEFAULT_CATEGORIES: readonly {
@@ -32,12 +13,12 @@ export const DEFAULT_CATEGORIES: readonly {
   icon: CategoryIconId;
   color: string;
 }[] = [
-  { slug: 'groceries', icon: 'cart', color: '#0f7a4f' },
-  { slug: 'transport', icon: 'car', color: '#2563eb' },
-  { slug: 'bills', icon: 'receipt', color: '#7c3aed' },
-  { slug: 'fun', icon: 'popcorn', color: '#c2410c' },
-  { slug: 'health', icon: 'heart', color: '#be123c' },
-  { slug: 'other', icon: 'sparkles', color: '#4b5a52' },
+  { slug: 'groceries', icon: 'cart', color: CATEGORY_PALETTE[0] },
+  { slug: 'transport', icon: 'car', color: CATEGORY_PALETTE[1] },
+  { slug: 'bills', icon: 'receipt', color: CATEGORY_PALETTE[2] },
+  { slug: 'fun', icon: 'popcorn', color: CATEGORY_PALETTE[3] },
+  { slug: 'health', icon: 'heart', color: CATEGORY_PALETTE[4] },
+  { slug: 'other', icon: 'sparkles', color: CATEGORY_PALETTE[7] },
 ];
 
 export const ERROR_CODES = {
