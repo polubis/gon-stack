@@ -6,12 +6,12 @@ import {
   decisionLogTemplateReference,
   validateDecisionLog,
 } from '../rules/decision-log.js';
-import { run } from '../run.js';
 import {
   captureOutput,
   commit,
   git,
   project,
+  run,
   sourcePath,
   writeFiles,
 } from './support.js';
