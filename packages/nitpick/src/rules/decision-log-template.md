@@ -1,6 +1,6 @@
 Each commit adds exactly one new decision entry in root `decisions/`.
 
-Commit adds (stages) exactly one new file in `decisions/`, never more. Pure renames git detects do not count. Commit touching only `decisions/` files (move, edit) needs no new entry. `__log__/` dirs are gone: new file there = error.
+Commit adds (stages) exactly one new file in `decisions/`, never more. Pure renames git detects do not count. Commit touching only `decisions/` files (move, edit) needs no new entry. `git commit --amend` counts the whole amended commit, so its entry stays valid. `__log__/` dirs are gone: new file there = error.
 
 Path `decisions/YYYYMMDD-HHmmss-<ticket>-<scope-prefix>-<verb>-<object>.md`:
 
