@@ -28,14 +28,6 @@ const SignInView = () => {
       submitError={ctx.useError()}
       redirected={ctx.useRedirected()}
       onSubmit={ctx.submit}
-      aside={
-        <a
-          href={APP_ROUTER.signIn()}
-          className="mt-3 block text-center text-sm text-ink-soft underline"
-        >
-          Nie pamiętasz hasła?
-        </a>
-      }
       footer={
         <>
           Nie masz konta?{' '}

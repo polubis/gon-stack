@@ -33,8 +33,6 @@ type Props = {
   onSubmit: (credentials: Credentials) => void;
   /** Status shown above the submit button. */
   notice?: ReactNode;
-  /** Between the form and the social buttons. */
-  aside?: ReactNode;
   /** Closing line with the link to the other screen. */
   footer: ReactNode;
 };
@@ -125,8 +123,6 @@ export const AuthScreen = (props: Props) => {
             {pending ? 'Chwila…' : props.submitLabel}
           </Button>
         </form>
-
-        {props.aside}
 
         <SocialButtons />
 

@@ -58,15 +58,13 @@ describe('sign in form', () => {
     expect(password).toHaveAttribute('autocomplete', 'current-password');
   });
 
-  it('links to sign up and password recovery', () => {
+  it('links to sign up and offers no password recovery', () => {
     open();
 
     expect(
       screen.getByRole('link', { name: 'Zarejestruj się' }),
     ).toHaveAttribute('href', '/sign-up/');
-    expect(
-      screen.getByRole('link', { name: 'Nie pamiętasz hasła?' }),
-    ).toBeVisible();
+    expect(screen.queryByRole('link', { name: /hasła/i })).toBeNull();
   });
 
   it('signs in with the keyboard alone', async () => {
