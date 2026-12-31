@@ -24,6 +24,9 @@ const commands = {
     page.getByRole('link', { name: 'Wróć', exact: true }).click(),
   'i press enter on the menu toggle': ({ getByE2e }) =>
     getByE2e('home:nav-toggle').press('Enter'),
+  'i press escape': ({ page }) => page.keyboard.press('Escape'),
+  'the menu toggle should have focus': ({ getByE2e }) =>
+    expect(getByE2e('home:nav-toggle')).toBeFocused(),
 
   'the menu should offer online booking': ({ getByE2e }) =>
     expect(
@@ -126,6 +129,21 @@ describe('home page navigation', () => {
         ['i press enter on the menu toggle'],
         ['the menu toggle should offer to open the menu'],
         ['the mobile menu should be hidden'],
+      );
+    });
+
+    test('escape closes the menu and returns focus to its toggle', async ({
+      e2e,
+    }) => {
+      await interpreter(commands, e2e)(
+        ['i have already declined optional cookies'],
+        ['im on the home page'],
+        ['i press enter on the menu toggle'],
+        ['the mobile menu should be visible'],
+        ['i press escape'],
+        ['the mobile menu should be hidden'],
+        ['the menu toggle should offer to open the menu'],
+        ['the menu toggle should have focus'],
       );
     });
 

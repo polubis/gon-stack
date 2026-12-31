@@ -157,6 +157,7 @@ const defaultOpenServiceId = privateServices[0]?.id ?? null;
                     data-tab={tabId}
                     role="tab"
                     aria-selected={isActive}
+                    tabindex={isActive ? 0 : -1}
                     aria-controls="offer-tabpanel"
                     class={`js-offer-tab flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-bold tracking-wide sm:text-2xs ${
                       isActive
@@ -449,6 +450,7 @@ const defaultOpenServiceId = privateServices[0]?.id ?? null;
       tabButtons.forEach((btn) => {
         const isActive = btn === button;
         btn.setAttribute('aria-selected', String(isActive));
+        btn.tabIndex = isActive ? 0 : -1;
         btn.classList.toggle('bg-primary', isActive);
         btn.classList.toggle('text-on-primary', isActive);
         btn.classList.toggle('border', !isActive);
@@ -465,5 +467,37 @@ const defaultOpenServiceId = privateServices[0]?.id ?? null;
 
       tabpanel?.setAttribute('aria-labelledby', `offer-tab-${tab}`);
     });
+  });
+
+  const tablist = document.querySelector<HTMLElement>('[role="tablist"]');
+
+  tablist?.addEventListener('keydown', (event) => {
+    const current = document.activeElement;
+    const currentIndex = Array.from(tabButtons).indexOf(
+      current as HTMLButtonElement,
+    );
+    if (currentIndex === -1) return;
+
+    const lastIndex = tabButtons.length - 1;
+    const targetIndex = (() => {
+      switch (event.key) {
+        case 'ArrowRight':
+          return currentIndex === lastIndex ? 0 : currentIndex + 1;
+        case 'ArrowLeft':
+          return currentIndex === 0 ? lastIndex : currentIndex - 1;
+        case 'Home':
+          return 0;
+        case 'End':
+          return lastIndex;
+        default:
+          return null;
+      }
+    })();
+    if (targetIndex === null) return;
+
+    event.preventDefault();
+    const target = tabButtons[targetIndex];
+    target.focus();
+    target.click();
   });
 </script>
