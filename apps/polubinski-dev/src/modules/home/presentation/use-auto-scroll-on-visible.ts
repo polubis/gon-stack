@@ -1,3 +1,4 @@
+import AutoScroll from 'embla-carousel-auto-scroll';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CarouselApi } from '@/libs/ui/carousel';
 
@@ -5,6 +6,13 @@ type UseAutoScrollOnVisibleOptions = {
   threshold?: number;
   rootMargin?: string;
 };
+
+// Embla scrolls from JS, out of CSS reach: the plugin is switched off instead.
+const createAutoScroll = () =>
+  AutoScroll({
+    speed: 0.5,
+    breakpoints: { '(prefers-reduced-motion: reduce)': { active: false } },
+  });
 
 const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
   options?: UseAutoScrollOnVisibleOptions,
@@ -45,4 +53,4 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
   return { sectionRef, setApi };
 };
 
-export { useAutoScrollOnVisible };
+export { createAutoScroll, useAutoScrollOnVisible };

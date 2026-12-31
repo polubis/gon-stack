@@ -163,8 +163,19 @@
   }
 }
 
+@keyframes gauge-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 .gauge-progress {
   animation: gauge-fill 2s ease-out forwards;
+}
+.gauge-rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: gauge-rise 2s linear;
 }
 .gauge-glow {
   animation: pulse-glow 3s ease-in-out infinite;

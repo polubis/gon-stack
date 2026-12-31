@@ -1,9 +1,11 @@
-import AutoScroll from 'embla-carousel-auto-scroll';
 import { appConfig } from '../configuration/constraints';
 import { Testimonial } from './testimonial';
 import { useContext } from './context';
 import { Carousel } from '@/libs/ui/carousel';
-import { useAutoScrollOnVisible } from './use-auto-scroll-on-visible';
+import {
+  createAutoScroll,
+  useAutoScrollOnVisible,
+} from './use-auto-scroll-on-visible';
 
 const TestimonialsSection = () => {
   const { testimonials } = useContext();
@@ -28,7 +30,7 @@ const TestimonialsSection = () => {
         aria-label="Opinie uczestników konsultacji"
         opts={{ loop: true }}
         setApi={setApi}
-        plugins={[AutoScroll({ speed: 0.5 })]}
+        plugins={[createAutoScroll()]}
       >
         <div
           className="absolute size-[50%] aspect-square inset-0 m-auto bg-[rgba(21,214,130,0.24)] blur-3xl"

@@ -59,7 +59,14 @@ export const CarouselRoot = ({
   ...props
 }: CarouselRootProps) => {
   const [carouselRef, api] = useEmblaCarousel(
-    { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y' },
+    {
+      ...opts,
+      axis: orientation === 'horizontal' ? 'x' : 'y',
+      breakpoints: {
+        '(prefers-reduced-motion: reduce)': { duration: 0 },
+        ...opts?.breakpoints,
+      },
+    },
     plugins,
   );
 

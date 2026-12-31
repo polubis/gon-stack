@@ -1,10 +1,12 @@
 import { ArticleTile } from './article-tile';
 import { Carousel } from '@/libs/ui/carousel';
-import { useAutoScrollOnVisible } from './use-auto-scroll-on-visible';
+import {
+  createAutoScroll,
+  useAutoScrollOnVisible,
+} from './use-auto-scroll-on-visible';
 import { useContext } from './context';
 import { appConfig } from '../configuration/constraints';
 import { cn } from '@repo/react-kit/cn';
-import AutoScroll from 'embla-carousel-auto-scroll';
 
 type ArticlesSectionProps = {
   className?: string;
@@ -41,7 +43,7 @@ const ArticlesSection = ({ className }: ArticlesSectionProps) => {
           loop: true,
         }}
         setApi={setApi}
-        plugins={[AutoScroll({ speed: 0.5 })]}
+        plugins={[createAutoScroll()]}
       >
         <div
           className="absolute size-[50%] aspect-square inset-0 m-auto bg-[rgba(21,214,130,0.24)] blur-3xl"
