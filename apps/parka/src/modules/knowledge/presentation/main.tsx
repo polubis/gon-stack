@@ -144,7 +144,7 @@ const Screen = () => {
       </div>
       <main
         {...gesture}
-        className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
+        className="flex flex-1 flex-col gap-3 px-gutter pb-4 pt-2 md:gap-4 md:pb-6"
       >
         <CatalogPicker
           catalogs={catalogs}
@@ -214,7 +214,7 @@ const Screen = () => {
           <Insights />
         )}
       </main>
-      {/* Zero-height rail above the nav: the button floats over the content. */}
+      {/* Zero-height rail above the nav; the scroll area ends above the button. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
         <AddMenu
           side="top"
