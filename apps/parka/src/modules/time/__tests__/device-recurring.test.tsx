@@ -80,7 +80,8 @@ describe('task device', () => {
     await openEditor(user, 'Raport miesięczny');
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByText('device-phone-1')).toBeVisible();
+    expect(dialog.getByText('Telefon Ani')).toBeVisible();
+    expect(dialog.queryByText(/device-phone-1/)).not.toBeInTheDocument();
   });
 
   it('changes the status of a week day task from its menu', async () => {

@@ -2,6 +2,7 @@ import { MIXED_CATEGORY_LABEL } from '@/shared/i18n/category-label';
 import { formatDay, formatMoney } from './format';
 import type {
   CategorySnapshot,
+  CategoryLook,
   DiffRow,
   DiffSegment,
   ExpenseSnapshot,
@@ -29,12 +30,6 @@ const expenseFields = (e: ExpenseSnapshot): Field[] => [
   ['Rachunek', e.isBill ? 'Tak' : 'Nie'],
 ];
 
-const categoryFields = (c: CategorySnapshot): Field[] => [
-  ['Nazwa', c.name],
-  ['Ikona', c.icon],
-  ['Kolor', c.color],
-];
-
 const recurringFields = (
   r: RecurringSnapshot,
   days: readonly string[],
@@ -60,6 +55,36 @@ const changed = (before: Field[], after: Field[]): DiffRow[] =>
     return previous === next ? [] : [{ label, before: previous, after: next }];
   });
 
+const lookOf = ({ icon, color }: CategorySnapshot): CategoryLook => ({
+  icon,
+  color,
+});
+
+const lookRow = (
+  before: CategorySnapshot | null,
+  after: CategorySnapshot | null,
+): DiffRow => ({
+  label: 'Wygląd',
+  look: {
+    before: before && lookOf(before),
+    after: after && lookOf(after),
+  },
+});
+
+/**
+ * Rows of a category change. The name of a new or removed category is already
+ * the notification body, so only a rename lists it.
+ */
+const categoryRows = (
+  before: CategorySnapshot | null,
+  after: CategorySnapshot | null,
+): DiffRow[] => {
+  if (!before || !after) return [lookRow(before, after)];
+  const renamed = changed([['Nazwa', before.name]], [['Nazwa', after.name]]);
+  const restyled = before.icon !== after.icon || before.color !== after.color;
+  return restyled ? [...renamed, lookRow(before, after)] : renamed;
+};
+
 /** What a notification changed, as labelled rows. Empty when there is nothing to show. */
 export const diffRows = (notification: Notification): DiffRow[] => {
   switch (notification.kind) {
@@ -73,14 +98,14 @@ export const diffRows = (notification: Notification): DiffRow[] => {
     case 'expense-deleted':
       return removed(expenseFields(notification.payload.expense));
     case 'category-created':
-      return added(categoryFields(notification.payload.category));
+      return categoryRows(null, notification.payload.category);
     case 'category-updated':
-      return changed(
-        categoryFields(notification.payload.before),
-        categoryFields(notification.payload.after),
+      return categoryRows(
+        notification.payload.before,
+        notification.payload.after,
       );
     case 'category-deleted':
-      return removed(categoryFields(notification.payload.category));
+      return categoryRows(notification.payload.category, null);
     case 'recurring-accrued':
       return added(
         recurringFields(notification.payload.rule, notification.payload.days),

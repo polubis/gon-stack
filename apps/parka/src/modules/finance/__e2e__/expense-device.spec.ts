@@ -62,11 +62,9 @@ const commands = {
     ).boundingBox();
     expect(box?.width ?? 0).toBeLessThanOrEqual(1);
   },
-  'the popup names the device and its id': async ({ getByE2e }) => {
+  'the popup names the device once, without its id': async ({ getByE2e }) => {
     await expect(getByE2e('finance:detail-device-name')).not.toBeEmpty();
-    await expect(getByE2e('finance:detail-device-id')).toContainText(
-      /^device-/,
-    );
+    await expect(getByE2e('finance:detail')).not.toContainText('device-');
   },
   'the popup names the device as iOS 17 · Safari': async ({ getByE2e }) => {
     await expect(getByE2e('finance:detail-device-name')).toHaveText(
@@ -86,7 +84,7 @@ test.describe('expense device on desktop', () => {
       ['i add the expense "Kawiarnia" of 25 zloty'],
       ['the list row names the device'],
       ['i open "Kawiarnia" from the list'],
-      ['the popup names the device and its id'],
+      ['the popup names the device once, without its id'],
     );
   });
 });
@@ -108,7 +106,7 @@ test.describe('expense device on mobile', () => {
       ['the list row shows only the device icon'],
       ['i open "Kawiarnia" from the list'],
       ['the popup names the device as iOS 17 · Safari'],
-      ['the popup names the device and its id'],
+      ['the popup names the device once, without its id'],
     );
   });
 });

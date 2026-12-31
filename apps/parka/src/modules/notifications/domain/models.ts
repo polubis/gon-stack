@@ -85,12 +85,15 @@ export type Notification = Base &
 
 export type NotificationKind = Notification['kind'];
 
+/** How a category looks: drawn, never printed as an icon id and a hex. */
+export type CategoryLook = Pick<CategorySnapshot, 'icon' | 'color'>;
+
+type Change<Value> = { before: Value | null; after: Value | null };
+
 /** One labelled value that appeared (`before` null), vanished (`after` null) or changed. */
-export type DiffRow = {
-  label: string;
-  before: string | null;
-  after: string | null;
-};
+export type DiffRow = { label: string } & (
+  Change<string> | { look: Change<CategoryLook> }
+);
 
 export type DiffSegment = {
   kind: 'same' | 'removed' | 'added';

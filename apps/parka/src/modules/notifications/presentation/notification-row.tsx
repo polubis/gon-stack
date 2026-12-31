@@ -36,6 +36,10 @@ const ICON: Record<NotificationKind, LucideIcon> = {
   other: Bell,
 };
 
+const isRename = (notification: Notification): boolean =>
+  notification.kind === 'category-updated' &&
+  notification.payload.before.name !== notification.payload.after.name;
+
 export const NotificationRow = ({
   notification,
   phase,
@@ -97,11 +101,14 @@ export const NotificationRow = ({
             )}
             {notification.title}
           </p>
-          <p className="wrap-anywhere text-xs text-ink-soft">
-            {notification.kind === 'time-day-unfinished'
-              ? unfinishedSummary(notification.payload)
-              : notification.body}
-          </p>
+          {/* A rename shows both names in the diff below: no second copy. */}
+          {isRename(notification) ? null : (
+            <p className="wrap-anywhere text-xs text-ink-soft">
+              {notification.kind === 'time-day-unfinished'
+                ? unfinishedSummary(notification.payload)
+                : notification.body}
+            </p>
+          )}
         </div>
         <time
           dateTime={notification.createdAt}

@@ -74,12 +74,12 @@ describe('expense popup', () => {
     expect(within(row).queryByText('Jedzenie')).not.toBeInTheDocument();
   });
 
-  it('shows the device it was created from with its id', async () => {
+  it('names the device it was created from once, without its id', async () => {
     render(<Main />);
     const dialog = within(await screen.findByRole('dialog'));
 
     expect(dialog.getByText('Chrome on Windows')).toBeVisible();
-    expect(dialog.getByText('device-abc-123')).toBeVisible();
+    expect(dialog.queryByText(/device-abc-123/)).not.toBeInTheDocument();
   });
 
   it('sends Edit to the edit page of that expense', async () => {

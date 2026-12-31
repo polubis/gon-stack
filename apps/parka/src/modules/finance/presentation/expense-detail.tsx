@@ -2,7 +2,7 @@ import { localMonth } from '@/shared/date/date';
 import { Pencil, Trash2 } from 'lucide-react';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { categoryLabel } from '@/shared/i18n/category-label';
-import { deviceDetailsLine, deviceLabel } from '@/shared/device/domain/label';
+import { deviceLabel } from '@/shared/device/domain/label';
 import { DeviceBubble } from '@/shared/device/presentation/device-bubble';
 import {
   closeModalThen,
@@ -80,40 +80,19 @@ export const ExpenseDetail = ({
         <Row label="Metoda płatności" value={expense.paymentMethod || '-'} />
         <Row label="Typ" value={expense.isBill ? 'Rachunek' : 'Zakup'} />
         {expense.device ? (
-          <>
-            <div className="flex justify-between gap-3">
-              <dt className="text-ink-soft">Urządzenie</dt>
-              <dd className="flex min-w-0 items-center gap-1.5 text-right">
-                <DeviceBubble
-                  device={expense.device}
-                  className="h-6 w-6"
-                  iconClassName="h-3.5 w-3.5"
-                />
-                <span className="min-w-0">
-                  <span data-e2e="finance:detail-device-name">
-                    {deviceLabel(expense.device)}
-                  </span>
-                  {deviceDetailsLine(expense.device) ? (
-                    <span
-                      className="block text-xs text-ink-soft"
-                      data-e2e="finance:detail-device-details"
-                    >
-                      {deviceDetailsLine(expense.device)}
-                    </span>
-                  ) : null}
-                </span>
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="shrink-0 text-ink-soft">ID urządzenia</dt>
-              <dd
-                className="min-w-0 text-right font-mono text-xs break-all"
-                data-e2e="finance:detail-device-id"
-              >
-                {expense.device.id}
-              </dd>
-            </div>
-          </>
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-soft">Urządzenie</dt>
+            <dd className="flex min-w-0 items-center gap-1.5 text-right">
+              <DeviceBubble
+                device={expense.device}
+                className="h-6 w-6"
+                iconClassName="h-3.5 w-3.5"
+              />
+              <span className="min-w-0" data-e2e="finance:detail-device-name">
+                {deviceLabel(expense.device)}
+              </span>
+            </dd>
+          </div>
         ) : null}
       </dl>
 

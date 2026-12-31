@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Plus, Receipt } from 'lucide-react';
 import { useModal } from '@/shared/router/modal-stack';
 import { categoryLabel } from '@/shared/i18n/category-label';
+import { countLabel } from '@/shared/i18n/plural';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { CategoryAvatar } from '@/shared/ui/category-chip';
 import { Button } from '@/shared/ui/controls';
@@ -121,6 +122,9 @@ const Row = ({
 );
 
 const expenseKey = (e: Expense) => e.id;
+
+const expenseCount = (count: number): string =>
+  countLabel(count, ['wydatek', 'wydatki', 'wydatków']);
 
 /** Spent per local day, over every expense: a truncated list still shows true sums. */
 export const daySums = (expenses: Expense[]): Map<string, number> => {
@@ -368,7 +372,10 @@ export const MonthExpenses = ({
           Wydatki
         </h2>
         <p className="ml-auto text-sm text-ink-soft">
-          {`${visible.length} · ${money(sumAmount(visible))}`}
+          {/* The period total is the hero's: a sum only for a chosen category. */}
+          {visible.length < inPeriod.length
+            ? `${expenseCount(visible.length)} · ${money(sumAmount(visible))}`
+            : expenseCount(visible.length)}
         </p>
       </div>
 

@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { diffRows } from '../domain/diff';
 import type { Notification } from '../domain/models';
 import { InlineDiff } from './inline-diff';
+import { LookDiff } from './look-diff';
 
 type Props = ComponentProps<'div'> & { notification: Notification };
 
@@ -20,7 +21,11 @@ export const DiffView = ({ notification, ...rest }: Props) => {
           >
             <dt className="shrink-0 text-ink-soft sm:w-28">{row.label}</dt>
             <dd className="min-w-0 flex-1">
-              <InlineDiff before={row.before} after={row.after} />
+              {'look' in row ? (
+                <LookDiff {...row.look} />
+              ) : (
+                <InlineDiff before={row.before} after={row.after} />
+              )}
             </dd>
           </div>
         ))}
