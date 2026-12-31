@@ -282,7 +282,7 @@ describe('CLI settings works when', () => {
     await writeFile(join(root, '.mcp.json'), '{}');
     expect(await run(['--check'], root)).toBe(1);
     expect(errors).toEqual([
-      '[sync] .mcp.json is out of date, run nitpick --sync',
+      '[sync] .mcp.json is out of date, run pnpm nitpick:sync',
     ]);
   });
 

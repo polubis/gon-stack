@@ -57,10 +57,29 @@ describe('Stale generated files work when', () => {
     expect(await run(['--check'], root)).toBe(1);
 
     expect(errors).toEqual([
-      expect.stringMatching(/rules.old\.md is stale, run nitpick --sync$/),
+      expect.stringMatching(/rules.old\.md is stale, run pnpm nitpick:sync$/),
       expect.stringMatching(
-        /skills.gone.SKILL\.md is stale, run nitpick --sync$/,
+        /skills.gone.SKILL\.md is stale, run pnpm nitpick:sync$/,
       ),
+    ]);
+  });
+
+  it('pre-commit fails on outdated or stale docs and passes synced ones', async () => {
+    const root = await project();
+    await run(['--sync'], root);
+    expect(await run(['--pre-commit'], root)).toBe(0);
+
+    await writeFiles(root, {
+      '.nitpick/skills/s/SKILL.md': `${SKILL}edited\n`,
+      '.ai/agents/old.md': 'x',
+    });
+
+    expect(await run(['--pre-commit'], root)).toBe(1);
+    expect(errors).toEqual([
+      expect.stringMatching(
+        /s.SKILL\.md is out of date, run pnpm nitpick:sync$/,
+      ),
+      expect.stringMatching(/old\.md is stale, run pnpm nitpick:sync$/),
     ]);
   });
 

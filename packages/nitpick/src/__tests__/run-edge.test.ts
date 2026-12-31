@@ -161,7 +161,9 @@ describe('CLI drift detection works when', () => {
     const root = await synced(source(rule('')));
     await writeFile(join(root, '.ai', 'AGENTS.md'), 'edited');
     expect(await run(['--check'], root)).toBe(EXIT_PROBLEMS);
-    expect(errors[0]).toMatch(/AGENTS\.md is out of date, run nitpick --sync/);
+    expect(errors[0]).toMatch(
+      /AGENTS\.md is out of date, run pnpm nitpick:sync/,
+    );
     await run(['--sync'], root);
     errors.length = 0;
     expect(await run(['--check'], root)).toBe(0);

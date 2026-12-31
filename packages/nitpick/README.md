@@ -4,7 +4,7 @@ Keeps AI rules documentation in sync with the code, and runs project checks from
 
 ## Pruning
 
-Nitpick owns only `rules/`, `agents/`, `references/` and `skills/` (recursively) under the first `output` path. `--sync` deletes every file there that is not generated and then removes empty directories; `--check` reports each as `[sync] <path> is stale, run nitpick --sync` (exit 1). Everything else in the output dir (root file, `settings.json`, `settings.local.json`, any other file or dir) is never touched. No pruning when the output path is the project root or outside it. Extra `output` entries are unaffected.
+Nitpick owns only `rules/`, `agents/`, `references/` and `skills/` (recursively) under the first `output` path. `--sync` deletes every file there that is not generated and then removes empty directories; `--check` reports each as `[sync] <path> is stale, run pnpm nitpick:sync` (exit 1). Everything else in the output dir (root file, `settings.json`, `settings.local.json`, any other file or dir) is never touched. No pruning when the output path is the project root or outside it. Extra `output` entries are unaffected.
 
 ## Status
 
@@ -102,7 +102,7 @@ Same for rules, agents and `entry`:
 
 ### Output
 
-- With `settings`, `<name>` is written under the first `output` entry; `.mcp.json` goes to the project root. Other entries are unaffected. `--check` reports them as `[sync] <path> is out of date, run nitpick --sync`.
+- With `settings`, `<name>` is written under the first `output` entry; `.mcp.json` goes to the project root. Other entries are unaffected. `--check` reports them as `[sync] <path> is out of date, run pnpm nitpick:sync`.
 - The first `output` entry gets the full docs: `<path>/<root>` (root docs), `<path>/rules/<id>.md` (file instructions) and `<path>/references/<key>.md` (knowledge). Every next entry is a single file with `Follow instructions here: [<first root>](<relative path>)`.
 - `ref(id)` / `file(key)` in `doc` become markdown links relative to the file that holds them. Unknown id or key is a config error.
 - `{{ref:key}}` in a knowledge file becomes a link relative to that file.
@@ -153,9 +153,9 @@ The CLI runs from `dist`, so `nitpick:sync` / `nitpick:check` build the package 
 
 - Loads `<cwd>/.nitpick/config.ts`.
 - `--sync`: validates config, writes docs and knowledge files. Does not run `check`.
-- `--check` (default): reports generated files that differ from disk (`[sync] ... is out of date, run nitpick --sync`), then runs each rule's `check`. Writes nothing.
+- `--check` (default): reports generated files that differ from disk (`[sync] ... is out of date, run pnpm nitpick:sync`), then runs each rule's `check`. Writes nothing.
 - `--sync` together with `--check` is a usage error.
-- `--pre-commit`: skips the docs sync check and runs only the `preCommit` part of rules (no commit message yet). `decisionLog` validates the staged entry there and leaves the missing-entry report to `commit-msg`.
+- `--pre-commit`: checks docs sync and stale files like `--check`, so stale docs fail before the long hook steps, but runs only the `preCommit` part of rules (no commit message yet). `decisionLog` validates the staged entry there and leaves the missing-entry report to `commit-msg`.
 
 | Exit | Meaning                                                                                                        |
 | ---- | -------------------------------------------------------------------------------------------------------------- |

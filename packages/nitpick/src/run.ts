@@ -130,19 +130,19 @@ export const run = async (
 
   const problems: string[] = [];
   const preCommit = values['pre-commit'];
-  // docs sync is left to the full check
-  for (const [file, content] of preCommit ? [] : docs.files) {
+  // sync needs no commit message: checked here too, so stale docs fail early
+  for (const [file, content] of docs.files) {
     const actual = await readOrNull(file);
     if (actual === null || !actual.equals(Buffer.from(content))) {
       problems.push(
-        `[sync] ${relative(projectRoot, file)} is out of date, run nitpick --sync`,
+        `[sync] ${relative(projectRoot, file)} is out of date, run pnpm nitpick:sync`,
       );
     }
   }
 
-  for (const file of preCommit ? [] : await staleFiles(docs, projectRoot)) {
+  for (const file of await staleFiles(docs, projectRoot)) {
     problems.push(
-      `[sync] ${relative(projectRoot, file)} is stale, run nitpick --sync`,
+      `[sync] ${relative(projectRoot, file)} is stale, run pnpm nitpick:sync`,
     );
   }
 
