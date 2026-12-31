@@ -14,10 +14,10 @@ const disconnect = vi.fn();
 const observe = vi.fn();
 
 const autoScroll = { play: vi.fn(), stop: vi.fn() };
-let reInit: () => void;
+const handlers: Record<string, () => void> = {};
 const events = {
-  on: (_: string, handler: () => void) => {
-    reInit = handler;
+  on: (event: string, handler: () => void) => {
+    handlers[event] = handler;
   },
   off: () => {},
 };
@@ -105,10 +105,28 @@ describe('Carousel auto scroll', () => {
     expect(autoScroll.play).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['drags a slide', 'pointerDown'],
+    ['tabs to a slide', 'slideFocusStart'],
+  ])('stays paused after the visitor %s', (_, event) => {
+    render(<Section api={carousel} />);
+
+    act(() => handlers[event]!());
+    act(() => report(false));
+    act(() => report(true));
+
+    expect(autoScroll.play).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button'));
+    act(() => report(true));
+
+    expect(autoScroll.play).toHaveBeenCalledOnce();
+  });
+
   it('checks the screen again after the carousel sets itself up anew', () => {
     render(<Section api={carousel} />);
 
-    act(() => reInit());
+    act(() => handlers.reInit!());
 
     expect(observe).toHaveBeenCalledTimes(2);
   });

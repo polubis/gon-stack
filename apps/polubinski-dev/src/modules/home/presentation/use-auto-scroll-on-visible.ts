@@ -50,6 +50,20 @@ const useAutoScrollOnVisible = <TSection extends HTMLElement = HTMLElement>(
     setCarouselApi(api ?? null);
   }, []);
 
+  // Dragging or tabbing to a slide stops the plugin for good: it counts as the
+  // visitor's pause, or the button would claim the carousel still moves.
+  useEffect(() => {
+    if (!carouselApi) return;
+
+    const pause = () => setPaused(true);
+    carouselApi.on('pointerDown', pause);
+    carouselApi.on('slideFocusStart', pause);
+    return () => {
+      carouselApi.off('pointerDown', pause);
+      carouselApi.off('slideFocusStart', pause);
+    };
+  }, [carouselApi]);
+
   useEffect(() => {
     const section = sectionRef.current;
     if (!section || !carouselApi) return;

@@ -57,6 +57,28 @@ const commands = {
     await button(page, action, carousel).focus();
     await page.keyboard.press(key);
   },
+  'i drag a slide': async ({ page }, carousel: Carousel) => {
+    await region(page, carousel).scrollIntoViewIfNeeded();
+    const box = (await region(page, carousel).boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width * 0.6, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.4, y, { steps: 8 });
+    await page.mouse.up();
+    // A released drag glides on for a moment before the slides rest.
+    await expect
+      .poll(async () => {
+        const before = await slidePositions(page, carousel);
+        await page.waitForTimeout(300);
+        return (await slidePositions(page, carousel)).join() === before.join();
+      })
+      .toBe(true);
+  },
+  // Embla reacts to focus which came from the Tab key only.
+  'i tab to a slide': async ({ page }) => {
+    await page.getByRole('link', { name: 'Zobacz wszystko' }).focus();
+    await page.keyboard.press('Tab');
+  },
   'i scroll away and back': async ({ page }, carousel: Carousel) => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(region(page, carousel)).not.toBeInViewport();
@@ -76,8 +98,12 @@ const commands = {
     await page.waitForTimeout(2000);
     expect(await slidePositions(page, carousel)).toEqual(before);
   },
-  'there should be no pause button': ({ page }, carousel: Carousel) =>
-    expect(button(page, 'Zatrzymaj', carousel)).toBeHidden(),
+  'the button should offer': ({ page }, action: Action, carousel: Carousel) =>
+    expect(button(page, action, carousel)).toBeVisible(),
+  'there should be no pause button': async ({ page }, carousel: Carousel) => {
+    await expect(button(page, 'Zatrzymaj', carousel)).toBeHidden();
+    await expect(button(page, 'Wznów', carousel)).toBeHidden();
+  },
 } satisfies CommandRegistry<Ctx>;
 
 for (const carousel of Object.keys(carousels) as Carousel[]) {
@@ -114,12 +140,48 @@ for (const carousel of Object.keys(carousels) as Carousel[]) {
           ['it should scroll by itself', carousel],
         );
       });
+
+      test('visitor stops it by dragging a slide', async ({ e2e }) => {
+        await interpreter(commands, e2e)(
+          ['i have already declined optional cookies'],
+          ['im on the home page'],
+          ['it should scroll by itself', carousel],
+          ['i drag a slide', carousel],
+          ['the button should offer', 'Wznów', carousel],
+          ['it should stand still', carousel],
+          ['i scroll away and back', carousel],
+          ['it should stand still', carousel],
+          ['i click', 'Wznów', carousel],
+          ['it should scroll by itself', carousel],
+        );
+      });
+
+      // Opinions hold nothing which takes focus.
+      if (carousel === 'articles') {
+        test('visitor stops it by tabbing to a slide', async ({ e2e }) => {
+          await interpreter(commands, e2e)(
+            ['i have already declined optional cookies'],
+            ['im on the home page'],
+            ['it should scroll by itself', carousel],
+            ['i tab to a slide'],
+            ['the button should offer', 'Wznów', carousel],
+            ['it should stand still', carousel],
+            ['i scroll away and back', carousel],
+            ['it should stand still', carousel],
+            ['i press on the button', 'Enter', 'Wznów', carousel],
+            ['it should scroll by itself', carousel],
+          );
+        });
+      }
     });
 
     test('visitor asking for reduced motion gets no pause', async ({ e2e }) => {
       await interpreter(commands, e2e)(
         ['i have already declined optional cookies'],
         ['im on the home page'],
+        ['it should stand still', carousel],
+        ['there should be no pause button', carousel],
+        ['i drag a slide', carousel],
         ['it should stand still', carousel],
         ['there should be no pause button', carousel],
       );
