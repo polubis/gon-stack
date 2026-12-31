@@ -33,8 +33,19 @@ const calendarContext = '(kalendarz Google, otwiera się w nowej karcie)';
 const linkedInContext = '(LinkedIn, otwiera się w nowej karcie)';
 
 describe('Meeting section testimonials', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  beforeEach(() => {
+    stubBrowserApis();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const toggle = (name: 'Zatrzymaj' | 'Wznów') =>
+    act(() => {
+      screen.getByRole('button', { name: `${name} zmienianie opinii` }).click();
+    });
 
   it('exposes only the first opinion to the visitor', () => {
     renderSection();
@@ -56,6 +67,45 @@ describe('Meeting section testimonials', () => {
     rotate(testimonialFixtures.length);
 
     expectOnlyOpinionOf(testimonialFixtures[0]!);
+  });
+
+  it('holds the opinion while the visitor has it paused', () => {
+    renderSection();
+    rotate();
+
+    toggle('Zatrzymaj');
+    rotate(3);
+
+    expectOnlyOpinionOf(testimonialFixtures[1]!);
+  });
+
+  it('goes on from the held opinion once resumed', () => {
+    renderSection();
+    toggle('Zatrzymaj');
+
+    toggle('Wznów');
+    rotate();
+
+    expectOnlyOpinionOf(testimonialFixtures[1]!);
+  });
+
+  it('never swaps for a visitor asking for reduced motion', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    renderSection();
+
+    rotate(3);
+
+    expectOnlyOpinionOf(testimonialFixtures[0]!);
+  });
+
+  it('offers no pause when there is nothing to swap', () => {
+    renderSection(testimonialFixtures.slice(0, 1));
+
+    expect(screen.queryByRole('button', { name: /opinii/ })).toBeNull();
   });
 
   it('keeps a single opinion in place', () => {
