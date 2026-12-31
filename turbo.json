@@ -20,7 +20,7 @@
   "tasks": {
     "//#format:check": {
       "inputs": [
-        "**/*.{ts,tsx,json,yaml,css,js,jsx}",
+        "**/*.{ts,tsx,json,yaml,css,js,jsx,mjs}",
         ".prettierrc*",
         ".prettierignore",
         "!**/node_modules/**",

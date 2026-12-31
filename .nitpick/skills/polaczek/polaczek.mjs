@@ -17,7 +17,8 @@ const DICT = Object.fromEntries(
 );
 
 // Tech stem (ASCII, 3+ chars) + Polish suffix after apostrophe: branch'u -> branchu.
-const SUFFIX = '(?:owi|ować|owałem|owaliśmy|owałam|ujemy|uje|ujesz|ach|ami|ów|om|em|ie|a|u|y|i)';
+const SUFFIX =
+  '(?:owi|ować|owałem|owaliśmy|owałam|ujemy|uje|ujesz|ach|ami|ów|om|em|ie|a|u|y|i)';
 
 const rules = [
   {
@@ -26,7 +27,8 @@ const rules = [
     fn: (m) => {
       const low = m.toLowerCase();
       let to = DICT[low];
-      if (!to && /^[a-z]{3,}(?:[iaeoyu]lismy)$/.test(low)) to = low.replace(/lismy$/, 'liśmy');
+      if (!to && /^[a-z]{3,}(?:[iaeoyu]lismy)$/.test(low))
+        to = low.replace(/lismy$/, 'liśmy');
       if (!to) return m;
       if (m === m.toUpperCase() && m.length > 1) return to.toUpperCase();
       if (m[0] !== m[0].toLowerCase()) return to[0].toUpperCase() + to.slice(1);
@@ -39,18 +41,44 @@ const rules = [
     fn: (_m, stem, suf) => stem + suf,
   },
   { name: 'quotes', re: /[„“”]/gu, fn: () => '"' },
-  { name: 'dash', re: /[ \t]*[—–][ \t]*/gu, fn: (m) => (/\s/.test(m) ? ' - ' : '-') },
-  { name: 'double-space', re: /(?<=\S) {2,}(?=\S)/gu, fn: () => ' ', skip: (line) => line.startsWith('|') },
-  { name: 'space-before-punct', re: / +(?=[,;:!?]|\.(?:\s|$))/gu, fn: () => '' },
-  { name: 'space-after-punct', re: new RegExp(`(?<=[,;!?])(?=${L})`, 'gu'), fn: () => ' ' },
+  {
+    name: 'dash',
+    re: /[ \t]*[—–][ \t]*/gu,
+    fn: (m) => (/\s/.test(m) ? ' - ' : '-'),
+  },
+  {
+    name: 'double-space',
+    re: /(?<=\S) {2,}(?=\S)/gu,
+    fn: () => ' ',
+    skip: (line) => line.startsWith('|'),
+  },
+  {
+    name: 'space-before-punct',
+    re: / +(?=[,;:!?]|\.(?:\s|$))/gu,
+    fn: () => '',
+  },
+  {
+    name: 'space-after-punct',
+    re: new RegExp(`(?<=[,;!?])(?=${L})`, 'gu'),
+    fn: () => ' ',
+  },
   {
     name: 'nbsp-after-conjunction',
-    re: new RegExp(`(?<![\\p{L}\\p{N}_])([iouwzaIOUWZA]) (?=[\\p{L}\\p{N}"(\\uE000])`, 'gu'),
+    re: new RegExp(
+      `(?<![\\p{L}\\p{N}_])([iouwzaIOUWZA]) (?=[\\p{L}\\p{N}"(\\uE000])`,
+      'gu',
+    ),
     fn: (_m, c) => c + NB,
   },
 ];
 
-const MASK = [/^(```|~~~)[\s\S]*?^\1[^\n]*$/gm, /`[^`\n]+`/g, /\]\([^)\s]*\)/g, /https?:\/\/[^\s)>\]]+/g, /[\w.+-]+@[\w-]+\.[\w.-]+/g];
+const MASK = [
+  /^(```|~~~)[\s\S]*?^\1[^\n]*$/gm,
+  /`[^`\n]+`/g,
+  /\]\([^)\s]*\)/g,
+  /https?:\/\/[^\s)>\]]+/g,
+  /[\w.+-]+@[\w-]+\.[\w.-]+/g,
+];
 
 const mask = (text) => {
   const store = [];
@@ -103,11 +131,15 @@ const main = () => {
   const input = readFileSync(file === '-' ? 0 : file, 'utf8');
   const { text, changes } = fix(input);
   if (check) {
-    changes.forEach((c) => console.log(`${c.rule}: "${show(c.from)}" -> "${show(c.to)}"`));
+    changes.forEach((c) =>
+      console.log(`${c.rule}: "${show(c.from)}" -> "${show(c.to)}"`),
+    );
     process.exit(changes.length ? 1 : 0);
   }
   process.stdout.write(text);
-  changes.forEach((c) => console.error(`${c.rule}: "${show(c.from)}" -> "${show(c.to)}"`));
+  changes.forEach((c) =>
+    console.error(`${c.rule}: "${show(c.from)}" -> "${show(c.to)}"`),
+  );
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
