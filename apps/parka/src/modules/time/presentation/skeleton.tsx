@@ -112,6 +112,23 @@ const ViewSkeleton = ({ kind, anchor }: { kind: TimeKind; anchor: string }) => (
   </div>
 );
 
+/** Stands in for an empty period still being read: it may yet hold tasks. */
+export const PeriodSkeleton = ({
+  kind,
+  anchor,
+}: {
+  kind: TimeKind;
+  anchor: string;
+}) =>
+  // The day view already sits in its card: rows only, filling the list box.
+  kind === 'day' ? (
+    <div data-e2e="time:skeleton" aria-hidden="true" className="h-full">
+      <TaskRows box="h-full" />
+    </div>
+  ) : (
+    <ViewSkeleton kind={kind} anchor={anchor} />
+  );
+
 /** Mimics the summary section: completion hero. */
 const SummarySkeleton = () => (
   <div

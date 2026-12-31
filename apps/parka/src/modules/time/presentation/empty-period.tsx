@@ -12,6 +12,7 @@ import type { TimeKind } from '../domain/models';
 import { periodTitle } from '../domain/period-title';
 import { useContext } from './context';
 import { NEW_TASK_MODAL } from './modal-ids';
+import { PeriodSkeleton } from './skeleton';
 
 /** No tasks in the viewed period: names the period (and the filters) and offers a way on. */
 export const EmptyPeriod = ({
@@ -31,7 +32,7 @@ export const EmptyPeriod = ({
     statuses,
   } = useContext();
   // A reload may still bring tasks: claim emptiness only once it ends.
-  if (isLoading) return null;
+  if (isLoading) return <PeriodSkeleton kind={kind} anchor={anchor} />;
   const addButton = (
     <Button
       data-e2e="time:empty-add"

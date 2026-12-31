@@ -194,14 +194,16 @@ const Screen = ({ kind, children }: Props) => {
           }
         >
           {error ? (
-            <ErrorState
-              data-e2e="time:load-error"
-              title="Nie udało się wczytać zadań"
-              code={ERROR_CODES.load}
-              description={error}
-              onRetry={() => load(kind, from, to)}
-              backHref={APP_ROUTER.finance()}
-            />
+            <div className="xl:col-span-12">
+              <ErrorState
+                data-e2e="time:load-error"
+                title="Nie udało się wczytać zadań"
+                code={ERROR_CODES.load}
+                description={error}
+                onRetry={() => load(kind, from, to)}
+                backHref={APP_ROUTER.finance()}
+              />
+            </div>
           ) : initializing || (isLoading && !loaded) ? (
             <ScreenSkeleton kind={kind} anchor={anchor} />
           ) : (
