@@ -257,7 +257,7 @@ const FinanceView = () => {
       <Header />
       <main
         {...gesture}
-        className="flex flex-1 flex-col gap-3 px-gutter pb-4 pt-2 md:gap-4 md:pb-6"
+        className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
         <PeriodControl
           period={period}
@@ -284,7 +284,8 @@ const FinanceView = () => {
       </main>
       <CategoryModals />
       {/* Zero-height rail in the layer above the nav: the button floats over the
-          content, and the scroll area ends above it (see `NavScroll`). */}
+          content, which scrolls clear of it thanks to the bottom padding of
+          <main>. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
         <AddMenu
           side="top"

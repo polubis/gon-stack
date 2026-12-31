@@ -174,7 +174,7 @@ const Screen = ({ kind, children }: Props) => {
       </div>
       <main
         {...gesture}
-        className="flex flex-1 flex-col gap-3 px-gutter pb-4 pt-2 md:gap-4 md:pb-6"
+        className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
         <RangeControl period={period} onChange={go} hostsRange={!filtersOpen} />
         <SwipeDeck
@@ -212,8 +212,8 @@ const Screen = ({ kind, children }: Props) => {
         </SwipeDeck>
       </main>
       {/* Zero-height rail in the layer above the nav (as in finance): the button
-          floats above the nav, and the scroll area ends above it (see
-          `NavScroll`). */}
+          floats over the content, which scrolls clear of it thanks to <main>
+          bottom padding. */}
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
         <AddMenu
           side="top"
