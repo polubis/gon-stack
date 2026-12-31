@@ -42,10 +42,10 @@ const HOLD_EMAIL = `e2e-time-hold-${Date.now()}@parka.test`;
 const PASSWORD = 'secret123';
 const ATTACHMENT_TEXT = 'Treść załącznika E2E';
 const LONG_TITLE = `Długi tytuł ${'x'.repeat(147)}`;
-const LONG_DESCRIPTION = Array.from(
-  { length: 12 },
-  (_, i) => `Linia ${i + 1}`,
-).join('\n');
+const LONG_DESCRIPTION = [
+  '## Plan',
+  ...Array.from({ length: 12 }, (_, i) => `Linia ${i + 1}`),
+].join('\n');
 const DAY = '2026-10-20';
 const NEXT_WEEK = '2026-10-27';
 const LATER = '2026-11-03';
@@ -648,6 +648,19 @@ const commands = {
     ).toHaveCount(0);
     await taskInfo(getByE2ePrefix, LONG_TITLE).click();
     await expect(getByE2e('time:description-full')).toContainText('Linia 12');
+  },
+
+  'the description switches between preview and markdown': async ({
+    getByE2e,
+  }) => {
+    const description = getByE2e('time:description-full');
+    const heading = description.getByRole('heading', { name: 'Plan' });
+    await expect(heading).toBeVisible();
+    await getByE2e('time:description-view:markdown').click();
+    await expect(description).toContainText('## Plan');
+    await expect(heading).toHaveCount(0);
+    await getByE2e('time:description-view:preview').click();
+    await expect(heading).toBeVisible();
   },
 
   'i register an account for attachments': async (ctx) => {
@@ -1481,6 +1494,7 @@ test('task description and long title survive the real backend', async ({
     ['i register an account for descriptions'],
     ['i add a task with a 160 characters title and a description'],
     ['the description shows only in the details, in full'],
+    ['the description switches between preview and markdown'],
   );
 });
 

@@ -86,6 +86,8 @@ export const TIME_E2E_IDS = [
   'time:task-details-edit',
   'time:task-details-key',
   'time:description-full',
+  'time:description-view:preview',
+  'time:description-view:markdown',
   'time:attachments',
   'time:attachments-skeleton',
   'time:attachments-error',

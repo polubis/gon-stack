@@ -9,6 +9,7 @@ import { editBacklogModal, editTaskModal } from './modal-ids';
 import { ModalShell } from './modal-shell';
 import { TaskAttachments } from './task-attachments';
 import { TaskComments } from './task-comments';
+import { TaskDescription } from './task-description';
 import { TaskHistory } from './task-history';
 import { TaskKey } from './task-key';
 
@@ -64,14 +65,7 @@ export const TaskDetails = ({
           ) : null}
         </p>
         {task.description ? (
-          <section aria-label="Opis">
-            <p
-              data-e2e="time:description-full"
-              className="whitespace-pre-wrap break-words text-sm"
-            >
-              {task.description}
-            </p>
-          </section>
+          <TaskDescription description={task.description} />
         ) : null}
         <TaskAttachments taskId={task.id} />
         <TaskComments taskId={task.id} />

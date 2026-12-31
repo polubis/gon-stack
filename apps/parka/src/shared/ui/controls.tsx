@@ -25,6 +25,8 @@ type SegmentedProps<T extends string> = {
    * the panel carries `segmentedIds(panel, value)` (`role="tabpanel"`).
    */
   panel?: string;
+  /** `sm` for a compact switcher beside content. */
+  size?: 'sm' | 'md';
 };
 
 /** Ids tying a tab to its panel (`aria-controls` / `aria-labelledby`). */
@@ -39,6 +41,7 @@ export const Segmented = <T extends string>({
   onChange,
   label,
   panel,
+  size = 'md',
 }: SegmentedProps<T>) => {
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
@@ -82,6 +85,7 @@ export const Segmented = <T extends string>({
             onClick={() => onChange(opt.value)}
             className={cn(
               'flex-1 rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 motion-reduce:transition-none',
+              size === 'sm' && 'py-1 text-xs',
               selected
                 ? 'bg-brand text-on-brand shadow-cta'
                 : 'text-ink-soft hover:text-ink',
