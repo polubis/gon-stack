@@ -96,10 +96,14 @@ describe('Repo config works when', () => {
       ).toBe(true);
   });
 
-  it('renders worker with frontmatter', async () => {
-    const worker = (await built()).read('.claude', 'agents', 'worker.md');
-    expect(worker).toContain('name: worker');
-    expect(worker).not.toContain('coord');
+  it('generates factory as the only agent, with frontmatter', async () => {
+    const { files, root, read } = await built();
+    const agents = posixPaths([...files.keys()])
+      .map((path) => path.slice(root.length + 1))
+      .filter((path) => path.startsWith('.claude/agents/'));
+
+    expect(agents).toEqual(['.claude/agents/factory.md']);
+    expect(read('.claude', 'agents', 'factory.md')).toContain('name: factory');
   });
 
   it('numbers the factory steps in order and points only at existing ones', async () => {
@@ -152,10 +156,10 @@ describe('Repo config works when', () => {
     config({
       rules: { g: { r: { doc: 'r' } } },
       agents: {
-        worker: { doc: 'w' },
-        doctor: {
+        builder: { doc: 'b' },
+        reviewer: {
           // @ts-expect-error unknown agent id
-          doc: ({ ref }) => ref('wroker'),
+          doc: ({ ref }) => ref('biulder'),
         },
       },
     });
