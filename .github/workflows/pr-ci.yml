@@ -28,6 +28,8 @@ permissions:
 # `env -u GITHUB_SHA`: `build` hashes it, so with it nothing that builds would
 # ever come from the Turbo cache. Only deploys need it.
 # Public values of the local Supabase stack, same as the apps' `.env.example`.
+# Test-only variables go on the job or step which needs them, never here: this
+# `env` reaches every job, unit tests included.
 env:
   CI: 'true'
   PUBLIC_SUPABASE_URL: http://localhost:54321
@@ -74,8 +76,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # `scripts/` is no workspace, so Turbo does not run it.
-      - name: Tests - cache pruning
-        run: node --test scripts/prune-caches.test.mjs
+      - name: Tests - root scripts
+        run: node --test scripts/*.test.mjs
 
       # `main` is audited by `audit.yml`; failing here would also lose its cache.
       - name: Audit (any vulnerability fails)
