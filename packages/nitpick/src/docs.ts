@@ -1,7 +1,13 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, posix, relative, resolve } from 'node:path';
 import { listRules } from './config.js';
-import type { Config, EntryDoc, RefSource } from './config.js';
+import type {
+  CommandFrontmatter,
+  CommandHook,
+  Config,
+  EntryDoc,
+  RefSource,
+} from './config.js';
 import { buildSettings } from './settings.js';
 import type { SettingsSource } from './settings.js';
 
@@ -15,7 +21,13 @@ type Docs = {
 type Output = {
   path: string;
   root: string;
-  toc?: { agents?: boolean; skills?: boolean; rules?: boolean; refs?: boolean };
+  toc?: {
+    agents?: boolean;
+    commands?: boolean;
+    skills?: boolean;
+    rules?: boolean;
+    refs?: boolean;
+  };
 };
 
 const DEFAULT_OUTPUT: Output[] = [{ path: '.ai', root: 'AGENTS.md' }];
@@ -136,6 +148,32 @@ const skillPath = (id: string): string => posix.join('skills', id, 'SKILL.md');
 
 const agentPath = (id: string): string => posix.join('agents', `${id}.md`);
 
+const commandPath = (id: string): string => posix.join('commands', `${id}.md`);
+
+// JSON strings are valid YAML: `[a] [b]` or `a: b` stay plain text
+const commandHead = (
+  frontmatter: CommandFrontmatter,
+  hook: CommandHook | undefined,
+): string => {
+  const lines = Object.entries(frontmatter).map(
+    ([key, value]) => `${key}: ${JSON.stringify(value)}`,
+  );
+  // the hook fires only on a typed command: a model call would skip it
+  if (hook) lines.push('disable-model-invocation: true');
+  return `---\n${lines.join('\n')}\n---\n\n`;
+};
+
+const commandHook = (id: string, { script, timeout = 600 }: CommandHook) => ({
+  matcher: `^${id}$`,
+  hooks: [
+    {
+      type: 'command',
+      command: `node "$CLAUDE_PROJECT_DIR/${script}"`,
+      timeout,
+    },
+  ],
+});
+
 const groupPath = (group: string): string => posix.join('rules', `${group}.md`);
 
 const walk = (dir: string, prefix = ''): string[] =>
@@ -248,6 +286,10 @@ export const buildDocs = (
     ...unit,
     id,
   }));
+  const commands = Object.entries(config.commands ?? {}).map(([id, unit]) => ({
+    ...unit,
+    id,
+  }));
   const unitTargets = new Map<string, string>([
     ...Object.keys(config.rules).map((group): [string, string] => [
       group,
@@ -259,6 +301,7 @@ export const buildDocs = (
     ]),
     ...agents.map(({ id }): [string, string] => [id, agentPath(id)]),
     ...skills.map(({ id }): [string, string] => [id, skillPath(id)]),
+    ...commands.map(({ id }): [string, string] => [id, commandPath(id)]),
   ]);
 
   const resolveDoc = (
@@ -300,7 +343,7 @@ export const buildDocs = (
   };
 
   const ids = new Set<string>();
-  for (const { id } of [...rules, ...agents, ...skills]) {
+  for (const { id } of [...rules, ...agents, ...skills, ...commands]) {
     if (ids.has(id)) problems.push(`Duplicate id "${id}"`);
     ids.add(id);
   }
@@ -413,6 +456,27 @@ export const buildDocs = (
       }
     }
   }
+  if (commands.length > 0) {
+    if (primary.toc?.commands ?? true) {
+      sections.push(
+        '## Command files',
+        commands
+          .map(({ id }) => `- ${link('root.md', commandPath(id), id)}`)
+          .join('\n'),
+      );
+    }
+    for (const { id, doc, frontmatter, hook } of commands) {
+      const file = commandPath(id);
+      if (!GROUP_NAME.test(id)) {
+        problems.push(`Command "${id}": use letters, digits, "_" or "-"`);
+      }
+      if (hook && !existsSync(resolve(configDir, '..', hook.script))) {
+        problems.push(`Command "${id}": missing hook script ${hook.script}`);
+      }
+      const body = resolveDoc(doc, `Command "${id}"`, file)?.trim() ?? '';
+      groupFiles.set(file, `${commandHead(frontmatter, hook)}${body}\n`);
+    }
+  }
   const showRefs = primary.toc?.refs ?? true;
   const refKeys = [...sources.keys()].filter(
     (key) => showRefs || listedRefs.has(key),
@@ -451,12 +515,23 @@ export const buildDocs = (
     );
   }
 
+  const hooked = commands.flatMap(({ id, hook }) =>
+    hook ? [commandHook(id, hook)] : [],
+  );
   const settingsSources: SettingsSource[] = [
     ...(config.settings ? [{ from: 'config', settings: config.settings }] : []),
     ...(config.plugins ?? []).map(({ id, settings }) => ({
       from: `plugin "${id}"`,
       settings,
     })),
+    ...(hooked.length > 0
+      ? [
+          {
+            from: 'commands',
+            settings: { hooks: { UserPromptExpansion: hooked } },
+          },
+        ]
+      : []),
   ];
   if (settingsSources.length > 0) {
     const built = buildSettings(settingsSources, primary.path, projectRoot);

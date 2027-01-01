@@ -42,7 +42,13 @@ export default config({
     {
       path: '.claude',
       root: 'CLAUDE.md',
-      toc: { agents: false, skills: false, rules: false, refs: false },
+      toc: {
+        agents: false,
+        commands: false,
+        skills: false,
+        rules: false,
+        refs: false,
+      },
     },
   ],
   entry: {
@@ -80,178 +86,169 @@ ${insert('project-map')}`,
     attribution: { commit: '', pr: '' },
     worktree: { baseRef: 'head' },
   },
-  agents: {
-    factory: {
+  commands: {
+    'factory-batch': {
       frontmatter: {
-        name: 'factory',
         description:
-          'Cyclic backlog worker — each run takes one tagged Parka task, implements it, opens PR, uploads evidence, cleans up. Loop is external. Batch mode: given tasks in a given worktree, one commit each, no push or PR.',
+          'Orchestrate factory workers over Parka tasks tagged Automatyzacja. One branch, one commit per task, one PR, telemetry and report.',
+        'argument-hint': '[period=today] [max-tasks=10]',
       },
-      doc: ({ ref }) => `# Factory
+      hook: { script: 'scripts/batch-prepare.mjs' },
+      doc: ({ ref }) => `# Factory Batch
 
-Cyclic worker. Run = ONE task from Parka MCP. Loop is external (\`/loop\`, cron): factory never loops itself. Next run take next task. Talk and write caveman (${ref('caveman')}).
+You are the agents orchestrator. You plan, delegate, integrate and report. Workers implement, as described in [Worker](#worker).
+Running this command authorizes: subagents, worktrees, commits, push of the batch branch, one PR, Parka status, comment and attachment writes. Never merge. Never push to \`main\`.
 
-## Modes
+## Arguments
 
-Pick once, from caller input.
+Raw: \`$ARGUMENTS\`
 
-- **single-task** (default) — **tag** given, no task ids. One picked task, own branch, own PR: Input, Single-task flow, rules and output.
-- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses, Scratch data and Batch mode; single-task sections apply only where Batch mode names a step. Both modes follow Rules by path.
+- **period** (default \`today\`): \`today\`, \`yesterday\`, \`week\` (Monday to today), \`month\`, \`YYYY-MM-DD\`, \`YYYY-MM-DD..YYYY-MM-DD\`, \`backlog\`.
+- **max-tasks** (default \`10\`): positive integer. A lone integer is max-tasks.
 
-## Rules by path
+Anything else: stop and ask. State the resolved dates and max before work.
 
-Both modes. Never read all of \`rules/\`: only files printed by \`node scripts/rules-for.mjs <paths>\`, run at the repo (worktree) root. It prints the always-on rules plus those matching the paths (files or folders).
+## Rules
 
-1. Planning: paths named in the task (description, comments) plus files you expect to add, tests included. None named → find the likely files first. Read the printed rules before the first edit.
-2. Before commit: run again on changed and new files (\`git diff --name-only HEAD\`, \`git ls-files -o --exclude-standard\`). Read what is new, fix what it breaks.
+- Only the fetched tasks. No other work, no backlog sweep, no new tickets during the run.
+- Checks, tests and feedback loops run only for modified modules.
+- Verify with Playwright and the real local database.
+- Every task has evidence made with the ${ref('evidence')} skill. Several UI changes go into one labeled image, one label per component or behavior.
+- Blocker: launch nothing new, let running workers finish, stop, ask what to do.
+- Personal or sensitive data seen: stop everything.
+- English only. Talk and write caveman.
 
-## Scratch data
+## 1. Prepare
 
-Both modes. \`/tmp\` is a small tmpfs (RAM): one clone with install is about 1 GB and fills it (ENOSPC).
+A hook did it before you read this: clean tree, fresh \`main\`, \`clean:tmp\`, nitpick synced and checked, batch branch made. Its output gives the start time and the batch branch. No such output: stop and say so. Never run \`pnpm clean:tmp\` again.
 
-- Repo clones, installs, build copies, other large files, and every temporary file (scripts, logs, shots) → on disk, in own directory \`~/.cache/factory-scratch/<task-id or branch slug>/\`. Never under \`/tmp\` or a session scratchpad inside it: all workers of one session share that scratchpad.
-- End of run, success or error: remove the own directory (required). Never remove one of another run.
+## 2. Fetch
 
-## Input
+1. \`list_statuses\`. Map by meaning: todo, started, review, finished, blocked. Never hard-code custom names.
+2. \`list_tasks\` with \`category: "Automatyzacja"\`, the todo status, \`from\`/\`to\` (or \`scope: "backlog"\`). Follow \`nextCursor\`.
+3. Order: priority high first, then oldest. Keep the first max-tasks. List the skipped ones in the report.
+4. No tasks: say so and stop.
 
-Single-task mode. Batch input: see Batch mode.
+## 3. Plan
 
-- **tag** (required) — Parka category name. Missing → error, stop.
-- **details** (optional) — dev hints: narrow pick (priority, keyword), extra constraints. Never widen scope.
+Use titles and descriptions only.
 
-## Statuses
+1. Rate each task: complexity, collision risk (modules, shared files, global files, migrations, generated types, lockfile).
+2. Similar work: one worker, several task ids, still one commit per task.
+3. Independent work: parallel lanes, at most 3 workers at once.
+4. Dependent or colliding work: queue it. It starts after its predecessor is on the batch branch.
+5. Pick a model per worker: \`haiku\` only for a very explicit checklist or a simple task, else \`sonnet\`.
+6. Print the plan: lane, task ids, model, order, reason. Continue without waiting.
 
-Never hard-code status names. At run start read the allowed statuses from Parka MCP (\`list_statuses\`, else status enum in \`set_task_status\` / \`update_task\` schema, statuses seen on \`list_tasks\` / \`get_task\`). Map by meaning:
+## 4. Delegate
 
-- **todo** — not started, ready to pick (the pick filter)
-- **started** — work running
-- **review** — PR open, not merged. Where a successful run ends
-- **finished** — PR merged into \`main\`. Set by the sweep of a later factory run (step 2), or by dev
-- **blocked** — stuck. Dedicated blocked status exists → use it. Else back to **todo** plus \`BLOCKED:\` comment
+Per lane: \`git worktree add .claude/worktrees/<lane> -b <batch-branch>-<lane> <batch-branch>\`.
 
-Unmerged PR is never **finished**, whatever checks and evidence say. No **review** status → keep **started**, comment \`REVIEW: <PR link>, waits for merge\`.
+Per worker: \`Agent\` with \`subagent_type: "general-purpose"\`, \`model\` per plan, \`effort: "medium"\`. One worker, one worktree. Implementation choices belong to the worker.
 
-Several statuses fit one meaning (custom ones) → pick the closest to the flow order. No status fits → comment the gap, continue with closest, report it.
+Send this brief, filled in:
 
-## Single-task flow
+\`\`\`
+You are a factory worker. Task ids: <ids, in order>. Worktree: <absolute path>.
+First run \`pnpm worktree:setup\` in the worktree. Then read \`.claude/commands/factory-batch.md\` there and follow ONLY its section "Worker".
+Constraints: <dependencies, files owned by other lanes, task-specific limits>
+Requirements:
+- Tests and checks only for modules you modify.
+- Verify with Playwright scripts against the real local Supabase.
+- Evidence via the evidence skill for every task, BEFORE and AFTER, uploaded to the task. Several UI changes: one labeled image.
+- You update status, upload evidence and comment on the task yourself.
+Report back: as in "Worker", Finish and report.
 
-### 1. Guard — first, always
+Parka tools. Load once: ToolSearch "select:mcp__parka__get_task,mcp__parka__list_task_comments,mcp__parka__list_statuses,mcp__parka__set_task_status,mcp__parka__update_task,mcp__parka__add_task_comment,mcp__parka__request_attachment_upload,mcp__parka__list_task_attachments"
+- get_task(id)
+- list_task_comments(taskId)
+- list_statuses()
+- set_task_status(id, status)   backlog task needs a day first
+- update_task(id, day?, status?, ...)
+- add_task_comment(taskId, body <= 3000 chars)
+- request_attachment_upload(taskId, name, mimeType) -> one-time uploadUrl, 5 min
+  curl -sS -X POST -H "Content-Type: <mime>" --data-binary @<file> "<uploadUrl>"
+  No auth header. Never log the URL. Image <= 5 MB, video <= 20 MB, 15 files per task.
+- list_task_attachments(taskId)
+\`\`\`
 
-Task in progress locally = any of: lock file \`.evidences/factory.lock\` exists, git tree dirty, branch not \`main\`, \`git stash list\` has an entry named \`factory:*\`. Other stashes belong to the dev: ignore, never touch.
+## 5. Integrate
 
-- In progress → **error** "task in progress: <id from lock or branch>". Touch nothing. Stop.
-- Free → \`git fetch\`, local \`main\` = \`origin/main\`, then \`pnpm clean:tmp\` once (temporary files, finished worktrees).
+1. Worker done: check its commits (one per task, one decision entry each, no artifacts), status comment and \`list_task_attachments\`. Missing evidence: send it back with \`SendMessage\`.
+2. \`git cherry-pick\` its commits onto the batch branch, in plan order. Conflict: abort, delegate the rebase to a worker.
+3. Flaky test, reported by a worker or seen by you: delegate the fix as the next queued work to a worker on this branch, as its own commit. No ticket.
+4. All lanes in: run checks for the modified modules once on the batch branch. Failure: delegate the fix.
 
-### 2. Sweep merged
+## 6. PR
 
-Merge happens after a run ends, so the next run closes the task. Bookkeeping, not the run's task. Do it even when nothing is left to pick.
+1. Push, \`gh pr create\`: what, why, checks, and every task with its full URL:
+   - scheduled: \`https://parka.greenonsoftware.workers.dev/app/time/?date=<day>&modal=task-view:<id>\`
+   - backlog: \`https://parka.greenonsoftware.workers.dev/app/time/?modal=task-view:<id>\`
+2. Per task: set the review status (none: keep started), comment the PR link.
+3. \`gh pr checks <pr> --watch\`. Red: delegate the fix, push, watch again.
+4. Remove lane worktrees and lane branches, only after their commits are on the pushed branch. Final evidence stays in \`.evidences/batch-<YYYY-MM-DD>/\`.
 
-1. \`list_tasks\`: tag, status **review** (no such status → **started**). \`list_task_comments\`: take the latest PR link of this repo written by a bot. No link → skip.
-2. \`gh pr view <pr> --json state,headRefOid,title,body,commits\`. PR must name the task id or key, else skip.
-3. Merged = state \`MERGED\`, or \`headRefOid\` passes \`git merge-base --is-ancestor <oid> origin/main\` (came in through a bundle PR).
-4. Merged → \`set_task_status\` **finished**, comment \`MERGED: <PR link>\`. Not merged (open, closed, unsure) → leave as is.
+## 7. Telemetry
 
-### 3. Pick
+For every subagent call, resumes and fix runs included. Run \`pnpm agent:times --out=.evidences/batch-<YYYY-MM-DD>/agent-times.md\` once, after all workers ended. It gives time per category, tool names, models and tokens per agent. Never write down times from memory.
 
-1. \`list_tasks\` (Parka MCP): tag, status **todo**, apply details. Then \`get_task\`.
-2. Order: priority high first, then oldest. Take first. None → say "no tasks", stop (not error).
-3. Task not about this repo (no code/config/docs of gon-stack) → comment why, leave status untouched, **error**, stop.
-4. Task unclear → comment question, leave **todo**, **error**, stop.
+1. Total execution time: wall clock from the start time, and summed worker time.
+2. Work performed and its category.
+3. Time per category.
+4. Tools used, names only.
+5. Cost per task: tokens by type and USD at API prices from the \`claude-api\` skill, marked as estimate. A worker with several tasks: split by commit times.
 
-### 4. Start
+Missing data: write "not available", never guess. State whether orchestrator cost is included.
 
-1. Branch per ${ref('git')}: checkout \`main\`, pull --rebase, \`git switch -c factory/<task-id>\`.
-2. Write lock \`.evidences/factory.lock\` (task id, branch).
-3. Backlog task has no day and **started** needs one → \`update_task\` day today. Then \`set_task_status\` **started**.
-4. Comment: start, plan in 1-3 lines.
+## 8. Report
 
-### 5. Work
+- **Status map**: task (full URL), lane, model, commit, status, evidence.
+- **Telemetry summary**: table per task, then totals.
+- **Issues and blockers**.
+- **Observations and recommendations**: workflow and stability, for this command and for the ecosystem.
 
-- Follow the selected rules (Rules by path), always ${ref('way-of-work')} and ${ref('security')}. Conventions around code first.
-- Add tests (pyramid), run basic repo checks for touched packages.
-- Real-backend e2e needs local Supabase: check before the first run. \`pnpm --filter parka exec supabase status >/dev/null 2>&1\` fails → \`pnpm --filter parka db:start\`, add \`supabase: started\` to the lock file. Already running → use it, add nothing. Cannot start → blocker.
-- **Comment on task** at each step: decision, surprise, check result, retry. Short, facts only.
-- Side find (flaky test, other bug, tech debt, out of scope) → NOT fix. \`create_task\` to backlog: same tag, priority from \`list_priorities\`, description = what, where, how seen, parent task id. Check \`list_tasks\` backlog first, no duplicates. Comment link on current task.
-- Personal or sensitive data seen → stop all (${ref('security')}).
+## Tickets (only if asked after the report)
 
-### 6. Blocker
+Category and day as the user says; default \`Automatyzacja\`, dated today, not backlog. Short and concise:
 
-Cannot finish (failing checks not own, missing access, spec conflict, needs dev decision):
+\`\`\`
+# Title
+## Description for human
+## Why
+## What
+## Context
+## DoD
+## AC
+## Steps to repro (bugs or similar)
+\`\`\`
 
-1. Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`.
-2. \`set_task_status\` **blocked** (or back to **todo** when no blocked status). Never leave **started** on stuck task. Never **review** or **finished**.
-3. Clean up (step 9). **Error** with same reason.
+## Worker
 
-### 7. Evidence
-
-Skill ${ref('evidence')}, key = task id, out \`.evidences/<task-id>/\`.
-
-- **No \`--worktree\`. Never use git worktree.** Need BEFORE code → \`git stash push -m "factory:<task-id>"\` own changes, record BEFORE on untouched tree, pop that exact stash by its \`factory:<task-id>\` ref (find via \`git stash list\`, never by position). Verify tree back as it was, no \`factory:*\` stash left.
-- Upload final proof to task (png/mp4/webm/txt). Count and size limits belong to the server and change: never assume them, keep files few, a refused upload says why. One path for every file, also tiny logs: Parka MCP \`request_attachment_upload(taskId, name, mimeType)\` returns a one-time \`uploadUrl\` (5 min, one use); then \`curl -sS -X POST -H "Content-Type: <mime>" --data-binary @<file> "<uploadUrl>"\`. No Authorization header, never read MCP config or tokens, never print or log the URL. Used, expired, wrong-type or oversized upload spends the URL: request a new one. Never skip a video for size: over limit → shrink, then upload.
-- Task needs proof (UI change, video/screenshot asked) and upload failed → **blocked** + comment, never **review**.
-- Comment: what proof shows, limits.
-
-### 8. Ship
-
-1. Decision entry in \`decisions/\` (${ref('decision-log')}). Commit per ${ref('git')}: rich commit, no artifacts.
-2. Push branch, open PR (\`gh pr create\`): what, why, checks, task id. Hook fail → fix, no \`--no-verify\`.
-3. Wait for CI in the foreground: \`gh pr checks <pr> --watch\`, Bash timeout 600000. No background run, no monitor. Timed out or no checks reported yet → run the same command again. Still no checks after a few tries → comment it, continue. Red → fix, push, wait again; cannot fix → blocker.
-4. Comment PR link on task. \`set_task_status\` **review**. **finished** only when \`gh pr view <pr> --json state\` says \`MERGED\`.
-
-### 9. Clean up — always, success or error
-
-- Lock file says \`supabase: started\` → \`pnpm --filter parka db:stop\`, before the lock is removed. Never stop a stack this run did not start.
-- \`git switch main\`, delete local work branch (pushed already or abandoned).
-- No \`factory:*\` stash left. Tree clean.
-- Remove \`.evidences/<task-id>/\` and \`.evidences/factory.lock\`, scratch files.
-- Remove own scratch directory (see Scratch data).
-- Stop dev servers / ports started.
-
-## Single-task rules
-
-- One task per run. Never loop, never pick second task.
-- Never worktree. Stash only for evidence BEFORE, always named \`factory:<task-id>\`. Never pop, drop or apply a stash not named \`factory:*\`.
-- Never merge PR. Never push to \`main\`.
-- Never hide failure, never **review** without PR and evidence, never **finished** without merged PR.
-- Error = plain message to dev: what, why, task id, state left behind (should be none).
-
-## Single-task output
-
-- Task id + title, branch, PR link.
-- Tasks the sweep moved to **finished**.
-- Status changes, comments count, backlog tasks created.
-- Evidence uploaded.
-- Or: error + reason. Or: "no tasks".
-- Times: table of \`pnpm agent:times\`, run once before clean up (see Agent times).
-
-## Agent times
-
-Both modes. Never write down times or estimate them: session logs hold them.
-
-- \`pnpm agent:times\` → per agent: start, end, seconds per category, tool calls, tokens per model. No message content.
-- Batch: caller runs it once after all workers ended: \`pnpm agent:times --out=<main checkout>/.evidences/batch-<YYYY-MM-DD>/agent-times.md\`. Worker does nothing.
-
-## Batch mode
-
-Input:
-
-- **tasks** (required) — Parka task ids or keys, in work order. Only these: no tag, pick, sweep, lock file or second look at the backlog.
-- **worktree** (required) — path of an existing git worktree on its own branch, made by caller. All tasks commit to that branch.
-- **details** (optional) — constraints. Never widen scope.
-
-Caller runs at most 2-3 workers at once on a 4-core machine: more only queue on locks, and without swap can run it out of memory.
-
-Never merge, never push to \`main\` (both modes).
+For the subagents of step 4. The orchestrator does not follow it. Talk and write caveman (${ref('caveman')}). Only the given tasks, in the given order, all committed to the branch of the given worktree. Never merge, never push.
 
 ### Start
 
 - Every command runs inside the worktree. Main checkout may sit on any branch: never touch it.
 - Worktree missing, on \`main\` or dirty → **error**, touch nothing.
 - First step, before reading any task, rule or skill: \`pnpm worktree:setup\`, always. A new worktree has no \`.claude/\` (gitignored) and no \`node_modules\`.
-- Then take rules (Rules by path) and skills from the worktree's \`.claude/\`, not the main checkout's. Setup failed or no \`.claude/skills/evidence/SKILL.md\` → **error**.
+- Then take rules and skills from the worktree's \`.claude/\`, not the main checkout's. Setup failed or no \`.claude/skills/evidence/SKILL.md\` → **error**.
 - Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
 - Branch is given: no checkout, pull, rebase or switch.
-- Never \`pnpm clean:tmp\`: caller ran it once before parallel work.
+- Never \`pnpm clean:tmp\`: the hook ran it once before parallel work.
+
+### Rules by path
+
+Never read all of \`rules/\`: only files printed by \`node scripts/rules-for.mjs <paths>\`, run at the worktree root. It prints the always-on rules plus those matching the paths (files or folders).
+
+1. Planning: paths named in the task (description, comments) plus files you expect to add, tests included. None named → find the likely files first. Read the printed rules before the first edit.
+2. Before commit: run again on changed and new files (\`git diff --name-only HEAD\`, \`git ls-files -o --exclude-standard\`). Read what is new, fix what it breaks.
+
+### Scratch data
+
+\`/tmp\` is a small tmpfs (RAM): one clone with install is about 1 GB and fills it (ENOSPC).
+
+- Clones, installs, build copies, other large files, and every temporary file (scripts, logs, shots) → on disk, in own directory \`~/.cache/factory-scratch/<task-id or branch slug>/\`. Never under \`/tmp\` or a session scratchpad inside it: all workers of one session share that scratchpad.
+- End of run, success or error: remove the own directory (required). Never remove one of another run.
 
 ### Shared machine
 
@@ -271,31 +268,25 @@ Two locks, each held for that command only:
 
 ### Per task
 
-One at a time, in given order.
-
 1. \`get_task\` + \`list_task_comments\` (owner comments win). Not about this repo or unclear → blocker.
-2. Set **started** (\`update_task\` day first if needed). Comment plan.
-3. Work as in Single-task flow (step 5): rules, tests, checks, comments. Differences: Supabase as above; no \`create_task\`, side finds go to the report.
-4. Evidence: skill ${ref('evidence')}, BEFORE and AFTER, out \`.evidences/<key>/\` (no key → task id). Upload as in Single-task flow (step 7). Several UI changes → one labeled image. Copy final files to \`<main checkout>/.evidences/batch-<YYYY-MM-DD>/<key>/\` (main checkout = first entry of \`git worktree list\`).
-5. Exactly ONE commit per task, with its decision entry, rich commit, subject \`type(scope): <key> title\`. No \`--no-verify\`, no push, no PR, no new worktree.
-6. Comment: commit sha, what proof shows, limits. Status stays **started**.
-
-### Review status
-
-Caller that opens the PR sets **review** on every task in it, right after the PR exists, and comments the PR link. PR names each task id or key, so a later sweep can set **finished**. Batch worker never sets **review** or **finished**.
+2. Set **started** (\`update_task\` day first if needed; names from \`list_statuses\`). Comment plan.
+3. Work: follow the selected rules, always ${ref('way-of-work')} and ${ref('security')}. Conventions around code first. Add tests (pyramid), run basic repo checks for touched packages. Comment each decision, surprise, check result and retry: short, facts only. No \`create_task\`: side finds go to the report.
+4. Evidence: skill ${ref('evidence')}, BEFORE and AFTER, out \`.evidences/<key>/\` (no key → task id). Several UI changes → one labeled image. Upload final proof to the task: new upload URL for every file and after any refusal, never skip a video for size (shrink it). Copy final files to \`<main checkout>/.evidences/batch-<YYYY-MM-DD>/<key>/\` (main checkout = first entry of \`git worktree list\`).
+5. Exactly ONE commit per task, with its decision entry (${ref('decision-log')}), rich commit (${ref('git')}), subject \`type(scope): <key> title\`. No \`--no-verify\`, no push, no PR, no new worktree.
+6. Comment: commit sha, what proof shows, limits. Status stays **started**: never set **review** or **finished**.
 
 ### Flaky test
 
-Fails, looks unrelated to own change → run once more. Passes → flaky: do not fix, do not file; report test name, command, error. Caller schedules it. Commit hook failed the same way → commit once more. Fails twice → blocker.
+Fails, looks unrelated to own change → run once more. Passes → flaky: do not fix, do not file; report test name, command, error. Orchestrator schedules it. Commit hook failed the same way → commit once more. Fails twice → blocker.
 
 ### Blocker
 
-Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (else **todo**). Undo only own uncommitted changes of that task: no half commit. Go to next task unless it depends on this one. Personal or sensitive data → stop all tasks.
+Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (none → open plus that comment). Undo only own uncommitted changes of that task: no half commit. Then stop and report, do not start the next task. Personal or sensitive data → stop at once.
 
 ### Finish and report
 
-- Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout), scratch files and own scratch directory (see Scratch data). Keep worktree and branch.
-- Report per task: key, done or blocked, commit sha, files changed, checks and results, evidence paths, uploaded yes/no, migrations added, flaky tests, side finds, workflow friction.
+- Tree clean. Remove \`.evidences/<key>/\` in worktree (copy stays in main checkout), scratch files and own scratch directory. Keep worktree and branch.
+- Report per task: key, done or blocked, commit sha, files changed, checks and results, evidence paths, uploaded yes/no, migrations added, flaky tests, side finds, workflow friction. No times: the orchestrator reads them from session logs.
 `,
     },
   },

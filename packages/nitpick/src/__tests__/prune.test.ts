@@ -118,7 +118,13 @@ describe('Stale generated files work when', () => {
 
     expect(await run(['--sync'], root)).toBe(0);
 
-    for (const name of ['agents', 'references', 'rules', 'skills']) {
+    for (const name of [
+      'agents',
+      'commands',
+      'references',
+      'rules',
+      'skills',
+    ]) {
       expect(has(root, `.ai/${name}`)).toBe(false);
     }
   });

@@ -54,7 +54,13 @@ type Check =
 type Output = {
   path: string;
   root: string;
-  toc?: { agents?: boolean; skills?: boolean; rules?: boolean; refs?: boolean };
+  toc?: {
+    agents?: boolean;
+    commands?: boolean;
+    skills?: boolean;
+    rules?: boolean;
+    refs?: boolean;
+  };
 };
 
 /** `values` fill the `{{value:name}}` placeholders of the file. */
@@ -80,6 +86,22 @@ type AgentUnit<I extends string, K extends string> = {
 
 type SkillUnit = { source: string };
 
+export type CommandFrontmatter = {
+  description: string;
+  'argument-hint'?: string;
+  'allowed-tools'?: string;
+  model?: string;
+};
+
+/** Node script, relative to the project root, run when the user types the command. */
+export type CommandHook = { script: string; timeout?: number };
+
+type CommandUnit<I extends string, K extends string> = {
+  doc: Doc<I, K>;
+  frontmatter: CommandFrontmatter;
+  hook?: CommandHook;
+};
+
 export type Plugin = { id: string; settings: Settings };
 
 export type Config = {
@@ -91,6 +113,7 @@ export type Config = {
   paths?: Record<string, string[]>;
   agents?: Record<string, AgentUnit<string, string>>;
   skills?: Record<string, SkillUnit>;
+  commands?: Record<string, CommandUnit<string, string>>;
   refs?: Record<string, RefSource>;
   output?: Output[];
 };
@@ -110,19 +133,28 @@ export const config = <
   const I extends string,
   const A extends string = never,
   const S extends string = never,
+  const C extends string = never,
   const F extends Record<string, RefSource> = Record<never, never>,
 >(value: {
   settings?: Settings;
   plugins?: Plugin[];
-  entry?: { doc: EntryDoc<G | I | A | S, keyof F & string> };
+  entry?: { doc: EntryDoc<G | I | A | S | C, keyof F & string> };
   rules: {
     [K in G]: {
-      [J in I]?: RuleUnit<NoInfer<G | I | A | S>, NoInfer<keyof F & string>>;
+      [J in I]?: RuleUnit<
+        NoInfer<G | I | A | S | C>,
+        NoInfer<keyof F & string>
+      >;
     };
   };
   paths?: Partial<Record<NoInfer<G | I>, string[]>>;
-  agents?: { [K in A]: AgentUnit<NoInfer<G | I | A | S>, keyof F & string> };
+  agents?: {
+    [K in A]: AgentUnit<NoInfer<G | I | A | S | C>, keyof F & string>;
+  };
   skills?: { [K in S]: SkillUnit };
+  commands?: {
+    [K in C]: CommandUnit<NoInfer<G | I | A | S | C>, keyof F & string>;
+  };
   refs?: F;
   output?: Output[];
 }): Config => {
@@ -137,6 +169,7 @@ export const config = <
     ...listRules(result).map((rule) => rule.id),
     ...Object.keys(result.agents ?? {}),
     ...Object.keys(result.skills ?? {}),
+    ...Object.keys(result.commands ?? {}),
   ]) {
     if (seen.has(id)) throw new Error(`Duplicate unit id "${id}"`);
     seen.add(id);
