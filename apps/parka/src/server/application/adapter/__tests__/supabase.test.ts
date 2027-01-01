@@ -17,6 +17,16 @@ describe('Supabase adapter', () => {
     expect(fromSupabaseError(postgresError('23503'))).toBeInstanceOf(Conflict);
   });
 
+  it('reports a spent or expired recovery link as a bad request', () => {
+    const error = fromSupabaseError({
+      message: 'expired',
+      code: 'otp_expired',
+    });
+
+    expect(error).toBeInstanceOf(BadRequest);
+    expect(error.message).toBe('Reset link is invalid or has expired');
+  });
+
   it('hides unknown database failures behind an internal error', () => {
     expect(fromSupabaseError(postgresError('XX000'))).toBeInstanceOf(
       InternalServer,

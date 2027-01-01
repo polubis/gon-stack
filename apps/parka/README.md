@@ -25,6 +25,15 @@ Every table lives under row-level security keyed to the session user, with
 explicit grants for the `authenticated` role. New accounts start empty: there is
 no seed data in the database or the frontend store.
 
+### Password reset on a hosted project
+
+Set both in the Supabase dashboard (local values live in `supabase/config.toml`):
+
+- Auth → URL Configuration → Redirect URLs:
+  `https://<app-domain>/reset-password/`.
+- Auth → Email Templates → Reset Password: subject and body of
+  `supabase/templates/recovery.html`. The default template does not work here.
+
 ## Development
 
 ```bash

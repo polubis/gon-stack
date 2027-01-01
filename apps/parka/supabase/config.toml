@@ -163,6 +163,7 @@ site_url = "http://localhost:4321"
 additional_redirect_urls = [
   "http://localhost:*/api/auth/callback/",
   "http://localhost:*/api/auth/confirm/",
+  "http://localhost:*/reset-password/",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -250,6 +251,12 @@ otp_expiry = 3600
 # [auth.email.template.invite]
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
+
+# The link carries the token in the fragment and is spent only when the new
+# password is sent. The hosted project needs the same template.
+[auth.email.template.recovery]
+subject = "Parka: ustaw nowe hasło"
+content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
