@@ -82,6 +82,7 @@ export default config({
 - `agents`: each writes `<path>/agents/<id>.md` and is listed under `## Agent files` in the root. Optional `frontmatter: Record<string, string>` renders as a `---` block before the doc. No `run`. Agent ids are typed even when every agent `doc` is a callback.
 - `skills`: id -> `{ source }`, a directory relative to `.nitpick/`. The whole tree is written to `<path>/skills/<id>/` (same relative paths, listed under `## Skill files` in the root). `ref(id)` links to `skills/<id>/SKILL.md`. Config error (exit 3): missing directory, no `SKILL.md`, `SKILL.md` frontmatter without `name` or `description`, `name` different from the id, id shared with a rule or agent. Files ending in `.md` are CRLF normalized to LF (also for `--check`); every other file is copied as raw bytes and `--check` compares bytes.
 - `refs`: id -> markdown file (relative to `.nitpick/`), written to `<path>/references/<key>.md`; `{{ref:key}}` links inside files; missing file, self ref, unknown ref, cycle = config error.
+- `paths`: rule group or file rule id -> globs relative to the project root. The rule file gets Claude Code `paths` frontmatter and loads only when a matching file is read or edited; no entry = loaded at launch. `scripts/rules-for.mjs <paths>` prints the rule files for given paths. Key without a rule file of its own = config error.
 - Rule `refs`: a rule may carry its own `refs` (same shape). They are merged into the config `refs` automatically; same key with a different file = config error.
 
 ### Docs

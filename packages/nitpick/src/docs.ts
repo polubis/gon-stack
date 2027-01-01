@@ -127,6 +127,11 @@ type Doc = EntryDoc<string, string>;
 
 const GROUP_NAME = /^[\w-]+$/;
 
+const scopeHead = (globs: string[] | undefined): string =>
+  globs
+    ? `---\npaths:\n${globs.map((glob) => `  - ${JSON.stringify(glob)}\n`).join('')}---\n\n`
+    : '';
+
 const skillPath = (id: string): string => posix.join('skills', id, 'SKILL.md');
 
 const agentPath = (id: string): string => posix.join('agents', `${id}.md`);
@@ -315,7 +320,18 @@ export const buildDocs = (
     }
     if (typeof doc !== 'object') continue;
     const text = resolveDoc(doc, `Rule "${id}"`, instructionPath(id));
-    if (text !== undefined) instructionFiles.set(instructionPath(id), text);
+    if (text !== undefined)
+      instructionFiles.set(
+        instructionPath(id),
+        `${scopeHead(config.paths?.[id])}${text}`,
+      );
+  }
+  for (const key of Object.keys(config.paths ?? {})) {
+    const scopable =
+      key in config.rules ||
+      rules.some((rule) => rule.id === key && typeof rule.doc === 'object');
+    if (!scopable)
+      problems.push(`Paths "${key}": not a rule group or file rule`);
   }
 
   const list = (group: string, from: string): string =>
@@ -344,7 +360,8 @@ export const buildDocs = (
       .split('-')
       .map((word) => `${word[0]?.toUpperCase()}${word.slice(1)}`)
       .join(' ');
-    groupFiles.set(file, `## ${title}\n\n${list(group, file)}\n`);
+    const head = scopeHead(config.paths?.[group]);
+    groupFiles.set(file, `${head}## ${title}\n\n${list(group, file)}\n`);
   }
   const showRules = primary.toc?.rules ?? true;
   const ruleGroups = Object.keys(config.rules).filter(

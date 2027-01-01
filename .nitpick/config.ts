@@ -14,6 +14,28 @@ const apps = readdirSync(new URL('../apps', import.meta.url), {
   .map((entry) => entry.name)
   .sort();
 
+/** Globs, relative to the repo root, which decide when a rule loads. */
+const markup = '**/*.{tsx,jsx,astro,css,html,mdx}';
+const code = '**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs,astro}';
+const unitTests = ['**/*.test.{ts,tsx,js,mjs}', '**/__tests__/**'];
+const e2eTests = [
+  '**/__e2e__/**',
+  '**/*.spec.ts',
+  '**/*e2e*',
+  '**/playwright.config.ts',
+  'packages/vibe-test/**',
+];
+const frontend =
+  'apps/*/src/{components,core,layouts,libs,modules,pages,shared}/**';
+const supabaseApps = 'apps/{parka,romantic-app,talent-orbit}/src';
+const supabase = [
+  '**/supabase/**',
+  '**/*supabase*',
+  `${supabaseApps}/server/**`,
+  `${supabaseApps}/pages/api/**`,
+  `${supabaseApps}/shared/data-sources/**`,
+];
+
 export default config({
   plugins: [statusLine({ limits: { daily: 20, weekly: 100 } })],
   output: [
@@ -74,7 +96,14 @@ Cyclic worker. Run = ONE task from Parka MCP. Loop is external (\`/loop\`, cron)
 Pick once, from caller input.
 
 - **single-task** (default) — **tag** given, no task ids. One picked task, own branch, own PR: Input, Single-task flow, rules and output.
-- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses, Scratch data and Batch mode; single-task sections apply only where Batch mode names a step.
+- **batch** — caller (orchestrator) gives task ids and a worktree, then collects the branch and opens the PR. Follow ONLY Statuses, Scratch data and Batch mode; single-task sections apply only where Batch mode names a step. Both modes follow Rules by path.
+
+## Rules by path
+
+Both modes. Never read all of \`rules/\`: only files printed by \`node scripts/rules-for.mjs <paths>\`, run at the repo (worktree) root. It prints the always-on rules plus those matching the paths (files or folders).
+
+1. Planning: paths named in the task (description, comments) plus files you expect to add, tests included. None named → find the likely files first. Read the printed rules before the first edit.
+2. Before commit: run again on changed and new files (\`git diff --name-only HEAD\`, \`git ls-files -o --exclude-standard\`). Read what is new, fix what it breaks.
 
 ## Scratch data
 
@@ -138,7 +167,7 @@ Merge happens after a run ends, so the next run closes the task. Bookkeeping, no
 
 ### 5. Work
 
-- Follow \`rules/*.md\` (${ref('way-of-work')}, ${ref('testing')}, ${ref('security')}). Conventions around code first.
+- Follow the selected rules (Rules by path), always ${ref('way-of-work')} and ${ref('security')}. Conventions around code first.
 - Add tests (pyramid), run basic repo checks for touched packages.
 - Real-backend e2e needs local Supabase: check before the first run. \`pnpm --filter parka exec supabase status >/dev/null 2>&1\` fails → \`pnpm --filter parka db:start\`, add \`supabase: started\` to the lock file. Already running → use it, add nothing. Cannot start → blocker.
 - **Comment on task** at each step: decision, surprise, check result, retry. Short, facts only.
@@ -219,7 +248,7 @@ Never merge, never push to \`main\` (both modes).
 - Every command runs inside the worktree. Main checkout may sit on any branch: never touch it.
 - Worktree missing, on \`main\` or dirty → **error**, touch nothing.
 - First step, before reading any task, rule or skill: \`pnpm worktree:setup\`, always. A new worktree has no \`.claude/\` (gitignored) and no \`node_modules\`.
-- Then read rules and skills from the worktree's \`.claude/\`, not the main checkout's. Setup failed or no \`.claude/skills/evidence/SKILL.md\` → **error**.
+- Then take rules (Rules by path) and skills from the worktree's \`.claude/\`, not the main checkout's. Setup failed or no \`.claude/skills/evidence/SKILL.md\` → **error**.
 - Missing env files (list in \`.worktreeinclude\`) → copy from main checkout, never print them.
 - Branch is given: no checkout, pull, rebase or switch.
 - Never \`pnpm clean:tmp\`: caller ran it once before parallel work.
@@ -312,6 +341,47 @@ Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (els
     'project-map': './references/project-map.md',
     'herdr-keyboard': './references/herdr-keyboard.md',
   },
+  // No entry = always loaded: way-of-work, git (with decision-log and
+  // rich-commit) and security, which must never depend on a path.
+  paths: {
+    accessibility: [markup],
+    architecture: [frontend],
+    astro: [
+      '**/*.astro',
+      '**/astro.config.{mjs,ts}',
+      'packages/astro-config/**',
+      'apps/*/src/{actions,pages,server}/**',
+      'apps/*/src/middleware.ts',
+    ],
+    coding: [code],
+    'e2e-testing': e2eTests,
+    frontend: [frontend, 'apps/*/astro.config.{mjs,ts}'],
+    'msw-backend-mocks': unitTests,
+    react: [
+      '**/*.{tsx,jsx}',
+      'apps/*/src/{libs,modules,shared}/**/*.ts',
+      'packages/{paker,react-kit,ui,uih}/src/**',
+    ],
+    styling: ['**/*.{css,tsx,jsx,astro}', 'packages/tailwind-config/**'],
+    supabase,
+    'supabase-error-mapping': supabase,
+    testing: [
+      ...unitTests,
+      ...e2eTests,
+      '**/vitest.config.ts',
+      '**/supabase/tests/**',
+      '.github/workflows/**',
+      'turbo.json',
+    ],
+    typescript: [
+      '**/*.{ts,tsx,mts,cts,astro}',
+      '**/tsconfig*.json',
+      'packages/typescript-config/**',
+    ],
+    ui: [markup],
+    'unit-testing': unitTests,
+    ux: [markup, 'apps/*/src/{modules,shared}/**'],
+  },
   rules: {
     'way-of-work': {
       'way-of-work-caveman': {
@@ -323,6 +393,9 @@ Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (els
       },
       'way-of-work-worktree-setup': {
         doc: 'In a new git worktree run `pnpm worktree:setup` before any work: `.claude/` (rules, skills) is gitignored and missing until then',
+      },
+      'way-of-work-rules-for': {
+        doc: 'Most rules load by path (`paths` frontmatter), not for shell edits or a sibling worktree. Before planning run `node scripts/rules-for.mjs <paths named in the task>`, before commit run it on the changed and new files, and read every printed rule not yet in context',
       },
       'way-of-work-conventions': {
         doc: 'During modification follow conventions/style around',

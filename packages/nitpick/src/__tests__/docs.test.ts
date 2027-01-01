@@ -104,6 +104,36 @@ describe('Rule groups work when', () => {
   });
 });
 
+describe('Rule paths work when', () => {
+  const scoped: Config = {
+    rules: {
+      g: { r: { doc: 'x' } },
+      f: { own: { doc: { file: './own.md' } } },
+    },
+    paths: { g: ['**/*.{ts,tsx}'], own: ['src/**'] },
+  };
+
+  it('head group and file rules with their globs', async () => {
+    const { read, problems } = await buildIn(scoped, { 'own.md': 'own\n' });
+    expect(problems).toEqual([]);
+    expect(read('.ai', 'rules', 'g.md')).toBe(
+      '---\npaths:\n  - "**/*.{ts,tsx}"\n---\n\n## G\n\n1. x\n',
+    );
+    expect(read('.ai', 'rules', 'own.md')).toBe(
+      '---\npaths:\n  - "src/**"\n---\n\nown\n',
+    );
+    expect(read('.ai', 'rules', 'f.md')).toBe('## F\n\n1. [own](own.md)\n');
+  });
+
+  it('report a key which has no rule file', async () => {
+    const { problems } = await buildIn({
+      rules: { g: { r: { doc: 'x' } } },
+      paths: { r: ['src/**'] },
+    });
+    expect(problems).toEqual(['Paths "r": not a rule group or file rule']);
+  });
+});
+
 describe('Rule docs work when', () => {
   it('link a group by its name from a rule doc', async () => {
     const { read } = await buildIn({
