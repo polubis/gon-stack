@@ -94,10 +94,12 @@ pnpm --filter <app> dev           # one app
 <br>
 
 ```bash
-pnpm worktree:setup   # install, build packages, Astro sync, rules sync
+pnpm worktree:setup   # install, env files, git hooks, build packages, Astro sync, rules sync
 ```
 
 Run it first: a new worktree has no `.claude/` (rules, skills) until then.
+
+It copies the gitignored env files listed in `.worktreeinclude` from the main checkout (never over an existing one), installs the git hooks and fails with the reason when hooks are missing or `apps/parka/.env` is not there.
 
 Claude Code worktrees start from the current branch commit (`worktree.baseRef: "head"`) and get the gitignored env files listed in `.worktreeinclude`. Run `pnpm nitpick:sync` in the main checkout once so the setting applies.
 

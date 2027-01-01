@@ -129,7 +129,7 @@ describe('Repo config works when', () => {
     expect(factory.match(/own scratch directory/g)).toHaveLength(2);
   });
 
-  it('has batch workers share a lock only for database work', async () => {
+  it('has batch workers share a lock for database work and full test runs', async () => {
     const factory = String(
       (await built()).read('.claude', 'agents', 'factory.md'),
     );
@@ -141,9 +141,29 @@ describe('Repo config works when', () => {
     expect(lock('Shared')).toContain('--git-common-dir)/factory-machine.lock');
     expect(lock('Shared')).toContain('only around database work');
     expect(lock('Shared')).toContain('real-backend E2E');
+    expect(lock('Shared')).toContain('full test runs');
     expect(factory).toContain('run Playwright with `--workers=2`');
     expect(lock('Worktree')).toContain('`git commit`');
     expect(lock('Shared')).toContain('Never around `git commit`');
+  });
+
+  it('caps parallel factory workers and gives each own scratch directory', async () => {
+    const factory = String(
+      (await built()).read('.claude', 'agents', 'factory.md'),
+    );
+
+    expect(factory).toContain('at most 2-3 workers at once on a 4-core');
+    expect(factory).toContain(
+      'all workers of one session share that scratchpad',
+    );
+  });
+
+  it('keeps test-only variables out of workflow-level CI env', async () => {
+    const { read } = await built();
+
+    expect(read('.claude', 'rules', 'testing.md')).toContain(
+      'never the workflow-level `env`',
+    );
   });
 
   it('has a new worktree set up before any work', async () => {

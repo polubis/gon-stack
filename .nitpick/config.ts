@@ -80,7 +80,7 @@ Pick once, from caller input.
 
 Both modes. \`/tmp\` is a small tmpfs (RAM): one clone with install is about 1 GB and fills it (ENOSPC).
 
-- Repo clones, installs, build copies, other large files → on disk, in \`~/.cache/factory-scratch/<task-id or branch slug>/\`. Never under \`/tmp\` or a session scratchpad inside it.
+- Repo clones, installs, build copies, other large files, and every temporary file (scripts, logs, shots) → on disk, in own directory \`~/.cache/factory-scratch/<task-id or branch slug>/\`. Never under \`/tmp\` or a session scratchpad inside it: all workers of one session share that scratchpad.
 - End of run, success or error: remove the own directory (required). Never remove one of another run.
 
 ## Input
@@ -210,6 +210,8 @@ Input:
 - **worktree** (required) — path of an existing git worktree on its own branch, made by caller. All tasks commit to that branch.
 - **details** (optional) — constraints. Never widen scope.
 
+Caller runs at most 2-3 workers at once on a 4-core machine: more only queue on locks, and without swap can run it out of memory.
+
 Never merge, never push to \`main\` (both modes).
 
 ### Start
@@ -228,8 +230,8 @@ Parallel workers share one local Supabase, one git stash and the CPU. Build outp
 
 Two locks, each held for that command only:
 
-- **Worktree lock**: \`flock "$(git rev-parse --git-dir)/factory-worktree.lock" <cmd>\` around \`git commit\`, builds, dev or preview servers and Playwright without a database. Never waits for another worktree.
-- **Shared lock**: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` only around database work (\`db:start\`, migrations, DB tests, type generation, real-backend E2E, any run which reads or writes local Supabase). Never around \`git commit\`: the hooks use no database and lock their one shared step (lint-staged stash) themselves. Caller names another shared lock file → use it.
+- **Worktree lock**: \`flock "$(git rev-parse --git-dir)/factory-worktree.lock" <cmd>\` around \`git commit\`, builds, dev or preview servers and chosen specs of Playwright without a database. Never waits for another worktree.
+- **Shared lock**: \`flock "$(git rev-parse --git-common-dir)/factory-machine.lock" <cmd>\` only around database work (\`db:start\`, migrations, DB tests, type generation, real-backend E2E, any run which reads or writes local Supabase) and full test runs (\`test\` or \`test:e2e\` of a whole package or the repo), so they never overlap. Never around \`git commit\`: the hooks use no database and lock their one shared step (lint-staged stash) themselves. Caller names another shared lock file → use it.
 
 - Command with both kinds (\`pnpm --filter parka test:e2e\` ends on the real backend) → shared lock.
 - Other worktrees run at the same time on the same CPU: run Playwright with \`--workers=2\`.
@@ -373,6 +375,9 @@ Comment \`BLOCKED: <reason>, tried: <list>, need: <what>\`, set **blocked** (els
         doc: 'No internals testing, public behaviors only',
       },
       'testing-pyramid': { doc: 'Test pyramid' },
+      'testing-ci-env': {
+        doc: 'Test-only variables go in the `env` of the CI job or step which needs them, never the workflow-level `env`: that leaks into every job, unit tests included',
+      },
     },
     accessibility: {
       'a11y-wcag': { doc: 'WCAG 2.2' },
