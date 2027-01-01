@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { findRow, openScreen, rowNames } from './categories-backend';
+import { APP_ROUTER } from '@/shared/router/routes';
+import { findRow, openScreen, rowNames, stubApi } from './categories-backend';
 
 type Screen = Awaited<ReturnType<typeof openScreen>>;
 
@@ -160,5 +161,33 @@ describe('deleting a category', () => {
     );
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('saving a category while the list still loads', () => {
+  const saveBeforeTheList = async (options: { stale?: boolean }) => {
+    const api = stubApi();
+    const release = api.holdList(options);
+    const { user } = await openScreen(APP_ROUTER.categoryNew(), api);
+    await user.type(
+      await screen.findByRole('textbox', { name: /Nazwa/ }),
+      'Kultura',
+    );
+    await user.click(screen.getByRole('button', { name: 'Dodaj kategorię' }));
+    await waitFor(() => expect(api.stored()).toHaveLength(3));
+    release();
+    await findRow('Food');
+  };
+
+  it('keeps it when the list answers without it', async () => {
+    await saveBeforeTheList({ stale: true });
+
+    expect(rowNames()).toEqual(['Food', 'Kultura', 'Travel']);
+  });
+
+  it('shows it once when the list already has it', async () => {
+    await saveBeforeTheList({});
+
+    expect(rowNames()).toEqual(['Food', 'Kultura', 'Travel']);
   });
 });
