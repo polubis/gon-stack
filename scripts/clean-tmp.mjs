@@ -1,5 +1,7 @@
-// Removes temporary files and finished git worktrees. Safe next to running
-// agents: whatever cannot be proven unused is kept and the reason printed.
+// Removes temporary files and finished git worktrees, and frees RAM: idle
+// agent session folders, the Node compile cache, orphaned workerd dev servers
+// of worktrees. Safe next to running agents: whatever cannot be proven unused
+// is kept and the reason printed.
 // Usage: node scripts/clean-tmp.mjs [--dry-run] [--idle-hours=24]
 import { execFileSync } from 'node:child_process';
 import {
@@ -11,6 +13,7 @@ import {
   realpathSync,
   rmSync,
 } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, sep } from 'node:path';
 
 const CACHES = new Set([
@@ -39,6 +42,10 @@ const AGENTS = new Set([
 ]);
 const SHELLS = new Set(['bash', 'zsh', 'sh', 'fish']);
 const UNFINISHED = ['MERGE_HEAD', 'rebase-merge', 'rebase-apply', 'BISECT_LOG'];
+const REAPERS = new Set(['init', 'systemd', 'tini']);
+const TICKS_PER_SECOND = 100;
+// overridden by tests only: a made up process table
+const PROC = process.env.CLEAN_TMP_PROC || '/proc';
 
 const dryRun = process.argv.includes('--dry-run');
 const idleArg = process.argv.find((arg) => arg.startsWith('--idle-hours='));
@@ -108,35 +115,56 @@ const link = (path) => {
   }
 };
 
+const read = (path) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+};
+
 // Linux only; `undefined` = cannot tell what is running.
 const processes = () => {
-  if (!existsSync('/proc/self/cwd')) return undefined;
-  return entries('/proc')
+  if (!existsSync(`${PROC}/self/cwd`)) return undefined;
+  const uptime = Number(read(`${PROC}/uptime`).split(' ')[0]);
+  return entries(PROC)
     .filter((entry) => /^\d+$/.test(entry.name))
     .flatMap(({ name }) => {
-      const dir = `/proc/${name}`;
+      const dir = `${PROC}/${name}`;
       try {
         const argv = readFileSync(`${dir}/cmdline`, 'utf8')
           .split('\0')
           .filter(Boolean);
         const status = readFileSync(`${dir}/status`, 'utf8');
+        const exe = link(`${dir}/exe`)?.replace(/ \(deleted\)$/, '');
         const paths = [
           link(`${dir}/cwd`),
           ...entries(`${dir}/fd`).map((fd) => link(`${dir}/fd/${fd.name}`)),
         ].filter(Boolean);
+        // fields after the command name, which may contain spaces
+        const stats = read(`${dir}/stat`).split(') ').at(-1).split(' ');
+        const started = Number(stats[19]);
         return [
           {
             pid: Number(name),
             parent: Number(/^PPid:\s+(\d+)/m.exec(status)?.[1]),
+            rss: Number(/^VmRSS:\s+(\d+)/m.exec(status)?.[1] ?? 0) * 1024,
             argv,
+            exe,
             paths,
+            env: read(`${dir}/environ`).split('\0').filter(Boolean),
+            started,
+            ageHours: (uptime - started / TICKS_PER_SECOND) / 3600,
           },
         ];
       } catch {
         return [];
       }
-    });
+    })
+    .sort((a, b) => a.pid - b.pid);
 };
+
+const program = (item) => basename(item.exe ?? item.argv[0] ?? '');
 
 // `own`: this run and its ancestors. `session`: everything under the agent that
 // started it (MCP servers and the like).
@@ -308,6 +336,198 @@ const caches = (tree, trees) => {
   return found;
 };
 
+// Session ids of running agents, and agents whose session cannot be told.
+const liveSessions = (list, config) => {
+  const ids = new Set();
+  const registered = new Set();
+  for (const item of list) {
+    for (const line of item.env)
+      if (line.startsWith('CLAUDE_CODE_SESSION_ID='))
+        ids.add(line.slice(line.indexOf('=') + 1));
+    item.argv.forEach((arg, index) => {
+      const [flag, value = item.argv[index + 1]] = arg.split('=');
+      if (flag === '--resume' || flag === '--session-id') ids.add(value);
+    });
+    try {
+      const entry = JSON.parse(
+        readFileSync(join(config, 'sessions', `${item.pid}.json`), 'utf8'),
+      );
+      // a reused pid leaves the file of a finished session behind
+      if (!entry.procStart || Number(entry.procStart) === item.started) {
+        ids.add(entry.sessionId);
+        registered.add(item.pid);
+      }
+    } catch {
+      // not a registered session
+    }
+  }
+  // the command line goes stale when a session is cleared or switched
+  const unknown = list.find(
+    (item) =>
+      basename(item.argv[0] ?? '') === 'claude' && !registered.has(item.pid),
+  );
+  return {
+    ids: [...ids].filter((id) => id && !id.startsWith('-')).sort(),
+    unknown,
+  };
+};
+
+// Transcripts of running sessions, their subagents included.
+const transcripts = (config, ids) => {
+  const files = (dir) =>
+    entries(dir).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return files(path);
+      return entry.name.endsWith('.jsonl') ? [path] : [];
+    });
+  return entries(join(config, 'projects')).flatMap((project) =>
+    ids.flatMap((id) => {
+      const base = join(config, 'projects', project.name, id);
+      return [`${base}.jsonl`, ...files(base)].filter((path) => stat(path));
+    }),
+  );
+};
+
+const newestOfAll = (path) => {
+  const info = stat(path);
+  if (!info) return 0;
+  if (!info.isDirectory()) return info.mtimeMs;
+  return entries(path).reduce(
+    (max, entry) => Math.max(max, newestOfAll(join(path, entry.name))),
+    info.mtimeMs,
+  );
+};
+
+const uses = (item, path) =>
+  item.paths.some((used) => within(used, path)) ||
+  [item.exe ?? '', ...item.argv, ...item.env].some((text) =>
+    mentions(text, path),
+  );
+
+const directories = (dir) =>
+  entries(dir)
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => join(dir, entry.name))
+    .sort();
+
+// `<tmp>/claude-<uid>/s/<id>` and `<tmp>/claude-<uid>/<project>/<session>`.
+const sessionFolders = ({ tmp, list, trees }) => {
+  const config = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
+  const live = list && liveSessions(list, config);
+  const logs = live ? transcripts(config, live.ids).map(read) : [];
+  const keepReason = (path) => {
+    if (!list) return 'cannot check running processes on this OS';
+    const user = list.find((item) => uses(item, path));
+    if (user) return `used by ${describe(user)}`;
+    if (live.ids.includes(basename(path))) return 'running session';
+    const scratchpad = `${relative(tmp, path)}${sep}scratchpad`;
+    if (logs.some((log) => log.includes(scratchpad)))
+      return 'scratchpad of a running session';
+    if (live.unknown)
+      return `cannot tell the session of ${describe(live.unknown)}`;
+    if (trees.some((tree) => within(tree.path, path)))
+      return 'contains a git worktree';
+    if (Date.now() - newestOfAll(path) < idleHours * 3_600_000)
+      return `active in the last ${idleHours}h`;
+    return undefined;
+  };
+
+  const remove = [];
+  const keep = [];
+  for (const root of directories(tmp)) {
+    if (!basename(root).startsWith('claude-')) continue;
+    if (stat(root)?.uid !== process.getuid?.()) {
+      keep.push(`${root}: owned by another user`);
+      continue;
+    }
+    for (const group of directories(root)) {
+      const name = basename(group);
+      if (name !== 's' && !name.startsWith('-')) {
+        keep.push(`${group}: not a session folder`);
+        continue;
+      }
+      for (const path of directories(group)) {
+        const reason = keepReason(path);
+        if (reason) keep.push(`${path} (${human(size(path))}): ${reason}`);
+        else
+          remove.push({
+            path,
+            why: `session folder, unused and idle over ${idleHours}h`,
+          });
+      }
+    }
+  }
+  return { remove, keep };
+};
+
+// Any node process may read or write it; this run and its launchers do not count.
+const compileCache = ({ tmp, list }) => {
+  const path = join(tmp, 'node-compile-cache');
+  if (!stat(path)?.isDirectory()) return { remove: [], keep: [] };
+  const keepReason = () => {
+    if (!list) return 'cannot check running processes on this OS';
+    const { own } = family(list);
+    const user = list.find(
+      (item) =>
+        !own.has(item.pid) && (program(item) === 'node' || uses(item, path)),
+    );
+    return user && `used by ${describe(user)}`;
+  };
+  const reason = keepReason();
+  return reason
+    ? { remove: [], keep: [`${path} (${human(size(path))}): ${reason}`] }
+    : { remove: [{ path, why: 'no node process runs' }], keep: [] };
+};
+
+// Dev servers left behind in worktrees of this repo, removed ones included.
+const devServers = ({ list, trees, main }) => {
+  const stop = [];
+  const keep = [];
+  const byPid = new Map((list ?? []).map((item) => [item.pid, item]));
+  const roots = [
+    ...trees.filter((tree) => tree !== main).map((tree) => tree.path),
+    join(main.path, '.claude', 'worktrees'),
+  ];
+  for (const item of list ?? []) {
+    if (program(item) !== 'workerd') continue;
+    const name = `workerd ${item.pid} (${human(item.rss)})`;
+    const from = [item.exe, item.argv[0], ...item.paths].find(
+      (path) => path && roots.some((root) => within(path, root)),
+    );
+    const parent = byPid.get(item.parent);
+    const exited =
+      item.parent === 1 || (parent && REAPERS.has(program(parent)));
+    if (!from) keep.push(`${name}: not run from a worktree`);
+    else if (!exited)
+      keep.push(`${name}: parent process ${item.parent} still runs`);
+    else if (!(item.ageHours >= idleHours))
+      keep.push(`${name}: younger than ${idleHours}h`);
+    else
+      stop.push({
+        item,
+        line: `${name}: orphaned, older than ${idleHours}h, run from ${from}`,
+      });
+  }
+  return { stop, keep };
+};
+
+const alive = (pid) => {
+  const state = read(`${PROC}/${pid}/stat`).split(') ').at(-1)[0];
+  return state !== undefined && state !== 'Z';
+};
+
+const pause = (milliseconds) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+
+const terminate = (pid) => {
+  for (const signal of ['SIGTERM', 'SIGKILL']) {
+    if (!alive(pid)) return;
+    process.kill(pid, signal);
+    for (let wait = 0; wait < 50 && alive(pid); wait += 1) pause(100);
+  }
+  if (alive(pid)) throw new Error('still running');
+};
+
 const trees = worktrees().filter((tree) => existsSync(tree.path));
 const main = trees[0];
 const current = owner(realpathSync(process.cwd()), trees);
@@ -350,17 +570,39 @@ for (const tree of trees) {
   }
 }
 
-const all = [...targets, ...finished];
+const machine = { tmp: realpathSync(tmpdir()), list, trees, main };
+const sessions = sessionFolders(machine);
+const cache = compileCache(machine);
+const servers = devServers(machine);
+const temporary = [...sessions.remove, ...cache.remove];
+kept.push(...sessions.keep, ...cache.keep, ...servers.keep);
+
+const reasons = new Map([
+  ...targets.map((path) => [path, 'build or test cache']),
+  ...finished.map((path) => [path, 'finished worktree']),
+  ...temporary.map(({ path, why }) => [path, why]),
+]);
+const all = [...reasons.keys()];
 const measure = () => all.reduce((sum, path) => sum + size(path), 0);
 const before = measure();
 for (const path of all)
   console.log(
-    `${dryRun ? 'would remove' : 'remove'} ${path} (${human(size(path))})`,
+    `${dryRun ? 'would remove' : 'remove'} ${path} (${human(size(path))}): ${reasons.get(path)}`,
   );
+for (const { line } of servers.stop)
+  console.log(`${dryRun ? 'would stop' : 'stop'} ${line}`);
 
 let failed = 0;
 if (!dryRun) {
-  for (const path of targets) {
+  for (const { item } of servers.stop) {
+    try {
+      terminate(item.pid);
+    } catch (error) {
+      failed += 1;
+      console.warn(`failed to stop workerd ${item.pid}: ${error.message}`);
+    }
+  }
+  for (const path of [...targets, ...temporary.map(({ path }) => path)]) {
     try {
       rmSync(path, { recursive: true, force: true });
     } catch (error) {
