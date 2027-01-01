@@ -378,4 +378,18 @@ describe('dashboard', () => {
     expect(await within(time).findByText('Zadanie b')).toBeTruthy();
     expect(within(time).queryByText('DASHBOARD_TIME_LOAD')).toBeNull();
   });
+
+  it('explains in Polish a failure the server gave no reason for', async () => {
+    stubApi();
+    server.use(
+      http.get('/api/finance/', () => HttpResponse.json({ code: 500 })),
+    );
+
+    render(<Main />);
+
+    const finance = section('Finanse');
+    expect(
+      await within(finance).findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeTruthy();
+  });
 });
