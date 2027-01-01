@@ -9,6 +9,7 @@ type Props = {
   description: string;
   /** Omit when retrying means editing the fields first. */
   onRetry?: () => void;
+  retryLabel?: string;
   backHref: string;
 };
 
@@ -18,6 +19,7 @@ export const FormError = ({
   code,
   description,
   onRetry,
+  retryLabel = 'Spróbuj ponownie',
   backHref,
 }: Props) => (
   <div
@@ -31,7 +33,9 @@ export const FormError = ({
       />
       <div className="min-w-0 space-y-1">
         <h2 className="text-sm font-semibold text-ink">{title}</h2>
-        <p className="font-mono text-xs text-danger">{code}</p>
+        <p className="font-mono text-xs text-danger [overflow-wrap:anywhere]">
+          {code}
+        </p>
         <p className="text-sm text-ink-soft [overflow-wrap:anywhere]">
           {description}
         </p>
@@ -40,7 +44,7 @@ export const FormError = ({
     <div className="mt-3 flex flex-col gap-2">
       {onRetry ? (
         <Button data-e2e="ui:error-retry" onClick={onRetry}>
-          Spróbuj ponownie
+          {retryLabel}
         </Button>
       ) : null}
       <Button variant="ghost" href={backHref} onClick={onBackClick}>

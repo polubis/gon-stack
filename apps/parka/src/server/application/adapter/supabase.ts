@@ -46,6 +46,8 @@ export const fromSupabaseError = (
       return new Conflict(error, 'Still referenced by other records');
     case 'invalid_credentials':
       return new Unauthorized(error, 'Invalid email or password');
+    case 'otp_expired':
+      return new BadRequest(error, 'Reset link is invalid or has expired');
     case 'email_not_confirmed':
       return new Unauthorized(error, 'Confirm your email before signing in');
     // Same answer as for an unknown account: no account enumeration.

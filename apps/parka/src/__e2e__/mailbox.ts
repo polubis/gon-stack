@@ -8,9 +8,11 @@ const CONFIRM_LINK = /https?:\/\/[^\s"<>]+\/auth\/v1\/verify\?[^\s"<>]+/;
 
 type Message = { ID: string };
 
-const findConfirmLink = async (
+/** First match of `pattern` in the newest mail sent to `email`. */
+export const findMailLink = async (
   page: Page,
   email: string,
+  pattern: RegExp,
 ): Promise<string | null> => {
   const search = await page.request.get(
     `${MAILBOX_URL}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
@@ -24,7 +26,7 @@ const findConfirmLink = async (
     `${MAILBOX_URL}/api/v1/message/${messages[0]!.ID}`,
   );
   const { Text } = (await message.json()) as { Text: string };
-  return CONFIRM_LINK.exec(Text)?.[0] ?? null;
+  return pattern.exec(Text)?.[0] ?? null;
 };
 
 /**
@@ -52,7 +54,7 @@ export const registerAndConfirm = async (
 
   let link: string | null = null;
   await expect
-    .poll(async () => (link = await findConfirmLink(page, email)), {
+    .poll(async () => (link = await findMailLink(page, email, CONFIRM_LINK)), {
       message: `confirmation email for ${email}`,
       timeout: 10_000,
     })

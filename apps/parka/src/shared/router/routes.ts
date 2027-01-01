@@ -126,6 +126,9 @@ export const APP_ROUTER = {
   share: route('/share/'),
   signIn: route('/sign-in/'),
   signUp: route('/sign-up/'),
+  forgotPassword: route('/forgot-password/'),
+  /** Opened from the recovery e-mail; the token travels in the URL fragment. */
+  resetPassword: route('/reset-password/'),
 };
 
 export type PageRouteKey = keyof typeof APP_ROUTER;
@@ -244,6 +247,8 @@ export const API_ROUTER = {
   authSwitch: route('/api/auth/switch/'),
   authCallback: route('/api/auth/callback/'),
   authConfirm: route('/api/auth/confirm/'),
+  authForgotPassword: route('/api/auth/forgot-password/'),
+  authResetPassword: route('/api/auth/reset-password/'),
 };
 
 export type ApiRouteKey = keyof typeof API_ROUTER;

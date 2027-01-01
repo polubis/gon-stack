@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode, SubmitEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { BrandMark } from '@/shared/ui/brand-mark';
 import { ClearableInput } from '@/shared/ui/clearable';
 import { Button, Field } from '@/shared/ui/controls';
 import { FormError } from '@/shared/ui/form-error';
@@ -13,6 +12,7 @@ import {
   MIN_PASSWORD_LENGTH,
 } from '../configuration/constraints';
 import type { Credentials, Email, Password } from '../domain/models';
+import { AuthCard } from './auth-card';
 import { SocialButtons } from './social-buttons';
 
 type ErrorCopy = { title: string; code: string };
@@ -24,6 +24,8 @@ type Props = {
   password: {
     autoComplete: 'current-password' | 'new-password';
     hint?: string;
+    /** Shown under the field, e.g. the way to recover it. */
+    action?: ReactNode;
   };
   errors: { invalidInput: ErrorCopy; rejected: ErrorCopy };
   pending: boolean;
@@ -61,74 +63,64 @@ export const AuthScreen = (props: Props) => {
   };
 
   return (
-    <main
-      data-e2e="auth:main"
-      className="flex w-full flex-1 flex-col justify-center px-gutter py-8 md:items-center md:py-16"
-    >
-      <div className="mx-auto w-full max-w-md animate-view-enter rounded-4xl border border-line bg-card p-6 shadow-popover motion-reduce:animate-none md:p-10 lg:p-12">
-        <BrandMark className="mb-6 size-14" />
-        <h1 className="text-4xl font-semibold leading-none tracking-tight">
-          {props.title}
-        </h1>
-        <p className="mt-2 text-sm text-ink-soft">{props.intro}</p>
+    <AuthCard title={props.title} intro={props.intro}>
+      <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
+        <Field label="E-mail" required>
+          <ClearableInput
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={email}
+            data-e2e="auth:email"
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="twoj@email.com"
+          />
+        </Field>
+        <Field label="Hasło" required hint={props.password.hint}>
+          <PasswordInput
+            name="password"
+            autoComplete={props.password.autoComplete}
+            value={password}
+            data-e2e="auth:password"
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="••••••••"
+          />
+        </Field>
+        {props.password.action}
 
-        <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
-          <Field label="E-mail" required>
-            <ClearableInput
-              type="email"
-              name="email"
-              autoComplete="email"
-              value={email}
-              data-e2e="auth:email"
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="twoj@email.com"
-            />
-          </Field>
-          <Field label="Hasło" required hint={props.password.hint}>
-            <PasswordInput
-              name="password"
-              autoComplete={props.password.autoComplete}
-              value={password}
-              data-e2e="auth:password"
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-            />
-          </Field>
+        {invalidInput ? (
+          <FormError
+            {...errors.invalidInput}
+            description={INVALID_CREDENTIALS_MESSAGE}
+            backHref={APP_ROUTER.home()}
+          />
+        ) : submitError ? (
+          <FormError
+            {...errors.rejected}
+            description={submitError}
+            onRetry={attempt}
+            backHref={APP_ROUTER.home()}
+          />
+        ) : null}
+        {props.notice}
 
-          {invalidInput ? (
-            <FormError
-              {...errors.invalidInput}
-              description={INVALID_CREDENTIALS_MESSAGE}
-              backHref={APP_ROUTER.home()}
-            />
-          ) : submitError ? (
-            <FormError
-              {...errors.rejected}
-              description={submitError}
-              onRetry={attempt}
-              backHref={APP_ROUTER.home()}
-            />
+        <Button
+          type="submit"
+          data-e2e="auth:submit"
+          disabled={pending}
+          aria-busy={pending}
+        >
+          {pending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : null}
-          {props.notice}
+          {pending ? 'Chwila…' : props.submitLabel}
+        </Button>
+      </form>
 
-          <Button
-            type="submit"
-            data-e2e="auth:submit"
-            disabled={pending}
-            aria-busy={pending}
-          >
-            {pending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : null}
-            {pending ? 'Chwila…' : props.submitLabel}
-          </Button>
-        </form>
+      <SocialButtons />
 
-        <SocialButtons />
-
-        <p className="mt-6 text-center text-sm text-ink-soft">{props.footer}</p>
-      </div>
-    </main>
+      <p className="mt-6 text-center text-sm text-ink-soft">{props.footer}</p>
+    </AuthCard>
   );
 };
 

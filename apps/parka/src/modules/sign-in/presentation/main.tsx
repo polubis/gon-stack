@@ -13,7 +13,20 @@ const SignInView = () => {
       title="Witaj ponownie!"
       intro="Zaloguj się, aby kontynuować."
       submitLabel="Zaloguj się"
-      password={{ autoComplete: 'current-password' }}
+      password={{
+        autoComplete: 'current-password',
+        action: (
+          <p className="text-right text-sm">
+            <a
+              href={APP_ROUTER.forgotPassword()}
+              data-e2e="auth:forgot"
+              className="font-semibold text-brand-dark underline"
+            >
+              Nie pamiętasz hasła?
+            </a>
+          </p>
+        ),
+      }}
       errors={{
         invalidInput: {
           title: 'Popraw dane logowania',
