@@ -31,7 +31,7 @@ const Preview = () => (
           12%
         </span>
       </div>
-      <p className="whitespace-nowrap text-4xl font-semibold tracking-tight tabular-nums min-[22.5rem]:text-5xl md:text-6xl">
+      <p className="whitespace-nowrap text-4xl font-semibold tracking-tight tabular-nums min-[30rem]:text-5xl md:text-6xl">
         1620,35 zł
       </p>
       <div className="flex items-center gap-5">
@@ -79,7 +79,7 @@ const Preview = () => (
               >
                 {title}
               </span>
-              <span className="rounded-full bg-hover px-2 py-0.5 tabular-nums max-[22.5rem]:hidden">
+              <span className="rounded-full bg-hover px-2 py-0.5 tabular-nums max-[30rem]:hidden">
                 {at}
               </span>
             </li>
@@ -88,7 +88,7 @@ const Preview = () => (
       </div>
       <div
         style={{ animationDelay: '220ms' }}
-        className="mt-6 w-28 shrink-0 animate-item-in min-[22.5rem]:w-32 rounded-3xl bg-accent p-4 text-on-accent shadow-popover motion-reduce:animate-none md:w-40 lg:-rotate-3"
+        className="mt-6 w-28 shrink-0 animate-item-in min-[30rem]:w-32 rounded-3xl bg-accent p-4 text-on-accent shadow-popover motion-reduce:animate-none md:w-40 lg:-rotate-3"
       >
         <p className="text-xs font-medium">Limit: Spożywcze</p>
         <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">
