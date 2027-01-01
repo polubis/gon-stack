@@ -7,6 +7,7 @@ import {
   from,
   tap,
 } from 'rxjs';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { PAGE_SIZE } from '../../configuration/constraints';
@@ -47,11 +48,7 @@ export const loadMore = (store: Store, { ofType }: Bus) =>
           if (!allRead) store.$unread.set(page.unread);
         }),
         catchError((error: unknown) => {
-          store.$moreError.set(
-            error instanceof Error
-              ? error.message
-              : 'Failed to load more notifications.',
-          );
+          store.$moreError.set(loadErrorMessage(error));
           return EMPTY;
         }),
         finalize(() => store.$loadingMore.reset()),

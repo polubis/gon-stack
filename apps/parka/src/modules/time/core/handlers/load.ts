@@ -8,6 +8,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { fetchTime } from '../../integration/repository';
@@ -47,11 +48,7 @@ export const load = (store: Store, { ofType }: Bus) => {
           if (!applyData(store, horizon, data, seq)) store.$stale.set(true);
         }),
         catchError((error: unknown) => {
-          // Never empty: the screen shows the error card only for a text.
-          store.$error.set(
-            (error instanceof Error && error.message) ||
-              'Serwer nie podał przyczyny błędu.',
-          );
+          store.$error.set(loadErrorMessage(error));
 
           return EMPTY;
         }),

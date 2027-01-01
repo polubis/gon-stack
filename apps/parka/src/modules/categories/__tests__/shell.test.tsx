@@ -1,6 +1,13 @@
+import { http, HttpResponse } from 'msw';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { findRow, openScreen, rowNames, stubApi } from './categories-backend';
+import {
+  findRow,
+  openScreen,
+  rowNames,
+  stubApi,
+  server,
+} from './categories-backend';
 
 const openFailing = async () => {
   const api = stubApi();
@@ -41,5 +48,24 @@ describe('categories layout', () => {
 
     expect(await findRow('Food')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    const api = stubApi();
+    server.use(
+      http.get('/api/categories/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    await openScreen(undefined, api);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
   });
 });

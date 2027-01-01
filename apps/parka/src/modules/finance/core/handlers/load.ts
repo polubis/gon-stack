@@ -8,6 +8,7 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { fetchFinance } from '../../integration/repository';
@@ -36,9 +37,7 @@ export const load = (store: Store, { ofType }: Bus) =>
           store.$ready.set(true);
         }),
         catchError((error) => {
-          store.$error.set(
-            error instanceof Error ? error.message : 'Failed to load finance.',
-          );
+          store.$error.set(loadErrorMessage(error));
 
           return EMPTY;
         }),

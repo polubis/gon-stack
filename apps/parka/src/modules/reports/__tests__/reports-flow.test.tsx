@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -179,5 +179,24 @@ describe('report load failure', () => {
     expect(pageText()).not.toContain('zł');
     expect(csvButton()).toBeDisabled();
     expect(fullButton()).toBeDisabled();
+  });
+});
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    reportsBackend(server);
+    server.use(
+      http.get('/api/expenses/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
   });
 });

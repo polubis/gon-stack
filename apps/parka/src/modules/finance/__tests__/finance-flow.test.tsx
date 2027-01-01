@@ -403,3 +403,18 @@ describe('finance month expenses', () => {
     expect(screen.getByRole('button', { name: /^Sklep Testowy/ })).toBeTruthy();
   });
 });
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    answerApi(server, () => ({ code: 500, type: 'internal-server' }));
+
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+  });
+});

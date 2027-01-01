@@ -194,3 +194,18 @@ describe('notifications loading and empty states', () => {
     expect(screen.queryByText('Brak powiadomień')).toBeNull();
   });
 });
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    stubApi({ pages: { first: { code: 500, type: 'internal-server' } } });
+
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+  });
+});

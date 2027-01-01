@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dayLabel } from '@/shared/date/date';
@@ -512,5 +513,23 @@ describe('knowledge screen with nothing to switch', () => {
         hidden: true,
       }),
     ).toBeEnabled();
+  });
+});
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    backend.server.use(
+      http.get('/api/knowledge/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    renderKnowledge();
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
   });
 });

@@ -1,5 +1,6 @@
 import { catchError, EMPTY, finalize, from, map, switchMap, tap } from 'rxjs';
 import { toListQuery } from '../../domain/filters';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { View } from '../../domain/events';
 import { fetchKnowledge } from '../../integration/repository';
 import type { Bus } from '../bus';
@@ -53,11 +54,7 @@ export const load = (store: Store, { ofType }: Bus) => {
       from(fetchView(view)).pipe(
         tap((data) => applyView(store, data, seq)),
         catchError((error: unknown) => {
-          store.$error.set(
-            error instanceof Error
-              ? error.message
-              : 'Failed to load knowledge.',
-          );
+          store.$error.set(loadErrorMessage(error));
           return EMPTY;
         }),
         finalize(() => {
