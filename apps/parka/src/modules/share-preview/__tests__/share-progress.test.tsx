@@ -204,7 +204,7 @@ describe('finished reels in a shared link', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(1);
     await user.click(
       screen.getByRole('menuitem', {
-        name: 'Oznacz jako przeczytane temat: Joiny',
+        name: 'Oznacz jako przeczytane wszystkie rolki lekcji: Joiny',
       }),
     );
 
@@ -232,7 +232,7 @@ describe('finished reels in a shared link', () => {
     window.history.replaceState(null, '', '/share/kurs-sql/?modal=topics');
     const user = userEvent.setup();
     render(<Main />);
-    const dialog = await screen.findByRole('dialog', { name: 'Tematy' });
+    const dialog = await screen.findByRole('dialog', { name: 'Lekcje' });
 
     (
       await within(dialog).findByRole('button', { name: 'Więcej: Joiny' })

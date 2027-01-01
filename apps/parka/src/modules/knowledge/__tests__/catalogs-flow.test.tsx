@@ -160,7 +160,7 @@ describe('catalogs management', () => {
       name: 'Usunąć katalog?',
     });
     expect(confirm).toHaveAccessibleDescription(
-      /Angielski” zostanie usunięty razem ze wszystkimi tematami i rolkami/,
+      /Angielski” zostanie usunięty razem ze wszystkimi lekcjami i rolkami/,
     );
     expect(backend.writes()).toHaveLength(0);
   });

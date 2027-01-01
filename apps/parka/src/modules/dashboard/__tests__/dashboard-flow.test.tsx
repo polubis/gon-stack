@@ -286,7 +286,7 @@ describe('dashboard', () => {
     });
     expect(task).toHaveAttribute('href', '/app/time/?modal=task-view:b');
     const topic = await within(section('Wiedza')).findByRole('link', {
-      name: `Rolki tematu: Temat react ${dayLabel(addDays(TODAY, 1), 'short', false)}`,
+      name: `Rolki lekcji: Temat react ${dayLabel(addDays(TODAY, 1), 'short', false)}`,
     });
     expect(topic).toHaveAttribute(
       'href',
@@ -354,7 +354,7 @@ describe('dashboard', () => {
       await screen.findByRole('link', { name: /Zaplanuj dzień/ }),
     ).toHaveAttribute('href', '/app/time/?modal=task-new');
     expect(
-      await screen.findByRole('link', { name: /Dodaj temat/ }),
+      await screen.findByRole('link', { name: /Dodaj lekcję/ }),
     ).toHaveAttribute('href', '/app/knowledge/?modal=topic-new');
   });
 

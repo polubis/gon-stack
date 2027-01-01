@@ -549,7 +549,7 @@ export const ReelPlayer = ({
                         className="w-auto px-4 py-2"
                         onClick={() => closeModal(modal)}
                       >
-                        Wróć do tematów
+                        Wróć do lekcji
                       </Button>
                     }
                   />

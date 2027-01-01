@@ -32,8 +32,8 @@ const openAddTopic = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(
     (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
   );
-  await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
-  return within(await screen.findByRole('dialog', { name: 'Nowy temat' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Lekcja N' }));
+  return within(await screen.findByRole('dialog', { name: 'Nowa lekcja' }));
 };
 
 describe('knowledge backlog flag', () => {
@@ -43,7 +43,7 @@ describe('knowledge backlog flag', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog 2 (liczba tematów)' }),
+      await screen.findByRole('button', { name: 'Backlog 2 (liczba lekcji)' }),
     );
 
     const dialog = within(
@@ -82,10 +82,10 @@ describe('knowledge backlog flag', () => {
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
     await user.click(
-      await screen.findByRole('menuitem', { name: 'Temat do backlogu' }),
+      await screen.findByRole('menuitem', { name: 'Lekcja do backlogu' }),
     );
     const form = within(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     );
 
     expect(form.getByRole('switch', { name: 'W backlogu' })).toBeChecked();
@@ -100,11 +100,11 @@ describe('knowledge backlog flag', () => {
     );
     await user.click(
       await screen.findByRole('menuitem', {
-        name: 'Edytuj temat: Z dniem w backlogu',
+        name: 'Edytuj lekcję: Z dniem w backlogu',
       }),
     );
     const form = within(
-      await screen.findByRole('dialog', { name: 'Edytuj temat' }),
+      await screen.findByRole('dialog', { name: 'Edytuj lekcję' }),
     );
 
     await user.click(form.getByRole('switch', { name: 'W backlogu' }));
@@ -117,7 +117,7 @@ describe('knowledge backlog flag', () => {
       inBacklog: false,
     });
     expect(
-      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba lekcji)' }),
     ).toBeVisible();
   });
 
@@ -131,7 +131,7 @@ describe('knowledge backlog flag', () => {
 
     await user.click(
       await screen.findByRole('menuitem', {
-        name: 'Przenieś na dzisiaj temat: Czeka w backlogu',
+        name: 'Przenieś na dzisiaj lekcję: Czeka w backlogu',
       }),
     );
 
@@ -142,7 +142,7 @@ describe('knowledge backlog flag', () => {
       inBacklog: false,
     });
     expect(
-      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba lekcji)' }),
     ).toBeVisible();
   });
 });

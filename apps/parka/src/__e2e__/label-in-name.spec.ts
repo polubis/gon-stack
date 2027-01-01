@@ -200,7 +200,7 @@ const commands = {
       page.getByRole('link', { name: /^Szczegóły zadania: Raport/ }),
     ).toHaveAccessibleName(/Raport\s+10:30$/);
     await expect(
-      page.getByRole('link', { name: /^Rolki tematu: Phrasal verbs/ }),
+      page.getByRole('link', { name: /^Rolki lekcji: Phrasal verbs/ }),
     ).toHaveAccessibleName(/Phrasal verbs\s+\S/);
   },
 
@@ -309,7 +309,7 @@ const commands = {
   },
   'the knowledge options are named with their shortcuts': async ({ page }) => {
     await expect(
-      page.getByRole('menuitem', { name: /^Temat\s+N$/ }),
+      page.getByRole('menuitem', { name: /^Lekcja\s+N$/ }),
     ).toBeVisible();
   },
   'i pick the catalogs option': async ({ page }) => {

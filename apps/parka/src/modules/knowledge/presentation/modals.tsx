@@ -210,7 +210,7 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
           key={modal}
           modal={modal}
           title="Zresetować postęp?"
-          description={`Wszystkie rolki tematu „${resetOf.title}” znów będą nieukończone.`}
+          description={`Wszystkie rolki lekcji „${resetOf.title}” znów będą nieukończone.`}
           confirmLabel="Resetuj"
           onConfirm={() => {
             resetTopicProgress(resetOf.id);
@@ -285,15 +285,15 @@ export const Modals = ({ defaultDay }: { defaultDay: string }) => {
       ],
       catalog: [
         'Usunąć katalog?',
-        `Katalog „${subject}” zostanie usunięty razem ze wszystkimi tematami i rolkami.`,
+        `Katalog „${subject}” zostanie usunięty razem ze wszystkimi lekcjami i rolkami.`,
       ],
       tag: [
         'Usunąć tag?',
-        `Tag „${subject}” zostanie zdjęty ze wszystkich tematów.`,
+        `Tag „${subject}” zostanie zdjęty ze wszystkich lekcji.`,
       ],
       topic: [
-        'Usunąć temat?',
-        `Temat „${subject}” zostanie usunięty razem z rolkami i postępem.`,
+        'Usunąć lekcję?',
+        `Lekcja „${subject}” zostanie usunięta razem z rolkami i postępem.`,
       ],
       reel: [
         'Usunąć rolkę?',

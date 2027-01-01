@@ -138,7 +138,7 @@ export const SharedTree = ({ tree }: { tree: Tree }) => {
           className="flex flex-col gap-3 xl:col-span-7"
         >
           <h2 id="share-topics" className="text-base font-semibold">
-            Tematy
+            Lekcje
           </h2>
           {catalog?.description ? (
             <p className="text-sm text-ink-soft">{catalog.description}</p>
@@ -187,7 +187,7 @@ export const SharedTree = ({ tree }: { tree: Tree }) => {
             <EmptyState
               data-e2e="knowledge:empty-catalog"
               icon={Inbox}
-              title="Brak tematów w tym katalogu"
+              title="Brak lekcji w tym katalogu"
               description={`Katalog jest pusty: ${catalog?.name}.`}
             />
           )}
@@ -205,8 +205,8 @@ export const SharedTree = ({ tree }: { tree: Tree }) => {
           >
             <CardTitle>Szczegóły</CardTitle>
             <dl className="divide-y divide-line">
-              <StatRow label="Tematy">{stats.topics}</StatRow>
-              <StatRow label="Rolek na temat">
+              <StatRow label="Lekcje">{stats.topics}</StatRow>
+              <StatRow label="Rolek na lekcję">
                 {decimal(stats.perTopic)}
               </StatRow>
             </dl>
@@ -227,7 +227,7 @@ export const SharedTree = ({ tree }: { tree: Tree }) => {
         <ModalShell
           modal={TOPICS_MODAL}
           data-e2e="knowledge:topics-dialog"
-          title="Tematy"
+          title="Lekcje"
           description={catalog?.name ?? ''}
         >
           {list(false)}

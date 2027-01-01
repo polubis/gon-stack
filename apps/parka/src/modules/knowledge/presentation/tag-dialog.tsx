@@ -37,7 +37,7 @@ export const TagDialog = ({ modal, tag }: { modal: string; tag?: Tag }) => {
       modal={modal}
       data-e2e="knowledge:tag-dialog"
       title={tag ? 'Edytuj tag' : 'Nowy tag'}
-      description="Tagi porządkują tematy niezależnie od katalogów."
+      description="Tagi porządkują lekcje niezależnie od katalogów."
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label="Nazwa" required>

@@ -55,7 +55,7 @@ export const CatalogDialog = ({
       modal={modal}
       data-e2e="knowledge:catalog-dialog"
       title={catalog ? 'Edytuj katalog' : 'Nowy katalog'}
-      description="Katalog zbiera tematy jednej dziedziny."
+      description="Katalog zbiera lekcje jednej dziedziny."
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <Field label="Nazwa" required>

@@ -56,7 +56,7 @@ const CatalogView = ({
       </div>
       <Card className="flex flex-col gap-4 xl:col-span-7">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="min-w-0 truncate text-base font-semibold">Tematy</h2>
+          <h2 className="min-w-0 truncate text-base font-semibold">Lekcje</h2>
         </div>
         {topics.length === 0 ? (
           empty

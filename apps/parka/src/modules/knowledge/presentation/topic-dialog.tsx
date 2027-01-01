@@ -50,7 +50,7 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
   const chosen = catalogs.some((c) => c.id === pickedCatalog)
     ? pickedCatalog
     : catalogs[0]?.id;
-  const titleError = title.trim() === '' ? 'Podaj tytuł tematu.' : null;
+  const titleError = title.trim() === '' ? 'Podaj tytuł lekcji.' : null;
   const catalogError = chosen === undefined ? 'Wybierz katalog.' : null;
   const dayError = day !== '' && !isDay(day) ? 'Podaj poprawny dzień.' : null;
   const liveTags = tagIds.filter((id) => tags.some((t) => t.id === id));
@@ -76,9 +76,9 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
     <ModalShell
       modal={modal}
       data-e2e="knowledge:topic-dialog"
-      title={topic ? 'Edytuj temat' : 'Nowy temat'}
+      title={topic ? 'Edytuj lekcję' : 'Nowa lekcja'}
       description={
-        topic ? 'Zmień szczegóły tematu.' : 'Tytuł, katalog i dzień nauki.'
+        topic ? 'Zmień szczegóły lekcji.' : 'Tytuł, katalog i dzień nauki.'
       }
     >
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -104,7 +104,7 @@ export const TopicDialog = ({ modal, topic, catalogId, defaultDay }: Props) => {
         <Field label="Opis">
           <ExpandableTextarea
             modal="topic-description-editor"
-            title="Opis tematu"
+            title="Opis lekcji"
             data-e2e="knowledge:topic-description"
             rows={3}
             value={description}

@@ -111,7 +111,7 @@ export const LessonRow = ({
           <span aria-hidden="true">
             <ProgressBar
               pct={topicFill(lesson) * 100}
-              label={`Postęp tematu: ${lesson.title}`}
+              label={`Postęp lekcji: ${lesson.title}`}
             />
           </span>
         </span>

@@ -85,7 +85,7 @@ export const CompleteLessonItem = ({
   <button
     type="button"
     role="menuitem"
-    aria-label={`Oznacz jako przeczytane temat: ${title}`}
+    aria-label={`Oznacz jako przeczytane wszystkie rolki lekcji: ${title}`}
     data-e2e={e2e}
     onClick={onClick}
     className={ITEM}

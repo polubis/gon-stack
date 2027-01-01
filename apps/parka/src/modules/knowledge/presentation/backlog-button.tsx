@@ -23,7 +23,7 @@ export const BacklogButton = () => {
           <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-danger-strong px-1 text-micro font-bold text-on-brand ring-2 ring-surface md:static md:bg-brand md:px-1.5 md:ring-0">
             {count > 99 ? '99+' : count}
           </span>{' '}
-          <span className="sr-only">(liczba tematów)</span>
+          <span className="sr-only">(liczba lekcji)</span>
         </>
       ) : null}
     </button>

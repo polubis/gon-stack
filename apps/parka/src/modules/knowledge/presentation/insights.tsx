@@ -27,7 +27,7 @@ export const StatusCard = ({ stats }: { stats: KnowledgeStats }) => (
   <Card data-e2e="knowledge:stats-status" className="space-y-4 xl:col-span-6">
     <CardTitle>Status</CardTitle>
     <Donut
-      caption="Podział tematów wg statusu"
+      caption="Podział lekcji wg statusu"
       format={(value) => String(value)}
       slices={[
         { label: 'Ukończone', value: stats.done, color: 'var(--brand)' },
@@ -48,12 +48,12 @@ const ActivityCard = ({ stats }: { stats: KnowledgeStats }) => (
     className="space-y-4 xl:col-span-12"
   >
     <div className="flex flex-col items-start gap-2 md:flex-row md:items-center md:justify-between">
-      <h2 className="text-base font-semibold">Tematy w czasie</h2>
+      <h2 className="text-base font-semibold">Lekcje w czasie</h2>
       <BucketLegend done="Ukończone" all="Dodane" />
     </div>
     <BucketChart
       buckets={stats.buckets}
-      title="Tematy dodane w ostatnich miesiącach"
+      title="Lekcje dodane w ostatnich miesiącach"
       doneLabel="ukończone"
     />
   </Card>
@@ -73,7 +73,7 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
         className="h-(--fold-h)"
         icon={Tags}
         title="Brak tagów"
-        description="Otaguj temat, a pojawi się tutaj."
+        description="Otaguj lekcję, a pojawi się tutaj."
       />
     ) : (
       <FoldedBox modal="stats-tags" title="Tagi">
@@ -93,7 +93,7 @@ const TagsCard = ({ stats }: { stats: KnowledgeStats }) => (
               </div>
               <ProgressBar
                 pct={percentOf(tag.count, stats.byTag[0].count)}
-                label={`Tag ${tag.name}: tematy ${tag.count}`}
+                label={`Tag ${tag.name}: lekcje ${tag.count}`}
               />
             </li>
           ))}
@@ -107,7 +107,7 @@ const DetailsCard = ({ stats }: { stats: KnowledgeStats }) => (
   <Card data-e2e="knowledge:stats-details" className="space-y-2 xl:col-span-12">
     <CardTitle>Szczegóły</CardTitle>
     <dl className="divide-y divide-line">
-      <StatRow label="Rolek na temat">{decimal(stats.perTopic)}</StatRow>
+      <StatRow label="Rolek na lekcję">{decimal(stats.perTopic)}</StatRow>
       <StatRow label="Zaplanowane">{stats.planned}</StatRow>
       <StatRow label="W backlogu">
         <span data-e2e="knowledge:stats-backlog">{stats.backlog}</span>

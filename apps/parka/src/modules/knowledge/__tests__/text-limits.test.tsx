@@ -30,7 +30,7 @@ const paste = async (field: HTMLElement, length: number) => {
 describe('long knowledge texts', () => {
   it.each([
     ['catalog-new', 'Nowy katalog'],
-    ['topic-new', 'Nowy temat'],
+    ['topic-new', 'Nowa lekcja'],
   ])('takes a description of 750 characters in %s', async (modal, name) => {
     const dialog = await open(modal, name);
     const field = dialog.getByLabelText('Opis');

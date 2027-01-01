@@ -9,8 +9,8 @@ export const TopicsDialog = ({ modal }: { modal: string }) => {
     <ModalShell
       modal={modal}
       data-e2e="knowledge:topics-dialog"
-      title="Tematy"
-      description={catalog?.name ?? 'Wszystkie tematy'}
+      title="Lekcje"
+      description={catalog?.name ?? 'Wszystkie lekcje'}
     >
       <TopicList
         topics={topics}

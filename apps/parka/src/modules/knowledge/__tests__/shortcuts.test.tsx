@@ -18,7 +18,7 @@ describe('knowledge keyboard shortcuts', () => {
     await user.keyboard('n');
 
     expect(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     ).toBeVisible();
   });
 
@@ -54,11 +54,11 @@ describe('knowledge keyboard shortcuts', () => {
     renderKnowledge();
     await screen.findAllByRole('button', { name: /^Dodaj$/ });
     await user.keyboard('n');
-    await screen.findByRole('dialog', { name: 'Nowy temat' });
+    await screen.findByRole('dialog', { name: 'Nowa lekcja' });
 
     await user.keyboard('n');
 
-    expect(screen.getAllByRole('dialog', { name: 'Nowy temat' })).toHaveLength(
+    expect(screen.getAllByRole('dialog', { name: 'Nowa lekcja' })).toHaveLength(
       1,
     );
   });
@@ -72,7 +72,7 @@ describe('knowledge keyboard shortcuts', () => {
     await user.keyboard('N');
 
     expect(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     ).toBeVisible();
   });
 });

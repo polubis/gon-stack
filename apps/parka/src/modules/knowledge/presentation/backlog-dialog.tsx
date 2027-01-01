@@ -23,7 +23,7 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
       modal={modal}
       data-e2e="knowledge:backlog-dialog"
       title="Backlog"
-      description="Tematy bez dnia nauki."
+      description="Lekcje bez dnia nauki."
     >
       {narrowed && backlog.length > 0 ? (
         <BacklogFiltersNote
@@ -55,7 +55,7 @@ export const BacklogDialog = ({ modal }: { modal: string }) => {
           description={
             narrowed
               ? `Brak wyników dla ${describeFilters(filters, categories, catalogs, tags)}.`
-              : 'Tematy bez dnia nauki pojawią się tutaj.'
+              : 'Lekcje bez dnia nauki pojawią się tutaj.'
           }
           action={
             narrowed ? (

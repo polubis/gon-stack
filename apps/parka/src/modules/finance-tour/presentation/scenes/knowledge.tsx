@@ -167,7 +167,7 @@ export const ProgressScene = () => (
       <div className="min-w-0 flex-1 space-y-1.5 text-xs">
         {[
           { label: 'Ukończone lekcje', value: '18 / 25' },
-          { label: 'Do powtórki', value: '4 tematy' },
+          { label: 'Do powtórki', value: '4 lekcje' },
           { label: 'Seria', value: '6 dni' },
         ].map(({ label, value }, index) => (
           <Beat

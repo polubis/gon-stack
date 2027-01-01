@@ -12,8 +12,8 @@ afterEach(() => {
 });
 
 const OPTIONS = [
-  'Temat N',
-  'Temat do backlogu',
+  'Lekcja N',
+  'Lekcja do backlogu',
   'Katalogi',
   'Kategorie',
   'Tagi',
@@ -45,8 +45,8 @@ describe('add menu', () => {
 
     const menu = await openMenu(user);
 
-    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
-    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveAttribute(
+    expect(menu.getByRole('menuitem', { name: 'Lekcja N' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Lekcja N' })).toHaveAttribute(
       'aria-keyshortcuts',
       'N',
     );
@@ -60,7 +60,7 @@ describe('add menu', () => {
     await user.keyboard('{ArrowUp}');
     expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Lekcja N' })).toHaveFocus();
   });
 
   it('jumps to the last and the first option with End and Home', async () => {
@@ -72,7 +72,7 @@ describe('add menu', () => {
     expect(menu.getByRole('menuitem', { name: 'Udostępnione' })).toHaveFocus();
     await user.keyboard('{Home}');
 
-    expect(menu.getByRole('menuitem', { name: 'Temat N' })).toHaveFocus();
+    expect(menu.getByRole('menuitem', { name: 'Lekcja N' })).toHaveFocus();
   });
 
   it('opens the topic form from the keyboard', async () => {
@@ -84,11 +84,11 @@ describe('add menu', () => {
     await user.keyboard('{Enter}');
 
     expect(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     ).toBeVisible();
     expect(
       screen.getByRole('button', {
-        name: 'Edytuj na pełnym ekranie: Opis tematu',
+        name: 'Edytuj na pełnym ekranie: Opis lekcji',
       }),
     ).toBeInTheDocument();
   });
@@ -104,7 +104,7 @@ describe('add menu', () => {
     expect(screen.queryByRole('dialog', { name: 'Nowy tag' })).toBeNull();
   });
 
-  it.each(['Temat N', 'Tagi'])(
+  it.each(['Lekcja N', 'Tagi'])(
     'returns focus to Dodaj after closing what %s opened',
     async (option) => {
       const user = userEvent.setup();

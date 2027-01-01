@@ -41,9 +41,9 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Lekcja N' }));
     const form = within(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     );
     await user.type(form.getByLabelText(/Tytuł/), title);
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
@@ -77,7 +77,7 @@ describe('knowledge writes', () => {
 
     await addTopic(user, 'Conditionals');
 
-    expect(await screen.findByText('Nie udało się dodać tematu')).toBeVisible();
+    expect(await screen.findByText('Nie udało się dodać lekcji')).toBeVisible();
     expect(screen.getByText('KNOWLEDGE_TOPIC_CREATE_FAILED')).toBeVisible();
     expect(screen.getByText('Database unavailable')).toBeVisible();
     expect(screen.queryByText('Conditionals')).toBeNull();
@@ -95,10 +95,10 @@ describe('knowledge writes', () => {
       await screen.findByRole('button', { name: 'Więcej: Idiomy' }),
     );
     await user.click(
-      await screen.findByRole('menuitem', { name: 'Usuń temat: Idiomy' }),
+      await screen.findByRole('menuitem', { name: 'Usuń lekcję: Idiomy' }),
     );
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'Usunąć temat?' }),
+      await screen.findByRole('dialog', { name: 'Usunąć lekcję?' }),
     );
     expect(backend.writes()).toHaveLength(0);
     await user.click(dialog.getByRole('button', { name: 'Usuń' }));
@@ -118,15 +118,15 @@ describe('knowledge writes', () => {
       await screen.findByRole('button', { name: 'Więcej: Idiomy' }),
     );
     await user.click(
-      await screen.findByRole('menuitem', { name: 'Usuń temat: Idiomy' }),
+      await screen.findByRole('menuitem', { name: 'Usuń lekcję: Idiomy' }),
     );
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'Usunąć temat?' }),
+      await screen.findByRole('dialog', { name: 'Usunąć lekcję?' }),
     );
     await user.click(dialog.getByRole('button', { name: 'Usuń' }));
 
     expect(
-      await screen.findByText('Nie udało się usunąć tematu'),
+      await screen.findByText('Nie udało się usunąć lekcji'),
     ).toBeVisible();
     expect(await screen.findByText('Idiomy')).toBeVisible();
   });
@@ -135,7 +135,7 @@ describe('knowledge writes', () => {
     seed();
     renderKnowledge();
 
-    await screen.findByRole('heading', { name: 'Tematy' });
+    await screen.findByRole('heading', { name: 'Lekcje' });
     for (const name of ['Kategorie', 'Katalogi', 'Tagi'])
       expect(screen.queryByRole('button', { name })).toBeNull();
   });
@@ -178,9 +178,9 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Lekcja N' }));
     const form = within(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     );
 
     await user.click(form.getByRole('button', { name: link }));
@@ -199,13 +199,13 @@ describe('knowledge writes', () => {
     await user.click(
       (await screen.findAllByRole('button', { name: 'Dodaj' }))[0]!,
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Temat N' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Lekcja N' }));
     const form = within(
-      await screen.findByRole('dialog', { name: 'Nowy temat' }),
+      await screen.findByRole('dialog', { name: 'Nowa lekcja' }),
     );
     await user.click(form.getByRole('button', { name: 'Dodaj' }));
 
-    expect(await form.findByText('Podaj tytuł tematu.')).toBeVisible();
+    expect(await form.findByText('Podaj tytuł lekcji.')).toBeVisible();
     expect(backend.writes()).toHaveLength(0);
   });
 });
@@ -221,7 +221,7 @@ describe('topic moved to today', () => {
 
     expect(
       await screen.findByRole('menuitem', {
-        name: 'Przenieś na dzisiaj temat: Idiomy',
+        name: 'Przenieś na dzisiaj lekcję: Idiomy',
       }),
     ).toBeVisible();
   });
@@ -238,7 +238,7 @@ describe('topic moved to today', () => {
 
     expect(
       await screen.findByRole('menuitem', {
-        name: 'Przenieś na dzisiaj temat: Zaległy temat',
+        name: 'Przenieś na dzisiaj lekcję: Zaległy temat',
       }),
     ).toBeVisible();
   });
@@ -255,7 +255,7 @@ describe('topic moved to today', () => {
     await user.click(today.getByRole('button', { name: 'Więcej: Dzisiejszy' }));
 
     expect(
-      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+      await screen.findByRole('menuitem', { name: /Edytuj lekcję/ }),
     ).toBeVisible();
     expect(
       screen.queryByRole('menuitem', { name: /Przenieś na dzisiaj/ }),

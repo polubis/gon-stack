@@ -45,9 +45,9 @@ describe('knowledge filters', () => {
     await user.click(await screen.findByRole('button', { name: 'Go' }));
 
     expect(
-      drawer.getByRole('button', { name: 'Pokaż tematy: 1' }),
+      drawer.getByRole('button', { name: 'Pokaż lekcje: 1' }),
     ).toBeVisible();
-    await user.click(drawer.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(drawer.getByRole('button', { name: /Pokaż lekcje/ }));
     expect(await screen.findByText('Gorutyny')).toBeVisible();
     expect(screen.queryByText('Phrasal verbs')).toBeNull();
   });
@@ -63,10 +63,10 @@ describe('knowledge filters', () => {
       await screen.findByRole('dialog', { name: /Filtry/ }),
     );
     await user.type(
-      drawer.getByRole('searchbox', { name: 'Szukaj w tematach' }),
+      drawer.getByRole('searchbox', { name: 'Szukaj w lekcjach' }),
       'idio',
     );
-    await user.click(drawer.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(drawer.getByRole('button', { name: /Pokaż lekcje/ }));
 
     expect(await screen.findByText('Idiomy')).toBeVisible();
     expect(screen.queryByText('Phrasal verbs')).toBeNull();
@@ -76,13 +76,13 @@ describe('knowledge filters', () => {
     );
     const again = within(await screen.findByRole('dialog', { name: /Filtry/ }));
     await user.clear(
-      again.getByRole('searchbox', { name: 'Szukaj w tematach' }),
+      again.getByRole('searchbox', { name: 'Szukaj w lekcjach' }),
     );
     await user.type(
-      again.getByRole('searchbox', { name: 'Szukaj w tematach' }),
+      again.getByRole('searchbox', { name: 'Szukaj w lekcjach' }),
       'zzz',
     );
-    await user.click(again.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(again.getByRole('button', { name: /Pokaż lekcje/ }));
 
     expect(await screen.findByText('Brak wyników dla „zzz”')).toBeVisible();
   });
@@ -97,10 +97,10 @@ describe('knowledge filters', () => {
       await screen.findByRole('dialog', { name: /Filtry/ }),
     );
     await user.type(
-      drawer.getByRole('searchbox', { name: 'Szukaj w tematach' }),
+      drawer.getByRole('searchbox', { name: 'Szukaj w lekcjach' }),
       'idio',
     );
-    await user.click(drawer.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(drawer.getByRole('button', { name: /Pokaż lekcje/ }));
     await screen.findByText('Idiomy');
     first.unmount();
 
@@ -137,7 +137,7 @@ describe('long topic list', () => {
     await user.click(screen.getByRole('button', { name: 'Pokaż wszystkie' }));
 
     const dialog = within(
-      await screen.findByRole('dialog', { name: 'Tematy' }),
+      await screen.findByRole('dialog', { name: 'Lekcje' }),
     );
     expect(dialog.getByText('Temat 8')).toBeVisible();
     expect(
