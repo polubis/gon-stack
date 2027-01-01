@@ -8,7 +8,7 @@ import { BrandMark } from '@/shared/ui/brand-mark';
 type Session = 'unknown' | 'signed-in' | 'signed-out';
 
 const LINK =
-  'pressable whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold min-[22.5rem]:px-3.5 md:px-5 focus-visible:outline-2 focus-visible:outline-brand';
+  'pressable whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold min-[30rem]:px-3.5 md:px-5 focus-visible:outline-2 focus-visible:outline-brand';
 
 const useSession = (): Session => {
   const [session, setSession] = useState<Session>('unknown');
