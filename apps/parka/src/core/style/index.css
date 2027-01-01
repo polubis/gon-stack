@@ -583,6 +583,23 @@
     }
   }
 
+  /*
+   * Slow pan of a one-line label wider than its box, resting at both ends. Set
+   * `--pan` (the travel) and the duration on the element. Pair with
+   * `motion-reduce:animate-none`.
+   */
+  --animate-pan: pan 20s ease-in-out infinite alternate;
+  @keyframes pan {
+    0%,
+    18% {
+      transform: translateX(0);
+    }
+    82%,
+    100% {
+      transform: translateX(var(--pan));
+    }
+  }
+
   /* Progress ring draws from empty to its value, once. Pair with `motion-reduce:animate-none`. */
   --animate-ring-in: ring-in 1.1s var(--ease-enter) 0.15s both;
   @keyframes ring-in {
