@@ -26,7 +26,11 @@ describe('popover on a desktop', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('keeps itself in the URL while open', async () => {
-    render(<AddMenu side="top">Dodaj</AddMenu>);
+    render(
+      <AddMenu side="top" onSection={() => {}}>
+        Dodaj
+      </AddMenu>,
+    );
 
     await userEvent.click(screen.getByRole('button', { name: 'Dodaj' }));
 
@@ -34,7 +38,11 @@ describe('popover on a desktop', () => {
   });
 
   it('closes on Back and reopens on Forward', async () => {
-    render(<AddMenu side="top">Dodaj</AddMenu>);
+    render(
+      <AddMenu side="top" onSection={() => {}}>
+        Dodaj
+      </AddMenu>,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Dodaj' }));
 
     window.history.back();
@@ -55,7 +63,9 @@ describe('popover over the page', () => {
   it('blocks the elements below while open', async () => {
     render(
       <>
-        <AddMenu side="top">Dodaj</AddMenu>
+        <AddMenu side="top" onSection={() => {}}>
+          Dodaj
+        </AddMenu>
         <button type="button">Element listy</button>
       </>,
     );
@@ -67,7 +77,11 @@ describe('popover over the page', () => {
   });
 
   it('gives the page back once closed', async () => {
-    render(<AddMenu side="top">Dodaj</AddMenu>);
+    render(
+      <AddMenu side="top" onSection={() => {}}>
+        Dodaj
+      </AddMenu>,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Dodaj' }));
     await screen.findByRole('menu');
 

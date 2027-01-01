@@ -17,7 +17,7 @@ const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('finance add menu', () => {
-  it('offers expense, recurring expense, photo, file and categories', async () => {
+  it('offers expense, recurring expense, income, investment, photo, file, categories and income sources', async () => {
     server.use(...readHandlers());
     const user = userEvent.setup();
     await openMenu(user);
@@ -25,7 +25,7 @@ describe('finance add menu', () => {
     const menu = await screen.findByRole('menu', { name: 'Dodaj' });
 
     expect(menu.textContent).toBe(
-      'Wydatek NWydatek cykliczny CZe zdjęcia Z pliku Kategorie ',
+      'Wydatek NWydatek cykliczny CPrzychód Inwestycja Ze zdjęcia Z pliku Kategorie Źródła przychodów ',
     );
     expect(
       screen.getByRole('menuitem', { name: 'Wydatek cykliczny C' }),

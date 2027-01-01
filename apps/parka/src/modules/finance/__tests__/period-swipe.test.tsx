@@ -161,7 +161,9 @@ describe('finance period swipe', () => {
     fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 200 }] });
     fireEvent.touchMove(main, { touches: [{ clientX: 200, clientY: 200 }] });
 
-    const [filters, data] = Array.from(main.children) as HTMLElement[];
+    // Section tabs, then the period control, then the panel holding the deck.
+    const [, filters] = Array.from(main.children) as HTMLElement[];
+    const data = screen.getByRole('tabpanel').firstElementChild as HTMLElement;
     expect(data!.style.transform).toBe('translateX(-20px)');
     expect(filters!.style.transform).toBe('');
   });
@@ -169,7 +171,7 @@ describe('finance period swipe', () => {
   it('snaps back after a drag towards the future', async () => {
     await open();
     const main = screen.getByRole('main');
-    const [, data] = Array.from(main.children) as HTMLElement[];
+    const data = screen.getByRole('tabpanel').firstElementChild as HTMLElement;
     fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 200 }] });
     fireEvent.touchMove(main, { touches: [{ clientX: 200, clientY: 200 }] });
 

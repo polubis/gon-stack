@@ -268,4 +268,17 @@ describe('Toast over a modal, keyboard only', () => {
 
     expect(button('Zapisz')).toHaveFocus();
   });
+
+  it('shows a success as a plain message when asked to', () => {
+    render(
+      <Toast
+        showSuccess
+        notice={{ tone: 'success', message: 'Zapisano zmiany.' }}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Zapisano zmiany.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
