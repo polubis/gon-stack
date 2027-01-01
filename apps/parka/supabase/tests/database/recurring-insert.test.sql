@@ -3,7 +3,7 @@
 -- that lost the race gets no error. Run: `pnpm db:test`.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -15,7 +15,9 @@ values ('00000000-0000-0000-0000-0000000000a1', 'fun', 'Kultura', 'star', '#ff00
 
 insert into public.recurring_expenses
   (user_id, id, name, cost, interval, start_date, payment_method, category_id)
-values ('00000000-0000-0000-0000-0000000000a1', 'r1', 'Netflix', 45, 'weekly', '2026-11-01', 'card', 'fun');
+values
+  ('00000000-0000-0000-0000-0000000000a1', 'r1', 'Netflix', 45, 'weekly', '2026-11-01', 'card', 'fun'),
+  ('00000000-0000-0000-0000-0000000000a1', 'r0', 'Old free rule', 0, 'monthly', '2026-11-01', 'card', 'fun');
 
 -- Each unique key taken on its own: the day under another id, and the id
 -- under another day.
@@ -49,6 +51,10 @@ select results_eq(
   $$select id, date, amount::int, is_bill from public.expenses where occurrence_date = '2026-11-15'$$,
   $$values ('r1:2026-11-15', '2026-11-15T12:00Z'::timestamptz, 45, true)$$,
   'the charge is an ordinary bill at noon UTC');
+
+select is_empty(
+  $$select public.insert_recurring_expenses('r0', array['2026-11-01', '2026-12-01']::date[])$$,
+  'a rule with a 0 cost creates no 0 expense');
 
 reset role;
 set local role anon;

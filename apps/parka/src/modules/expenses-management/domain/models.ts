@@ -36,7 +36,8 @@ export type ReceiptDraft = {
   merchant: string;
   /** ISO date-time string. */
   date: string;
-  amount: number;
+  /** `null` when the scan did not read a positive total. */
+  amount: number | null;
   paymentMethod: string | null;
   items: (Omit<Product, 'id' | 'categoryId'> & {
     /** Category the scan matched among the user's own; `null` when none fits. */

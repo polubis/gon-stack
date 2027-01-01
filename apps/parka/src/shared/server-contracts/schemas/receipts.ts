@@ -40,7 +40,7 @@ export const scanReceiptSchema = () =>
         data: z.object({
           merchant: z.string(),
           date: z.string().min(1),
-          amount: z.coerce.number(),
+          amount: z.coerce.number().nullable(),
           paymentMethod: z.string().nullable(),
           items: z.array(
             z.object({

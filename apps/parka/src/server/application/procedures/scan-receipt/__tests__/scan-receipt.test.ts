@@ -97,6 +97,24 @@ describe('scan receipt quota', () => {
     });
   });
 
+  it('returns an unread amount when the scan reads zero', async () => {
+    rpc.mockResolvedValue({ data: true, error: null });
+    readReceipt.mockResolvedValue({
+      merchant: 'Biedronka',
+      date: '2026-10-07T10:00:00.000Z',
+      amount: null,
+      paymentMethod: null,
+      items: [],
+    });
+
+    const response = await scan(async () => ({ file: jpeg() }));
+
+    expect(response).toMatchObject({
+      code: 200,
+      data: { merchant: 'Biedronka', amount: null },
+    });
+  });
+
   it('refuses with 409 and keeps the quota when the user has no categories', async () => {
     categories = [];
     rpc.mockResolvedValue({ data: true, error: null });
