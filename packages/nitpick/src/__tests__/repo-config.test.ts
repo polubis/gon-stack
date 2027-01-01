@@ -76,12 +76,13 @@ describe('Repo config works when', () => {
     expect(e2e).not.toContain('unit-testing.md');
   });
 
-  it('has factory read only the rules selected by path', async () => {
-    const { read } = await built();
+  const command = async () =>
+    String((await built()).read('.claude', 'commands', 'factory-batch.md'));
 
-    expect(read('.claude', 'agents', 'factory.md')).toContain(
-      'node scripts/rules-for.mjs',
-    );
+  const worker = async () => (await command()).split('\n## Worker\n')[1] ?? '';
+
+  it('has workers read only the rules selected by path', async () => {
+    expect(await worker()).toContain('node scripts/rules-for.mjs');
   });
 
   it('starts new worktrees from the current branch commit', async () => {
@@ -148,6 +149,7 @@ describe('Repo config works when', () => {
       'scripts/clean-tmp.mjs',
       'scripts/agent-times.mjs',
       'scripts/rules-for.mjs',
+      'scripts/batch-prepare.mjs',
       '.husky/pre-commit',
     ])
       expect(
@@ -156,43 +158,40 @@ describe('Repo config works when', () => {
       ).toBe(true);
   });
 
-  it('generates factory as the only agent, with frontmatter', async () => {
-    const { files, root, read } = await built();
-    const agents = posixPaths([...files.keys()])
-      .map((path) => path.slice(root.length + 1))
-      .filter((path) => path.startsWith('.claude/agents/'));
+  it('generates factory-batch as the only command and no agents', async () => {
+    const { files, root } = await built();
+    const paths = posixPaths([...files.keys()]).map((path) =>
+      path.slice(root.length + 1),
+    );
 
-    expect(agents).toEqual(['.claude/agents/factory.md']);
-    expect(read('.claude', 'agents', 'factory.md')).toContain('name: factory');
+    expect(paths.filter((path) => path.startsWith('.claude/agents/'))).toEqual(
+      [],
+    );
+    expect(
+      paths.filter((path) => path.startsWith('.claude/commands/')),
+    ).toEqual(['.claude/commands/factory-batch.md']);
   });
 
-  it('numbers the factory steps in order and points only at existing ones', async () => {
-    const factory = String(
-      (await built()).read('.claude', 'agents', 'factory.md'),
-    );
-    const steps = [...factory.matchAll(/^### (\d+)\./gm)].map(([, n]) => +n!);
-    const mentioned = [...factory.matchAll(/\(step (\d+)\)/g)].map(
-      ([, n]) => +n!,
-    );
-    expect(steps).toEqual(steps.map((_, index) => index + 1));
-    expect(steps).toEqual(expect.arrayContaining(mentioned));
+  it('sends general purpose workers to the worker section', async () => {
+    const text = await command();
+
+    expect(text).toContain('`subagent_type: "general-purpose"`');
+    expect(text).toContain('follow ONLY its section "Worker"');
+    expect(await worker()).not.toBe('');
   });
 
-  it('tells both factory modes to keep scratch off /tmp and remove it', async () => {
-    const factory = String(
-      (await built()).read('.claude', 'agents', 'factory.md'),
-    );
-    expect(factory).toContain('~/.cache/factory-scratch/');
-    expect(factory).toContain('Follow ONLY Statuses, Scratch data and Batch');
-    expect(factory.match(/own scratch directory/g)).toHaveLength(2);
+  it('tells workers to keep scratch off /tmp and remove it', async () => {
+    const text = await worker();
+
+    expect(text).toContain('~/.cache/factory-scratch/');
+    expect(text).toContain('all workers of one session share that scratchpad');
+    expect(text).toContain('remove the own directory');
   });
 
-  it('has batch workers share a lock for database work and full test runs', async () => {
-    const factory = String(
-      (await built()).read('.claude', 'agents', 'factory.md'),
-    );
+  it('has workers share a lock for database work and full test runs', async () => {
+    const text = await worker();
     const lock = (name: string) =>
-      factory.split('\n').find((line) => line.startsWith(`- **${name} lock**`));
+      text.split('\n').find((line) => line.startsWith(`- **${name} lock**`));
 
     expect(lock('Worktree')).toContain('--git-dir)/factory-worktree.lock');
     expect(lock('Worktree')).toContain('Playwright without a database');
@@ -200,20 +199,13 @@ describe('Repo config works when', () => {
     expect(lock('Shared')).toContain('only around database work');
     expect(lock('Shared')).toContain('real-backend E2E');
     expect(lock('Shared')).toContain('full test runs');
-    expect(factory).toContain('run Playwright with `--workers=2`');
+    expect(text).toContain('run Playwright with `--workers=2`');
     expect(lock('Worktree')).toContain('`git commit`');
     expect(lock('Shared')).toContain('Never around `git commit`');
   });
 
-  it('caps parallel factory workers and gives each own scratch directory', async () => {
-    const factory = String(
-      (await built()).read('.claude', 'agents', 'factory.md'),
-    );
-
-    expect(factory).toContain('at most 2-3 workers at once on a 4-core');
-    expect(factory).toContain(
-      'all workers of one session share that scratchpad',
-    );
+  it('caps parallel workers', async () => {
+    expect(await command()).toContain('at most 3 workers at once');
   });
 
   it('keeps test-only variables out of workflow-level CI env', async () => {
@@ -226,13 +218,13 @@ describe('Repo config works when', () => {
 
   it('has a new worktree set up before any work', async () => {
     const { read } = await built();
-    const factory = String(read('.claude', 'agents', 'factory.md'));
+    const text = await worker();
 
-    expect(factory).toContain(
+    expect(text).toContain(
       'First step, before reading any task, rule or skill: `pnpm worktree:setup`',
     );
-    expect(factory.indexOf('pnpm worktree:setup')).toBeLessThan(
-      factory.indexOf('### Per task'),
+    expect(text.indexOf('pnpm worktree:setup')).toBeLessThan(
+      text.indexOf('### Per task'),
     );
     expect(read('.claude', 'rules', 'way-of-work.md')).toContain(
       'run `pnpm worktree:setup` before any work',
@@ -241,19 +233,15 @@ describe('Repo config works when', () => {
 
   it('has agents clean temporary files once, never from batch workers', async () => {
     const { read } = await built();
+
     expect(read('.claude', 'rules', 'way-of-work.md')).toContain(
       'run `pnpm clean:tmp` once, before any parallel work',
     );
-    expect(read('.claude', 'agents', 'factory.md')).toContain(
-      'Never `pnpm clean:tmp`',
-    );
+    expect(await worker()).toContain('Never `pnpm clean:tmp`');
   });
 
-  it('has factory take agent times from session logs, not by hand', async () => {
-    const { read } = await built();
-    expect(read('.claude', 'agents', 'factory.md')).toContain(
-      'pnpm agent:times',
-    );
+  it('takes agent times from session logs, not by hand', async () => {
+    expect(await command()).toContain('pnpm agent:times');
   });
 
   it('rejects a ref typo to a peer agent at compile time', () => {

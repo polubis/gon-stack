@@ -26,7 +26,7 @@ const messageOf = (error: unknown): string =>
 const readOrNull = (file: string): Promise<Buffer | null> =>
   readFile(file).catch(() => null);
 
-const MANAGED = ['rules', 'agents', 'references', 'skills'];
+const MANAGED = ['rules', 'agents', 'commands', 'references', 'skills'];
 
 const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
