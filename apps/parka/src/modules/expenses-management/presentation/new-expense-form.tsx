@@ -22,6 +22,7 @@ export const NewExpenseForm = ({
 }) => {
   const ctx = useContext();
   const categories = ctx.useCategories();
+  const categoriesFailed = ctx.useError() !== null;
   const saving = ctx.useSaving();
 
   // The model code is async; have it by the time the user submits.
@@ -56,6 +57,7 @@ export const NewExpenseForm = ({
     <ExpenseForm
       base={base}
       categories={categories}
+      categoriesFailed={categoriesFailed}
       saving={saving}
       prefill={!source}
       onManageCategories={manageCategories}
