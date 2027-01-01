@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
   afterAll,
@@ -322,5 +322,28 @@ describe('export that cannot be saved', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Zamknij' }));
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    server.use(
+      http.get('/api/expenses/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    server.use(
+      http.get('/api/categories/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
   });
 });

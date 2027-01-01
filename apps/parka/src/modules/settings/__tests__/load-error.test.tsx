@@ -1,3 +1,4 @@
+import { http, HttpResponse } from 'msw';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
@@ -55,5 +56,24 @@ describe('settings that fail to load', () => {
       await screen.findByRole('heading', { name: 'Brak urządzeń' }),
     ).toBeVisible();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    server.use(...settingsBackend().handlers);
+    server.use(
+      http.get('/api/settings/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
   });
 });

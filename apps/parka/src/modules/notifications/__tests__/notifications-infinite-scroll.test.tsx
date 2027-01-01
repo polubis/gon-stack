@@ -144,3 +144,26 @@ describe('notifications infinite scroll', () => {
     expect(screen.getByText('To wszystkie powiadomienia.')).toBeInTheDocument();
   });
 });
+
+describe('load failure without a message', () => {
+  it('shows the error with retry when the failure has no message', async () => {
+    stubApi({
+      pages: {
+        first: page([updated('n-1')], { nextCursor: 'c1' }),
+        c1: { code: 500, type: 'internal-server' },
+      },
+    });
+    const scrollToEnd = stubObserver();
+    render(<Main />);
+    await screen.findByText('Zmieniono wydatek');
+
+    scrollToEnd();
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+  });
+});

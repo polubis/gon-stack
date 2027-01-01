@@ -288,4 +288,22 @@ describe('adding a manual expense', () => {
       });
     });
   });
+
+  it('shows the error with retry when the failure has no message', async () => {
+    mockBackend();
+    server.use(
+      http.get('/api/categories/', () =>
+        HttpResponse.json({ code: 500, type: 'internal-server' }),
+      ),
+    );
+    window.history.replaceState(null, '', '/app/expenses/new/');
+    render(<Main />);
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+  });
 });

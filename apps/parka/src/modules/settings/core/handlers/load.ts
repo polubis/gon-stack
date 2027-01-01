@@ -1,4 +1,5 @@
 import { catchError, EMPTY, finalize, from, switchMap, tap } from 'rxjs';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { fetchSettings } from '../../integration/repository';
@@ -16,9 +17,7 @@ export const load = (store: Store, { ofType, emit }: Bus) =>
           emit('[TRIGGER]_SYNC_PUSH');
         }),
         catchError((error) => {
-          store.$error.set(
-            error instanceof Error ? error.message : 'Failed to load settings.',
-          );
+          store.$error.set(loadErrorMessage(error));
 
           return EMPTY;
         }),

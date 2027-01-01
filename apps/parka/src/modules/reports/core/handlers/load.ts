@@ -1,4 +1,5 @@
 import { catchError, EMPTY, finalize, from, map, switchMap, tap } from 'rxjs';
+import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
 import { setReportData } from '../actions/set-report-data';
@@ -31,11 +32,7 @@ export const load = (store: Store, { ofType }: Bus) =>
             error instanceof DOMException && error.name === 'AbortError';
 
           if (!isAbort) {
-            store.$error.set(
-              error instanceof Error
-                ? error.message
-                : 'Failed to load report data.',
-            );
+            store.$error.set(loadErrorMessage(error));
           }
 
           return EMPTY;
