@@ -191,4 +191,30 @@ describe('creating an account', () => {
 
     expect(await screen.findByRole('status')).toBeVisible();
   });
+
+  it.each([
+    [
+      'a failure without a message',
+      () => HttpResponse.json({ code: 500 }, { status: 500 }),
+      'Serwer odrzucił żądanie.',
+    ],
+    [
+      'an empty message',
+      () => HttpResponse.json({ code: 400, message: '' }, { status: 400 }),
+      'Serwer odrzucił żądanie.',
+    ],
+    [
+      'an empty body',
+      () => new HttpResponse(null, { status: 500 }),
+      'Serwer odpowiedział nieprawidłowo.',
+    ],
+  ])('shows an error for %s', async (_, respond, reason) => {
+    answerRegister(respond);
+
+    await signUpWith('ada@parka.test');
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('SIGN_UP_REJECTED');
+    expect(alert).toHaveTextContent(reason);
+  });
 });
