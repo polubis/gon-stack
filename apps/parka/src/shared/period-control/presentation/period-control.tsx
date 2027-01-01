@@ -1,8 +1,9 @@
-import { type KeyboardEvent, type ReactNode } from 'react';
+import { type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { CalendarRange, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
 import { useModal } from '@/shared/router/modal-stack';
+import { useTextOverflow } from '@/shared/ui/use-text-overflow';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
 import { useTypedText } from '@/shared/ui/use-typed-text';
 import {
@@ -37,6 +38,17 @@ const PANEL =
 
 const OPTION =
   'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+
+/** Reading pace of a panning label; it rests for the remaining share of a pass. */
+const PAN_PX_PER_SECOND = 12;
+const PAN_MOVING_SHARE = 0.64;
+const PAN_MIN_SECONDS = 10;
+
+const panStyle = (overflow: number): CSSProperties =>
+  ({
+    '--pan': `-${overflow}px`,
+    animationDuration: `${Math.max(PAN_MIN_SECONDS, overflow / PAN_PX_PER_SECOND / PAN_MOVING_SHARE)}s`,
+  }) as CSSProperties;
 
 const JUMP_LABEL = {
   day: 'Wybierz dzień',
@@ -226,7 +238,11 @@ export const PeriodControl = ({
   const current = containsDay(period, today);
   const next = allowFuture || canGoNext(period, today);
   const kinds = renderRange ? PERIOD_KINDS : KINDS_WITHOUT_RANGE;
-  const typedLabel = useTypedText(periodShortLabel(period));
+  const shortLabel = periodShortLabel(period);
+  const typedLabel = useTypedText(shortLabel);
+  const { boxRef, textRef, overflow } = useTextOverflow();
+  // The text stands still while it swaps; a new one pans from its start.
+  const pans = overflow > 0 && typedLabel === shortLabel;
   const fit = (value: Period) =>
     allowFuture ? value : clampPeriod(value, today);
 
@@ -264,16 +280,29 @@ export const PeriodControl = ({
               aria-label={`${JUMP_LABEL[period.kind]}: ${periodLabel(period)}${current ? ' (dziś)' : ''}`}
               className={cn(
                 SEGMENT,
-                'min-w-0 basis-3/4 gap-2 rounded-l-full pl-4 pr-2',
+                'group min-w-0 basis-3/4 gap-2 rounded-l-full pl-4 pr-2',
               )}
             >
               {current && <TodayDot />}
+              {/* One line always. Too long: it pans; with reduced motion the
+                  user scrolls it sideways instead. */}
               <span
+                ref={boxRef}
                 data-e2e="period-control:label"
-                className="truncate text-center tabular-nums"
+                className="min-w-0 overflow-hidden text-center whitespace-nowrap tabular-nums motion-reduce:overflow-x-auto motion-reduce:[scrollbar-width:none]"
                 aria-hidden="true"
               >
-                {typedLabel}
+                <span
+                  ref={textRef}
+                  className={cn(
+                    'inline-block',
+                    pans &&
+                      'animate-pan group-hover:[animation-play-state:paused] group-focus-visible:[animation-play-state:paused] group-active:[animation-play-state:paused] motion-reduce:animate-none',
+                  )}
+                  style={pans ? panStyle(overflow) : undefined}
+                >
+                  {typedLabel}
+                </span>
               </span>
             </Popover.Trigger>
 
