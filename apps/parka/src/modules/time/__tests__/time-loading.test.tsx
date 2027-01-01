@@ -157,6 +157,21 @@ describe('time loading', () => {
     expect(screen.getByText('Database unavailable')).toBeVisible();
   });
 
+  it('shows the error card when the failure has no message', async () => {
+    backend.state.failReads = true;
+    backend.state.readFailure = { code: 500 };
+
+    renderTime();
+
+    expect(
+      await screen.findByText('Serwer nie podał przyczyny błędu.'),
+    ).toBeVisible();
+    expect(screen.getByText('Nie udało się wczytać zadań')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+  });
+
   it('loads the tasks after the retry', async () => {
     const user = userEvent.setup();
     backend.state.failReads = true;

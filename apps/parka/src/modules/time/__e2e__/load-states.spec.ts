@@ -44,6 +44,21 @@ test('load error spans the width of the view', async ({ page, getByE2e }) => {
   ).toBeInViewport({ ratio: 1 });
 });
 
+test('a failure without a message still shows the error card', async ({
+  page,
+  getByE2e,
+}) => {
+  await signInAsTestUser(page);
+  await onRead(page, (route) => answer(route, 500, {}));
+  await page.goto(APP_ROUTER.time());
+
+  const card = getByE2e('time:load-error');
+  await expect(card).toContainText('Serwer nie podał przyczyny błędu.');
+  await expect(
+    card.getByRole('button', { name: 'Spróbuj ponownie' }),
+  ).toBeVisible();
+});
+
 test('empty next year shows a placeholder while it loads', async ({
   page,
   getByE2e,

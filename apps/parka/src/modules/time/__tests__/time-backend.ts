@@ -93,6 +93,8 @@ export const setupTimeBackend = () => {
     /** What the user set for the creating device; the server adds it on create. */
     deviceProfile: null as Json | null,
     failReads: false,
+    /** What a failing read answers; defaults to a server error. */
+    readFailure: FAILURE as Json,
     delayMs: 0,
     /** Reads wait for this; set it with `holdReads`. */
     readGate: null as Promise<void> | null,
@@ -169,7 +171,7 @@ export const setupTimeBackend = () => {
       await record(request);
       if (state.delayMs) await delay(state.delayMs);
       await state.readGate;
-      if (state.failReads) return HttpResponse.json(FAILURE);
+      if (state.failReads) return HttpResponse.json(state.readFailure);
       const url = new URL(request.url);
       const from = url.searchParams.get('from');
       const to = url.searchParams.get('to') ?? '';
@@ -480,6 +482,7 @@ export const setupTimeBackend = () => {
     state.failWrites = false;
     state.deviceProfile = null;
     state.failReads = false;
+    state.readFailure = FAILURE;
     state.delayMs = 0;
     state.readGate = null;
     state.attachments = {};
