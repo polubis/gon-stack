@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@repo/react-kit/cn';
@@ -28,7 +28,11 @@ type Props = {
   /** Extra classes, e.g. to move it clear of a popup. */
   className?: string;
   'data-e2e'?: E2eId;
+  /** Also shows a success, as a plain message that leaves by itself. */
+  showSuccess?: boolean;
 };
+
+const SUCCESS_MS = 3000;
 
 const STACK_ID = 'toast-stack';
 
@@ -48,8 +52,8 @@ const getStack = (): HTMLElement => {
 };
 
 /**
- * Feedback for failures only: successes stay silent (the UI already shows
- * them). Failure pattern: `title : tech-code : description : close : retry`,
+ * Feedback for failures; successes stay silent (the UI already shows them)
+ * unless the caller asks with `showSuccess`. Failure pattern: `title : tech-code : description : close : retry`,
  * kept until closed. Mount with a fresh `key` per message; mounted toasts
  * stack at the top of the screen. Over a modal, Tab reaches them (see
  * `floating-focus`); Escape still closes the modal.
@@ -59,6 +63,7 @@ export const Toast = ({
   onClose,
   className,
   'data-e2e': dataE2e,
+  showSuccess = false,
 }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   // Layout cleanup: runs while the toast is still in the document.
@@ -69,7 +74,31 @@ export const Toast = ({
     };
   }, []);
 
-  if (notice.tone !== 'error') return null;
+  const success = showSuccess && notice.tone === 'success';
+  const expire = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!success) return;
+    const timer = setTimeout(expire, SUCCESS_MS);
+    return () => clearTimeout(timer);
+  }, [success]);
+
+  if (notice.tone === 'success')
+    return success
+      ? createPortal(
+          <div
+            ref={ref}
+            role="status"
+            data-e2e={dataE2e}
+            className={cn(
+              'pointer-events-auto w-full animate-pop-in rounded-2xl border border-line bg-card px-3 py-2 text-center text-xs font-semibold text-ink shadow-card motion-reduce:animate-none',
+              className,
+            )}
+          >
+            {notice.message}
+          </div>,
+          getStack(),
+        )
+      : null;
 
   return createPortal(
     <div

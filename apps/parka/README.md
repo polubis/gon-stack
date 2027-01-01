@@ -10,6 +10,12 @@ cp .env.example .env
 cp .dev.vars.example .dev.vars
 ```
 
+## Income and investments (mock)
+
+The Przychody and Inwestycje tabs of Finance run on an in-app mock
+(`src/modules/wealth/integration/repository.ts`, which also lists the query
+params forcing delay, empty data and errors). Nothing they show is saved.
+
 ## Backend (Supabase / Postgres)
 
 The finance features are backed by a local Supabase stack. Docker Desktop must be

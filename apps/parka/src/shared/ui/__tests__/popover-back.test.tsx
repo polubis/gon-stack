@@ -41,7 +41,11 @@ const cases = [
   },
   {
     name: 'add menu',
-    ui: <AddMenu side="top">Dodaj</AddMenu>,
+    ui: (
+      <AddMenu side="top" onSection={() => {}}>
+        Dodaj
+      </AddMenu>
+    ),
     trigger: { name: 'Dodaj' },
     content: () => screen.queryByRole('menu', { name: 'Dodaj' }),
   },
@@ -118,8 +122,12 @@ describe('two add menus on one phone page', () => {
   const renderBoth = () =>
     render(
       <>
-        <AddMenu side="bottom">Dodaj w nagłówku</AddMenu>
-        <AddMenu side="top">Dodaj pływający</AddMenu>
+        <AddMenu side="bottom" onSection={() => {}}>
+          Dodaj w nagłówku
+        </AddMenu>
+        <AddMenu side="top" onSection={() => {}}>
+          Dodaj pływający
+        </AddMenu>
       </>,
     );
 
