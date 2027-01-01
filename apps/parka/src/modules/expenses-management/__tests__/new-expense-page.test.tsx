@@ -125,4 +125,72 @@ describe('adding an expense on its own page', () => {
 
     expect(navigateTo).toHaveBeenCalledWith('/app/');
   });
+
+  it('shows the load error and no "no categories" state when categories fail', async () => {
+    mockBackend([]);
+    server.use(
+      http.get('/api/categories/', () =>
+        HttpResponse.json(
+          { code: 500, message: 'Kategorie chwilowo niedostępne' },
+          { status: 500 },
+        ),
+      ),
+    );
+    await open();
+
+    expect(
+      await screen.findByRole('button', { name: 'Spróbuj ponownie' }),
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Nie masz jeszcze kategorii'),
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the "no categories" state when categories load empty', async () => {
+    mockBackend([]);
+    await open();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Nie masz jeszcze kategorii',
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Spróbuj ponownie' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('loads the categories on retry after a load error', async () => {
+    mockBackend();
+    let attempts = 0;
+    server.use(
+      http.get('/api/categories/', () => {
+        attempts += 1;
+        return attempts === 1
+          ? HttpResponse.json(
+              { code: 500, message: 'Kategorie chwilowo niedostępne' },
+              { status: 500 },
+            )
+          : HttpResponse.json({ code: 200, data: [CATEGORY] });
+      }),
+    );
+    const user = await open();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Spróbuj ponownie' }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Spróbuj ponownie' }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.queryByText('Nie masz jeszcze kategorii'),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('combobox', { name: /Kategoria/ }));
+    expect(
+      await screen.findByRole('option', { name: CATEGORY.name }),
+    ).toBeVisible();
+  });
 });

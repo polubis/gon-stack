@@ -30,6 +30,8 @@ type Props = {
   /** Starting values; `null` = a blank new expense. */
   base: ExpenseFormValues | null;
   categories: Category[];
+  /** The categories did not load: the error shows, so no "no categories" empty state. */
+  categoriesFailed?: boolean;
   saving: boolean;
   submitLabel: string;
   /** Prefill the best remembered shop, payment method and category (adding, not editing). */
@@ -45,6 +47,7 @@ type Props = {
 export const ExpenseForm = ({
   base,
   categories,
+  categoriesFailed = false,
   saving,
   submitLabel,
   prefill = false,
@@ -128,7 +131,7 @@ export const ExpenseForm = ({
         data-e2e="expense-form:form"
       >
         <div className="flex flex-1 flex-col gap-4">
-          {categories.length === 0 ? (
+          {categories.length === 0 && !categoriesFailed ? (
             <NoCategories
               data-e2e="expense-form:no-categories"
               onManage={onManageCategories}
