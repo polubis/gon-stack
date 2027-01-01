@@ -87,6 +87,8 @@ export type Config = {
   plugins?: Plugin[];
   entry?: { doc: EntryDoc<string, string> };
   rules: Record<string, Record<string, RuleUnit<string, string>>>;
+  /** Globs per rule group or file rule: its rule file loads only for matching paths. */
+  paths?: Record<string, string[]>;
   agents?: Record<string, AgentUnit<string, string>>;
   skills?: Record<string, SkillUnit>;
   refs?: Record<string, RefSource>;
@@ -118,6 +120,7 @@ export const config = <
       [J in I]?: RuleUnit<NoInfer<G | I | A | S>, NoInfer<keyof F & string>>;
     };
   };
+  paths?: Partial<Record<NoInfer<G | I>, string[]>>;
   agents?: { [K in A]: AgentUnit<NoInfer<G | I | A | S>, keyof F & string> };
   skills?: { [K in S]: SkillUnit };
   refs?: F;

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, matchesGlob, posix } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -5,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { config } from '../config.js';
 import type { Config, RuleUnit } from '../config.js';
 import { buildDocs } from '../docs.js';
-import { posixPaths, reportsOf, tempDir } from './support.js';
+import { posixPaths, reportsOf, tempDir, writeFiles } from './support.js';
 
 const configDir = join(import.meta.dirname, '..', '..', '..', '..', '.nitpick');
 const { default: repo } = (await import(
@@ -25,6 +26,62 @@ describe('Repo config works when', () => {
 
   it('builds without verification problems', async () => {
     expect((await built()).problems).toEqual([]);
+  });
+
+  it('loads only git, way of work and security rules for every path', async () => {
+    const { files, root } = await built();
+    const rules = posixPaths([...files.keys()])
+      .map((path) => path.slice(root.length + 1))
+      .filter((path) => path.startsWith('.claude/rules/'));
+
+    expect(
+      rules
+        .filter(
+          (path) =>
+            !String(files.get(join(root, path))).startsWith('---\npaths:'),
+        )
+        .sort(),
+    ).toEqual(
+      ['decision-log', 'git', 'rich-commit', 'security', 'way-of-work'].map(
+        (id) => `.claude/rules/${id}.md`,
+      ),
+    );
+  });
+
+  it('picks the rules of the touched paths', async () => {
+    const { files, root } = await built();
+    await writeFiles(
+      root,
+      Object.fromEntries(
+        [...files]
+          .filter(([path]) => posixPaths([path])[0]!.includes('/rules/'))
+          .map(([path, text]) => [path.slice(root.length + 1), String(text)]),
+      ),
+    );
+    const script = join(configDir, '..', 'scripts', 'rules-for.mjs');
+    const rulesFor = (path: string) =>
+      execFileSync(process.execPath, [script, path], {
+        cwd: root,
+        encoding: 'utf8',
+      });
+
+    const style = rulesFor('apps/parka/src/shared/ui/button.tsx');
+    expect(style).toContain('styling.md');
+    expect(style).not.toContain('supabase');
+    const server = rulesFor('apps/parka/src/server/application/run.ts');
+    expect(server).toContain('supabase-error-mapping.md');
+    expect(server).not.toContain('styling.md');
+    const e2e = rulesFor('apps/parka/src/__e2e__/login.spec.ts');
+    expect(e2e).toContain('e2e-testing.md');
+    expect(e2e).not.toContain('unit-testing.md');
+  });
+
+  it('has factory read only the rules selected by path', async () => {
+    const { read } = await built();
+
+    expect(read('.claude', 'agents', 'factory.md')).toContain(
+      'node scripts/rules-for.mjs',
+    );
   });
 
   it('starts new worktrees from the current branch commit', async () => {
@@ -90,6 +147,7 @@ describe('Repo config works when', () => {
       'apps/parka/package.json',
       'scripts/clean-tmp.mjs',
       'scripts/agent-times.mjs',
+      'scripts/rules-for.mjs',
       '.husky/pre-commit',
     ])
       expect(

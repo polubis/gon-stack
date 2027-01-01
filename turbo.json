@@ -66,6 +66,7 @@
         "$TURBO_ROOT$/apps/*/package.json",
         "$TURBO_ROOT$/scripts/clean-tmp.mjs",
         "$TURBO_ROOT$/scripts/agent-times.mjs",
+        "$TURBO_ROOT$/scripts/rules-for.mjs",
         "$TURBO_ROOT$/.husky/pre-commit"
       ]
     },
