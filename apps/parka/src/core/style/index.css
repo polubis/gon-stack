@@ -167,6 +167,9 @@
   --danger-faint: #fff1f2;
   --danger-line: #fecdd3;
   --warn: #c2410c;
+  /* Money gained (income, investment profit), >= 4.5:1 on the card. */
+  --gain: #047857;
+  --hero-gain: #bef264;
 
   /* Code syntax, on the track surface, >= 4.5:1. */
   --syn-keyword: #7c3aed;
@@ -293,6 +296,8 @@
   --danger-faint: #3b0f1d;
   --danger-line: #7f1d3a;
   --warn: #fb923c;
+  --gain: #6ee7b7;
+  --hero-gain: #bef264;
 
   /* Code syntax, dark. */
   --syn-keyword: #c4b5fd;
@@ -400,6 +405,8 @@
   --color-danger-faint: var(--danger-faint);
   --color-danger-line: var(--danger-line);
   --color-warn: var(--warn);
+  --color-gain: var(--gain);
+  --color-hero-gain: var(--hero-gain);
 
   --color-device-1: var(--device-1);
   --color-on-device-1: var(--on-device-1);

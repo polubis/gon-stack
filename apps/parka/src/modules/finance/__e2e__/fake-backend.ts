@@ -65,6 +65,26 @@ type Suggestion = {
   lastUsed: string | null;
 };
 
+type IncomeSource = Row & {
+  name: string;
+  kind: string;
+  amount: number;
+  dayOfMonth: number;
+  startMonth: string;
+  active: boolean;
+};
+type Income = Row & {
+  name: string;
+  kind: string;
+  amount: number;
+  date: string;
+  sourceId: string | null;
+};
+type Operation =
+  | { id: string; type: 'contribution'; date: string; amount: number }
+  | { id: string; type: 'valuation'; date: string; value: number };
+type Investment = Row & { name: string; kind: string; operations: Operation[] };
+
 export type Seed = {
   categories: Category[];
   expenses: Expense[];
@@ -72,6 +92,12 @@ export type Seed = {
   recurring: Recurring[];
   /** Remembered shop / payment method values; none when omitted. */
   suggestions?: Suggestion[];
+  /** Monthly income sources (wealth prototype); none when omitted. */
+  incomeSources?: IncomeSource[];
+  incomes?: Income[];
+  investments?: Investment[];
+  /** Every wealth read fails: shows its error screen. */
+  wealthFails?: boolean;
 };
 
 export type Backend = {
@@ -286,6 +312,39 @@ export const installBackend = async (
           url.searchParams.get('tz') ?? undefined,
         ),
       });
+    }
+
+    if (
+      collection === 'income-sources' ||
+      collection === 'incomes' ||
+      collection === 'investments'
+    ) {
+      if (method === 'GET')
+        return state.wealthFails
+          ? json(route, { code: 500, message: 'Database unavailable' })
+          : json(route, {
+              code: 200,
+              data:
+                collection === 'incomes'
+                  ? (state.incomes ?? [])
+                  : collection === 'income-sources'
+                    ? (state.incomeSources ?? [])
+                    : (state.investments ?? []),
+            });
+      const body = request.postDataJSON();
+      if (collection === 'incomes')
+        state.incomes = [...(state.incomes ?? []), body];
+      if (collection === 'income-sources')
+        state.incomeSources = [...(state.incomeSources ?? []), body];
+      if (collection === 'investments' && !id)
+        state.investments = [...(state.investments ?? []), body];
+      if (collection === 'investments' && id)
+        state.investments = (state.investments ?? []).map((inv) =>
+          inv.id === id
+            ? { ...inv, operations: [...inv.operations, body] }
+            : inv,
+        );
+      return json(route, { code: 201, data: body });
     }
 
     if (collection === 'receipts') {

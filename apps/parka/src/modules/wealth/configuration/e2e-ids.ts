@@ -1,0 +1,58 @@
+export const WEALTH_E2E_IDS = [
+  'wealth:error',
+  'wealth:toast',
+  'wealth:overview-hero',
+  'wealth:overview-net',
+  'wealth:tile-income',
+  'wealth:tile-expenses',
+  'wealth:tile-portfolio',
+  'wealth:income-hero',
+  'wealth:income-total',
+  'wealth:income-pending',
+  'wealth:income-empty-new',
+  'wealth:expected-list',
+  'wealth:income-list',
+  'wealth:income-dialog',
+  'wealth:income-form',
+  'wealth:income-name',
+  'wealth:income-amount',
+  'wealth:income-date',
+  'wealth:income-kind',
+  'wealth:income-monthly',
+  'wealth:income-save',
+  'wealth:investments-empty',
+  'wealth:investment-empty-new',
+  'wealth:portfolio-hero',
+  'wealth:portfolio-value',
+  'wealth:portfolio-gain',
+  'wealth:positions',
+  'wealth:investment-new',
+  'wealth:investment-dialog',
+  'wealth:investment-form',
+  'wealth:investment-name',
+  'wealth:investment-kind',
+  'wealth:investment-paid-in',
+  'wealth:investment-date',
+  'wealth:investment-value',
+  'wealth:investment-save',
+  'wealth:investment-detail',
+  'wealth:detail-value',
+  'wealth:detail-contribute',
+  'wealth:detail-revalue',
+  'wealth:operation-dialog',
+  'wealth:operation-form',
+  'wealth:operation-valuation',
+  'wealth:operation-contribution',
+  'wealth:operation-amount',
+  'wealth:operation-date',
+  'wealth:operation-preview',
+  'wealth:operation-save',
+] as const;
+
+export type WealthDynamicE2eId =
+  | `wealth:expected:${string}`
+  | `wealth:receive:${string}`
+  | `wealth:income:${string}`
+  | `wealth:position:${string}`;
+
+export type WealthE2eId = (typeof WEALTH_E2E_IDS)[number] | WealthDynamicE2eId;

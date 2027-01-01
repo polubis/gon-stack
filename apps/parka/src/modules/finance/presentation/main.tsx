@@ -53,6 +53,16 @@ import { RecurringDetail } from './recurring-detail';
 import { upcomingCharges } from './selectors';
 import { FinanceSkeleton } from './skeleton';
 import { SpendingChart } from './spending-chart';
+import { SectionNav, SECTION_PANEL_ID, sectionTabId } from './section-nav';
+import { useExpenseFacts } from './expense-facts';
+import {
+  sectionFromQuery,
+  sectionToQuery,
+  type FinanceSection,
+} from '../domain/section';
+import { Provider as WealthProvider } from '@/modules/wealth/presentation/context';
+import { WealthSection } from '@/modules/wealth/presentation/main';
+import { WealthModals } from '@/modules/wealth/presentation/wealth-modals';
 
 const PERIOD_PARAMS = ['month', 'range', 'from', 'to'] as const;
 
@@ -95,20 +105,64 @@ const PeriodCards = memo(
 );
 PeriodCards.displayName = 'PeriodCards';
 
-/** Real cards of the neighbour period (all expenses are loaded); a skeleton only without data. */
-const Neighbour = memo(({ period }: { period: Period }) => {
-  const summary = useContext().useSummaryOf(period);
-  return summary ? (
-    <PeriodCards period={period} summary={summary} preview />
-  ) : (
-    <FinanceSkeleton />
+/** The cards of a wealth section for a period; the overview also needs the expense facts. */
+const WealthCards = ({
+  section,
+  period,
+  onOpen,
+  preview = false,
+}: {
+  section: Exclude<FinanceSection, 'expenses'>;
+  period: Period;
+  onOpen: (section: FinanceSection) => void;
+  preview?: boolean;
+}) => {
+  const expenses = useExpenseFacts(period);
+  return (
+    <WealthSection
+      section={section}
+      period={period}
+      expenses={expenses}
+      onOpen={onOpen}
+      preview={preview}
+    />
   );
-});
+};
+
+const NO_OPEN = () => {};
+
+/** Real cards of the neighbour period (all data is loaded); a skeleton only without data. */
+const Neighbour = memo(
+  ({ period, section }: { period: Period; section: FinanceSection }) => {
+    const summary = useContext().useSummaryOf(period);
+    if (section !== 'expenses')
+      return (
+        <WealthCards
+          section={section}
+          period={period}
+          onOpen={NO_OPEN}
+          preview
+        />
+      );
+    return summary ? (
+      <PeriodCards period={period} summary={summary} preview />
+    ) : (
+      <FinanceSkeleton />
+    );
+  },
+);
 Neighbour.displayName = 'Neighbour';
 
 const FinanceView = () => {
   const ctx = useContext();
   const [period, setPeriod] = useState(initialPeriod);
+  const [section, setSection] = useState(() =>
+    sectionFromQuery(readQueryParam('section')),
+  );
+  const goToSection = (next: FinanceSection) => {
+    writeQueryParams({ section: sectionToQuery(next) });
+    setSection(next);
+  };
   const today = todayDay();
   const modals = useModalStack();
   const initialized = ctx.useInitialized();
@@ -254,11 +308,12 @@ const FinanceView = () => {
       className="relative mx-auto flex w-full max-w-7xl flex-1 animate-view-enter flex-col overflow-x-clip motion-reduce:animate-none"
     >
       <LoadingBanner active={loading && ready} />
-      <Header />
+      <Header section={section} onSection={goToSection} />
       <main
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
+        <SectionNav value={section} onChange={goToSection} />
         <PeriodControl
           period={period}
           today={today}
@@ -267,20 +322,39 @@ const FinanceView = () => {
           renderRange={(range) => <PeriodRangeDialog {...range} />}
         />
 
-        <SwipeDeck
-          lean={deck.lean}
-          trackRef={deck.trackRef}
-          className="flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start"
-          previous={<Neighbour period={previousPeriod} />}
-          next={<Neighbour period={nextPeriod} />}
+        <div
+          key={section}
+          role="tabpanel"
+          id={SECTION_PANEL_ID}
+          aria-labelledby={sectionTabId(section)}
+          className="animate-view-enter motion-reduce:animate-none"
         >
-          {ready ? (
-            <PeriodCards period={period} summary={summary} />
-          ) : (
-            <FinanceSkeleton />
-          )}
-        </SwipeDeck>
+          <SwipeDeck
+            lean={deck.lean}
+            trackRef={deck.trackRef}
+            className={
+              section === 'expenses'
+                ? 'flex flex-col gap-3 md:gap-4 xl:grid xl:grid-cols-12 xl:content-start'
+                : 'flex flex-col gap-3 md:gap-4 lg:grid lg:grid-cols-12 lg:content-start'
+            }
+            previous={<Neighbour period={previousPeriod} section={section} />}
+            next={<Neighbour period={nextPeriod} section={section} />}
+          >
+            {section !== 'expenses' ? (
+              <WealthCards
+                section={section}
+                period={period}
+                onOpen={goToSection}
+              />
+            ) : ready ? (
+              <PeriodCards period={period} summary={summary} />
+            ) : (
+              <FinanceSkeleton />
+            )}
+          </SwipeDeck>
+        </div>
         {ready ? overlays : null}
+        <WealthModals />
       </main>
       <CategoryModals />
       {/* Zero-height rail in the layer above the nav: the button floats over the
@@ -289,6 +363,7 @@ const FinanceView = () => {
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
         <AddMenu
           side="top"
+          onSection={goToSection}
           data-e2e="finance:expense-fab"
           aria-label="Dodaj"
           className={cn(
@@ -316,7 +391,9 @@ export const Main = () => (
     )}
   >
     <Provider>
-      <FinanceView />
+      <WealthProvider>
+        <FinanceView />
+      </WealthProvider>
     </Provider>
   </ErrorBoundary>
 );

@@ -5,8 +5,16 @@ import { useOwnerEyebrow } from '@/modules/settings/presentation/owner-eyebrow';
 import { AddMenu, ADD_BUTTON } from './add-menu';
 import { StatsButton } from '@/shared/ui/stats-button';
 import { FiltersButton } from './filters-button';
+import type { FinanceSection } from '../domain/section';
 
-export const Header = () => {
+/** Filters narrow only expenses, so the button shows on that section alone. */
+export const Header = ({
+  section,
+  onSection,
+}: {
+  section: FinanceSection;
+  onSection: (section: FinanceSection) => void;
+}) => {
   const eyebrow = useOwnerEyebrow('Twoje');
   return (
     <div className="px-gutter-inset">
@@ -16,9 +24,10 @@ export const Header = () => {
         action={
           <>
             <StatsButton />
-            <FiltersButton />
+            {section === 'expenses' ? <FiltersButton /> : null}
             <AddMenu
               side="bottom"
+              onSection={onSection}
               data-e2e="finance:expense-new"
               title="Dodaj (N wydatek, C cykliczny)"
               className={cn(ADD_BUTTON, 'h-11 shrink-0 px-4 max-md:hidden')}

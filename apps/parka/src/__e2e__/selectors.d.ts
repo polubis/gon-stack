@@ -1,5 +1,6 @@
 import type { CategoriesE2eId } from '@/modules/categories/configuration/e2e-ids';
 import type { FinanceE2eId } from '@/modules/finance/configuration/e2e-ids';
+import type { WealthE2eId } from '@/modules/wealth/configuration/e2e-ids';
 import type { HomeE2eId } from '@/modules/home/configuration/e2e-ids';
 import type { AiInfoE2eId } from '@/modules/ai-info/configuration/e2e-ids';
 import type { DataExportE2eId } from '@/modules/data-export/configuration/e2e-ids';
@@ -40,6 +41,7 @@ export type E2eId =
   | WalkthroughE2eId
   | FinanceTourE2eId
   | FinanceE2eId
+  | WealthE2eId
   | ExpensesManagementE2eId
   | ExpenseFormE2eId
   | FormMemoryE2eId

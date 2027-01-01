@@ -93,7 +93,8 @@ export type FinanceDynamicE2eId =
   | `finance:filter:${string | number}`
   | `finance:expense-device-name:${string}`
   | `finance:add-option:${string}`
-  | `finance:dialog-close:${string}`;
+  | `finance:dialog-close:${string}`
+  | `finance:section:${string}`;
 
 export type FinanceE2eId =
   (typeof FINANCE_E2E_IDS)[number] | FinanceDynamicE2eId;

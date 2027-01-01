@@ -10,9 +10,15 @@ import {
   Repeat,
   Receipt,
   Tag,
+  TrendingUp,
   Upload,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import {
+  NEW_INCOME_MODAL,
+  NEW_INVESTMENT_MODAL,
+} from '@/modules/wealth/presentation/modal-ids';
 import { CATEGORIES_LIST_MODAL } from '@/modules/categories/presentation/modal-ids';
 import { useSequencedOpen } from '@/shared/navigation/overlay-nav/presentation/use-sequenced-open';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
@@ -25,7 +31,15 @@ type Option = {
   label: string;
   icon: LucideIcon;
   shortcut?: string;
-} & ({ href: string } | { modal: string } | { pick: 'photo' | 'file' });
+} & (
+  | { href: string }
+  | { modal: string }
+  | { pick: 'photo' | 'file' }
+  | { section: WealthTarget; form: string }
+);
+
+/** Finance section a wealth entry lives in; picking it shows that section first. */
+export type WealthTarget = 'income' | 'investments';
 
 const OPTIONS: readonly Option[] = [
   {
@@ -41,6 +55,20 @@ const OPTIONS: readonly Option[] = [
     icon: Repeat,
     shortcut: 'C',
     href: APP_ROUTER.newExpense({ type: 'recurring' }),
+  },
+  {
+    id: 'income',
+    label: 'Przychód',
+    icon: Wallet,
+    section: 'income',
+    form: NEW_INCOME_MODAL,
+  },
+  {
+    id: 'investment',
+    label: 'Inwestycja',
+    icon: TrendingUp,
+    section: 'investments',
+    form: NEW_INVESTMENT_MODAL,
   },
   { id: 'photo', label: 'Ze zdjęcia', icon: Camera, pick: 'photo' },
   { id: 'file', label: 'Z pliku', icon: Upload, pick: 'file' },
@@ -77,13 +105,19 @@ export const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
   items[target]?.focus();
 };
 
-/** "Dodaj" trigger + chooser: expense and recurring expense pages, category popup. */
+/**
+ * "Dodaj" trigger + chooser: expense and recurring expense pages, income and
+ * investment forms (with `onSection`), category popup.
+ */
 export const AddMenu = ({
   children,
   side,
+  onSection,
   ...trigger
 }: Omit<ComponentProps<typeof Popover.Trigger>, 'type'> & {
   side: 'top' | 'bottom';
+  /** Shows the section of a picked wealth entry; without it those entries are hidden. */
+  onSection?: (section: WealthTarget) => void;
 }) => {
   const {
     open,
@@ -129,7 +163,9 @@ export const AddMenu = ({
               onKeyDown={moveFocus}
               className="flex flex-col gap-1"
             >
-              {OPTIONS.map((option) => {
+              {OPTIONS.filter(
+                (option) => onSection || !('section' in option),
+              ).map((option) => {
                 const content = (
                   <>
                     <option.icon
@@ -168,7 +204,10 @@ export const AddMenu = ({
                     data-e2e={`finance:add-option:${option.id}`}
                     onClick={() => {
                       if ('modal' in option) openFromMenu(option.modal);
-                      else {
+                      else if ('section' in option) {
+                        onSection?.(option.section);
+                        openFromMenu(option.form);
+                      } else {
                         setOpen(false);
                         (option.pick === 'photo'
                           ? cameraRef
