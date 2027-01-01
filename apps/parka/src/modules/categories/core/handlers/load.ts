@@ -1,8 +1,8 @@
-import { catchError, EMPTY, finalize, from, map, switchMap, tap } from 'rxjs';
+import { catchError, EMPTY, finalize, map, switchMap, tap } from 'rxjs';
 import { loadErrorMessage } from '@/shared/errors/error-message';
 import type { Store } from '../store';
 import type { Bus } from '../bus';
-import { fetchCategories } from '../../integration/repository';
+import { readCategories } from '../actions/read';
 
 export const load = (store: Store, { ofType }: Bus) =>
   ofType('[TRIGGER]_LOAD').pipe(
@@ -14,7 +14,7 @@ export const load = (store: Store, { ofType }: Bus) =>
     }),
     map(() => new AbortController()),
     switchMap((ctrl) =>
-      from(fetchCategories(ctrl.signal)).pipe(
+      readCategories(store, ctrl.signal).pipe(
         tap((categories) => store.$categories.set(categories)),
         catchError((error) => {
           const isAbort =

@@ -20,6 +20,9 @@ const newEmail = () => `e2e-backend-${crypto.randomUUID()}@parka.test`;
 
 const emails = new WeakMap<Page, string>();
 
+/** Lets the held first read of the categories reach the page. */
+const lateReads = new WeakMap<Page, () => Promise<void>>();
+
 const CATEGORY = {
   id: 'e2e-cat',
   name: 'Kultura',
@@ -203,6 +206,43 @@ const commands = {
       getByE2e('categories:add-default:groceries').click(),
     ]);
   },
+  'my category list answers late': async ({ page }) => {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = false;
+    await page.route(`**${API_ROUTER.categories()}`, async (route) => {
+      if (held || route.request().method() !== 'GET') return route.fallback();
+      held = true;
+      // Read from the database now, answered only after the save.
+      const response = await route.fetch();
+      await gate;
+      await route.fulfill({ response });
+    });
+    lateReads.set(page, async () => {
+      const answered = page.waitForResponse(
+        (r) =>
+          r.url().endsWith(API_ROUTER.categories()) &&
+          r.request().method() === 'GET',
+      );
+      release();
+      await answered;
+    });
+  },
+  'i save a new category before the list arrives': async (
+    { page, getByE2e },
+    name: string,
+  ) => {
+    await getByE2e('categories:form-name').fill(name);
+    await Promise.all([
+      written(page, 'POST', API_ROUTER.categories(), 201),
+      getByE2e('categories:form-save').click(),
+    ]);
+  },
+  'the late list arrives': async ({ page }) => {
+    await lateReads.get(page)!();
+  },
   'i add the category': async ({ page, getByE2e }, name: string) => {
     await getByE2e('categories:add').click();
     await getByE2e('categories:form-name').fill(name);
@@ -327,6 +367,18 @@ test('suggested and own categories survive a reload', async ({ e2e }) => {
     ['i see the categories', 'Spożywcze', 'Kultura'],
     ['i reload'],
     ['i see the categories', 'Spożywcze', 'Kultura'],
+  );
+});
+
+test('a category saved while the list loads stays on it', async ({ e2e }) => {
+  await interpreter(commands, e2e)(
+    ['i register a new account'],
+    ['i have a category'],
+    ['my category list answers late'],
+    ['i open', APP_ROUTER.categoryNew()],
+    ['i save a new category before the list arrives', 'Podróże'],
+    ['the late list arrives'],
+    ['i see the categories', 'Kultura', 'Podróże'],
   );
 });
 

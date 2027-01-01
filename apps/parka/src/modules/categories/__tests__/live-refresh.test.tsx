@@ -68,6 +68,24 @@ describe('categories changed on another device', () => {
     expect(await findRow('Travel')).toBeInTheDocument();
   });
 
+  it('do not bring back a category deleted while they load', async () => {
+    const { api, user } = await setup();
+    api.replaceStored([FOOD, TRAVEL]);
+    const release = api.holdList({ stale: true });
+    changedElsewhere('finance');
+
+    await user.click(await findRow('Food'));
+    await user.click(
+      await screen.findByRole('button', { name: 'Usuń kategorię' }),
+    );
+    await user.click(await screen.findByRole('button', { name: 'Usuń' }));
+    await waitFor(() => expect(api.stored()).toEqual([TRAVEL]));
+    release();
+
+    expect(await findRow('Travel')).toBeInTheDocument();
+    await waitFor(() => expect(rowNames()).toEqual(['Travel']));
+  });
+
   it('leave the list untouched, with no error, when the reload fails', async () => {
     const { api } = await setup();
 

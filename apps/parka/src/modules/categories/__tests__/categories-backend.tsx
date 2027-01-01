@@ -64,16 +64,18 @@ export const stubApi = (initial: Stored[] = [FOOD, TRAVEL]) => {
   const failing = new Set<Method>();
   const inUse = new Set<string>();
   let gate: Promise<void> = Promise.resolve();
+  let stale = false;
 
   const failure = (code = 500, message = 'Błąd serwera') =>
     HttpResponse.json({ code, message });
 
   server.use(
     http.get('/api/categories/', async () => {
+      const read = categories;
       await gate;
       return failing.has('GET')
         ? failure()
-        : HttpResponse.json({ code: 200, data: categories });
+        : HttpResponse.json({ code: 200, data: stale ? read : categories });
     }),
     http.post('/api/categories/', async ({ request }) => {
       const next = (await request.json()) as Stored;
@@ -106,8 +108,12 @@ export const stubApi = (initial: Stored[] = [FOOD, TRAVEL]) => {
     fail: (method: Method) => failing.add(method),
     recover: () => failing.clear(),
     markInUse: (id: string) => inUse.add(id),
-    /** Holds the list response until the returned function is called. */
-    holdList: () => {
+    /**
+     * Holds the list response until the returned function is called. A `stale`
+     * one answers with the list as it was when asked.
+     */
+    holdList: (options: { stale?: boolean } = {}) => {
+      stale = options.stale ?? false;
       let release = () => {};
       gate = new Promise((resolve) => {
         release = resolve;
