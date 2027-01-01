@@ -54,6 +54,19 @@ describe('receipt reader output checks', () => {
     expect(result.items).toHaveLength(1);
   });
 
+  it('leaves the amount unread when the scan returns zero', async () => {
+    const result = await read(receipt({ amount: 0 }));
+
+    expect(result.amount).toBeNull();
+    expect(result.merchant).toBe('Biedronka');
+  });
+
+  it('keeps a positive amount as read', async () => {
+    const result = await read(receipt({ amount: 5.5 }));
+
+    expect(result.amount).toBe(5.5);
+  });
+
   it('strips control and invisible characters from text', async () => {
     const result = await read(
       receipt({

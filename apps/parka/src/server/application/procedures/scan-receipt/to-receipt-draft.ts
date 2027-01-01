@@ -16,7 +16,7 @@ type ExtractedItem = {
 type Extracted = {
   merchant: string;
   date: string;
-  amount: number;
+  amount: number | null;
   paymentMethod: string | null;
   items: ExtractedItem[];
 };

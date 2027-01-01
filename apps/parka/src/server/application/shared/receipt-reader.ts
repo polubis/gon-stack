@@ -65,7 +65,12 @@ const toPurchaseDate = (value: string | null) => {
 const extraction = z.object({
   merchant: text(LIMITS.merchant, 1),
   date: z.string().nullable().transform(toPurchaseDate),
-  amount: z.number().min(0).max(LIMITS.amount),
+  // A zero total is not a read amount: the user types it in.
+  amount: z
+    .number()
+    .min(0)
+    .max(LIMITS.amount)
+    .transform((value) => (value > 0 ? value : null)),
   paymentMethod: text(LIMITS.paymentMethod).nullable(),
   items: z
     .array(

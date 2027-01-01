@@ -45,7 +45,7 @@ export const NewExpenseForm = ({
       ? {
           merchant: draft.merchant,
           date: dayAtCurrentTime(draft.date),
-          amount: draft.amount,
+          amount: draft.amount ?? 0,
           categoryId: null,
           paymentMethod: draft.paymentMethod ?? '',
           items: productsFromDraft(draft.items, categories),
