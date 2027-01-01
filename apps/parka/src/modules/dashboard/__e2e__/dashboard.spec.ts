@@ -199,10 +199,10 @@ const commands = {
   'the empty topic action opens the new topic form in knowledge': async ({
     page,
   }) => {
-    await page.getByRole('link', { name: /Dodaj temat/ }).click();
+    await page.getByRole('link', { name: /Dodaj lekcję/ }).click();
     await expect(page).toHaveURL(/\/app\/knowledge\/\?modal=topic-new/);
     await expect(
-      page.getByRole('dialog', { name: 'Nowy temat' }),
+      page.getByRole('dialog', { name: 'Nowa lekcja' }),
     ).toBeVisible();
   },
   'the empty expense action opens the new expense form': async ({ page }) => {

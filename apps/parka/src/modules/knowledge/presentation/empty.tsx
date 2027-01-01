@@ -24,7 +24,7 @@ export const EmptyKnowledge = () => {
       data-e2e="knowledge:empty"
       icon={BrainCircuit}
       title="Nie masz jeszcze wiedzy"
-      description="Wczytaj kurs demo albo dodaj pierwszy temat."
+      description="Wczytaj kurs demo albo dodaj pierwszą lekcję."
       action={
         <div className="flex flex-wrap justify-center gap-2">
           <Button
@@ -42,7 +42,7 @@ export const EmptyKnowledge = () => {
             onClick={() => openModal(newModal('topic'))}
             className="w-auto px-3 py-2"
           >
-            <Plus className="size-4" aria-hidden="true" /> Dodaj temat
+            <Plus className="size-4" aria-hidden="true" /> Dodaj lekcję
           </Button>
         </div>
       }
@@ -69,7 +69,7 @@ export const EmptyCatalog = () => {
         data-e2e="knowledge:empty-filters"
         icon={FilterX}
         title={`Brak wyników dla ${describeFilters(filters, categories, catalogs, tags)}`}
-        description={`Nic nie pasuje do filtrów w katalogu: ${catalog?.name}. Zmniejsz filtry albo dodaj temat.`}
+        description={`Nic nie pasuje do filtrów w katalogu: ${catalog?.name}. Zmniejsz filtry albo dodaj lekcję.`}
         action={
           <Button
             variant="ghost"
@@ -89,8 +89,8 @@ export const EmptyCatalog = () => {
     <EmptyState
       data-e2e="knowledge:empty-catalog"
       icon={BrainCircuit}
-      title="Brak tematów w tym katalogu"
-      description={`Katalog jest pusty: ${catalog?.name}. Dodaj pierwszy temat.`}
+      title="Brak lekcji w tym katalogu"
+      description={`Katalog jest pusty: ${catalog?.name}. Dodaj pierwszą lekcję.`}
       action={
         <Button
           onClick={() =>
@@ -98,7 +98,7 @@ export const EmptyCatalog = () => {
           }
           className="w-auto px-3 py-2"
         >
-          <Plus className="size-4" aria-hidden="true" /> Dodaj temat
+          <Plus className="size-4" aria-hidden="true" /> Dodaj lekcję
         </Button>
       }
     />

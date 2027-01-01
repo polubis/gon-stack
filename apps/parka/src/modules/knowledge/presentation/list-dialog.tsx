@@ -46,7 +46,7 @@ const COPY: Record<
   },
   catalog: {
     title: 'Katalogi',
-    description: 'Katalogi zbierają tematy jednej dziedziny.',
+    description: 'Katalogi zbierają lekcje jednej dziedziny.',
     empty: 'Nie masz jeszcze katalogów',
     icon: FolderTree,
     noun: 'katalog',
@@ -54,7 +54,7 @@ const COPY: Record<
   },
   tag: {
     title: 'Tagi',
-    description: 'Tagi porządkują tematy niezależnie od katalogów.',
+    description: 'Tagi porządkują lekcje niezależnie od katalogów.',
     empty: 'Nie masz jeszcze tagów',
     icon: Tags,
     noun: 'tag',

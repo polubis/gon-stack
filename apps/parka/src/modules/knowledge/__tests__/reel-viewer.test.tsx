@@ -408,7 +408,7 @@ describe('reel viewer', () => {
       await screen.findByRole('dialog', { name: 'Phrasal verbs' }),
     );
     expect(await dialog.findByRole('status')).toHaveTextContent('Brak rolek');
-    await user.click(dialog.getByRole('button', { name: 'Wróć do tematów' }));
+    await user.click(dialog.getByRole('button', { name: 'Wróć do lekcji' }));
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', { name: 'Phrasal verbs' }),

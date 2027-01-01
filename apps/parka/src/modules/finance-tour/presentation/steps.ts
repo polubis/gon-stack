@@ -124,7 +124,7 @@ const SCENES: Scene[] = [
     group: 'Wiedza',
     illustration: CatalogsScene,
     title: 'Katalogi i lekcje',
-    body: 'Układaj wiedzę w katalogi i tematy, a lekcje przerabiaj krok po kroku.',
+    body: 'Układaj wiedzę w katalogi i lekcje, a potem przerabiaj je krok po kroku.',
     tryHref: APP_ROUTER.knowledge(),
   },
   {
@@ -145,14 +145,14 @@ const SCENES: Scene[] = [
     group: 'Wiedza',
     illustration: ProgressScene,
     title: 'Postęp nauki',
-    body: 'Śledź, ile lekcji za Tobą i które tematy warto powtórzyć.',
+    body: 'Śledź, ile lekcji za Tobą i które lekcje warto powtórzyć.',
     tryHref: APP_ROUTER.knowledge(),
   },
   {
     group: 'Wiedza',
     illustration: ShareScene,
     title: 'Link do wiedzy',
-    body: 'Udostępnij wybrane tematy linkiem. Odbiorca nie musi mieć konta.',
+    body: 'Udostępnij wybrane lekcje linkiem. Odbiorca nie musi mieć konta.',
     tryHref: APP_ROUTER.knowledge(),
   },
   {

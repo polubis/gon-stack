@@ -173,7 +173,7 @@ export const FiltersPanel = ({
               </Dialog.Title>
               <Dialog.Description className="text-sm text-ink-soft">
                 {active === 0
-                  ? 'Zawęź listy tematów.'
+                  ? 'Zawęź listy lekcji.'
                   : `Aktywne filtry: ${active}.`}
               </Dialog.Description>
             </div>
@@ -190,7 +190,7 @@ export const FiltersPanel = ({
             <ClearableInput
               type="search"
               data-e2e="knowledge:filter-query"
-              aria-label="Szukaj w tematach"
+              aria-label="Szukaj w lekcjach"
               placeholder="Szukaj w tytule i opisie"
               maxLength={QUERY_MAX_LENGTH}
               value={filters.query}
@@ -242,7 +242,7 @@ export const FiltersPanel = ({
               onClick={() => closeModal(modal)}
               className="flex-1"
             >
-              {`Pokaż tematy: ${shown}`}
+              {`Pokaż lekcje: ${shown}`}
             </Button>
           </div>
         </Dialog.Content>

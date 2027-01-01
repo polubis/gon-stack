@@ -39,7 +39,7 @@ const Focus = ({ topics }: { topics: FocusTopic[] }) =>
                 id={`dashboard-focus-${t.id}`}
                 className="flex items-baseline gap-2 text-sm"
               >
-                <span className="sr-only">Rolki tematu:</span>{' '}
+                <span className="sr-only">Rolki lekcji:</span>{' '}
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {t.title}
                 </span>{' '}
@@ -65,12 +65,12 @@ const Ready = ({ data }: { data: KnowledgeSnapshot }) => {
       <div className="flex items-center gap-4">
         <Ring
           pct={pct}
-          label={`Ukończono ${pct}% tematów (${data.doneTopics} z ${data.topics})`}
+          label={`Ukończono ${pct}% lekcji (${data.doneTopics} z ${data.topics})`}
           className="size-20"
         />
         <dl className="grid min-w-0 flex-1 grid-cols-2 gap-2">
           <div className="rounded-2xl bg-brand-softer p-3">
-            <dt className="text-xs text-ink-soft">Ukończone tematy</dt>
+            <dt className="text-xs text-ink-soft">Ukończone lekcje</dt>
             <dd className="text-lg font-semibold tabular-nums">
               {data.doneTopics} z {data.topics}
             </dd>
@@ -131,13 +131,13 @@ export const KnowledgeWidget = ({ className }: { className?: string }) => {
             variant="card"
             icon={BookOpen}
             title="Biblioteka wiedzy jest pusta"
-            description="Dodaj pierwszy temat, a tu zobaczysz postęp i to, czego uczysz się dalej."
+            description="Dodaj pierwszą lekcję, a tu zobaczysz postęp i to, czego uczysz się dalej."
             action={
               <Button
                 href={`${APP_ROUTER.knowledge()}?modal=${newModal('topic')}`}
                 className="w-auto px-4 py-2"
               >
-                <Plus className="size-4" aria-hidden="true" /> Dodaj temat
+                <Plus className="size-4" aria-hidden="true" /> Dodaj lekcję
               </Button>
             }
           />

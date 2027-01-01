@@ -80,7 +80,7 @@ describe('listing of a shared link', () => {
 
     await user.click(screen.getByRole('button', { name: 'Filtry' }));
     await user.click(screen.getByRole('radio', { name: 'Nazwa' }));
-    await user.click(screen.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(screen.getByRole('button', { name: /Pokaż lekcje/ }));
     // Closing the panel goes back in history: the choice must outlive it.
     await waitFor(() => expect(window.location.search).toContain('sort=title'));
 
@@ -124,14 +124,14 @@ describe('listing of a shared link', () => {
 
     await user.click(screen.getByRole('button', { name: 'Filtry' }));
     await user.click(screen.getByRole('radio', { name: 'Ukończone' }));
-    await user.click(screen.getByRole('button', { name: 'Pokaż tematy: 1' }));
+    await user.click(screen.getByRole('button', { name: 'Pokaż lekcje: 1' }));
     expect(rows()).toEqual([row('Agregaty')]);
 
     await user.click(
       screen.getByRole('button', { name: 'Filtry 1 (aktywne)' }),
     );
     await user.type(screen.getByRole('searchbox'), 'brak');
-    await user.click(screen.getByRole('button', { name: 'Pokaż tematy: 0' }));
+    await user.click(screen.getByRole('button', { name: 'Pokaż lekcje: 0' }));
     expect(
       screen.getByText('Brak wyników dla „brak”, Ukończone'),
     ).toBeVisible();
@@ -198,7 +198,7 @@ describe('listing of a shared link', () => {
     const user = userEvent.setup();
     render(<Main />);
     await shown();
-    expect(screen.getByText('Rolek na temat')).toBeVisible();
+    expect(screen.getByText('Rolek na lekcję')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /^Otwórz lekcję: Gałęzie / }),
     ).toBeNull();

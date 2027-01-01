@@ -24,8 +24,13 @@ const OPTIONS: readonly {
   icon: LucideIcon;
   shortcut?: string;
 }[] = [
-  { label: 'Temat', modal: newModal('topic'), icon: ListChecks, shortcut: 'N' },
-  { label: 'Temat do backlogu', modal: NEW_BACKLOG_TOPIC_MODAL, icon: Inbox },
+  {
+    label: 'Lekcja',
+    modal: newModal('topic'),
+    icon: ListChecks,
+    shortcut: 'N',
+  },
+  { label: 'Lekcja do backlogu', modal: NEW_BACKLOG_TOPIC_MODAL, icon: Inbox },
   { label: 'Katalogi', modal: LIST_MODAL.catalog, icon: FolderTree },
   { label: 'Kategorie', modal: LIST_MODAL.category, icon: Layers },
   { label: 'Tagi', modal: LIST_MODAL.tag, icon: Tag },

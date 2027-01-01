@@ -46,14 +46,14 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
   }[] = [
     {
       label: 'Edytuj',
-      aria: `Edytuj temat: ${topic.title}`,
+      aria: `Edytuj lekcję: ${topic.title}`,
       modal: editModal('topic', topic.id),
       icon: Pencil,
       id: `knowledge:topic-edit:${topic.id}`,
     },
     {
       label: 'Rolki',
-      aria: `Rolki tematu: ${topic.title}`,
+      aria: `Rolki lekcji: ${topic.title}`,
       modal: reelsModal(topic.id),
       icon: Film,
       id: `knowledge:topic-reels:${topic.id}`,
@@ -62,7 +62,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
       ? [
           {
             label: 'Resetuj postęp',
-            aria: `Resetuj postęp tematu: ${topic.title}`,
+            aria: `Resetuj postęp lekcji: ${topic.title}`,
             modal: resetProgressModal(topic.id),
             icon: RotateCcw,
             id: `knowledge:topic-reset:${topic.id}` as const,
@@ -71,7 +71,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
       : []),
     {
       label: 'Usuń',
-      aria: `Usuń temat: ${topic.title}`,
+      aria: `Usuń lekcję: ${topic.title}`,
       modal: deleteModal('topic', topic.id),
       icon: Trash2,
       id: `knowledge:topic-delete:${topic.id}`,
@@ -89,7 +89,7 @@ const TopicMenu = ({ topic, scope }: { topic: Topic; scope: string }) => {
         <button
           type="button"
           role="menuitem"
-          aria-label={`Przenieś na dzisiaj temat: ${topic.title}`}
+          aria-label={`Przenieś na dzisiaj lekcję: ${topic.title}`}
           data-e2e={`knowledge:topic-move-today:${topic.id}`}
           onClick={() => {
             setOpen(false);

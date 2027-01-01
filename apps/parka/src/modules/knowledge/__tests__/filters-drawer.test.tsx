@@ -47,7 +47,7 @@ describe('filters drawer', () => {
 
     const drawer = await openDrawer(user);
 
-    expect(drawer.getByText('Zawęź listy tematów.')).toBeVisible();
+    expect(drawer.getByText('Zawęź listy lekcji.')).toBeVisible();
     expect(drawer.getByRole('button', { name: /Wyczyść/ })).toBeDisabled();
   });
 
@@ -65,7 +65,7 @@ describe('filters drawer', () => {
 
     expect(await drawer.findByText('Aktywne filtry: 1.')).toBeVisible();
     expect(
-      await drawer.findByRole('button', { name: 'Pokaż tematy: 1' }),
+      await drawer.findByRole('button', { name: 'Pokaż lekcje: 1' }),
     ).toBeVisible();
   });
 
@@ -84,7 +84,7 @@ describe('filters drawer', () => {
     await user.click(tag);
 
     expect(tag).toHaveAttribute('aria-pressed', 'false');
-    expect(drawer.getByText('Zawęź listy tematów.')).toBeVisible();
+    expect(drawer.getByText('Zawęź listy lekcji.')).toBeVisible();
   });
 
   it('narrows the topics by progress', async () => {
@@ -97,7 +97,7 @@ describe('filters drawer', () => {
 
     expect(drawer.getByRole('radio', { name: 'Ukończone' })).toBeChecked();
     expect(
-      await drawer.findByRole('button', { name: 'Pokaż tematy: 1' }),
+      await drawer.findByRole('button', { name: 'Pokaż lekcje: 1' }),
     ).toBeVisible();
   });
 
@@ -132,7 +132,7 @@ describe('filters drawer', () => {
     const drawer = await openDrawer(user);
     await user.click(drawer.getByRole('radio', { name: 'Nieruszone' }));
 
-    await user.click(drawer.getByRole('button', { name: /Pokaż tematy/ }));
+    await user.click(drawer.getByRole('button', { name: /Pokaż lekcje/ }));
 
     expect(screen.queryByRole('dialog', { name: /Filtry/ })).toBeNull();
     expect(window.location.search).toContain('progress=untouched');

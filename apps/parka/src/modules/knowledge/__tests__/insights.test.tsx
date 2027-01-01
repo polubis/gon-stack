@@ -68,7 +68,7 @@ describe('knowledge statistics', () => {
 
     const tags = await card('Tagi');
     expect(
-      tags.getByRole('progressbar', { name: 'Tag Gramatyka: tematy 1' }),
+      tags.getByRole('progressbar', { name: 'Tag Gramatyka: lekcje 1' }),
     ).toBeVisible();
     expect(tags.queryByText('Bazy')).toBeNull();
     expect(

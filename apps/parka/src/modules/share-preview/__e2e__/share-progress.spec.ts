@@ -91,7 +91,7 @@ test.describe('finished reels in a shared link', () => {
     await more.focus();
     await view.keyboard.press('Enter');
     const complete = view.getByRole('menuitem', {
-      name: `Oznacz jako przeczytane temat: ${topic!.title}`,
+      name: `Oznacz jako przeczytane wszystkie rolki lekcji: ${topic!.title}`,
     });
     await expect(complete).toBeFocused();
     await expect(view.getByRole('menuitem')).toHaveCount(1);

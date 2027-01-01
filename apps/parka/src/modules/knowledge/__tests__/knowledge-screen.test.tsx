@@ -83,7 +83,7 @@ describe('knowledge screen', () => {
     expect(phrasal.getByText('1/4 rolek')).toBeVisible();
     expect(
       phrasal.getByRole('progressbar', {
-        name: 'Postęp tematu: Phrasal verbs',
+        name: 'Postęp lekcji: Phrasal verbs',
         hidden: true,
       }),
     ).toHaveAttribute('aria-valuenow', '25');
@@ -100,7 +100,7 @@ describe('knowledge screen', () => {
     );
     await user.click(
       await screen.findByRole('menuitem', {
-        name: 'Resetuj postęp tematu: Phrasal verbs',
+        name: 'Resetuj postęp lekcji: Phrasal verbs',
       }),
     );
     const dialog = within(await screen.findByRole('dialog'));
@@ -112,10 +112,10 @@ describe('knowledge screen', () => {
       phrasal.getByRole('button', { name: 'Więcej: Phrasal verbs' }),
     );
     expect(
-      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+      await screen.findByRole('menuitem', { name: /Edytuj lekcję/ }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('menuitem', { name: /Resetuj postęp tematu/ }),
+      screen.queryByRole('menuitem', { name: /Resetuj postęp lekcji/ }),
     ).toBeNull();
   });
 
@@ -126,7 +126,7 @@ describe('knowledge screen', () => {
     const phrasal = await row('Phrasal verbs');
     const more = { name: 'Więcej: Phrasal verbs' };
     const markAll = {
-      name: 'Oznacz jako przeczytane temat: Phrasal verbs',
+      name: 'Oznacz jako przeczytane wszystkie rolki lekcji: Phrasal verbs',
     };
 
     await user.click(phrasal.getByRole('button', more));
@@ -134,7 +134,7 @@ describe('knowledge screen', () => {
 
     expect(await phrasal.findByText('4/4 rolek')).toBeVisible();
     await user.click(phrasal.getByRole('button', more));
-    await screen.findByRole('menuitem', { name: /Edytuj temat/ });
+    await screen.findByRole('menuitem', { name: /Edytuj lekcję/ });
     expect(screen.queryByRole('menuitem', markAll)).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe('knowledge screen', () => {
     );
     await user.click(
       await screen.findByRole('menuitem', {
-        name: 'Resetuj postęp tematu: Phrasal verbs',
+        name: 'Resetuj postęp lekcji: Phrasal verbs',
       }),
     );
     await user.click(
@@ -170,10 +170,10 @@ describe('knowledge screen', () => {
     await user.click(idioms.getByRole('button', { name: 'Więcej: Idiomy' }));
 
     expect(
-      await screen.findByRole('menuitem', { name: /Edytuj temat/ }),
+      await screen.findByRole('menuitem', { name: /Edytuj lekcję/ }),
     ).toBeVisible();
     expect(
-      screen.queryByRole('menuitem', { name: /Resetuj postęp tematu/ }),
+      screen.queryByRole('menuitem', { name: /Resetuj postęp lekcji/ }),
     ).toBeNull();
   });
 
@@ -305,7 +305,7 @@ describe('knowledge screen', () => {
     renderKnowledge();
 
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba lekcji)' }),
     );
 
     const dialog = within(
@@ -340,7 +340,7 @@ describe('knowledge screen', () => {
     seed();
     renderKnowledge('?q=Zaległy');
     await user.click(
-      await screen.findByRole('button', { name: 'Backlog 1 (liczba tematów)' }),
+      await screen.findByRole('button', { name: 'Backlog 1 (liczba lekcji)' }),
     );
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Backlog' }),
@@ -364,7 +364,7 @@ describe('knowledge screen', () => {
       phrasal.queryByRole('button', { name: /Edytuj|Usuń|Resetuj/ }),
     ).toBeNull();
     expect(
-      screen.queryByRole('button', { name: /^Dodaj temat do katalogu/ }),
+      screen.queryByRole('button', { name: /^Dodaj lekcję do katalogu/ }),
     ).toBeNull();
   });
 
@@ -437,7 +437,7 @@ describe('knowledge screen while opening', () => {
       within(picker).getByRole('button', { name: /Wybierz katalog/ }),
     ).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Brak katalogów')).toBeNull();
-    expect(screen.queryByText('Brak tematów w tym katalogu')).toBeNull();
+    expect(screen.queryByText('Brak lekcji w tym katalogu')).toBeNull();
 
     expect(
       await screen.findByRole('button', {
