@@ -8,13 +8,7 @@ import { FiltersButton } from './filters-button';
 import type { FinanceSection } from '../domain/section';
 
 /** Filters narrow only expenses, so the button shows on that section alone. */
-export const Header = ({
-  section,
-  onSection,
-}: {
-  section: FinanceSection;
-  onSection: (section: FinanceSection) => void;
-}) => {
+export const Header = ({ section }: { section: FinanceSection }) => {
   const eyebrow = useOwnerEyebrow('Twoje');
   return (
     <div className="px-gutter-inset">
@@ -27,9 +21,13 @@ export const Header = ({
             {section === 'expenses' ? <FiltersButton /> : null}
             <AddMenu
               side="bottom"
-              onSection={onSection}
+              section={section}
               data-e2e="finance:expense-new"
-              title="Dodaj (N wydatek, C cykliczny)"
+              title={
+                section === 'expenses'
+                  ? 'Dodaj (N wydatek, C cykliczny)'
+                  : undefined
+              }
               className={cn(ADD_BUTTON, 'h-11 shrink-0 px-4 max-md:hidden')}
             >
               <AddEditIcon className="h-4 w-4" />

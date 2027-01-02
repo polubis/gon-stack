@@ -308,7 +308,7 @@ const FinanceView = () => {
       ) : (
         <WealthBanner />
       )}
-      <Header section={section} onSection={goToSection} />
+      <Header section={section} />
       <main
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
@@ -341,7 +341,7 @@ const FinanceView = () => {
       <FabRail className="pointer-events-none relative bottom-4 h-0 md:hidden">
         <AddMenu
           side="top"
-          onSection={goToSection}
+          section={section}
           data-e2e="finance:expense-fab"
           aria-label="Dodaj"
           className={cn(

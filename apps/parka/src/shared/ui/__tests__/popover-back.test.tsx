@@ -42,7 +42,7 @@ const cases = [
   {
     name: 'add menu',
     ui: (
-      <AddMenu side="top" onSection={() => {}}>
+      <AddMenu side="top" section="expenses">
         Dodaj
       </AddMenu>
     ),
@@ -122,10 +122,10 @@ describe('two add menus on one phone page', () => {
   const renderBoth = () =>
     render(
       <>
-        <AddMenu side="bottom" onSection={() => {}}>
+        <AddMenu side="bottom" section="expenses">
           Dodaj w nagłówku
         </AddMenu>
-        <AddMenu side="top" onSection={() => {}}>
+        <AddMenu side="top" section="expenses">
           Dodaj pływający
         </AddMenu>
       </>,

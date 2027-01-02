@@ -158,7 +158,7 @@ describe('Repo config works when', () => {
       ).toBe(true);
   });
 
-  it('generates factory-batch as the only command and no agents', async () => {
+  it('generates the factory-batch and iterate commands and no agents', async () => {
     const { files, root } = await built();
     const paths = posixPaths([...files.keys()]).map((path) =>
       path.slice(root.length + 1),
@@ -168,8 +168,23 @@ describe('Repo config works when', () => {
       [],
     );
     expect(
-      paths.filter((path) => path.startsWith('.claude/commands/')),
-    ).toEqual(['.claude/commands/factory-batch.md']);
+      paths.filter((path) => path.startsWith('.claude/commands/')).sort(),
+    ).toEqual([
+      '.claude/commands/factory-batch.md',
+      '.claude/commands/iterate.md',
+    ]);
+  });
+
+  it('has iterate show proof and wait to be asked before a commit', async () => {
+    const text = String(
+      (await built()).read('.claude', 'commands', 'iterate.md'),
+    );
+
+    expect(text).toContain('Capture BEFORE ahead of the first edit');
+    expect(text).toContain('send the files in chat');
+    expect(text).toContain('Only when asked');
+    expect(text).toContain('all changes of the chat go into it');
+    expect(text).toContain('One commit is fine');
   });
 
   it('sends general purpose workers to the worker section', async () => {

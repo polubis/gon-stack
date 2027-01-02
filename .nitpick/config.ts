@@ -87,6 +87,57 @@ ${insert('project-map')}`,
     worktree: { baseRef: 'head' },
   },
   commands: {
+    iterate: {
+      frontmatter: {
+        description:
+          'Apply small UI changes one by one with the dev: new branch, tests, before/after proof in chat. No commit unless asked.',
+        'argument-hint': '[first change]',
+      },
+      doc: ({ ref }) => `# Iterate
+
+Dev asks for one small change, you deliver it with proof, dev asks for the next. One chat, one branch.
+
+First change: \`$ARGUMENTS\`. Empty: ask what to change.
+
+## Start, once
+
+1. \`pnpm clean:tmp\`.
+2. New branch from fresh \`main\` (${ref('git')}). Dirty tree: ask first.
+
+## Each change
+
+1. Unclear: ask. Clear: start, no plan approval.
+2. Read the rules of touched paths (${ref('way-of-work')}).
+3. Capture BEFORE ahead of the first edit, with the ${ref('evidence')} skill, out \`.evidences/<key>/\` (no key: \`none\`).
+4. Change only what was asked. Follow the code around. Side finds: report, do not fix.
+5. Add or update tests. Run lint, type check and tests of modified modules.
+6. Capture AFTER, same viewport and data.
+   - Static look: one image, BEFORE and AFTER side by side.
+   - Motion or interaction: BEFORE and AFTER videos. Check motion is really there: image mode turns it off.
+7. Look at the proof yourself, then send the files in chat, not just paths.
+8. Report: what changed, checks and results, what was not checked, decisions left to the dev.
+
+## Message during work
+
+- Correction of the current change: apply now.
+- New change: finish and send proof of the current one, then start it. Never drop one.
+- Its BEFORE includes all earlier changes.
+
+## Commit and PR
+
+Only when asked. Never merge, never push to \`main\`.
+
+Asked for a PR: all changes of the chat go into it.
+
+1. One commit is fine, with one decision entry (${ref('decision-log')}) covering all changes. Dev wants one per change: one entry each.
+2. Rich commit (${ref('git')}). No proof files in it.
+3. \`git fetch\`, rebase on \`origin/main\`, run checks again if it moved.
+4. Push the branch, \`gh pr create\`: English, what changed per change, checks, what was not checked.
+5. Send the PR link.
+
+Stop only own processes, by PID. Personal or sensitive data seen: stop (${ref('security')}).
+`,
+    },
     'factory-batch': {
       frontmatter: {
         description:
