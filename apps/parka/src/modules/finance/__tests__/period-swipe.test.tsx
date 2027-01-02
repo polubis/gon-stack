@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   expense,
+  headline,
   open,
+  openPage,
   openPicker,
   prev,
   TODAY,
@@ -41,7 +43,7 @@ describe('finance period swipe', () => {
   });
 
   it('swipes right to the previous month and left to come back', async () => {
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
     const swipe = (from: number, to: number) => {
       fireEvent.touchStart(main, {
@@ -53,21 +55,19 @@ describe('finance period swipe', () => {
     };
 
     swipe(500, 100);
-    expect(valueButton()).toHaveTextContent('październik 2026');
+    expect(headline()).toHaveTextContent('październik 2026');
 
     swipe(100, 500);
-    await waitFor(() =>
-      expect(valueButton()).toHaveTextContent('wrzesień 2026'),
-    );
+    await waitFor(() => expect(headline()).toHaveTextContent('wrzesień 2026'));
 
     swipe(500, 100);
     await waitFor(() =>
-      expect(valueButton()).toHaveTextContent('październik 2026'),
+      expect(headline()).toHaveTextContent('październik 2026'),
     );
   });
 
   it('keeps the month when the drag is shorter than a third of the width', async () => {
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
 
     fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
@@ -77,11 +77,11 @@ describe('finance period swipe', () => {
     });
 
     await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(valueButton()).toHaveTextContent('październik 2026');
+    expect(headline()).toHaveTextContent('październik 2026');
   });
 
   it('shows a placeholder of the previous month while dragging right', async () => {
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
 
     fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
@@ -91,7 +91,7 @@ describe('finance period swipe', () => {
   });
 
   it('shows the real expenses of the previous month while dragging right', async () => {
-    await open('', [
+    await openPage('', [
       expense('e-4', 'Sklep Wrześniowy', '2026-09-15T10:00:00Z'),
     ]);
     const main = screen.getByRole('main');
@@ -106,7 +106,7 @@ describe('finance period swipe', () => {
   });
 
   it('shows after the swipe the same expenses it showed while dragging', async () => {
-    await open('', [
+    await openPage('', [
       expense('e-4', 'Sklep Wrześniowy', '2026-09-15T10:00:00Z'),
     ]);
     const main = screen.getByRole('main');
@@ -122,9 +122,7 @@ describe('finance period swipe', () => {
       changedTouches: [{ clientX: 460, clientY: 205 }],
     });
 
-    await waitFor(() =>
-      expect(valueButton()).toHaveTextContent('wrzesień 2026'),
-    );
+    await waitFor(() => expect(headline()).toHaveTextContent('wrzesień 2026'));
     expect(await screen.findByText('Sklep Wrześniowy')).toBeInTheDocument();
     expect(screen.queryByText('Sklep Dzisiejszy')).toBeNull();
   });
@@ -140,7 +138,7 @@ describe('finance period swipe', () => {
           removeEventListener: () => {},
         }) as unknown as MediaQueryList,
     );
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
 
     fireEvent.touchStart(main, { touches: [{ clientX: 100, clientY: 200 }] });
@@ -150,26 +148,24 @@ describe('finance period swipe', () => {
     });
 
     expect(main.style.transform).toBe('');
-    expect(valueButton()).toHaveTextContent('październik 2026');
+    expect(headline()).toHaveTextContent('październik 2026');
     vi.unstubAllGlobals();
   });
 
   it('resists a drag towards the future', async () => {
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
 
     fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 200 }] });
     fireEvent.touchMove(main, { touches: [{ clientX: 200, clientY: 200 }] });
 
-    // Section tabs, then the period control, then the panel holding the deck.
-    const [, filters] = Array.from(main.children) as HTMLElement[];
     const data = screen.getByRole('tabpanel').firstElementChild as HTMLElement;
     expect(data!.style.transform).toBe('translateX(-20px)');
-    expect(filters!.style.transform).toBe('');
+    expect(main.style.transform).toBe('');
   });
 
   it('snaps back after a drag towards the future', async () => {
-    await open();
+    await openPage();
     const main = screen.getByRole('main');
     const data = screen.getByRole('tabpanel').firstElementChild as HTMLElement;
     fireEvent.touchStart(main, { touches: [{ clientX: 300, clientY: 200 }] });
@@ -180,6 +176,6 @@ describe('finance period swipe', () => {
     });
 
     expect(data!.style.transform).toBe('');
-    expect(valueButton()).toHaveTextContent('październik 2026');
+    expect(headline()).toHaveTextContent('październik 2026');
   });
 });

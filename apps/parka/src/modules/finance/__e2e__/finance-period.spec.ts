@@ -13,6 +13,7 @@ import {
   type PeriodKind,
 } from '@/shared/period/period';
 import { installBackend, type Seed } from './fake-backend';
+import { closeFilters, openFilters, stepPeriod } from './period-filters';
 
 const FOOD = { id: 'cat-1', name: 'Spożywcze', icon: 'cart', color: '#0f7a4f' };
 
@@ -92,9 +93,12 @@ const pickKind = async (
   getByE2e: GetByE2e,
   kind: PeriodKind,
 ): Promise<void> => {
+  await openFilters(getByE2e);
   await getByE2e('period-control:kind').click();
   await getByE2e(`period-control:preset:${kind}`).click();
   await expect(getByE2e('period-control:today')).toHaveCount(0);
+  // The own range stacks its modal over the panel, which stays.
+  if (kind !== 'custom') await closeFilters(getByE2e);
 };
 
 const commands = {
@@ -110,7 +114,7 @@ const commands = {
   'i pick the year preset': ({ getByE2e }) => pickKind(getByE2e, 'year'),
   'i pick the last year preset': async ({ getByE2e }) => {
     await pickKind(getByE2e, 'year');
-    await getByE2e('period-control:prev').click();
+    await stepPeriod(getByE2e, 'prev');
   },
   'i pick the own range': ({ getByE2e }) => pickKind(getByE2e, 'custom'),
   'i choose the whole of June of last year': async ({ getByE2e }) => {
@@ -126,6 +130,7 @@ const commands = {
     await getByE2e(`period-control:range-day:${lastYear}-06-30`).click();
     await getByE2e('period-control:range-apply').click();
     await expect(dialog).toBeHidden();
+    await closeFilters(getByE2e);
   },
   'i jump in the calendar to June of last year': async ({ getByE2e }) => {
     await getByE2e('period-control:range-month').click();
@@ -143,6 +148,7 @@ const commands = {
     await getByE2e(`period-control:range-day:${lastYear}-06-30`).click();
     await getByE2e('period-control:range-apply').click();
     await expect(getByE2e('period-control:range-dialog')).toBeHidden();
+    await closeFilters(getByE2e);
   },
   'the month grid has no future month': async ({ getByE2e }) => {
     await getByE2e('period-control:range-month').click();
@@ -155,6 +161,7 @@ const commands = {
   'the range modal is open': async ({ page, getByE2e }) => {
     await expect(getByE2e('period-control:range-dialog')).toBeVisible();
     expect(new URL(page.url()).searchParams.getAll('modal')).toEqual([
+      'filters',
       'period-range',
     ]);
   },
@@ -165,14 +172,12 @@ const commands = {
     await expect(getByE2e('period-control:range-dialog')).toBeHidden();
   },
   'the label shows the June range': async ({ getByE2e }) => {
-    await expect(getByE2e('period-control:label')).toContainText(
+    await expect(getByE2e('finance:period')).toContainText(
       compactRange(`${lastYear}-06-01`, `${lastYear}-06-30`),
     );
   },
-  'i go back one period': ({ getByE2e }) =>
-    getByE2e('period-control:prev').click(),
-  'i go forward one period': ({ getByE2e }) =>
-    getByE2e('period-control:next').click(),
+  'i go back one period': ({ getByE2e }) => stepPeriod(getByE2e, 'prev'),
+  'i go forward one period': ({ getByE2e }) => stepPeriod(getByE2e, 'next'),
   'i reload the page': async ({ page }) => {
     await page.reload();
     await page.waitForLoadState('networkidle');
@@ -192,14 +197,17 @@ const commands = {
   'i use a wide screen': ({ page }) =>
     page.setViewportSize({ width: 1280, height: 860 }),
   'the month range is selected': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await expect(getByE2e('period-control:kind')).toHaveAttribute(
       'aria-label',
       'Zakres: Miesiąc',
     );
+    await closeFilters(getByE2e);
   },
   'the period sits between the arrows next to the range icon': async ({
     getByE2e,
   }) => {
+    await openFilters(getByE2e);
     const prev = await getByE2e('period-control:prev').boundingBox();
     const value = await getByE2e('period-control:value').boundingBox();
     const kind = await getByE2e('period-control:kind').boundingBox();
@@ -212,12 +220,16 @@ const commands = {
     expect(value.width / kind.width).toBeGreaterThan(2.8);
     expect(value.width / kind.width).toBeLessThan(3.2);
   },
-  'i open the period picker': ({ getByE2e }) =>
-    getByE2e('period-control:value').click(),
-  'i jump to the first month of last year': ({ getByE2e }) =>
-    getByE2e(`period-control:option:${lastYear}-03`).click(),
+  'i open the period picker': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
+    await getByE2e('period-control:value').click();
+  },
+  'i jump to the first month of last year': async ({ getByE2e }) => {
+    await getByE2e(`period-control:option:${lastYear}-03`).click();
+    await closeFilters(getByE2e);
+  },
   'the label shows March of last year': async ({ getByE2e }) => {
-    await expect(getByE2e('period-control:label')).toHaveText(
+    await expect(getByE2e('finance:period')).toHaveText(
       monthLabel(`${lastYear}-03`),
     );
   },
@@ -234,8 +246,10 @@ const commands = {
     expect(values[0]).toBe(todayDay().slice(0, 7));
     expect(values.every((v) => v <= todayDay().slice(0, 7))).toBe(true);
   },
-  'i jump to a year picked from the list': ({ getByE2e }) =>
-    getByE2e(`period-control:option:${lastYear}`).click(),
+  'i jump to a year picked from the list': async ({ getByE2e }) => {
+    await getByE2e(`period-control:option:${lastYear}`).click();
+    await closeFilters(getByE2e);
+  },
   'the limit left is scaled to the day': async ({ getByE2e }) => {
     await expect(getByE2e('finance:limit-left')).toContainText(leftFor('day'));
   },
@@ -263,10 +277,14 @@ const commands = {
     );
   },
   'forward is blocked': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await expect(getByE2e('period-control:next')).toBeDisabled();
+    await closeFilters(getByE2e);
   },
   'forward is possible': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await expect(getByE2e('period-control:next')).toBeEnabled();
+    await closeFilters(getByE2e);
   },
   'the total is 65,00': async ({ getByE2e }) => {
     await expect(getByE2e('finance:total')).toContainText('65,00');
@@ -279,13 +297,15 @@ const commands = {
     await expect(getByE2e('finance:total')).not.toContainText('65,00');
   },
   'the label shows last year': async ({ getByE2e }) => {
-    await expect(getByE2e('period-control:label')).toHaveText(String(lastYear));
+    await expect(getByE2e('finance:period')).toHaveText(String(lastYear));
   },
   'the week preset stays selected': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await expect(getByE2e('period-control:kind')).toHaveAttribute(
       'aria-label',
       'Zakres: Tydzień',
     );
+    await closeFilters(getByE2e);
   },
 } satisfies CommandRegistry<Ctx>;
 

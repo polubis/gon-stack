@@ -46,8 +46,6 @@ import {
 import { BucketDialog } from './bucket-dialog';
 import { MonthExpenses } from './month-expenses';
 import { Header } from './header';
-import { PeriodRangeDialog } from '@/shared/period-control/presentation/period-range-dialog';
-import { PeriodControl } from '@/shared/period-control/presentation/period-control';
 import { TotalHero } from './total-hero';
 import { RecurringDetail } from './recurring-detail';
 import { upcomingCharges } from './selectors';
@@ -282,6 +280,7 @@ const FinanceView = () => {
       {modals.includes(FILTERS_MODAL) ? (
         <FiltersDrawer
           modal={FILTERS_MODAL}
+          section={section}
           period={period}
           onPeriodChange={go}
         />
@@ -308,20 +307,12 @@ const FinanceView = () => {
       ) : (
         <WealthBanner />
       )}
-      <Header section={section} />
+      <Header section={section} period={period} />
       <main
         {...gesture}
         className="flex flex-1 flex-col gap-3 px-gutter pb-24 pt-2 md:gap-4 md:pb-6"
       >
         <SectionNav value={section} onChange={goToSection} />
-        <PeriodControl
-          period={period}
-          today={today}
-          onChange={go}
-          hostsRange={!modals.includes(FILTERS_MODAL)}
-          renderRange={(range) => <PeriodRangeDialog {...range} />}
-        />
-
         <div
           key={section}
           role="tabpanel"

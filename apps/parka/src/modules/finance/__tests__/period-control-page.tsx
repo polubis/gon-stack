@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { expect } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { Main } from '../presentation/main';
 import { answerApi, readBody, startBackend } from './finance-backend';
@@ -59,7 +60,11 @@ export const openPicker = async (name: string) => {
   return screen.getByLabelText(name);
 };
 
-export const open = async (
+/** The header: names the shown period, on the page itself. */
+export const headline = () => screen.getByRole('heading', { level: 1 });
+
+/** The page as it opens, filters closed. */
+export const openPage = async (
   search = '',
   more: ReturnType<typeof expense>[] = [],
 ) => {
@@ -67,5 +72,24 @@ export const open = async (
   const calls = stubApi(more);
   render(<Main />);
   await screen.findByText('Limity');
+  return calls;
+};
+
+/** Back from the panel to the page, e.g. to reach the lists by role. */
+export const closeFilters = async () => {
+  await userEvent.click(screen.getByRole('button', { name: /^Pokaż wydatki/ }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
+
+/** The page with the filters panel open: the period control lives there. */
+export const open = async (
+  search = '',
+  more: ReturnType<typeof expense>[] = [],
+) => {
+  const calls = await openPage(
+    `${search}${search ? '&' : '?'}modal=filters`,
+    more,
+  );
+  await screen.findByRole('dialog', { name: 'Filtry' });
   return calls;
 };

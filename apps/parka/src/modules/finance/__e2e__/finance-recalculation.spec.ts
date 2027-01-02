@@ -4,6 +4,7 @@ import { test, type Ctx } from '@/__e2e__/test';
 import { signInAsTestUser } from '@/__e2e__/session';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { installBackend, type Backend, type Seed } from './fake-backend';
+import { stepPeriod } from './period-filters';
 
 /** Local calendar month `offset` months from now, as `YYYY-MM`. */
 const month = (offset = 0): string => {
@@ -347,7 +348,7 @@ const commands = {
   },
 
   'i switch to last month': async ({ getByE2e }) => {
-    await getByE2e('period-control:prev').click();
+    await stepPeriod(getByE2e, 'prev');
   },
   'last month shows 50,00 over 1 expense': async ({ getByE2e }) => {
     await expect(getByE2e('finance:total')).toContainText('50,00');

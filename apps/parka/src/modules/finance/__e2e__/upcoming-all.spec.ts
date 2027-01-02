@@ -5,6 +5,7 @@ import { signInAsTestUser } from '@/__e2e__/session';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { addDays } from '@/shared/period/period';
 import { installBackend, type Seed } from './fake-backend';
+import { stepPeriod } from './period-filters';
 
 const FOOD = { id: 'cat-1', name: 'Spożywcze', icon: 'cart', color: '#0f7a4f' };
 
@@ -89,7 +90,7 @@ const commands = {
     );
   },
   'i go to the previous period': async ({ getByE2e }) => {
-    await getByE2e('period-control:prev').click();
+    await stepPeriod(getByE2e, 'prev');
     await expect(getByE2e('finance:expenses-empty').first()).toBeVisible();
   },
   'the expenses card is as tall as before': async ({ getByE2e }) => {

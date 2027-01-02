@@ -305,13 +305,31 @@ describe('finance sections', () => {
     ).toBeVisible();
   });
 
+  it('offers only the period in the filters of a section', async () => {
+    await open('section=income&month=2020-01');
+    await region('Wpływy');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+      'Finanse styczeń 2020',
+    );
+
+    await click(screen, 'Filtry');
+
+    const panel = within(await screen.findByRole('dialog', { name: 'Filtry' }));
+    expect(panel.getByRole('group', { name: 'Okres filtrów' })).toBeVisible();
+    expect(panel.queryByRole('searchbox')).toBeNull();
+    expect(panel.queryByRole('button', { name: /Wyczyść/ })).toBeNull();
+  });
+
   it('keeps the data and shows a loading banner on a period change', async () => {
     await open('section=income', { delay: 200 });
     await region('Wpływy');
 
+    await click(screen, 'Filtry');
     await click(screen, /^Poprzedni/);
 
     expect(screen.getByText('Ładowanie danych')).toBeInTheDocument();
+    await click(screen, 'Gotowe');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getByRole('region', { name: 'Wpływy' })).toBeVisible();
   });
 });
