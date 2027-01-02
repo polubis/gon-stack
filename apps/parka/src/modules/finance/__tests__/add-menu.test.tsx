@@ -17,18 +17,30 @@ const openMenu = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('finance add menu', () => {
-  it('offers expense, recurring expense, income, investment, photo, file, categories and income sources', async () => {
+  it.each([
+    ['Wydatki', 'Wydatek NWydatek cykliczny CZe zdjęcia Z pliku Kategorie '],
+    ['Przychody', 'Przychód Źródła przychodów '],
+    ['Inwestycje', 'Inwestycja '],
+  ])('offers only its own entries on %s', async (tab, entries) => {
+    server.use(...readHandlers());
+    const user = userEvent.setup();
+    render(<Main />);
+    await screen.findByRole('heading', { name: 'Kategorie' });
+    await user.click(screen.getByRole('tab', { name: tab }));
+
+    await user.click(screen.getAllByRole('button', { name: /^Dodaj$/ })[0]!);
+
+    const menu = await screen.findByRole('menu', { name: 'Dodaj' });
+    expect(menu.textContent).toBe(entries);
+  });
+
+  it('links the recurring expense to its own page', async () => {
     server.use(...readHandlers());
     const user = userEvent.setup();
     await openMenu(user);
 
-    const menu = await screen.findByRole('menu', { name: 'Dodaj' });
-
-    expect(menu.textContent).toBe(
-      'Wydatek NWydatek cykliczny CPrzychód Inwestycja Ze zdjęcia Z pliku Kategorie Źródła przychodów ',
-    );
     expect(
-      screen.getByRole('menuitem', { name: 'Wydatek cykliczny C' }),
+      await screen.findByRole('menuitem', { name: 'Wydatek cykliczny C' }),
     ).toHaveAttribute('href', expect.stringContaining('type=recurring'));
   });
 

@@ -27,7 +27,7 @@ describe('popover on a desktop', () => {
 
   it('keeps itself in the URL while open', async () => {
     render(
-      <AddMenu side="top" onSection={() => {}}>
+      <AddMenu side="top" section="expenses">
         Dodaj
       </AddMenu>,
     );
@@ -39,7 +39,7 @@ describe('popover on a desktop', () => {
 
   it('closes on Back and reopens on Forward', async () => {
     render(
-      <AddMenu side="top" onSection={() => {}}>
+      <AddMenu side="top" section="expenses">
         Dodaj
       </AddMenu>,
     );
@@ -63,7 +63,7 @@ describe('popover over the page', () => {
   it('blocks the elements below while open', async () => {
     render(
       <>
-        <AddMenu side="top" onSection={() => {}}>
+        <AddMenu side="top" section="expenses">
           Dodaj
         </AddMenu>
         <button type="button">Element listy</button>
@@ -78,7 +78,7 @@ describe('popover over the page', () => {
 
   it('gives the page back once closed', async () => {
     render(
-      <AddMenu side="top" onSection={() => {}}>
+      <AddMenu side="top" section="expenses">
         Dodaj
       </AddMenu>,
     );

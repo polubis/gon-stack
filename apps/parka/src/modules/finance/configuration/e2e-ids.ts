@@ -47,6 +47,7 @@ export const FINANCE_E2E_IDS = [
   'finance:expense-new',
   'finance:expense-fab',
   'finance:add-menu',
+  'finance:section-indicator',
   'finance:recurring-form',
   'finance:recurring-form-name',
   'finance:recurring-form-cost',

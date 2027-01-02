@@ -24,6 +24,7 @@ import {
 import { CATEGORIES_LIST_MODAL } from '@/modules/categories/presentation/modal-ids';
 import { useSequencedOpen } from '@/shared/navigation/overlay-nav/presentation/use-sequenced-open';
 import { usePopoverOpen } from '@/shared/ui/use-popover-open';
+import type { FinanceSection } from '@/modules/finance/domain/section';
 import { navigateTo } from '@/shared/router/navigation';
 import { APP_ROUTER } from '@/shared/router/routes';
 import { stashReceipt } from '@/shared/receipt-handoff/receipt-handoff';
@@ -33,19 +34,14 @@ type Option = {
   label: string;
   icon: LucideIcon;
   shortcut?: string;
-} & (
-  | { href: string }
-  | { modal: string }
-  | { pick: 'photo' | 'file' }
-  | { section: WealthTarget; form: string }
-);
-
-/** Finance section a wealth entry lives in; picking it shows that section first. */
-export type WealthTarget = 'income' | 'investments';
+  /** The one finance section whose menu offers it. */
+  section: FinanceSection;
+} & ({ href: string } | { modal: string } | { pick: 'photo' | 'file' });
 
 const OPTIONS: readonly Option[] = [
   {
     id: 'expense',
+    section: 'expenses',
     label: 'Wydatek',
     icon: Receipt,
     shortcut: 'N',
@@ -53,6 +49,7 @@ const OPTIONS: readonly Option[] = [
   },
   {
     id: 'recurring',
+    section: 'expenses',
     label: 'Wydatek cykliczny',
     icon: Repeat,
     shortcut: 'C',
@@ -63,19 +60,32 @@ const OPTIONS: readonly Option[] = [
     label: 'Przychód',
     icon: Wallet,
     section: 'income',
-    form: NEW_INCOME_MODAL,
+    modal: NEW_INCOME_MODAL,
   },
   {
     id: 'investment',
     label: 'Inwestycja',
     icon: TrendingUp,
     section: 'investments',
-    form: NEW_INVESTMENT_MODAL,
+    modal: NEW_INVESTMENT_MODAL,
   },
-  { id: 'photo', label: 'Ze zdjęcia', icon: Camera, pick: 'photo' },
-  { id: 'file', label: 'Z pliku', icon: Upload, pick: 'file' },
+  {
+    id: 'photo',
+    section: 'expenses',
+    label: 'Ze zdjęcia',
+    icon: Camera,
+    pick: 'photo',
+  },
+  {
+    id: 'file',
+    section: 'expenses',
+    label: 'Z pliku',
+    icon: Upload,
+    pick: 'file',
+  },
   {
     id: 'category',
+    section: 'expenses',
     label: 'Kategorie',
     icon: Tag,
     modal: CATEGORIES_LIST_MODAL,
@@ -85,7 +95,7 @@ const OPTIONS: readonly Option[] = [
     label: 'Źródła przychodów',
     icon: CalendarClock,
     section: 'income',
-    form: SOURCES_MODAL,
+    modal: SOURCES_MODAL,
   },
 ];
 
@@ -115,18 +125,18 @@ export const moveFocus = (e: KeyboardEvent<HTMLElement>) => {
 };
 
 /**
- * "Dodaj" trigger + chooser: expense and recurring expense pages, income and
- * investment forms, income sources and category popups.
+ * "Dodaj" trigger + chooser of the open section. Expenses: expense and recurring
+ * expense pages, receipt photo, categories. Income: income form and sources.
+ * Investments: investment form.
  */
 export const AddMenu = ({
   children,
   side,
-  onSection,
+  section,
   ...trigger
 }: Omit<ComponentProps<typeof Popover.Trigger>, 'type'> & {
   side: 'top' | 'bottom';
-  /** Shows the section of a picked wealth entry. */
-  onSection: (section: WealthTarget) => void;
+  section: FinanceSection;
 }) => {
   const {
     open,
@@ -172,7 +182,7 @@ export const AddMenu = ({
               onKeyDown={moveFocus}
               className="flex flex-col gap-1"
             >
-              {OPTIONS.map((option) => {
+              {OPTIONS.filter((o) => o.section === section).map((option) => {
                 const content = (
                   <>
                     <option.icon
@@ -211,10 +221,7 @@ export const AddMenu = ({
                     data-e2e={`finance:add-option:${option.id}`}
                     onClick={() => {
                       if ('modal' in option) openFromMenu(option.modal);
-                      else if ('section' in option) {
-                        onSection(option.section);
-                        openFromMenu(option.form);
-                      } else {
+                      else {
                         setOpen(false);
                         (option.pick === 'photo'
                           ? cameraRef

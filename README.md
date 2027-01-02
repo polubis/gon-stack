@@ -45,7 +45,7 @@ gon-stack is a **generic ecosystem for full stack AI development**, working as a
 | --------- | ------------------------- | ---------------------------------------------------------------- |
 | Rules     | `.claude/rules/`          | Tagged, always-on standards (TypeScript, a11y, UX, styling, git) |
 | Skills    | `.claude/skills/`         | Reusable workflows: planning, testing, evidence, reviews         |
-| Commands  | `.claude/commands/`       | `/factory-batch` runs tagged Parka tasks into one PR             |
+| Commands  | `.claude/commands/`       | `/factory-batch`: tagged tasks into one PR. `/iterate`: small UI changes with proof             |
 | nitpick   | `packages/nitpick`        | Keeps rule docs in sync with code, runs project checks           |
 | vibe-test | `packages/vibe-test`      | E2E lib with type-safe selectors                                 |
 | evidence  | `.claude/skills/evidence` | Proof videos and screenshots per task                            |
@@ -206,7 +206,7 @@ Shared packages stay available: use them, swap them or delete them.
 | `.claude/rules/`      | Git, testing, UX, UI, a11y, security, styling, TypeScript, React, Astro, Supabase           |
 | `.claude/references/` | frontend architecture                                                       |
 | `.claude/skills/`     | Reusable workflows: `evidence`, `plan-*`, `black-box-tester`, `sloth`, `witch-doctor`, more |
-| `.claude/commands/`   | `/factory-batch`: tagged Parka tasks into one PR                                            |
+| `.claude/commands/`   | `/factory-batch`: tagged Parka tasks into one PR. `/iterate`: small UI changes with proof                                            |
 
 <details>
 <summary><b>Rule highlights</b></summary>
