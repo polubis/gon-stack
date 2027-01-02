@@ -1,3 +1,8 @@
+import {
+  closeFilters,
+  openFilters,
+  stepPeriod,
+} from '@/modules/finance/__e2e__/period-filters';
 import { expect, type Page } from '@playwright/test';
 import { interpreter, type CommandRegistry } from '@repo/vibe-test';
 import { test, type Ctx } from './test';
@@ -132,15 +137,17 @@ const commands = {
   },
 
   'i am on the current month': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await expect(getByE2e('period-control:next')).toBeDisabled();
+    await closeFilters(getByE2e);
   },
   'i go to the previous month': async ({ getByE2e }) => {
+    await openFilters(getByE2e);
     await getByE2e('period-control:prev').click();
     await expect(getByE2e('period-control:next')).toBeEnabled();
+    await closeFilters(getByE2e);
   },
-  'i go to the next month': async ({ getByE2e }) => {
-    await getByE2e('period-control:next').click();
-  },
+  'i go to the next month': ({ getByE2e }) => stepPeriod(getByE2e, 'next'),
 
   'i see the expense': async ({ getByE2ePrefix }, merchant: string) => {
     await expect(expenseRow(getByE2ePrefix, merchant)).toBeVisible();

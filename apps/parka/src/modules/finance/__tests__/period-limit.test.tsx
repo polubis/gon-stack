@@ -2,7 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Main } from '../presentation/main';
 import { answerApi, readBody } from './finance-backend';
-import { expense, kind, server, TODAY } from './period-control-page';
+import {
+  closeFilters,
+  expense,
+  kind,
+  server,
+  TODAY,
+} from './period-control-page';
 
 describe('finance limit scaled to the period', () => {
   beforeEach(() => {
@@ -13,7 +19,7 @@ describe('finance limit scaled to the period', () => {
   });
 
   const openWithLimit = async () => {
-    window.history.replaceState(null, '', '/app/');
+    window.history.replaceState(null, '', '/app/?modal=filters');
     answerApi(server, ({ url }) => {
       return readBody(url, {
         expenses: [
@@ -72,6 +78,7 @@ describe('finance limit scaled to the period', () => {
     await openWithLimit();
 
     await kind('Tydzień');
+    await closeFilters();
 
     const card = screen.getByRole('region', { name: 'Limity' });
     expect(within(card).getByText(/Limit na tydzień/)).toBeTruthy();

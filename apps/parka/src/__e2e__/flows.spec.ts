@@ -6,6 +6,9 @@ import { API_ROUTER, APP_ROUTER } from '@/shared/router/routes';
 import { signInAsTestUser } from './session';
 import { stashReceiptPhoto } from './stash-receipt';
 import { installBackend } from '@/modules/finance/__e2e__/fake-backend';
+import { stepPeriod } from '@/modules/finance/__e2e__/period-filters';
+import { periodHeadingLabel } from '@/shared/period-control/domain/format';
+import { currentPeriod } from '@/shared/period/period';
 
 /**
  * Navigate and wait for the Astro islands on the page to hydrate before the
@@ -135,14 +138,15 @@ const commands = {
   'the finance shows the current month totals': async ({ page, getByE2e }) => {
     const current = new Date();
     await open(page, APP_ROUTER.finance());
-    await expect(getByE2e('period-control:label')).toContainText(
-      String(current.getUTCFullYear()),
+    const today = current.toISOString().slice(0, 10);
+    await expect(getByE2e('finance:period')).toHaveText(
+      periodHeadingLabel(currentPeriod('month', today), today),
     );
     const total = await getByE2e('finance:total').textContent();
     currentTotalByPage.set(page, total ?? '');
   },
   'the previous month shows a different total': async ({ page, getByE2e }) => {
-    await getByE2e('period-control:prev').click();
+    await stepPeriod(getByE2e, 'prev');
     await expect(getByE2e('finance:total')).not.toHaveText(
       currentTotalByPage.get(page) ?? '',
     );

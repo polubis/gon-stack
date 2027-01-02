@@ -64,7 +64,7 @@ describe('finance screen', () => {
     render(<Main />);
 
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Finanse' })).toBeTruthy(),
+      expect(screen.getByRole('heading', { name: /^Finanse / })).toBeTruthy(),
     );
     expect(screen.getAllByText(/10,00/).length).toBeGreaterThan(0);
     expect(screen.getByText('+25%')).toBeTruthy();
@@ -251,8 +251,13 @@ describe('finance screen', () => {
     await screen.findByRole('button', { name: /^Sklep a/ });
     const asked = calls.length;
 
+    // The period control sits in the filters panel.
+    await userEvent.click(screen.getByRole('button', { name: 'Filtry' }));
     await userEvent.click(
       screen.getByRole('button', { name: 'Poprzedni okres' }),
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: /^Pokaż wydatki/ }),
     );
 
     expect(

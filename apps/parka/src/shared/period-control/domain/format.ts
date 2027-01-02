@@ -56,6 +56,12 @@ export const periodShortLabel = (period: Period): string =>
     ? compactRange(period.from, period.to)
     : periodLabel(period);
 
+/** Screen headline: a month of this year goes without the year. */
+export const periodHeadingLabel = (period: Period, today: string): string =>
+  period.kind === 'month' && period.from.slice(0, 4) === today.slice(0, 4)
+    ? periodLabel(period).replace(/ \d{4}$/, '')
+    : periodShortLabel(period);
+
 /** How far back / ahead the pickers reach, per kind chosen from a list. */
 const BACK = { week: 53, month: 60, year: 10 } as const;
 const AHEAD = { week: 26, month: 24, year: 5 } as const;

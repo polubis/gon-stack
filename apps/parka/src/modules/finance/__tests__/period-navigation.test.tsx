@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   asked,
+  closeFilters,
   kind,
   kindButton,
   next,
@@ -162,6 +163,7 @@ describe('finance period navigation', () => {
 
     await kind('Dzień');
 
+    await closeFilters();
     expect(
       screen.getByRole('button', { name: /^Sklep Dzisiejszy/ }),
     ).toBeTruthy();
@@ -176,6 +178,7 @@ describe('finance period navigation', () => {
 
     await userEvent.click(prev());
 
+    await closeFilters();
     expect(
       screen.queryByRole('button', { name: /^Sklep Dzisiejszy/ }),
     ).toBeNull();
@@ -192,6 +195,7 @@ describe('finance period navigation', () => {
 
     await userEvent.click(prev());
 
+    await closeFilters();
     expect(
       screen.getByRole('button', { name: /^(?!Więcej).*Zeszłoroczny/ }),
     ).toBeTruthy();
@@ -211,10 +215,12 @@ describe('finance period navigation', () => {
     await open();
 
     await kind('Tydzień');
-    expect(window.location.search).toBe('?range=week&from=2026-10-05');
+    expect(window.location.search).toBe(
+      '?range=week&from=2026-10-05&modal=filters',
+    );
 
     await kind('Miesiąc');
-    expect(window.location.search).toBe('?month=2026-10');
+    expect(window.location.search).toBe('?month=2026-10&modal=filters');
   });
 
   it('restores a period from the address', async () => {

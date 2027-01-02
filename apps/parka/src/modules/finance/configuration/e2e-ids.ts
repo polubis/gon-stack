@@ -73,6 +73,7 @@ export const FINANCE_E2E_IDS = [
   'finance:limit-link',
   'finance:filter-row',
   'finance:filters-open',
+  'finance:period',
   'finance:filters-drawer',
   'finance:modal-close:filters',
   'finance:filter-query',

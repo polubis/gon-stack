@@ -60,7 +60,11 @@ describe('finance own period range', () => {
 
     await apply(1, 'wtorek, 1 września 2026', 'środa, 30 września 2026');
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
     expect(valueButton()).toHaveTextContent('01–30.09.26');
     expect(asked(calls)).toHaveLength(before);
     expect(window.location.search).toContain(
@@ -72,7 +76,11 @@ describe('finance own period range', () => {
     await open();
     await kind('Własny');
     await apply(1, 'wtorek, 1 września 2026', 'środa, 30 września 2026');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
 
     await userEvent.click(valueButton());
 
@@ -86,7 +94,11 @@ describe('finance own period range', () => {
     await open();
     await kind('Własny');
     await apply(1, 'wtorek, 1 września 2026', 'środa, 30 września 2026');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
 
     await userEvent.click(prev());
 
@@ -97,7 +109,11 @@ describe('finance own period range', () => {
     await open();
     await kind('Własny');
     await apply(1, 'wtorek, 1 września 2026', 'środa, 30 września 2026');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
     await userEvent.click(prev());
 
     await userEvent.click(next());
@@ -200,7 +216,11 @@ describe('finance own period range', () => {
     await userEvent.click(day('poniedziałek, 9 czerwca 2025'));
     await userEvent.click(applyButton());
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
     expect(valueButton()).toHaveTextContent('03–09.06.25');
   });
 
@@ -299,7 +319,11 @@ describe('finance own period range', () => {
       within(dialog()).getByRole('button', { name: 'Zamknij' }),
     );
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Własny zakres' }),
+      ).toBeNull(),
+    );
     expect(valueButton()).toHaveTextContent('04–10.10.26');
   });
 

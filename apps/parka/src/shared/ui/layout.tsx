@@ -4,7 +4,7 @@ import { cn } from '@repo/react-kit/cn';
 import { onBackClick } from '@/shared/router/navigation';
 
 type ScreenHeaderProps = Omit<ComponentProps<'header'>, 'title'> & {
-  title: string;
+  title: ReactNode;
   /** Light line above the title (decorative, two-weight headline). */
   eyebrow?: string;
   backHref?: string;

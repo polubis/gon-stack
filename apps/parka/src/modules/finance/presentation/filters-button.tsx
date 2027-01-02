@@ -1,13 +1,15 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { openModal } from '@/shared/router/modal-stack';
 import { activeFilterCount } from '../domain/filters';
+import type { FinanceSection } from '../domain/section';
 import { useContext } from './context';
 import { FILTERS_MODAL } from './modal-ids';
 
-/** Header button that opens the filters panel; shows how many filters narrow the finance cards. Named from content (WCAG 2.5.3). */
-export const FiltersButton = () => {
+/** Header button that opens the filters panel; shows how many filters narrow the expense cards. Named from content (WCAG 2.5.3). */
+export const FiltersButton = ({ section }: { section: FinanceSection }) => {
   const filters = useContext().useFilters();
-  const count = activeFilterCount(filters);
+  // Other sections are narrowed by the period only.
+  const count = section === 'expenses' ? activeFilterCount(filters) : 0;
   return (
     <button
       type="button"
